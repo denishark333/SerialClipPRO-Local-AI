@@ -286,11 +286,10 @@ The `tests/` folder holds the automated tests (unittest). They use synthetic med
 ```powershell
 $env:CLIPPRO_DATA_DIR = "$env:TEMP\clippro-testdata"
 $env:CLIPPRO_IDIOMA = "pt-BR"
-$env:PYTHONUTF8 = "1"
 python -m unittest discover -s tests
 ```
 
-`CLIPPRO_DATA_DIR` keeps the test data out of the project folder. The assertions check the Portuguese messages, so `CLIPPRO_IDIOMA` sets that language whatever the Windows language is, and `PYTHONUTF8` lets the log print its emoji. The same suite runs on GitHub Actions on every push and pull request. Tests that need FFmpeg are skipped when it is not on the PATH.
+`CLIPPRO_DATA_DIR` keeps the test data out of the project folder. The assertions check the Portuguese messages, so `CLIPPRO_IDIOMA` sets that language whatever the Windows language is. The same suite runs on GitHub Actions on every push and pull request. Tests that need FFmpeg are skipped when it is not on the PATH.
 
 ## Installer - Windows x64
 

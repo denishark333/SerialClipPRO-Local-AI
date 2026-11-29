@@ -86,14 +86,14 @@ def disparar_geracao_preview(data: PipelineRequest, background_tasks: Background
         caminho_completo = os.path.join(PASTA_TEMP, nome_arquivo)
 
         if os.path.exists(caminho_completo) and os.path.getsize(caminho_completo) > 0:
-            print(f"⚡ [Cache Hit] Preview já existe para a chave: {chave_vod}")
+            print(f"[Cache Hit] Preview já existe para a chave: {chave_vod}")
             return {
                 "status": "sucesso",
                 "mensagem": tr('preview.cache'),
                 "preview_url": f"/temp_clip_cache/{nome_arquivo}"
             }
 
-        print(f"🎬 [Cache Miss] A gerar novo preview exclusivo para a chave: {chave_vod}")
+        print(f"[Cache Miss] A gerar novo preview exclusivo para a chave: {chave_vod}")
         with preview_lock:
             if nome_arquivo not in previews_ativos:
                 previews_erros.pop(nome_arquivo, None)
@@ -271,7 +271,7 @@ def get_frame_base(entrada: str = Query(None)):
         
     except Exception as e:
         # Sem preview a interface mostra a logo; o motivo fica no log para diagnóstico.
-        print(f"⚠️ [Estúdio] Falha ao localizar o preview: {e}", flush=True)
+        print(f"[Estúdio] Falha ao localizar o preview: {e}", flush=True)
         return JSONResponse(content={"url": "/serial-healer.png", "tipo": "estatico"})
 
 @router.get("/clips")
@@ -311,7 +311,7 @@ def exportar_selecionados(payload: ExportRequest):
                 shutil.copy2(origem, destino)
                 exportados_com_sucesso.append(nome_arquivo)
             else:
-                print(f"⚠️ Ficheiro não encontrado para exportar: {origem}")
+                print(f"Ficheiro não encontrado para exportar: {origem}")
                 
         return {
             "mensagem": tr('galeria.exportados', total=len(exportados_com_sucesso)),

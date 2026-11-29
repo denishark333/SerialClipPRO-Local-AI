@@ -105,7 +105,7 @@ def preparar_origem_youtube(entrada: str, pasta_temp: str, execucao=None):
     url_limpa = limpar_url_youtube(entrada)
     caminho_audio_local = os.path.join(pasta_temp, "origem.m4a")
     
-    print(f"📥 Baixando apenas o áudio do YouTube para análise rápida: {url_limpa}")
+    print(f"Baixando apenas o áudio do YouTube para análise rápida: {url_limpa}")
     
     # Sem restrições rígidas de formato para evitar o erro "Requested format is not available"
     ydl_opts_audio = {
@@ -164,7 +164,7 @@ def obter_dimensoes_video(caminho_ou_url, execucao=None):
     except Exception as e:
         if execucao:
             execucao.verificar()
-        print(f"⚠️ Erro ao obter dimensões via ffprobe: {e}. Usando padrão 1920x1080.")
+        print(f"Erro ao obter dimensões via ffprobe: {e}. Usando padrão 1920x1080.")
     return 1920, 1080
 
 def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco=""):
@@ -206,10 +206,10 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
                     audio_analise_path, video_corte_fonte = obter_stream_youtube(limpar_url_youtube(entrada), incluir_audio=True)
                 else:
                     audio_analise_path, video_corte_fonte = preparar_origem_youtube(entrada, pasta_temp, execucao)
-                print("✅ Fontes de áudio e vídeo do YouTube preparadas.")
+                print("Fontes de áudio e vídeo do YouTube preparadas.")
             else:
                 audio_analise_path, video_corte_fonte = obter_fontes_cdn(entrada)
-                print("✅ Link CDN da Twitch/Kick obtido com sucesso."
+                print("Link CDN da Twitch/Kick obtido com sucesso."
                       + (" Análise usará só o áudio." if audio_analise_path != video_corte_fonte else ""))
         else:
             caminho_alvo = entrada
@@ -220,7 +220,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
             if os.path.exists(caminho_alvo):
                 video_corte_fonte = os.path.abspath(caminho_alvo)
                 audio_analise_path = video_corte_fonte
-                print(f"📁 Utilizando ficheiro local: {video_corte_fonte}")
+                print(f"Utilizando ficheiro local: {video_corte_fonte}")
                 # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
                 if not tem_audio(video_corte_fonte, execucao):
                     raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
@@ -228,7 +228,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
                 raise FileNotFoundError(tr('pipeline.arquivo_ausente', entrada=entrada))
 
         orig_w, orig_h = obter_dimensoes_video(video_corte_fonte, execucao)
-        print(f"📺 Resolução de origem detectada pelo pipeline: {orig_w}x{orig_h}")
+        print(f"Resolução de origem detectada pelo pipeline: {orig_w}x{orig_h}")
 
         # -------------------------------------------------------------
         # PASSO 2: Mapeamento Inteligente, Transcrição e Curadoria
@@ -256,7 +256,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         )
 
         total_validos = len(cortes_validados)
-        print(f"🎯 Total de ganchos liberados para curadoria: {total_validos}")
+        print(f"Total de ganchos liberados para curadoria: {total_validos}")
 
         if total_validos == 0:
             raise Exception(tr('pipeline.sem_gancho'))
@@ -286,10 +286,10 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
                                                                 stderr=subprocess.PIPE, text=not binario),
                 orig_w, orig_h)
             if segmentos and modo_podcast(config_estudio):
-                print(f"🎬 [Podcast] Corte {idx+1}: " + ', '.join(
+                print(f"[Podcast] Corte {idx+1}: " + ', '.join(
                     f"{s[0]:.1f}-{s[1]:.1f}s {'aberto' if s[2] == 'dividido' else 'close'}" for s in segmentos), flush=True)
             elif segmentos:
-                print(f"🎥 [Webcam] Corte {idx+1}: " + ', '.join(
+                print(f"[Webcam] Corte {idx+1}: " + ', '.join(
                     f"{s[0]:.1f}-{s[1]:.1f}s " + {'webcam': 'webcam', 'close': 'close (tela cheia)', 'conteudo': 'só conteúdo'}[s[2]]
                     for s in segmentos), flush=True)
             if corte['palavras'] and len(corte['palavras']) > 0:
@@ -299,7 +299,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
 
                     srt_param = filtro_legenda(srt_path)
                 except Exception as e:
-                    print(f"⚠️ Erro ao gerar SRT para o corte {idx+1}: {e}")
+                    print(f"Erro ao gerar SRT para o corte {idx+1}: {e}")
 
             filtro, altura_webcam = compor_video(config_estudio, orig_w, orig_h, srt_param, segmentos)
             map_args = ["-filter_complex", filtro, "-map", "[v_final]", "-map", "0:a"]
@@ -348,7 +348,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
     except Exception as e:
         tempo_total_seg = time.time() - estado_pipeline["tempo_inicio"] if estado_pipeline["tempo_inicio"] > 0 else 0
         estado_pipeline["tempo_total"] = formatar_tempo(tempo_total_seg)
-        print(f"❌ Erro crítico no pipeline: {str(e)}")
+        print(f"Erro crítico no pipeline: {str(e)}")
         atualizar_estado(tr('status.erro', erro=str(e)), -1, estado_pipeline["progresso_pct"])
         if isinstance(e, ErroFFmpeg):
             detalhe_erro = e.detalhe
@@ -468,7 +468,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
                 raise FileNotFoundError(tr('preview.arquivo_ausente', entrada=entrada))
 
         trecho_preview_mp4 = os.path.join(pasta_temp, nome_arquivo)
-        print(f"📸 [Preview Isolado] Extraindo {DURACAO_PREVIEW} segundos para: {nome_arquivo}...")
+        print(f"[Preview Isolado] Extraindo {DURACAO_PREVIEW} segundos para: {nome_arquivo}...")
 
         cmd_preview = [
             "ffmpeg", "-y", "-ss", "00:01:00", "-i", video_corte_fonte,
@@ -501,7 +501,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
                     raise
 
         if os.path.exists(trecho_preview_mp4) and os.path.getsize(trecho_preview_mp4) > 0:
-            print(f"✅ [Preview Isolado] Gerado com sucesso: {nome_arquivo}")
+            print(f"[Preview Isolado] Gerado com sucesso: {nome_arquivo}")
             os.replace(trecho_preview_mp4, os.path.join(PASTA_TEMP, nome_arquivo))
             return True
             
@@ -509,7 +509,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
             ao_falhar(tr('preview.nao_gerado'))
         return False
     except Exception as e:
-        print(f"⚠️ Erro ao gerar preview isolado: {e}")
+        print(f"Erro ao gerar preview isolado: {e}")
         if ao_falhar:
             ao_falhar(str(e))
         return False

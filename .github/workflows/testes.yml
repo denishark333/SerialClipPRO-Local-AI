@@ -50,7 +50,7 @@ jobs:
       - name: Test suite
         env:
           CLIPPRO_DATA_DIR: ${{ runner.temp }}\clippro-testdata
-          # The assertions expect the Portuguese messages, and the log prints emoji.
+          # The assertions expect the Portuguese messages. No PYTHONUTF8 on purpose: the console stays cp1252,
+          # so a character it cannot print (an emoji in a log line) fails here instead of on someone's PC.
           CLIPPRO_IDIOMA: pt-BR
-          PYTHONUTF8: '1'
         run: python -m unittest discover -s tests -v
