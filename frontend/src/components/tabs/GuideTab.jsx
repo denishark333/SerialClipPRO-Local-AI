@@ -7,11 +7,10 @@ const SECOES = [
   {
     id: 'podcast',
     etapas: [
-      { chave: 'dividida', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'close', cor: 'text-amber-300 border-amber-400/40 bg-amber-400/10' },
       { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'dividida', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
     ],
-    duvidas: ['soClose', 'semAberto', 'closeDividido', 'outroVideo', 'trechosCurtos', 'legenda'],
+    duvidas: ['soClose', 'semRosto', 'mesa', 'trechosCurtos', 'legenda'],
   },
 ];
 

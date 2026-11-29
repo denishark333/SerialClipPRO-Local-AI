@@ -284,13 +284,15 @@ O envio de um PNG ativa a marca automaticamente. Para uma imagem já salva e des
 
 Com o modo estúdio ativo, a webcam ocupa uma área acima do conteúdo, sem cobri-lo. O conteúdo preenche toda a área abaixo, mantendo a proporção e cortando as laterais quando necessário, sem faixas de preenchimento. Sem webcam, o conteúdo ocupa o corte vertical inteiro. Nos dois casos, **Posição do conteúdo** (ou arrastar a moldura **Corte vertical** sobre o preview) escolhe qual parte da imagem fica no corte, da esquerda (0%) à direita (100%); o padrão é o centro (50%).
 
-O **Podcast** (Modo Estúdio → Podcast) é para podcasts e entrevistas com várias câmeras. Cada corte alterna sozinho, plano a plano, entre dois enquadramentos ajustados em abas próprias:
+O **Podcast** (Modo Estúdio → Podcast) é para podcasts e entrevistas com várias câmeras. Cada corte alterna sozinho, plano a plano, entre dois enquadramentos, escolhidos pelos rostos, sem marcar nada:
 
-- **① Tela dividida**, usada no plano aberto: duas áreas 9:8, cada uma presa à sua metade do vídeo, viram as metades de cima e de baixo do corte; a legenda fica na emenda. **Inverter quem fica em cima** troca a ordem.
-- **② Close**, usado quando a câmera mostra uma pessoa só: um corte vertical único, com a legenda embaixo.
-- **③ Automático** recebe as referências: pause o preview num plano aberto e clique em **Usar quadro atual como plano aberto**; depois faça o mesmo num close. Cada troca de câmera (`scdet` do FFmpeg) é comparada com elas por uma miniatura, sem detecção de rosto; cada plano segue a referência mais parecida, e trechos com menos de 1,5 s seguem o vizinho para a tela não piscar. Sem o plano aberto marcado, o corte inteiro sai em tela dividida. As referências valem só para o vídeo em que foram marcadas: com outro link, são descartadas.
+- Em cada troca de câmera (`scdet` do FFmpeg), o detector de rostos YuNet olha três quadros do plano, na CPU. A decisão vale para o plano inteiro, nunca quadro a quadro, para a imagem não tremer.
+- **Close**, quando aparece um rosto grande: um corte vertical único centrado nele, com a legenda embaixo.
+- **Tela dividida**, quando aparecem dois rostos ou mais (ou um pequeno, no plano aberto): os dois maiores viram as metades de cima e de baixo do corte, cada uma centrada na pessoa, com a legenda na emenda. **Inverter quem fica em cima** troca a ordem.
+- No padrão, cada metade dá zoom no rosto (área de cerca de 6 vezes a largura do rosto, entre 30% e 50% da imagem, com espaço acima da cabeça). Se você ajustar as duas áreas 9:8 no editor, o app mantém o tamanho e a altura delas e só as desliza até o rosto, sempre dentro da sua metade do vídeo.
+- Planos sem rosto visível (pessoa de costas, só a mesa) e planos com menos de 1,5 s seguem o enquadramento anterior. Sem nenhum rosto no corte, ele sai inteiro em tela dividida.
 
-As abas só ajustam cada enquadramento; a aba aberta ao salvar não muda o resultado. A marca d'água fica sempre no topo, longe da legenda nos dois enquadramentos. Para podcasts sempre em close, desligue o Modo Estúdio: o corte vertical central já atende. **Como Funciona**, junto das abas, abre a seção do Podcast em **Como Usar**, que mostra o fluxo completo num vídeo de exemplo.
+A marca d'água fica sempre no topo, longe da legenda nos dois enquadramentos. **Como Funciona**, no editor do Podcast, abre a seção do Podcast em **Como Usar**.
 
 As legendas usam Bangers em amarelo, em grupos de até 5 palavras, quebrando em pausas e finais de frase. No estilo **Destaque** (padrão), a palavra que está sendo falada fica 22% maior; no **Clássico**, a frase aparece inteira de uma vez. O estilo é escolhido na aba Marca e vale também para a revisão. Os tempos vêm da transcrição; essa apresentação não corrige erros de reconhecimento ou sincronização.
 

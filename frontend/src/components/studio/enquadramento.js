@@ -25,8 +25,7 @@ const [ESQUERDA_PADRAO, DIREITA_PADRAO] = pessoasPadrao();
 
 export const ENQUADRAMENTO_PADRAO = {
   ativo: false, layout: 'webcam', webcam: { x: 60, y: 55, width: 35, height: 35 }, foco: 50,
-  esquerda: ESQUERDA_PADRAO, direita: DIREITA_PADRAO, direitaEmCima: false, referencia: null, referenciaMiniatura: null,
-  referenciaClose: null, referenciaCloseMiniatura: null, referenciaOrigem: null,
+  esquerda: ESQUERDA_PADRAO, direita: DIREITA_PADRAO, direitaEmCima: false,
 };
 
 // Área de um lado do Podcast, só se couber inteira na sua metade do vídeo (como o backend exige).
@@ -50,11 +49,6 @@ export function configParaEnquadramento(config) {
   const foco = Number(config?.foco_conteudo);
   if (Number.isFinite(foco)) resultado.foco = Math.max(0, Math.min(100, foco));
   if (config?.layout_estudio === 'podcast') resultado.layout = 'podcast';
-  resultado.referencia = config?.referencia_plano_aberto || null;
-  resultado.referenciaMiniatura = config?.referencia_miniatura || null;
-  resultado.referenciaClose = config?.referencia_close || null;
-  resultado.referenciaCloseMiniatura = config?.referencia_close_miniatura || null;
-  resultado.referenciaOrigem = config?.referencia_origem || null;
   const box = config?.crop_webcam;
   if (box?.w > 0 && box?.h > 0) {
     // Presets muito antigos guardavam pixels de uma fonte 1920x1080.
@@ -72,8 +66,7 @@ export function configParaEnquadramento(config) {
   return resultado;
 }
 
-export function enquadramentoParaConfig({ ativo, layout = 'webcam', webcam, foco, esquerda, direita, direitaEmCima = false, referencia = null, referenciaMiniatura = null,
-  referenciaClose = null, referenciaCloseMiniatura = null, referenciaOrigem = null }) {
+export function enquadramentoParaConfig({ ativo, layout = 'webcam', webcam, foco, esquerda, direita, direitaEmCima = false }) {
   return {
     modo_estudio_ativo: ativo,
     enquadramento_feito: ativo,
@@ -81,15 +74,10 @@ export function enquadramentoParaConfig({ ativo, layout = 'webcam', webcam, foco
     crop_jogo: { x: 0, y: 0, w: 100, h: 100 },
     crop_webcam: paraBox(webcam),
     layout_estudio: layout,
-    // O Podcast troca sozinho a cada plano; sem o plano aberto marcado, o corte inteiro sai em tela dividida.
+    // O Podcast troca sozinho a cada plano, pelos rostos: close ou tela dividida.
     perfil_podcast: 'automatico',
     crop_esquerda: paraBox(esquerda || ESQUERDA_PADRAO),
     crop_direita: paraBox(direita || DIREITA_PADRAO),
     podcast_direita_em_cima: direitaEmCima,
-    referencia_plano_aberto: referencia,
-    referencia_miniatura: referenciaMiniatura,
-    referencia_close: referenciaClose,
-    referencia_close_miniatura: referenciaCloseMiniatura,
-    referencia_origem: referenciaOrigem,
   };
 }

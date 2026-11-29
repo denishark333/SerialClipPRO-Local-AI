@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 
-import { API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { PROPORCAO_PESSOA } from './enquadramento';
 
@@ -31,17 +30,9 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const { t } = useI18n();
   const { ativo, webcam: webcamBox, foco, layout = 'webcam', esquerda, direita, direitaEmCima = false } = value;
   const podcast = ativo && layout === 'podcast';
-  // Perfis do Podcast: 1 = tela dividida (duas pessoas), 2 = um corte vertical único, como o modo normal,
-  // ou automático: o perfil 1 nos planos parecidos com o plano aberto de referência e o 2 nos closes.
-  // As abas só escolhem o que se edita; o Podcast sempre sai no automático (salvo como 'automatico').
-  const [perfil, setAba] = useState('dividido');
-  const automatico = podcast && perfil === 'automatico';
-  // O automático usa os enquadramentos salvos nas outras duas abas: lá o vídeo só serve para
-  // escolher os quadros de referência, sem áreas de recorte por cima.
-  const dividido = podcast && perfil === 'dividido';
-  const centralizado = podcast && perfil === 'centralizado';
-  const [marcandoReferencia, setMarcandoReferencia] = useState(false);
-  const [erroReferencia, setErroReferencia] = useState('');
+  // Podcast: o app escolhe sozinho, a cada troca de câmera, close ou tela dividida pelos rostos.
+  // O editor só ajusta as áreas da tela dividida (opcionais: no padrão, o app dá zoom no rosto).
+  const dividido = podcast;
   const podcastVideo1Ref = useRef(null);
   const podcastVideo2Ref = useRef(null);
   const [isInteracting, setIsInteracting] = useState(false);
@@ -163,30 +154,6 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
 
   const trocarLayout = (novo) => atualizar({ layout: novo });
 
-  // O quadro mostrado agora vira a referência do plano aberto ('aberto') ou de um close ('close');
-  // o backend calcula com o mesmo FFmpeg do render.
-  const marcarReferencia = async (tipo) => {
-    const midia = sourceVideoRef.current;
-    if (!midia || !isVideo) return;
-    setMarcandoReferencia(tipo);
-    setErroReferencia('');
-    try {
-      const resposta = await fetch(`${API_BASE_URL}/studio/referencia`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ midia: mediaUrl, tempo: midia.currentTime || 0 }),
-      });
-      const dados = await resposta.json().catch(() => ({}));
-      if (!resposta.ok) throw new Error(typeof dados.detail === 'string' ? dados.detail : t('estudio.referenciaErro'));
-      atualizar({ referenciaOrigem: dados.origem || null, ...(tipo === 'close'
-        ? { referenciaClose: dados.referencia, referenciaCloseMiniatura: dados.miniatura }
-        : { referencia: dados.referencia, referenciaMiniatura: dados.miniatura }) });
-    } catch (erro) {
-      setErroReferencia(erro.message);
-    } finally {
-      setMarcandoReferencia(false);
-    }
-  };
   const inverterPessoas = () => atualizar({ direitaEmCima: !direitaEmCima });
   const rotuloLado = (lado) => t(lado === 'esquerda' ? 'estudio.ladoEsquerdo' : 'estudio.ladoDireito', {
     posicao: t((lado === 'direita') === direitaEmCima ? 'estudio.emCima' : 'estudio.embaixo'),
@@ -217,18 +184,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
             className="self-end rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
             ? {t('estudio.comoFuncionaPodcast')}
           </button>
-          <div role="radiogroup" aria-label={t('estudio.perfilPodcast')} className="flex w-full items-center gap-1 rounded-lg bg-[#05070b]/80 p-1">
-            {['dividido', 'centralizado', 'automatico'].map(opcao => (
-              <button key={opcao} type="button" role="radio" aria-checked={perfil === opcao} onClick={() => setAba(opcao)}
-                className={`flex-1 rounded-md px-2 py-1 text-[11px] font-bold transition ${perfil === opcao
-                  ? 'bg-[#1b1528] text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'}`}>
-                {t({ dividido: 'estudio.perfilDividido', centralizado: 'estudio.perfilCentralizado', automatico: 'estudio.perfilAutomatico' }[opcao])}
-              </button>
-            ))}
-          </div>
-          {/* No automático o corte alterna entre os perfis: uma prévia fixa só mostraria metade da história. */}
-          {!automatico && <>
+          <span className="text-center text-[11px] text-slate-400">{t('estudio.dicaPodcastRostos')}</span>
           <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider">{t('estudio.previaPodcast')}</span>
           <div className="relative w-32 overflow-hidden rounded-[10px] bg-black outline outline-1 outline-[#221838]" style={{ aspectRatio: 9 / 16 }}>
             {dividido && ordemCorte.map(([lado, box], indice) => (
@@ -239,51 +195,13 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
                   : <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">{rotuloLado(lado)}</span>}
               </div>
             ))}
-            {centralizado && isVideo && mediaReady && !hasMediaError && (
-              <RecorteMidia box={{ x: esquerdaMoldura, y: 0, width: larguraMoldura, height: 100 }}
-                mediaUrl={mediaUrl} videoRef={podcastVideo1Ref} onError={onMediaError} />
-            )}
-            <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300 ${dividido ? 'top-1/2 -translate-y-1/2' : 'bottom-3'}`}>{t('estudio.legendaAqui')}</span>
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300">{t('estudio.legendaAqui')}</span>
           </div>
-          </>}
           {dividido && (
             <button type="button" onClick={inverterPessoas}
               className="text-[11px] text-cyan-300 hover:text-cyan-200">⇅ {t('estudio.inverterPessoas')}</button>
           )}
-          <span className="text-center text-[11px] text-slate-500">{t(automatico ? 'estudio.dicaPodcastAutomatico' : dividido ? 'estudio.dicaPodcast' : 'estudio.dicaPodcastCentralizado')}</span>
-          {automatico && (
-            <div className="flex w-full flex-col items-center gap-2 rounded-xl border border-[#1b1528] bg-[#05070b]/80 p-2">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-300">{t('estudio.referenciaTitulo')}</span>
-              <div className="grid w-full grid-cols-2 gap-2">
-                {[['aberto', value.referenciaMiniatura, 'estudio.referenciaAberto', 'estudio.referenciaUsarAberto', 'outline-lime-400/60 border-lime-400/50 text-lime-300 hover:bg-lime-950/40'],
-                  ['close', value.referenciaCloseMiniatura, 'estudio.referenciaClose', 'estudio.referenciaUsarClose', 'outline-amber-400/60 border-amber-400/50 text-amber-300 hover:bg-amber-950/40']]
-                  .map(([tipo, miniatura, titulo, botao, cores]) => (
-                  <div key={tipo} className="flex flex-col items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-slate-300">{t(titulo)}</span>
-                    <span className="text-[10px] text-slate-500">→ {t(tipo === 'close' ? 'estudio.referenciaUsaClose' : 'estudio.referenciaUsaAberto')}</span>
-                    {miniatura
-                      ? <img src={miniatura} alt={t(titulo)} className={`w-full rounded-md outline outline-1 ${cores.split(' ')[0]}`} />
-                      : <div className="flex aspect-video w-full items-center justify-center rounded-md border border-dashed border-slate-700 text-[10px] text-slate-500">{t('estudio.referenciaVazia')}</div>}
-                    <button type="button" onClick={() => marcarReferencia(tipo)} disabled={!isVideo || !mediaReady || hasMediaError || Boolean(marcandoReferencia)}
-                      className={`w-full rounded-lg border px-2 py-1 text-[11px] font-bold disabled:opacity-40 disabled:cursor-default ${cores.split(' ').slice(1).join(' ')}`}>
-                      {marcandoReferencia === tipo ? t('estudio.referenciaMarcando') : t(botao)}
-                    </button>
-                    {miniatura && (
-                      <button type="button" disabled={Boolean(marcandoReferencia)}
-                        onClick={() => atualizar(tipo === 'close'
-                          ? { referenciaClose: null, referenciaCloseMiniatura: null }
-                          : { referencia: null, referenciaMiniatura: null })}
-                        className="w-full rounded-lg border border-rose-400/50 px-2 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-950/40 disabled:opacity-40 disabled:cursor-default">✕ {t('estudio.referenciaLimpar')}</button>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <span className={`text-center text-[11px] ${value.referenciaMiniatura ? 'text-slate-500' : 'text-amber-300'}`}>
-                {t(value.referenciaMiniatura ? 'estudio.referenciaDica' : 'estudio.referenciaSem')}
-              </span>
-              {erroReferencia && <span className="text-center text-[11px] text-rose-300">{erroReferencia}</span>}
-            </div>
-          )}
+          <span className="text-center text-[11px] text-slate-500">{t('estudio.dicaPodcast')}</span>
         </div>
       )}
 
@@ -341,7 +259,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
         </label>
       )}
 
-      {mediaReady && !hasMediaError && !dividido && !automatico && (
+      {mediaReady && !hasMediaError && !dividido && (
         <label className="block text-xs text-slate-300">
           <span className="flex items-center justify-between">
             <span>{t('estudio.posicaoConteudo', { lado: t(Math.abs(foco - 50) < 2 ? 'estudio.centro' : foco < 50 ? 'estudio.esquerda' : 'estudio.direita'), valor: foco.toFixed(0) })}</span>
@@ -401,7 +319,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#b3ff33_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none"></div>
 
           {/* Moldura do recorte vertical do conteúdo */}
-          {mediaReady && !hasMediaError && larguraMoldura < 100 && !dividido && !automatico && (
+          {mediaReady && !hasMediaError && larguraMoldura < 100 && !dividido && (
             <>
               <div className="absolute inset-y-0 left-0 bg-black/55 pointer-events-none" style={{ width: `${esquerdaMoldura}%` }} />
               <div className="absolute inset-y-0 right-0 bg-black/55 pointer-events-none" style={{ width: `${100 - esquerdaMoldura - larguraMoldura}%` }} />

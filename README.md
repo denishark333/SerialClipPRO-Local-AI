@@ -285,13 +285,15 @@ Uploading a PNG turns branding on automatically. For an image that is already sa
 
 With studio mode on, the webcam takes an area above the content without covering it. The content fills the whole area below, keeping the aspect ratio and cutting the sides when needed, with no padding bars. Without a webcam, the content fills the whole vertical clip. In both cases, **Content position** (or dragging the **Vertical clip** frame over the preview) chooses which part of the image is kept, from left (0%) to right (100%); the default is the center (50%).
 
-**Podcast** (Studio Mode → Podcast) is meant for podcasts and interviews with several cameras. Each clip switches on its own, shot by shot, between two framings set up in their own tabs:
+**Podcast** (Studio Mode → Podcast) is meant for podcasts and interviews with several cameras. Each clip switches on its own, shot by shot, between two framings, chosen by the faces, with nothing to mark:
 
-- **① Split screen**, used on the wide shot: two 9:8 areas, each locked to its half of the video, become the top and bottom halves of the clip; subtitles sit on the seam. **Swap who is on top** changes the order.
-- **② Close-up**, used when the camera shows one person: a single vertical crop, with subtitles at the bottom.
-- **③ Automatic** receives the references: pause the preview on a wide shot and click **Use current frame as wide shot**, then do the same on a close-up. Every camera change (FFmpeg `scdet`) is compared with them through a small thumbnail, with no face detection; each shot follows the closest reference, and stretches shorter than 1.5 s follow their neighbor so the screen does not flicker. Without the wide shot marked, the whole clip uses split screen. References only apply to the video they were marked on: with another link they are discarded.
+- At each camera change (FFmpeg `scdet`), the YuNet face detector looks at three frames of the shot, on the CPU. The decision holds for the whole shot, never frame by frame, so the image does not shake.
+- **Close-up**, when one large face is shown: a single vertical crop centered on it, with subtitles at the bottom.
+- **Split screen**, when two or more faces are shown (or one small face, on the wide shot): the two largest become the top and bottom halves of the clip, each centered on the person, with subtitles on the seam. **Swap who is on top** changes the order.
+- By default, each half zooms in on the face (an area about 6 times the face width, between 30% and 50% of the image, with room above the head). If you adjust the two 9:8 areas in the editor, the app keeps their size and height and only slides them to the face, always within their half of the video.
+- Shots with no visible face (someone turned away, only the table) and shots shorter than 1.5 s keep the previous framing. With no face anywhere in the clip, the whole clip uses split screen.
 
-The tabs only adjust each framing; the tab open when saving does not change the result. The watermark always goes at the top, clear of the subtitles in both framings. For podcasts that are always in close-up, turn Studio Mode off: the centered vertical crop already covers it. **How it Works**, next to the tabs, opens the Podcast section of **How to Use**, which shows the whole flow in an example video.
+The watermark always goes at the top, clear of the subtitles in both framings. **How it Works**, in the Podcast editor, opens the Podcast section of **How to Use**.
 
 Subtitles use Bangers in yellow, in groups of up to 5 words, breaking on pauses and sentence endings. In the **Highlight** style (default), the word being spoken is 22% larger; in **Classic**, the whole phrase appears at once. The style is chosen in the Channel Branding tab and also applies to the review. Timings come from the transcript; this presentation does not fix recognition or sync errors.
 

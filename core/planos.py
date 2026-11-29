@@ -5,16 +5,12 @@ grande é close (perfil 2, corte único centrado nele); dois ou mais, ou um pequ
 aberto (perfil 1, tela dividida com cada metade no rosto da pessoa). A decisão vale para o
 plano inteiro, nunca quadro a quadro, para a imagem não tremer.
 """
-import base64
 import re
 
 import numpy as np
 
 from core import rostos as detector
 
-#: Miniatura usada na comparação (largura, altura). O editor gera a referência no mesmo tamanho.
-LARGURA_ASSINATURA, ALTURA_ASSINATURA = 48, 27
-TAMANHO_ASSINATURA = LARGURA_ASSINATURA * ALTURA_ASSINATURA * 3
 #: scdet (0 a 100): mudança entre quadros que conta como troca de plano.
 LIMIAR_TROCA = 10
 #: Trocas mais próximas que isso (segundos) são ignoradas: cortes rápidos viram um plano só.
@@ -25,8 +21,6 @@ AMOSTRAS = (.25, .5, .75)
 LARGURA_DETECCAO = 1280
 #: Um rosto sozinho com pelo menos essa largura (fração da tela) é close; menor, é plano aberto.
 ROSTO_CLOSE = .07
-
-
 #: Trechos mais curtos que isso (s) seguem o perfil vizinho: a tela dividida não "pisca".
 TRECHO_MINIMO = 1.5
 
@@ -34,19 +28,6 @@ TRECHO_MINIMO = 1.5
 def modo_automatico(config):
     return (bool(config.get('modo_estudio_ativo')) and config.get('layout_estudio') == 'podcast'
             and config.get('perfil_podcast') == 'automatico')
-
-
-#: Campo de cada referência no enquadramento.
-REFERENCIAS = {'dividido': 'referencia_plano_aberto', 'centralizado': 'referencia_close'}
-
-
-def referencia(config, campo='referencia_plano_aberto'):
-    """Assinatura salva no enquadramento, ou None se não houver uma válida."""
-    try:
-        dados = base64.b64decode(config.get(campo) or '', validate=True)
-    except (ValueError, TypeError):
-        return None
-    return dados if len(dados) == TAMANHO_ASSINATURA else None
 
 
 def trocas(video, executar):
@@ -57,14 +38,6 @@ def trocas(video, executar):
         return []
     texto = resultado.stderr if isinstance(resultado.stderr, str) else resultado.stderr.decode('utf-8', 'replace')
     return sorted(float(t) for t in re.findall(r'lavfi\.scd\.time:\s*([\d.]+)', texto))
-
-
-def assinatura(video, instante, executar):
-    resultado = executar(['ffmpeg', '-v', 'error', '-ss', f'{instante:.3f}', '-i', str(video), '-frames:v', '1',
-                          '-vf', f'scale={LARGURA_ASSINATURA}:{ALTURA_ASSINATURA}:flags=area',
-                          '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], binario=True)
-    dados = resultado.stdout if resultado.returncode == 0 else b''
-    return dados if len(dados) == TAMANHO_ASSINATURA else None
 
 
 def quadro(video, instante, executar, largura, altura):

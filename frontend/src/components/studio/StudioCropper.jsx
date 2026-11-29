@@ -9,10 +9,10 @@ import { ENQUADRAMENTO_PADRAO, configParaEnquadramento, enquadramentoParaConfig 
 // Modo Estúdio: o preset global de enquadramento, salvo em /studio-config.
 // ``prepararRef`` recebe a função que o Iniciar geração chama antes de começar (ver ``prepararGeracao``).
 export function StudioCropper({ source, previewPronto, buscandoPreview = false, prepararRef }) {
-  const { notify, ask } = useDialog();
+  const { notify } = useDialog();
   const { t } = useI18n();
   const tAtual = useTAtual();
-  const [enquadramentoCarregado, setEnquadramento] = useState(ENQUADRAMENTO_PADRAO);
+  const [enquadramento, setEnquadramento] = useState(ENQUADRAMENTO_PADRAO);
 
   const [frameUrl, setFrameUrl] = useState('/serial-healer.png');
   const [isMediaTypeVideo, setIsMediaTypeVideo] = useState(false);
@@ -25,15 +25,6 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
   const [configSalva, setConfigSalva] = useState(null);
   const marcarErroMidia = useCallback(() => setHasFrameError(true), []);
 
-  // Referências do Automático valem só para o vídeo em que foram marcadas: com outro link, o editor
-  // as mostra vazias (e salva assim). O pipeline também as ignora, mesmo sem salvar.
-  const origemAtual = isMediaTypeVideo ? /\/temp_clip_cache\/preview_([A-Za-z0-9_]+)\.mp4/.exec(frameUrl)?.[1] || null : null;
-  const origemMarcada = enquadramentoCarregado.referenciaOrigem;
-  const referenciasDescartadas = Boolean(origemAtual && origemMarcada && origemMarcada !== origemAtual);
-  const enquadramento = referenciasDescartadas
-    ? { ...enquadramentoCarregado, referencia: null, referenciaMiniatura: null, referenciaClose: null,
-        referenciaCloseMiniatura: null, referenciaOrigem: null }
-    : enquadramentoCarregado;
   const naoSalvo = configSalva !== null && configSalva !== JSON.stringify(enquadramentoParaConfig(enquadramento));
 
   // 🎯 SALVA EM PORCENTAGEM PURA (0 a 100%) - INDEPENDENTE DE RESOLUÇÃO
@@ -141,8 +132,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
     }
   };
 
-  // Antes de gerar: o pipeline lê a config salva, então salva o que ficou pendente no editor. Sem o
-  // plano aberto deste vídeo, o Podcast sai todo em tela dividida: pergunta antes. False cancela.
+  // Antes de gerar: o pipeline lê a config salva, então salva o que ficou pendente no editor. False cancela.
   const prepararGeracao = async () => {
     if (naoSalvo) {
       try {
@@ -151,9 +141,6 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         notify(`${t('estudio.erroSalvar')} ${err.message || ''}`.trim());
         return false;
       }
-    }
-    if (enquadramento.ativo && enquadramento.layout === 'podcast' && !enquadramento.referencia) {
-      return ask(t('estudio.semPlanoAbertoPergunta'), t('estudio.titulo'));
     }
     return true;
   };
@@ -214,11 +201,6 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         </div>
       </div>
 
-      {referenciasDescartadas && enquadramento.layout === 'podcast' && (
-        <div className="text-center text-xs text-amber-300 p-2 bg-amber-950/30 rounded-lg border border-amber-500/20">
-          {t('estudio.referenciaOutroVideo')}
-        </div>
-      )}
       <EditorEnquadramento
         value={enquadramento}
         onChange={setEnquadramento}
