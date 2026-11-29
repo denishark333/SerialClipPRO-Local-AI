@@ -279,7 +279,7 @@ The studio preview joins **6 stretches of 10 seconds** spread across the VOD (at
 
 Framing uses percentages of the original image. The preview follows the source's aspect ratio, the magnifier follows the selected area, and older presets are not rewritten automatically. Resizing keeps 16:9; an old preset may have a different aspect ratio.
 
-In the **Channel Branding** tab, upload a PNG (up to 5 MB, 4096 pixels per side), adjust size/position and save. It can be a logo or transparent text with the channel address. Automatic positioning follows the webcam/content split; without a webcam, the configured vertical position applies. The simulation shows a 16:9 webcam, not the actual rendered video. Each new run gets a stable copy of the logo; videos already generated are not changed.
+In the **Channel Branding** tab, upload a PNG (up to 5 MB, 4096 pixels per side), adjust size/position (with the controls or by dragging the watermark in the simulation) and save. It can be a logo or transparent text with the channel address. Automatic positioning follows the webcam/content split; without a webcam, the configured vertical position applies. The simulation shows a 16:9 webcam, not the actual rendered video. Each new run gets a stable copy of the logo; videos already generated are not changed.
 
 Uploading a PNG turns branding on automatically. For an image that is already saved but turned off, check **Apply branding to clips** and save. Unchecking and saving turns it off. The terminal reports the branding state at the start of each run.
 

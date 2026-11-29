@@ -1,5 +1,5 @@
 import { useDialog } from '../layout/useDialog';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch, API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -23,6 +23,8 @@ export function BrandTab() {
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [aspect, setAspect] = useState(1);
+  const simulacaoRef = useRef(null);
+  const [arrastando, setArrastando] = useState(false);
   useEffect(() => {
     let active = true;
     apiFetch('/marca').then(r => r.json()).then(data => { if (active) setConfig(data); })
@@ -53,6 +55,33 @@ export function BrandTab() {
   const left = config ? (100 - effectiveWidth) * config.x_pct / 100 : 0;
   const top = !config ? 0 : config.posicao === 'topo' ? TOPO_PCT
     : config.posicao === 'divisao' ? Math.max(0, Math.min(100 - height, 31.640625 - height / 2)) : (100 - height) * config.y_pct / 100;
+  // Arrastar a marca na simulação: o horizontal vale em todas as posições (como o controle X);
+  // o vertical, só no Manual (Topo e Divisão têm a altura definida por regra).
+  const arrastarMarca = (evento) => {
+    const caixa = simulacaoRef.current?.getBoundingClientRect();
+    if (!caixa || busy) return;
+    evento.preventDefault();
+    evento.currentTarget.setPointerCapture(evento.pointerId);
+    setArrastando(true);
+    const inicio = { x: evento.clientX, y: evento.clientY, left, top };
+    const livreX = 100 - effectiveWidth, livreY = 100 - height;
+    const mover = (e) => {
+      const novoLeft = inicio.left + (e.clientX - inicio.x) / caixa.width * 100;
+      const novoTop = inicio.top + (e.clientY - inicio.y) / caixa.height * 100;
+      setConfig(atual => ({
+        ...atual,
+        x_pct: livreX > 0 ? Math.round(Math.max(0, Math.min(100, novoLeft / livreX * 100))) : atual.x_pct,
+        y_pct: atual.posicao === 'manual' && livreY > 0 ? Math.round(Math.max(0, Math.min(100, novoTop / livreY * 100))) : atual.y_pct,
+      }));
+    };
+    const soltar = () => {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', soltar);
+      setArrastando(false);
+    };
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+  };
   return <section className="w-full lg:w-[94%] mx-auto bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl">
     <h2 className="text-lg font-bold text-center">{t('marca.titulo')}</h2>
     <p className="text-sm text-slate-400 my-3 text-center">{t('marca.descricao')}</p>
@@ -90,11 +119,14 @@ export function BrandTab() {
         <button disabled={!config.tem_imagem} onClick={async () => { if (await ask(t('marca.removerPergunta'), t('marca.titulo'))) action(() => apiFetch('/marca', { method: 'DELETE' }), t('marca.removida')); }}>{t('marca.remover')}</button>
       </fieldset>
       <div>
-        <div className="relative w-full max-w-72 mx-auto aspect-[9/16] bg-slate-900 overflow-hidden rounded-xl border border-purple-500/40">
+        <div ref={simulacaoRef} className="relative w-full max-w-72 mx-auto aspect-[9/16] bg-slate-900 overflow-hidden rounded-xl border border-purple-500/40 touch-none">
           {config.posicao === 'divisao' && <div className="absolute top-0 w-full aspect-video bg-slate-700 flex items-center justify-center text-xs">{t('marca.webcamIlustrativa')}</div>}
           <span className="absolute bottom-1/3 w-full text-center text-slate-500 text-xs">{t('marca.conteudoCorte')}</span>
-          {config.tem_imagem && <img src={`${API_BASE_URL}/marca/imagem?t=${revision}`} alt={t('marca.altMarca')} onLoad={e => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} className="absolute" style={{ width: `${effectiveWidth}%`, height: `${height}%`, left: `${left}%`, top: `${top}%`, opacity: config.ativo ? 1 : 0.35 }} />}
+          {config.tem_imagem && <img src={`${API_BASE_URL}/marca/imagem?t=${revision}`} alt={t('marca.altMarca')} onLoad={e => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} onPointerDown={arrastarMarca} draggable={false} title={t('marca.arrastar')}
+            className={`absolute select-none outline-dashed outline-1 ${arrastando ? 'cursor-grabbing outline-cyan-300' : 'cursor-grab outline-transparent hover:outline-cyan-300/70'}`}
+            style={{ width: `${effectiveWidth}%`, height: `${height}%`, left: `${left}%`, top: `${top}%`, opacity: config.ativo ? 1 : 0.35 }} />}
         </div>
+        {config.tem_imagem && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t(config.posicao === 'manual' ? 'marca.arrastarManual' : 'marca.arrastarHorizontal')}</p>}
         <p className="text-xs text-slate-400 max-w-56 mt-2">{t('marca.simulacao')}</p>
       </div>
       <aside className="rounded-xl border border-cyan-800/50 bg-gradient-to-br from-purple-950/40 to-cyan-950/20 p-5 space-y-4 text-sm text-slate-300 leading-relaxed">
