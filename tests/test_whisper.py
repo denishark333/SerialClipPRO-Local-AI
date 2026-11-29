@@ -1,0 +1,89 @@
+import contextlib
+import io
+import unittest
+from unittest.mock import MagicMock, patch
+
+from core import whisper
+
+
+class CarregarModeloTests(unittest.TestCase):
+    def setUp(self):
+        whisper.redefinir()
+        self.addCleanup(whisper.redefinir)
+
+    def carregar(self, gpus=1, precisoes=('float16', 'int8'), gpu_falha=False):
+        def criar(modelo, device, compute_type):
+            instancia = MagicMock(device=device, compute_type=compute_type)
+            if device == 'cuda' and gpu_falha:
+                instancia.transcribe.side_effect = RuntimeError('Library cudnn_ops64_9.dll is not found')
+            else:
+                instancia.transcribe.return_value = (iter([]), None)
+            return instancia
+
+        with patch('faster_whisper.WhisperModel', side_effect=criar) as classe, \
+                patch('ctranslate2.get_cuda_device_count', return_value=gpus), \
+                patch('ctranslate2.get_supported_compute_types', return_value=set(precisoes)), \
+                contextlib.redirect_stdout(io.StringIO()) as saida:
+            primeiro = whisper.carregar_modelo()
+            segundo = whisper.carregar_modelo()
+        return primeiro, segundo, classe, saida.getvalue()
+
+    def test_usa_gpu_testada_com_a_melhor_precisao(self):
+        primeiro, segundo, classe, saida = self.carregar()
+        self.assertEqual((primeiro.device, primeiro.compute_type), ('cuda', 'float16'))
+        self.assertEqual((segundo.device, segundo.compute_type), ('cuda', 'float16'))
+        # Só o primeiro modelo passa pelo teste de inferência.
+        primeiro.transcribe.assert_called_once()
+        segundo.transcribe.assert_not_called()
+        self.assertEqual(whisper.dispositivo(), 'GPU')
+        self.assertIn('CUDA/float16', saida)
+
+    def test_sem_float16_usa_proxima_precisao_suportada(self):
+        primeiro, _, _, _ = self.carregar(precisoes=('int8_float16', 'int8'))
+        self.assertEqual(primeiro.compute_type, 'int8_float16')
+
+    def test_falha_na_primeira_inferencia_volta_para_cpu(self):
+        primeiro, segundo, _, saida = self.carregar(gpu_falha=True)
+        self.assertEqual((primeiro.device, primeiro.compute_type), ('cpu', 'int8'))
+        self.assertEqual(segundo.device, 'cpu')
+        self.assertEqual(whisper.dispositivo(), 'CPU')
+        self.assertIn('GPU indisponível', saida)
+
+    def test_sem_gpu_usa_cpu_sem_tentar_cuda(self):
+        primeiro, _, classe, _ = self.carregar(gpus=0)
+        self.assertEqual(primeiro.device, 'cpu')
+        self.assertTrue(all(c.kwargs['device'] == 'cpu' for c in classe.call_args_list))
+
+
+class DllsCudaTests(unittest.TestCase):
+    def setUp(self):
+        whisper._dlls_registradas = False
+        self.addCleanup(setattr, whisper, '_dlls_registradas', False)
+
+    def registrar(self, pasta_dados, com_cublas):
+        import tempfile
+        from pathlib import Path
+        cuda = Path(pasta_dados) / 'tools' / 'cuda'
+        if com_cublas:
+            cuda.mkdir(parents=True)
+            (cuda / 'cublas64_12.dll').write_bytes(b'')
+        with patch.object(whisper, 'pasta_cuda_instalada', return_value=cuda),                 patch.object(whisper.sys, 'platform', 'win32'),                 patch.object(whisper.sys, 'path', [tempfile.gettempdir() + '/sem-nvidia']),                 patch.object(whisper.os, 'add_dll_directory', create=True) as registrar,                 patch.dict(whisper.os.environ, {'PATH': 'C:/sistema'}):
+            whisper._registrar_dlls_cuda()
+            return [c.args[0] for c in registrar.call_args_list], whisper.os.environ['PATH'], cuda
+
+    def test_app_instalado_usa_o_cublas_da_pasta_de_dados(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as pasta:
+            registradas, caminho, cuda = self.registrar(pasta, True)
+            self.assertEqual(registradas, [str(cuda)])
+            self.assertTrue(caminho.startswith(str(cuda)))
+
+    def test_sem_aceleracao_instalada_nada_e_registrado(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as pasta:
+            registradas, _, _ = self.registrar(pasta, False)
+            self.assertEqual(registradas, [])
+
+
+if __name__ == '__main__':
+    unittest.main()

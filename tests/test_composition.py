@@ -1,0 +1,215 @@
+import io
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from unittest import TestCase, skipUnless
+from unittest.mock import patch
+
+from PIL import Image
+from core import branding
+from core.composition import compor_video
+
+
+class CompositionTests(TestCase):
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_webcam_separada_com_recorte_central_sem_faixas_e_marca(self):
+        with tempfile.TemporaryDirectory() as pasta, patch.object(branding, 'BRAND_DIR', Path(pasta)/'marca'):
+            origem = Image.new('RGB', (320, 180), 'red')
+            origem.paste('blue', (160, 0, 320, 180))
+            origem.paste('white', (0, 0, 40, 180))
+            origem.paste('white', (280, 0, 320, 180))
+            caminho = Path(pasta)/'origem.png'
+            origem.save(caminho)
+            png = io.BytesIO()
+            Image.new('RGBA', (100, 100), (0, 255, 0, 255)).save(png, format='PNG')
+            branding.upload(png.getvalue())
+            marca = branding.snapshot(pasta)
+            filtro, altura = compor_video({'modo_estudio_ativo': True,
+                'crop_webcam': {'w': 50, 'h': 50, 'x': 50, 'y': 0}}, 320, 180)
+            resultado = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(caminho),
+                '-i', marca['arquivo'], '-filter_complex', filtro+';'+branding.filtro_marca(marca, altura),
+                '-map', '[v_marca]', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                capture_output=True, timeout=30)
+            self.assertEqual(resultado.returncode, 0, resultado.stderr)
+            imagem = Image.frombytes('RGB', (1080, 1920), resultado.stdout)
+            def cor(x, y, canal):
+                pixel = imagem.getpixel((x, y))
+                self.assertGreater(pixel[canal], 230, pixel)
+                self.assertLess(sum(pixel)-pixel[canal], 35, pixel)
+            cor(540, 100, 2)  # Webcam azul acima.
+            for y in (altura+10, (altura+1920)//2, 1910):
+                cor(10, y, 0)  # Recorte central vermelho: sem margem branca nem faixa preta.
+                cor(1070, y, 2)  # Recorte central azul até a base do vídeo.
+            cor(540, altura, 1)  # Marca ativada pelo upload na divisão.
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_foco_do_conteudo_desloca_o_recorte_vertical(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            # Faixas verticais: vermelho | verde | azul. O recorte 9:16 pega cerca de 1/3 da largura.
+            origem = Image.new('RGB', (320, 180), 'lime')
+            origem.paste('red', (0, 0, 100, 180))
+            origem.paste('blue', (220, 0, 320, 180))
+            caminho = Path(pasta)/'origem.png'
+            origem.save(caminho)
+
+            def centro(config, altura_saida=1920):
+                filtro, altura = compor_video(config, 320, 180)
+                resultado = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(caminho), '-filter_complex', filtro,
+                    '-map', '[v_final]', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                    capture_output=True, timeout=30)
+                self.assertEqual(resultado.returncode, 0, resultado.stderr)
+                imagem = Image.frombytes('RGB', (1080, 1920), resultado.stdout)
+                return imagem.getpixel((540, (altura + 1920) // 2))
+
+            def dominante(pixel):
+                return max(range(3), key=lambda canal: pixel[canal])
+
+            self.assertEqual(dominante(centro({})), 1)  # Sem foco salvo: centro (verde).
+            self.assertEqual(dominante(centro({'foco_conteudo': 0})), 0)
+            self.assertEqual(dominante(centro({'foco_conteudo': 100})), 2)
+            estudio = {'modo_estudio_ativo': True, 'crop_webcam': {'w': 30, 'h': 30, 'x': 0, 'y': 0}}
+            self.assertEqual(dominante(centro({**estudio, 'foco_conteudo': 0})), 0)
+            self.assertEqual(dominante(centro({**estudio, 'foco_conteudo': 100})), 2)
+
+    def test_foco_invalido_volta_para_o_centro(self):
+        from core.composition import posicao_x
+        for valor in (None, 'abc', float('nan'), float('inf')):
+            self.assertEqual(posicao_x({'foco_conteudo': valor}), '(iw-ow)*0.5000')
+        self.assertEqual(posicao_x({'foco_conteudo': 150}), '(iw-ow)*1.0000')
+        self.assertEqual(posicao_x({'foco_conteudo': -5}), '(iw-ow)*0.0000')
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_podcast_empilha_as_duas_pessoas_sem_faixas(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            # Pessoa vermelha à esquerda, pessoa azul à direita, fundo branco.
+            origem = Image.new('RGB', (320, 180), 'white')
+            origem.paste('red', (10, 30, 150, 150))
+            origem.paste('blue', (170, 30, 310, 150))
+            caminho = Path(pasta)/'origem.png'
+            origem.save(caminho)
+            # Áreas 9:8 dentro de cada pessoa (porcentagem de 320x180).
+            esquerda = {'x': 20/320*100, 'y': 40/180*100, 'w': 90/320*100, 'h': 80/180*100}
+            direita = {'x': 200/320*100, 'y': 40/180*100, 'w': 90/320*100, 'h': 80/180*100}
+
+            def render(config):
+                filtro, altura = compor_video(config, 320, 180)
+                resultado = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(caminho), '-filter_complex', filtro,
+                    '-map', '[v_final]', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                    capture_output=True, timeout=30)
+                self.assertEqual(resultado.returncode, 0, resultado.stderr)
+                return Image.frombytes('RGB', (1080, 1920), resultado.stdout), altura
+
+            def cor(imagem, x, y, canal):
+                pixel = imagem.getpixel((x, y))
+                self.assertGreater(pixel[canal], 230, (x, y, pixel))
+                self.assertLess(sum(pixel)-pixel[canal], 35, (x, y, pixel))
+
+            podcast = {'modo_estudio_ativo': True, 'layout_estudio': 'podcast'}
+            lados = {'crop_esquerda': esquerda, 'crop_direita': direita}
+            imagem, altura = render({**podcast, **lados})
+            self.assertEqual(altura, 960)
+            for x in (5, 540, 1074):
+                for y in (5, 480, 954):
+                    cor(imagem, x, y, 0)  # Pessoa 1 ocupa toda a metade de cima.
+                for y in (966, 1440, 1914):
+                    cor(imagem, x, y, 2)  # Pessoa 2 ocupa toda a metade de baixo.
+            invertido, _ = render({**podcast, **lados, 'podcast_direita_em_cima': True})
+            cor(invertido, 540, 480, 2)
+            cor(invertido, 540, 1440, 0)
+
+    def test_podcast_so_vale_com_o_estudio_ativo_e_tem_areas_padrao(self):
+        from core.composition import modo_podcast
+        self.assertFalse(modo_podcast({'layout_estudio': 'podcast'}))
+        self.assertFalse(modo_podcast({'modo_estudio_ativo': True}))
+        self.assertTrue(modo_podcast({'modo_estudio_ativo': True, 'layout_estudio': 'podcast'}))
+        filtro, altura = compor_video({'modo_estudio_ativo': False, 'layout_estudio': 'podcast'}, 1920, 1080)
+        self.assertNotIn('vstack', filtro)
+        self.assertEqual(altura, 0)
+        # Sem os lados marcados, com áreas inválidas ou fora da sua metade, usa as duas metades padrão.
+        filtro, altura = compor_video({'modo_estudio_ativo': True, 'layout_estudio': 'podcast',
+                                       'crop_esquerda': {'x': 30, 'y': 0, 'w': 40, 'h': 50},
+                                       'crop_direita': None}, 1920, 1080)
+        self.assertEqual(altura, 960)
+        self.assertIn('crop=960:852:0:112', filtro)
+        self.assertIn('crop=960:852:960:112', filtro)
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_podcast_com_area_vertical_mostra_a_faixa_central(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            # Coluna vertical na metade esquerda: vermelho em cima e embaixo, verde na faixa central 9:8.
+            origem = Image.new('RGB', (320, 180), 'white')
+            origem.paste('red', (40, 0, 130, 180))
+            origem.paste('lime', (40, 50, 130, 130))
+            caminho = Path(pasta)/'origem.png'
+            origem.save(caminho)
+            # Área 9:16 de 90x160 px; a faixa 9:8 do centro tem 90x80 px (y de 50 a 130).
+            area = {'x': 40/320*100, 'y': 10/180*100, 'w': 90/320*100, 'h': 160/180*100}
+            filtro, _ = compor_video({'modo_estudio_ativo': True, 'layout_estudio': 'podcast',
+                                      'crop_esquerda': area}, 320, 180)
+            resultado = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(caminho), '-filter_complex', filtro,
+                '-map', '[v_final]', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                capture_output=True, timeout=30)
+            self.assertEqual(resultado.returncode, 0, resultado.stderr)
+            imagem = Image.frombytes('RGB', (1080, 1920), resultado.stdout)
+            for y in (10, 480, 950):  # Metade de cima: o lado esquerdo.
+                pixel = imagem.getpixel((540, y))
+                self.assertGreater(pixel[1], 230, (y, pixel))
+                self.assertLess(pixel[0] + pixel[2], 35, (y, pixel))
+
+    def test_podcast_perfil_centralizado_usa_um_corte_vertical_unico(self):
+        from core.composition import modo_podcast
+        config = {'modo_estudio_ativo': True, 'layout_estudio': 'podcast', 'perfil_podcast': 'centralizado',
+                  'foco_conteudo': 30}
+        filtro, altura = compor_video(config, 1920, 1080)
+        self.assertEqual(altura, 0)
+        self.assertNotIn('vstack', filtro)
+        self.assertIn('crop=1080:1920:(iw-ow)*0.3000', filtro)
+        self.assertTrue(modo_podcast(config))
+        from core.composition import legenda_no_centro
+        self.assertFalse(legenda_no_centro(config))  # No corte único a legenda volta para baixo.
+        self.assertTrue(legenda_no_centro({**config, 'perfil_podcast': 'dividido'}))
+        self.assertFalse(legenda_no_centro({'modo_estudio_ativo': True, 'layout_estudio': 'webcam'}))
+
+
+class MarcaNoPodcastTests(TestCase):
+    marca = {'largura_pct': 35, 'x_pct': 100, 'y_pct': 50, 'posicao': 'divisao', 'aspecto': 2}
+
+    def test_podcast_sempre_no_topo_com_a_posicao_horizontal_escolhida(self):
+        from core import branding
+        # Sem o topo, "divisão" poria a marca na emenda da tela dividida, em cima da legenda.
+        self.assertIn('overlay=702:866', branding.filtro_marca(self.marca, 960))
+        self.assertIn(f'overlay=702:{branding.MARGEM_TOPO_PODCAST}', branding.filtro_marca(self.marca, 960, topo=True))
+        self.assertIn(f'overlay=702:{branding.MARGEM_TOPO_PODCAST}', branding.filtro_marca(self.marca, 0, topo=True))
+
+    def test_posicao_topo_escolhida_fora_do_podcast(self):
+        from core import branding
+        self.assertIn(f'overlay=702:{branding.MARGEM_TOPO_PODCAST}',
+                      branding.filtro_marca({**self.marca, 'posicao': 'topo'}, 600))
+        self.assertEqual(branding.MarcaConfig(posicao='topo').posicao, 'topo')
+
+
+class WebcamLivreTests(TestCase):
+    def test_webcam_vertical_entra_inteira_com_sobras_desfocadas(self):
+        import shutil as _sh
+        if not _sh.which('ffmpeg'):
+            self.skipTest('FFmpeg ausente')
+        from core.composition import ALTURA_WEBCAM
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Image.new('RGB', (320, 180), 'black')
+            origem.paste((255, 0, 0), (240, 30, 300, 150))  # webcam vertical vermelha (60 x 120)
+            caminho = Path(pasta) / 'origem.png'
+            origem.save(caminho)
+            filtro, altura = compor_video({'modo_estudio_ativo': True,
+                'crop_webcam': {'x': 75, 'y': 100 / 6, 'w': 18.75, 'h': 200 / 3}}, 320, 180)
+            self.assertEqual(altura, ALTURA_WEBCAM)
+            self.assertIn('boxblur', filtro)
+            resultado = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(caminho), '-filter_complex', filtro,
+                '-map', '[v_final]', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, timeout=30)
+            self.assertEqual(resultado.returncode, 0, resultado.stderr)
+            imagem = Image.frombytes('RGB', (1080, 1920), resultado.stdout)
+            self.assertGreater(imagem.getpixel((540, 300))[0], 200)  # webcam inteira no centro
+            lateral = imagem.getpixel((40, 300))
+            self.assertGreater(lateral[0], 120)  # sobra: a própria webcam desfocada, não barra preta
+        filtro, _ = compor_video({'modo_estudio_ativo': True, 'crop_webcam': {'x': 60, 'y': 55, 'w': 35, 'h': 35}}, 1920, 1080)
+        self.assertNotIn('boxblur', filtro)  # 16:9 preenche, como antes

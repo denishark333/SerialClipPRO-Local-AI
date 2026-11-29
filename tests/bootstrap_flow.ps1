@@ -1,0 +1,135 @@
+param([string]$DataDir, [ValidateSet('success','failed-runtime','restart','installer','models','repair','outdated-ollama','cuda')][string]$Scenario = 'success')
+# Simula instaladores/rede; nunca instala programas nem abre janelas.
+. (Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts\bootstrap.ps1') -LibraryOnly
+$env:CLIPPRO_DATA_DIR = $DataDir
+$script:SkipLaunch = $Scenario -eq 'installer'
+$script:Calls = [Collections.Generic.List[string]]::new()
+$script:NetReady = $false
+$script:VCReady = $false
+$script:WVReady = $false
+function Unblock-Package($PackageRoot) { $script:Calls.Add('unblock') }
+function Refresh-Path {}
+function Start-Transcript { param($LiteralPath, [switch]$Append) }
+function Stop-Transcript {}
+function Test-NetFramework { return $script:NetReady }
+function Test-VCRuntime { return $script:VCReady }
+function Test-WebView { return $script:WVReady }
+function Test-Command($Name) { return $true }
+function Get-Download($Url, $Destination) { $script:Calls.Add('download:' + [IO.Path]::GetFileName($Destination)) }
+function Assert-SignedInstaller($File, $Publisher) { $script:Calls.Add('signature') }
+function Invoke-Installer($File, $Arguments, [switch]$Elevate) {
+    $script:Calls.Add('install:' + [IO.Path]::GetFileName($File))
+    $script:NetReady = $script:VCReady = $script:WVReady = $true
+    if ($Scenario -eq 'restart') { $script:RestartRequired = $true }
+}
+function Install-FFmpeg($Cache, $DataDir) { $script:Calls.Add('ffmpeg') }
+function ffmpeg { $global:LASTEXITCODE = 0 }
+function ffprobe { $global:LASTEXITCODE = 0 }
+function ollama { $global:LASTEXITCODE = 0 }
+function Invoke-RestMethod { param($Uri, $TimeoutSec); return @{ models = @(@{name='llama3.1:latest'}) } }
+function Start-Process {
+    param($FilePath, $ArgumentList, $WindowStyle, [switch]$PassThru, [switch]$Wait)
+    $script:Calls.Add("process:$ArgumentList")
+    if ($PassThru) { return @{ ExitCode = $(if($Scenario -eq 'failed-runtime' -and $ArgumentList -eq '--self-test'){1}else{0}) } }
+}
+function Wait-AppSetup($AppPath, $Argument, $Label) {
+    return Start-Process -FilePath $AppPath -ArgumentList $Argument -PassThru
+}
+$script:PullFalhas = 0
+function Invoke-OllamaPull($Nome, $Inicio, $Fim) {
+    if ($Scenario -eq 'outdated-ollama' -and $script:PullFalhas -eq 0) {
+        $script:PullFalhas++
+        throw 'Download de Gemma 4 12B: pull model manifest: 412: requires a newer version of Ollama'
+    }
+    $script:Calls.Add("pull:$Nome")
+}
+function Install-Ollama($Cache) { $script:Calls.Add('install-ollama') }
+function Wait-Ollama($DataDir) { return @{ models = @(@{name='llama3.1:latest'}) } }
+function Get-Process { param($Name, $ErrorAction) }
+if ($Scenario -ne 'cuda') { function Install-Cuda($Cache, $DataDir, $Inicio, $Fim) { $script:Calls.Add('cuda') } }
+
+function Test-ConfigIa($Esperado) {
+    $config = Join-Path $DataDir 'config_ia.json'
+    $bytes = [IO.File]::ReadAllBytes($config)
+    if ($bytes[0] -eq 0xEF) { throw 'config_ia.json gravado com BOM.' }
+    $modelo = ([Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json).modelo
+    if ($modelo -ne $Esperado) { throw "Modelo configurado: $modelo (esperado $Esperado)" }
+}
+
+if ($Scenario -eq 'cuda') {
+    # Extracao real a partir de um pacote falso; so o download e simulado.
+    New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
+    $fonte = Join-Path $DataDir 'fonte'
+    New-Item -ItemType Directory -Path (Join-Path $fonte 'nvidia\cublas\bin') -Force | Out-Null
+    foreach ($dll in @('cublas64_12.dll', 'cublasLt64_12.dll', 'nvblas64_12.dll')) {
+        Set-Content -LiteralPath (Join-Path $fonte "nvidia\cublas\bin\$dll") -Value $dll
+    }
+    $pacote = Join-Path $DataDir 'pacote.zip'
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory($fonte, $pacote)
+    function Get-DownloadProgresso($Url, $Destination, $Inicio, $Fim, $Rotulo) { Copy-Item -LiteralPath $pacote -Destination $Destination }
+    $script:CublasSha256 = (Get-FileHash -LiteralPath $pacote -Algorithm SHA256).Hash
+    $cache = Join-Path $DataDir 'cache'; New-Item -ItemType Directory -Path $cache -Force | Out-Null
+    Install-Cuda $cache $DataDir 22 34
+    $cuda = Join-Path $DataDir 'tools\cuda'
+    $extraidos = @(Get-ChildItem -LiteralPath $cuda | ForEach-Object Name | Sort-Object)
+    if (($extraidos -join ',') -ne 'cublas64_12.dll,cublasLt64_12.dll') { throw "Extraidos: $($extraidos -join ',')" }
+    if (Test-Path -LiteralPath (Join-Path $cache 'nvidia-cublas.whl')) { throw 'Pacote baixado nao foi removido.' }
+    # Pacote adulterado: hash diferente interrompe a instalacao.
+    Remove-Item -LiteralPath $cuda -Recurse -Force
+    $script:CublasSha256 = '0' * 64
+    try { Install-Cuda $cache $DataDir 22 34; throw 'Hash invalido foi aceito.' }
+    catch { if ($_.Exception.Message -notlike '*SHA256*') { throw } }
+    Write-Host "FLOW_OK:$Scenario"
+    exit 0
+}
+
+if ($Scenario -in @('models', 'repair', 'outdated-ollama')) {
+    New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
+    if ($Scenario -eq 'repair') { Save-ConfigIa $DataDir 'qwen3.5:9b' }
+    $script:WVReady = $script:NetReady = $script:VCReady = $true
+    switch ($Scenario) {
+        'models' { $result = Install-ClipPro -Modelos 'llama3.1,gemma4:12b' -Gpu }
+        'repair' { $result = Install-ClipPro }
+        'outdated-ollama' { $result = Install-ClipPro -Modelos 'gemma4:12b' }
+    }
+    if ($result -ne 0) { throw "Retorno invalido: $result" }
+    switch ($Scenario) {
+        'models' {
+            # Llama ja instalado: so o Gemma e baixado, e ele vira o modelo da curadoria.
+            if (-not $script:Calls.Contains('cuda')) { throw 'Aceleracao NVIDIA nao foi preparada.' }
+            if (-not $script:Calls.Contains('pull:gemma4:12b') -or $script:Calls.Contains('pull:llama3.1')) { throw "Downloads: $($script:Calls -join ',')" }
+            Test-ConfigIa 'gemma4:12b'
+        }
+        'repair' {
+            if ($script:Calls.Contains('cuda')) { throw 'Reparo sem escolha nao deveria baixar CUDA.' }
+            if (-not $script:Calls.Contains('pull:qwen3.5:9b')) { throw 'Reparo nao verificou o modelo configurado.' }
+            Test-ConfigIa 'qwen3.5:9b'
+        }
+        'outdated-ollama' {
+            if (-not $script:Calls.Contains('install-ollama') -or -not $script:Calls.Contains('pull:gemma4:12b')) { throw "Atualizacao do Ollama nao ocorreu: $($script:Calls -join ',')" }
+            Test-ConfigIa 'gemma4:12b'
+        }
+    }
+    Write-Host "FLOW_OK:$Scenario"
+    exit 0
+}
+try {
+    $result = Install-ClipPro
+    if ($Scenario -eq 'failed-runtime') { throw 'Falha de runtime foi ignorada.' }
+    if ($Scenario -eq 'restart') {
+        if ($result -ne 3010 -or $script:Calls.Contains('process:')) { throw 'Reinicio tratado incorretamente.' }
+    } else {
+        if ($result -ne 0) { throw "Retorno invalido: $result" }
+        $expected = @('unblock','ffmpeg','process:--self-test','process:--prepare-models')
+        if ($Scenario -ne 'installer') { $expected += 'process:' }
+        elseif ($script:Calls.Contains('process:')) { throw 'Preparacao do instalador abriu app antes da conclusao.' }
+        foreach ($step in $expected) {
+            if (-not $script:Calls.Contains($step)) { throw "Etapa ausente: $step" }
+        }
+    }
+} catch {
+    if ($Scenario -ne 'failed-runtime' -or $_.Exception.Message -notlike 'Teste do aplicativo falhou*') { throw }
+    if ($script:Calls.Contains('process:--prepare-models') -or $script:Calls.Contains('process:')) { throw 'Falha nao interrompeu o fluxo.' }
+}
+Write-Host "FLOW_OK:$Scenario"

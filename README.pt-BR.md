@@ -246,6 +246,17 @@ Abra http://127.0.0.1:8765. Para desenvolvimento com atualização automática, 
 
 Fechar a aba do navegador não encerra o servidor. Para encerrar, pressione **Ctrl+C no terminal que executou `main.py`** e aguarde o retorno do prompt antes de iniciar novamente. O encerramento solicita cancelamento do pipeline e aguarda as tarefas terminarem; chamadas de modelos podem demorar a responder. Se a porta estiver ocupada, a inicialização informa o conflito sem abrir outra aba. No desktop, feche a janela após terminar/cancelar o processamento; revisões e previews também bloqueiam o fechamento enquanto estão ativos. Encerramento forçado pelo Gerenciador de Tarefas não garante a limpeza de subprocessos ou temporários.
 
+### Testes
+
+A pasta `tests/` reúne os testes automatizados (unittest). Eles usam mídia sintética gerada pelo FFmpeg e simulam a rede, o yt-dlp e os modelos de IA: não baixam nada nem carregam modelos. Na raiz do projeto, com o ambiente ativo:
+
+```powershell
+$env:CLIPPRO_DATA_DIR = "$env:TEMP\clippro-testdata"
+python -m unittest discover -s tests
+```
+
+`CLIPPRO_DATA_DIR` mantém os dados dos testes fora da pasta do projeto. Os testes que precisam do FFmpeg são pulados quando ele não está no PATH.
+
 ## Instalador - Windows x64
 
 A distribuição usa um único `Serial-ClipPRO-X.Y.Z-Setup-x64.exe` (Inno Setup). A página de componentes mostra os essenciais (fixos) e as opções: modelos de IA e aceleração NVIDIA. Depois da cópia dos arquivos, o assistente executa `bootstrap.ps1` sem console, com `-Modelos` e `-Gpu`; o script emite linhas `@@PROGRESSO|pct|mensagem`, que o assistente usa na barra de progresso.

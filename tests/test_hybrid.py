@@ -1,0 +1,75 @@
+import json
+import unittest
+from unittest.mock import patch
+
+from core.hybrid import planejar_janelas, planejar_picos
+from core.curation import analisar_contexto
+from core.execution import Execucao
+from core.pipeline import obter_stream_youtube
+from api.models import PipelineRequest
+from pydantic import ValidationError
+
+
+class HybridTests(unittest.TestCase):
+    def test_orcamento_e_cobertura_em_sete_horas(self):
+        plano = planejar_janelas(list(range(600, 24000, 400)), 25200, 40, 600)
+        self.assertLessEqual(len(plano), 40)
+        self.assertLessEqual(sum(j['fim']-j['inicio'] for j in plano), 3600)
+        self.assertTrue(all(600 <= j['inicio'] < j['fim'] <= 25200 for j in plano))
+        self.assertGreater(max(j['inicio'] for j in plano), 23000)
+        self.assertGreaterEqual(sum(j['origem'] == 'cobertura_temporal' for j in plano), 14)
+
+    def test_cobertura_mesmo_sem_picos_e_video_curto(self):
+        plano = planejar_janelas([], 25200, 40)
+        self.assertEqual(len(plano), 40)
+        curto = planejar_janelas([], 20, 40, 600)
+        self.assertEqual(len(curto), 1)
+        self.assertEqual(curto[0]['inicio'], 0)
+        self.assertEqual(curto[0]['fim'], 20)
+
+    def test_nao_junta_contextos_de_amostras_distantes(self):
+        grupos = [[{'id': f'{i}-{j}', 'start': i*1000+j*10, 'end': i*1000+j*10+9,
+                    'text': 'Conversa com chat', 'amostra': i} for j in range(3)] for i in range(2)]
+        transcricao = {'duracao': 1100, 'segmentos': sum(grupos, []), 'janelas_amostradas': grupos}
+        with patch('core.curation.ollama.Client') as cliente:
+            cliente.return_value.chat.return_value = {'message': {'content': '{"momentos": []}'}}
+            rel = analisar_contexto(transcricao, 2, Execucao())
+            for call in cliente.return_value.chat.call_args_list:
+                enviados = json.loads(call.kwargs['messages'][1]['content'])['segmentos']
+                self.assertEqual(len({s['amostra'] for s in enviados}), 1)
+        self.assertEqual({s['amostra'] for s in rel['selecionados']}, {0, 1})
+
+    def test_youtube_hibrido_obtem_fontes_sem_download(self):
+        with patch('core.pipeline.yt_dlp.YoutubeDL') as ydl:
+            sessao = ydl.return_value.__enter__.return_value
+            sessao.extract_info.return_value = {'formats': [
+                {'url': 'audio', 'vcodec': 'none', 'acodec': 'aac'},
+                {'url': 'video', 'vcodec': 'h264', 'acodec': 'none'},
+            ]}
+            self.assertEqual(obter_stream_youtube('url', incluir_audio=True), ('audio', 'video'))
+            sessao.download.assert_not_called()
+            ydl.assert_called_once_with({'quiet': True, 'no_warnings': True, 'skip_download': True})
+
+    def test_picos_uma_amostra_por_pico_da_vod_inteira(self):
+        picos = [700, 9000, 30000, 54000]
+        plano = planejar_picos(picos, 55000, ignorar_inicio=600)
+        self.assertEqual([j['inicio'] for j in plano], [670, 8970, 29970, 53970])
+        self.assertTrue(all(j['fim'] - j['inicio'] == 90 and j['origem'] == 'pico_audio' for j in plano))
+
+    def test_picos_ignora_abertura_e_sobreposicao(self):
+        plano = planejar_picos([100, 700, 720, 54990], 55000, ignorar_inicio=600)
+        # 100 está na abertura; 720 sobrepõe 700; 54990 é ajustado ao fim da VOD.
+        self.assertEqual([(j['inicio'], j['fim']) for j in plano], [(670, 760), (54910, 55000)])
+
+    def test_picos_em_video_curto(self):
+        self.assertEqual(planejar_picos([5], 20, ignorar_inicio=600), [{'inicio': 0, 'fim': 20, 'origem': 'pico_audio'}])
+
+    def test_limites_validos(self):
+        self.assertEqual(PipelineRequest(entrada='vod').modo_curadoria, 'hibrido')
+        for valor in (0, 81):
+            with self.assertRaises(ValidationError):
+                PipelineRequest(entrada='vod', limite_amostras=valor)
+
+
+if __name__ == '__main__':
+    unittest.main()
