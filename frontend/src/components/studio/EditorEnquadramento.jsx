@@ -324,7 +324,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
               ? 'bg-gradient-to-r from-pink-500 via-fuchsia-500 to-rose-500 scale-105'
               : 'bg-gradient-to-r from-[#b3ff33] via-[#00ffcc] to-[#7be619] shadow-[0_0_20px_rgba(179,255,51,0.25)]'
           }`}>
-            <div className={`w-48 rounded-[10px] overflow-hidden bg-black relative transition-opacity ${cenaSemWebcam ? 'opacity-30' : ''}`} style={{ aspectRatio: 16 / 9 }}>
+            <div className={`w-48 rounded-[10px] overflow-hidden bg-black relative transition-[filter] ${cenaSemWebcam ? 'brightness-[.3] grayscale' : ''}`} style={{ aspectRatio: 16 / 9 }}>
               {isVideo ? (
                 <>
                   {!webcamPreenche && (
@@ -433,7 +433,8 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#b3ff33_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none"></div>
 
           {/* Moldura do recorte vertical do conteúdo */}
-          {mediaReady && !hasMediaError && larguraMoldura < 100 && !dividido && (
+          {/* Na cena em tela cheia o corte é o close no rosto: a moldura do conteúdo não vale ali. */}
+          {mediaReady && !hasMediaError && larguraMoldura < 100 && !dividido && cenaSemWebcam?.perfil !== 'close' && (
             <>
               <div className="absolute inset-y-0 left-0 bg-black/55 pointer-events-none" style={{ width: `${esquerdaMoldura}%` }} />
               <div className="absolute inset-y-0 right-0 bg-black/55 pointer-events-none" style={{ width: `${100 - esquerdaMoldura - larguraMoldura}%` }} />
