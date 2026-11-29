@@ -1,6 +1,6 @@
 """VODs da Kick quando a API usada pelo yt-dlp não encontra o vídeo.
 
-VODs com o identificador novo (UUID v7, como kick.com/canal/videos/01a1f13a-…)
+VODs com o identificador novo (UUID v7, como kick.com/canal/videos/00000000-…)
 não existem em /api/v1/video, que o yt-dlp consulta. A própria página do VOD
 traz a playlist HLS na metatag og:video. A Kick só entrega a página a quem se
 apresenta como navegador, por isso a busca usa o curl_cffi.
