@@ -81,3 +81,10 @@ export function enquadramentoParaConfig({ ativo, layout = 'webcam', webcam, foco
     podcast_direita_em_cima: direitaEmCima,
   };
 }
+
+// Cores dos quadros do Podcast: as mesmas no vídeo e em volta de cada parte da montagem.
+export const CORES_QUADRO = {
+  esquerda: { borda: 'border-cyan-300', anel: 'ring-cyan-300', fundo: 'bg-cyan-400/5' },
+  direita: { borda: 'border-amber-300', anel: 'ring-amber-300', fundo: 'bg-amber-400/5' },
+  centro: { borda: 'border-fuchsia-400', anel: 'ring-fuchsia-400', fundo: 'bg-fuchsia-400/5' },
+};

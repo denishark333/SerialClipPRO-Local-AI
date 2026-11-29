@@ -1,0 +1,80 @@
+import React from 'react';
+
+import { useI18n } from '../../i18n/useI18n';
+import { RecorteMidia } from './RecorteMidia';
+
+// Lupa da webcam: o espaço 16:9 da webcam no corte, como vai sair. Fora do 16:9, a webcam entra
+// inteira e as sobras recebem a mesma webcam desfocada. Nas cenas sem webcam, fica apagada.
+// Abaixo, o controle de largura do quadro.
+export function LupaWebcam({
+  isInteracting, isVideo, mediaUrl, mediaReady, webcamBox, webcamLupa, webcamPreenche, proporcaoWebcam,
+  webcamMovida, cenaSemWebcam, pipVideoRef, pipFundoRef, onMediaError, atualizar,
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="flex flex-col items-center justify-center bg-gradient-to-b from-[#070512] to-[#040308] border border-[#1b1528] p-2 rounded-2xl shadow-2xl">
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'webcam' }))}
+          className="self-end mb-1 rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+          ? {t('estudio.comoFuncionaPodcast')}
+        </button>
+        <div className="flex items-center gap-2 mb-2">
+          <span className={`w-2 h-2 rounded-full ${isInteracting ? 'bg-gradient-to-r from-pink-500 to-rose-500 animate-ping' : 'bg-gradient-to-r from-[#b3ff33] to-[#00ffcc]'}`}></span>
+          <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider">
+            {t('estudio.lupa')}
+          </span>
+        </div>
+
+        <div className={`relative p-[2px] rounded-xl transition-all duration-300 ${
+          isInteracting
+            ? 'bg-gradient-to-r from-pink-500 via-fuchsia-500 to-rose-500 scale-105'
+            : 'bg-gradient-to-r from-[#b3ff33] via-[#00ffcc] to-[#7be619] shadow-[0_0_20px_rgba(179,255,51,0.25)]'
+        }`}>
+          <div className={`w-48 rounded-[10px] overflow-hidden bg-black relative transition-[filter] ${cenaSemWebcam ? 'brightness-[.3] grayscale' : ''}`} style={{ aspectRatio: 16 / 9 }}>
+            {isVideo ? (
+              <>
+                {!webcamPreenche && (
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden blur-md brightness-90"
+                    style={{ aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { height: '100%' } : { width: '100%' }) }}>
+                    <RecorteMidia box={webcamLupa} mediaUrl={mediaUrl} videoRef={pipFundoRef} onError={onMediaError} />
+                  </div>
+                )}
+                <div className={`absolute overflow-hidden ${webcamPreenche ? 'inset-0' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'}`}
+                  style={webcamPreenche ? undefined
+                    : { aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { width: '100%' } : { height: '100%' }) }}>
+                  <RecorteMidia box={webcamLupa} mediaUrl={mediaUrl} videoRef={pipVideoRef} onError={onMediaError} />
+                </div>
+              </>
+            ) : (
+              <img
+                src={mediaUrl}
+                alt={t('estudio.altZoom')}
+                className="absolute inset-0 w-full h-full object-contain p-2"
+              />
+            )}
+          </div>
+        </div>
+        <span className="mt-2 max-w-56 text-center text-[11px] text-slate-500">
+          {t(webcamPreenche ? 'estudio.webcam169' : 'estudio.webcamLivre')}
+        </span>
+        {webcamMovida && (
+          <span className="mt-1 max-w-56 text-center text-[11px] font-bold text-fuchsia-300">{t('estudio.webcamReencontradaDica')}</span>
+        )}
+        {cenaSemWebcam && (
+          <span className="mt-1 max-w-56 text-center text-[11px] font-bold text-fuchsia-300">
+            {t(cenaSemWebcam.perfil === 'close' ? 'estudio.cenaCloseDica' : 'estudio.cenaConteudoDica')}
+          </span>
+        )}
+      </div>
+
+      <label className="block text-xs text-slate-300">{t('estudio.larguraWebcam', { valor: webcamBox.width.toFixed(1) })}
+        <input type="range" min="5" max="80" step="0.1" value={webcamBox.width} disabled={!mediaReady}
+          onChange={e => {
+            const razao = webcamBox.height / webcamBox.width;
+            const width = Math.min(Number(e.target.value), 100 - webcamBox.x, (100 - webcamBox.y) / razao);
+            atualizar({ webcam: { ...webcamBox, width, height: width * razao } });
+          }} className="mt-2 block w-full accent-cyan-400 disabled:opacity-40" />
+      </label>
+    </>
+  );
+}
