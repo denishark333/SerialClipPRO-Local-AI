@@ -48,6 +48,18 @@ Every clip can carry your channel's identity. When a clip is shared or reposted,
 
 To turn it off, uncheck **Apply branding to clips** and save; the image stays saved for later.
 
+## What's new in version 3.2.0
+
+- **Podcast with face tracking:** Automatic picks on its own, at each camera change, between a close-up centered on the face and split screen with each person centered, using the YuNet face detector. Reference frames are no longer needed. The editor preview shows each shot as it will come out: the **Left**, **Right** and **Close-up** frames with a name and a color over the video, and the split-screen and close-up montages side by side, with the current shot's marked **This shot**.
+- **Webcam in any shape:** the webcam frame is no longer locked to 16:9. Vertical, square or panoramic webcams go in whole into the 16:9 space of the clip, and the leftover space gets the same webcam, blurred, with no black bars.
+- **Webcam + content per scene:** if the webcam moves in a scene, the app finds it again by the face (a click on the "Webcam found again" frame moves your frame there). With the camera full screen, the scene becomes a close-up on the face; without the webcam, only the content stays.
+- **How to Use:** Webcam + content and Podcast sections with an example image, steps and questions; **How it Works**, in each editor, opens its section.
+- **Save before generating:** changed, unsaved framing is saved when generation starts, and the editor warns about pending changes.
+- **Watermark:** can be positioned by dragging it in the simulation.
+- **Updater:** validates GitHub's certificate through Windows itself, fixing the "CERTIFICATE_VERIFY_FAILED" error on some PCs.
+- **Video without audio:** a local file with no audio track is reported right at the start, with a clear message.
+- **Security:** dependencies updated (Pillow, certifi, filelock and others), with every Dependabot alert resolved.
+
 ## What's new in version 3.1.0
 
 - **Podcast mode:** under Studio Mode → **Podcast**, multi-camera podcasts and interviews get split screen on the wide shot and a single vertical crop on the close-up, switching on their own, shot by shot. Mark one wide frame and one close-up in **Automatic**, and the app recognizes each camera by comparing every shot with them, with no face detection.

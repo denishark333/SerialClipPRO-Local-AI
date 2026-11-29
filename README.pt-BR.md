@@ -48,6 +48,18 @@ Cada corte pode levar a identidade do seu canal. Quando um corte é compartilhad
 
 Para desligar, desmarque **Aplicar marca aos cortes** e salve; a imagem continua guardada para depois.
 
+## Novidades da versão 3.2.0
+
+- **Podcast com rastreamento facial:** o Automático escolhe sozinho, a cada troca de câmera, entre close centrado no rosto e tela dividida com cada pessoa centralizada, pelo detector de rostos YuNet. Não é mais preciso marcar quadros de referência. A prévia do editor mostra cada plano como vai sair: os quadros **Esquerda**, **Direita** e **Close** com nome e cor sobre o vídeo, e as montagens da tela dividida e do close lado a lado, com a do plano atual marcada **Este plano**.
+- **Webcam em qualquer formato:** o quadro da webcam deixa de ser travado em 16:9. Webcams verticais, quadradas ou panorâmicas entram inteiras no espaço 16:9 do corte, e as sobras recebem a própria webcam desfocada, sem barras pretas.
+- **Webcam + conteúdo por cena:** se a webcam mudar de lugar numa cena, o app a reencontra pelo rosto (um clique no quadro "Webcam reencontrada" leva o seu quadro para lá). Com a câmera em tela cheia, a cena vira close no rosto; sem a webcam, fica só o conteúdo.
+- **Como Usar:** seções da Webcam + conteúdo e do Podcast com imagem de exemplo, passos e dúvidas; **Como Funciona**, em cada editor, abre a seção dele.
+- **Salvar antes de gerar:** o enquadramento alterado e não salvo é salvo ao iniciar a geração, e o editor avisa quando há alterações pendentes.
+- **Marca d'água:** pode ser posicionada arrastando-a na simulação.
+- **Atualizador:** valida o certificado do GitHub pelo próprio Windows, resolvendo o erro "CERTIFICATE_VERIFY_FAILED" em alguns PCs.
+- **Vídeo sem áudio:** um arquivo local sem trilha de áudio é avisado logo no início, com uma mensagem clara.
+- **Segurança:** dependências atualizadas (Pillow, certifi, filelock e outras), com todos os alertas do Dependabot resolvidos.
+
 ## Novidades da versão 3.1.0
 
 - **Modo Podcast:** em Modo Estúdio → **Podcast**, podcasts e entrevistas com várias câmeras ganham tela dividida no plano aberto e um corte vertical único no close, alternando sozinhos, plano a plano. Marque um quadro aberto e um close em **Automático**, e o app reconhece cada câmera comparando cada plano com eles, sem detecção de rosto.
