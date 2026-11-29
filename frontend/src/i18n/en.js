@@ -334,26 +334,34 @@ export default {
     duvidas: 'Common questions',
     podcast: {
       titulo: 'Studio Mode · Podcast',
-      video: 'Example video: pick the video, turn on Podcast and generate the clips.',
+      imagem: 'The Podcast editor. On the wide shot, the Left and Right frames over the video and the split-screen montage highlighted; on the close-up, the Close-up frame on the face and the close-up montage highlighted.',
       resumo: 'For podcasts and interviews with several cameras. At each camera change, the app counts the faces and chooses on its own: a close-up centered on the face when one person is shown, or split screen with each person centered when the camera shows the wide shot. Nothing needs to be marked.',
       etapas: {
         automatico: {
           titulo: '① Automatic',
           texto: 'Turn on Studio Mode, choose Podcast and save. At each camera change, the app looks at three frames of the shot and decides by the number and size of the faces. The decision holds for the whole shot, so the framing does not shake.',
         },
+        previa: {
+          titulo: '② Preview of each shot',
+          texto: 'While the preview plays, the current shot\'s frames appear over the video, with a name and a color: Left (cyan), Right (yellow) and Close-up (lilac). Above, the split-screen and close-up montages show the result, with each part bordered in its frame\'s color. The current shot\'s montage is lit, marked "This shot".',
+        },
         dividida: {
-          titulo: '② Split screen (optional)',
-          texto: 'By default, each half zooms in on the person\'s face. If you prefer another size, adjust the two areas over the video: the app keeps their size and only slides each area to the face. "Swap" changes who goes on top.',
+          titulo: '③ Split-screen areas (optional)',
+          texto: 'By default, each half zooms in on the person\'s face. For another size, click "Adjust split-screen areas" and resize the areas: the app keeps their size and only slides each area to the face. "Swap" changes who goes on top. The app saves any pending changes when generation starts.',
         },
       },
       duvidas: {
+        previaFiel: {
+          pergunta: 'Does the preview show exactly what will come out?',
+          resposta: 'Yes: it uses the same face analysis and the same math as the clip. The preview joins stretches from different points of the video; when generating, each clip is analyzed the same way.',
+        },
         soClose: {
           pergunta: 'My podcast is always in close-up. Is Podcast worth using?',
           resposta: 'Yes: each close-up comes out centered on the face of whoever is shown. Without Studio Mode, the vertical crop always stays in the center of the image.',
         },
         semRosto: {
           pergunta: 'What if nobody is facing the camera?',
-          resposta: 'A shot with no visible face (someone turned away, only the table) keeps the framing of the previous shot.',
+          resposta: 'A shot with no visible face (someone turned away, only the table) keeps the framing of the previous shot. If the video has no faces at all, clips use split screen, and the preview tells you.',
         },
         mesa: {
           pergunta: 'What if three or more people appear?',

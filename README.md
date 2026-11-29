@@ -290,7 +290,8 @@ With studio mode on, the webcam takes an area above the content without covering
 - At each camera change (FFmpeg `scdet`), the YuNet face detector looks at three frames of the shot, on the CPU. The decision holds for the whole shot, never frame by frame, so the image does not shake.
 - **Close-up**, when one large face is shown: a single vertical crop centered on it, with subtitles at the bottom.
 - **Split screen**, when two or more faces are shown (or one small face, on the wide shot): the two largest become the top and bottom halves of the clip, each centered on the person, with subtitles on the seam. **Swap who is on top** changes the order.
-- By default, each half zooms in on the face (an area about 6 times the face width, between 30% and 50% of the image, with room above the head). If you adjust the two 9:8 areas in the editor, the app keeps their size and height and only slides them to the face, always within their half of the video.
+- In the editor, the preview shows each shot the way the clip will come out, with the same analysis and math: the current shot's frames appear over the video with a name and a color (**Left** in cyan, **Right** in yellow, **Close-up** in lilac), and the split-screen and close-up montages sit side by side, each part bordered in its frame's color and the current shot's montage marked **This shot**. Analyzing the preview takes a few seconds the first time.
+- By default, each half zooms in on the face (an area about 6 times the face width, between 30% and 50% of the image, with room above the head). If you adjust the two 9:8 areas in the editor (**Adjust split-screen areas**), the app keeps their size and height and only slides them to the face, always within their half of the video.
 - Shots with no visible face (someone turned away, only the table) and shots shorter than 1.5 s keep the previous framing. With no face anywhere in the clip, the whole clip uses split screen.
 
 The watermark always goes at the top, clear of the subtitles in both framings. **How it Works**, in the Podcast editor, opens the Podcast section of **How to Use**.
@@ -309,7 +310,7 @@ The **Subtitle Review** tab and the card below **Hardware & Folders** let you op
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original, the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before this change show up without a review source.
 
-**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and a short muted example video in the interface language (Podcast so far). **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
+**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language (Podcast so far). **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 

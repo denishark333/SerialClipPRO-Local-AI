@@ -1,16 +1,17 @@
 import React, { useEffect, useRef } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 
-// Como usar: uma seção por recurso, com texto, vídeo curto de exemplo e dúvidas comuns.
+// Como usar: uma seção por recurso, com texto, imagem de exemplo e dúvidas comuns.
 // Novas seções entram em SECOES e ganham as chaves guia.<id>.* nos dicionários.
 const SECOES = [
   {
     id: 'podcast',
     etapas: [
       { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'previa', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
       { chave: 'dividida', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
     ],
-    duvidas: ['soClose', 'semRosto', 'mesa', 'trechosCurtos', 'legenda'],
+    duvidas: ['previaFiel', 'soClose', 'semRosto', 'mesa', 'trechosCurtos', 'legenda'],
   },
 ];
 
@@ -47,9 +48,8 @@ export function GuideTab({ secao }) {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-4">
-            {/* Vídeo de exemplo: curto, sem som e em loop, um por idioma (public/guia/<id>.<idioma>.mp4). */}
-            <video key={idioma} src={`/guia/${id}.${idioma}.mp4`} poster={`/guia/${id}.jpg`} aria-label={t(`guia.${id}.video`)}
-              autoPlay muted loop playsInline preload="auto" disablePictureInPicture
+            {/* Imagem de exemplo, uma por idioma (public/guia/<id>.<idioma>.png): o recurso como está hoje. */}
+            <img key={idioma} src={`/guia/${id}.${idioma}.png`} alt={t(`guia.${id}.imagem`)}
               className="aspect-video w-full rounded-xl border border-[#2a2140] bg-[#0e0a1a] object-contain" />
             <ol className="flex flex-col gap-3">
               {etapas.map(({ chave, cor }) => (

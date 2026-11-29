@@ -289,7 +289,8 @@ O **Podcast** (Modo Estúdio → Podcast) é para podcasts e entrevistas com vá
 - Em cada troca de câmera (`scdet` do FFmpeg), o detector de rostos YuNet olha três quadros do plano, na CPU. A decisão vale para o plano inteiro, nunca quadro a quadro, para a imagem não tremer.
 - **Close**, quando aparece um rosto grande: um corte vertical único centrado nele, com a legenda embaixo.
 - **Tela dividida**, quando aparecem dois rostos ou mais (ou um pequeno, no plano aberto): os dois maiores viram as metades de cima e de baixo do corte, cada uma centrada na pessoa, com a legenda na emenda. **Inverter quem fica em cima** troca a ordem.
-- No padrão, cada metade dá zoom no rosto (área de cerca de 6 vezes a largura do rosto, entre 30% e 50% da imagem, com espaço acima da cabeça). Se você ajustar as duas áreas 9:8 no editor, o app mantém o tamanho e a altura delas e só as desliza até o rosto, sempre dentro da sua metade do vídeo.
+- No editor, a prévia mostra cada plano como o corte vai sair, com a mesma análise e as mesmas contas: os quadros do plano atual aparecem sobre o vídeo com nome e cor (**Esquerda** em ciano, **Direita** em amarelo, **Close** em lilás), e as montagens da tela dividida e do close ficam lado a lado, com a borda de cada parte na cor do seu quadro e a do plano atual marcada com **Este plano**. A análise do preview leva alguns segundos na primeira vez.
+- No padrão, cada metade dá zoom no rosto (área de cerca de 6 vezes a largura do rosto, entre 30% e 50% da imagem, com espaço acima da cabeça). Se você ajustar as duas áreas 9:8 no editor (**Ajustar áreas da tela dividida**), o app mantém o tamanho e a altura delas e só as desliza até o rosto, sempre dentro da sua metade do vídeo.
 - Planos sem rosto visível (pessoa de costas, só a mesa) e planos com menos de 1,5 s seguem o enquadramento anterior. Sem nenhum rosto no corte, ele sai inteiro em tela dividida.
 
 A marca d'água fica sempre no topo, longe da legenda nos dois enquadramentos. **Como Funciona**, no editor do Podcast, abre a seção do Podcast em **Como Usar**.
@@ -308,7 +309,7 @@ A aba **Revisão de Legendas** e o card abaixo de **Hardware & Pastas** permitem
 
 As bases ficam em `cache_revisao/<id único>/`: original horizontal, marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes anteriores à mudança aparecem sem base de revisão.
 
-**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com um vídeo curto de exemplo, sem som, no idioma da interface (por enquanto, no Podcast). **Limpar cache** mostra espaço e quantidade de bases antes de confirmar. Remove somente as bases de revisão, preservando transcrições, finais e exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos. O cache permanece até limpeza manual e ocupa espaço adicional.
+**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface (por enquanto, no Podcast). **Limpar cache** mostra espaço e quantidade de bases antes de confirmar. Remove somente as bases de revisão, preservando transcrições, finais e exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos. O cache permanece até limpeza manual e ocupa espaço adicional.
 
 Ao aplicar uma revisão, frases não editadas mantêm o tempo real de cada palavra; nas editadas e nas bases antigas, o tempo é estimado pelo tamanho de cada palavra.
 

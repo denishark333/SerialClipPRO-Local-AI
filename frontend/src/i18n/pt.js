@@ -334,26 +334,34 @@ export default {
     duvidas: 'Dúvidas comuns',
     podcast: {
       titulo: 'Modo Estúdio · Podcast',
-      video: 'Vídeo de exemplo: escolher o vídeo, ligar o Podcast e gerar os cortes.',
+      imagem: 'O editor do Podcast. No plano aberto, os quadros Esquerda e Direita sobre o vídeo e a montagem da tela dividida em destaque; no close, o quadro Close no rosto e a montagem do close em destaque.',
       resumo: 'Para podcasts e entrevistas com várias câmeras. A cada troca de câmera, o app conta os rostos e escolhe sozinho: close centrado no rosto quando aparece uma pessoa, ou tela dividida com cada pessoa centralizada quando a câmera mostra o plano aberto. Não é preciso marcar nada.',
       etapas: {
         automatico: {
           titulo: '① Automático',
           texto: 'Ligue o Modo Estúdio, escolha Podcast e salve. Em cada troca de câmera, o app olha três quadros do plano e decide pelo número e pelo tamanho dos rostos. A decisão vale para o plano inteiro, então o enquadramento não treme.',
         },
+        previa: {
+          titulo: '② Prévia de cada plano',
+          texto: 'Enquanto o preview toca, os quadros do plano atual aparecem sobre o vídeo, com nome e cor: Esquerda (ciano), Direita (amarelo) e Close (lilás). Em cima, as montagens da tela dividida e do close mostram o resultado, com a borda de cada parte na cor do seu quadro. A montagem do plano atual fica acesa, com "Este plano".',
+        },
         dividida: {
-          titulo: '② Tela dividida (opcional)',
-          texto: 'No padrão, cada metade dá zoom no rosto da pessoa. Se preferir outro tamanho, ajuste as duas áreas sobre o vídeo: o app mantém o tamanho e só desliza a área até o rosto. "Inverter" troca quem fica em cima.',
+          titulo: '③ Áreas da tela dividida (opcional)',
+          texto: 'No padrão, cada metade dá zoom no rosto da pessoa. Para outro tamanho, clique em "Ajustar áreas da tela dividida" e redimensione as áreas: o app mantém o tamanho e só desliza cada área até o rosto. "Inverter" troca quem fica em cima. O app salva o que estiver pendente ao iniciar a geração.',
         },
       },
       duvidas: {
+        previaFiel: {
+          pergunta: 'A prévia mostra exatamente o que vai sair?',
+          resposta: 'Sim: ela usa a mesma análise de rostos e as mesmas contas do corte. O preview junta trechos de pontos diferentes do vídeo; na geração, cada corte é analisado do mesmo jeito.',
+        },
         soClose: {
           pergunta: 'Meu podcast é sempre em close. Vale usar o Podcast?',
           resposta: 'Vale: cada close sai centrado no rosto de quem aparece. Sem o Modo Estúdio, o corte vertical fica sempre no centro da imagem.',
         },
         semRosto: {
           pergunta: 'E quando ninguém aparece de frente?',
-          resposta: 'Um plano sem rosto visível (pessoa de costas, só a mesa) segue o enquadramento do plano anterior.',
+          resposta: 'Um plano sem rosto visível (pessoa de costas, só a mesa) segue o enquadramento do plano anterior. Se o vídeo não tiver nenhum rosto, os cortes saem em tela dividida, e a prévia avisa.',
         },
         mesa: {
           pergunta: 'E se aparecerem três pessoas ou mais?',
