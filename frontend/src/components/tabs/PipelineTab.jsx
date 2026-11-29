@@ -1,5 +1,5 @@
 import { useDialog } from '../layout/useDialog';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { apiFetch, MEDIA_BASE_URL, API_BASE_URL } from '../../api';
 import { StudioCropper } from '../studio/StudioCropper';
 import { clipIdentity } from '../../clipIdentity';
@@ -34,6 +34,12 @@ export function PipelineTab({
 }) {
   const { notify } = useDialog();
   const { t } = useI18n();
+  // O Modo Estúdio salva o enquadramento pendente (e confere as referências) antes de gerar.
+  const prepararEstudioRef = useRef(null);
+  const iniciar = async () => {
+    if (prepararEstudioRef.current && !await prepararEstudioRef.current()) return;
+    iniciarGeracao();
+  };
   const presetAtual = presetDoFoco(foco);
   const resumoAvancado = [
     // O idioma aparece sempre: é o ajuste que mais muda o resultado (legendas e curadoria).
@@ -279,7 +285,7 @@ export function PipelineTab({
           {/* BOTÕES DE CONTROLE: INICIAR E PARAR */}
           <div className="flex flex-col gap-2.5 mt-2">
             <button 
-              onClick={iniciarGeracao}
+              onClick={iniciar}
               disabled={carregando}
               className="w-full bg-gradient-to-r from-[#b3ff33] via-[#9333ea] to-[#00ffff] hover:opacity-90 disabled:from-slate-800 disabled:to-slate-800 text-[#05070b] font-black py-3 rounded-xl transition-all shadow-[0_0_20px_rgba(147,51,234,0.3)] flex items-center justify-center gap-2 uppercase text-sm tracking-wider cursor-pointer"
             >
@@ -395,6 +401,7 @@ export function PipelineTab({
             source={entrada}
             previewPronto={previewPronto}
             buscandoPreview={carregandoPreview}
+            prepararRef={prepararEstudioRef}
           />
         </div>
 

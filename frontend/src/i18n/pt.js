@@ -252,6 +252,8 @@ export default {
     referenciaLimpar: 'Limpar',
     comoFuncionaPodcast: 'Como Funciona',
     referenciaOutroVideo: 'As referências do Automático eram de outro vídeo e foram descartadas. Marque o plano aberto e o close deste vídeo e salve.',
+    naoSalvo: 'Há alterações não salvas no enquadramento. Elas serão salvas ao iniciar a geração.',
+    semPlanoAbertoPergunta: 'O plano aberto deste vídeo não foi marcado, então todos os cortes do Podcast sairão em tela dividida. Gerar assim mesmo?',
     referenciaUsarAberto: 'Usar quadro atual como plano aberto',
     referenciaUsarClose: 'Usar quadro atual como close',
     referenciaMarcando: 'Marcando...',

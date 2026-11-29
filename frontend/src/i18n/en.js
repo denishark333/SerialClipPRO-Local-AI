@@ -252,6 +252,8 @@ export default {
     referenciaLimpar: 'Clear',
     comoFuncionaPodcast: 'How it Works',
     referenciaOutroVideo: 'The Automatic references were from another video and were discarded. Mark this video\'s wide shot and close-up, then save.',
+    naoSalvo: 'The framing has unsaved changes. They will be saved when generation starts.',
+    semPlanoAbertoPergunta: "This video's wide shot is not marked, so every Podcast clip will come out as a split screen. Generate anyway?",
     referenciaUsarAberto: 'Use current frame as wide shot',
     referenciaUsarClose: 'Use current frame as close-up',
     referenciaMarcando: 'Marking...',

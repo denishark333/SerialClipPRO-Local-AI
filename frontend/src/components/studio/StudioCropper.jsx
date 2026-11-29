@@ -7,8 +7,9 @@ import { EditorEnquadramento } from './EditorEnquadramento';
 import { ENQUADRAMENTO_PADRAO, configParaEnquadramento, enquadramentoParaConfig } from './enquadramento';
 
 // Modo Estúdio: o preset global de enquadramento, salvo em /studio-config.
-export function StudioCropper({ source, previewPronto, buscandoPreview = false }) {
-  const { notify } = useDialog();
+// ``prepararRef`` recebe a função que o Iniciar geração chama antes de começar (ver ``prepararGeracao``).
+export function StudioCropper({ source, previewPronto, buscandoPreview = false, prepararRef }) {
+  const { notify, ask } = useDialog();
   const { t } = useI18n();
   const tAtual = useTAtual();
   const [enquadramentoCarregado, setEnquadramento] = useState(ENQUADRAMENTO_PADRAO);
@@ -20,6 +21,8 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false }
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [mediaReady, setMediaReady] = useState(false);
+  // Config como está no backend: o que difere dela ainda não foi salvo e o pipeline não veria.
+  const [configSalva, setConfigSalva] = useState(null);
   const marcarErroMidia = useCallback(() => setHasFrameError(true), []);
 
   // Referências do Automático valem só para o vídeo em que foram marcadas: com outro link, o editor
@@ -31,6 +34,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false }
     ? { ...enquadramentoCarregado, referencia: null, referenciaMiniatura: null, referenciaClose: null,
         referenciaCloseMiniatura: null, referenciaOrigem: null }
     : enquadramentoCarregado;
+  const naoSalvo = configSalva !== null && configSalva !== JSON.stringify(enquadramentoParaConfig(enquadramento));
 
   // 🎯 SALVA EM PORCENTAGEM PURA (0 a 100%) - INDEPENDENTE DE RESOLUÇÃO
   const saveConfigToBackend = async (valor) => {
@@ -43,7 +47,9 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false }
       });
 
       if (!response.ok) throw new Error(t('estudio.erroSalvar'));
-      return await response.json();
+      const resultado = await response.json();
+      setConfigSalva(JSON.stringify(enquadramentoParaConfig(valor)));
+      return resultado;
     } finally {
       setIsSaving(false);
     }
@@ -60,7 +66,9 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false }
         if (!response.ok) throw new Error(tAtual.current('estudio.erroCarregar'));
         const data = await response.json();
         if (controller.signal.aborted) return;
-        setEnquadramento(configParaEnquadramento(data));
+        const carregado = configParaEnquadramento(data);
+        setEnquadramento(carregado);
+        setConfigSalva(JSON.stringify(enquadramentoParaConfig(carregado)));
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setIsLoadingConfig(false); });
@@ -133,6 +141,28 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false }
     }
   };
 
+  // Antes de gerar: o pipeline lê a config salva, então salva o que ficou pendente no editor. Sem o
+  // plano aberto deste vídeo, o Podcast sai todo em tela dividida: pergunta antes. False cancela.
+  const prepararGeracao = async () => {
+    if (naoSalvo) {
+      try {
+        await saveConfigToBackend(enquadramento);
+      } catch (err) {
+        notify(`${t('estudio.erroSalvar')} ${err.message || ''}`.trim());
+        return false;
+      }
+    }
+    if (enquadramento.ativo && enquadramento.layout === 'podcast' && !enquadramento.referencia) {
+      return ask(t('estudio.semPlanoAbertoPergunta'), t('estudio.titulo'));
+    }
+    return true;
+  };
+  useEffect(() => {
+    if (!prepararRef) return undefined;
+    prepararRef.current = isLoadingConfig ? null : prepararGeracao;
+    return () => { prepararRef.current = null; };
+  });
+
   return (
     <div className="bg-[#0a0712] border border-[#1b1528] p-4 rounded-2xl shadow-2xl w-full flex flex-col gap-2 text-slate-200">
 
@@ -201,7 +231,12 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false }
 
       {hasFrameError && <button onClick={loadConfigAndFrame} className="text-xs text-amber-400">{t('estudio.atualizarPreview')}</button>}
       {/* 🟢 BOTÃO DE SALVAR */}
-      <div className="pt-2 border-t border-[#1b1528] flex justify-center">
+      <div className="pt-2 border-t border-[#1b1528] flex flex-col items-center gap-2">
+        {naoSalvo && !isSaving && (
+          <p role="status" className="w-full text-center text-xs text-amber-300 p-2 bg-amber-950/30 rounded-lg border border-amber-500/20">
+            {t('estudio.naoSalvo')}
+          </p>
+        )}
         <button
           onClick={handleSave}
           disabled={isLoadingConfig || isSaving}
