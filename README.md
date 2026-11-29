@@ -3,6 +3,15 @@
   <p><b><font size="6">Serial ClipPRO</font></b></p>
 
   <p>
+    <a href="https://github.com/denishark333/SerialClipPRO-Local-AI/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/denishark333/SerialClipPRO-Local-AI?label=release&color=7c3aed" /></a>
+    <a href="https://github.com/denishark333/SerialClipPRO-Local-AI/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/denishark333/SerialClipPRO-Local-AI/total?label=downloads&color=22c55e" /></a>
+    <a href="https://github.com/denishark333/SerialClipPRO-Local-AI/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/denishark333/SerialClipPRO-Local-AI?label=stars&color=eab308" /></a>
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/denishark333/SerialClipPRO-Local-AI?label=license&color=06b6d4" /></a>
+    <a href="https://github.com/denishark333/SerialClipPRO-Local-AI/releases/latest"><img alt="Windows" src="https://img.shields.io/badge/Windows-x64-0078d4" /></a>
+    <a href="#local-processing-and-hardware"><img alt="AI" src="https://img.shields.io/badge/AI-local%20(Ollama)-8b5cf6" /></a>
+  </p>
+
+  <p>
     <b>English</b> | <a href="README.pt-BR.md">Português</a>
   </p>
 </div>
