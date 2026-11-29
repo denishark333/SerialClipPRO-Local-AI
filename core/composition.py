@@ -26,6 +26,27 @@ def posicao_x(config):
     return f'(iw-ow)*{foco / 100:.4f}'
 
 
+#: Espaço da webcam no corte com webcam + conteúdo: 1080 x 608 (16:9).
+ALTURA_WEBCAM = 608
+#: Quadros de webcam até 3% fora do 16:9 preenchem o espaço; além disso, a webcam entra inteira
+#: e as sobras recebem a própria webcam desfocada (sem faixas finas de desfoque por imprecisão).
+TOLERANCIA_16_9 = .03
+
+
+def cadeia_webcam(w, h, x, y, entrada, saida, prefixo=''):
+    """Webcam no espaço 16:9 do corte: preenche se o quadro é 16:9; senão, inteira e centrada,
+    com as sobras (laterais numa webcam vertical, topo e base numa panorâmica) desfocadas."""
+    recorte = f'[{entrada}]crop={w}:{h}:{x}:{y}'
+    if abs((w / h) / (16 / 9) - 1) <= TOLERANCIA_16_9:
+        return (f'{recorte},scale=1080:{ALTURA_WEBCAM}:force_original_aspect_ratio=increase,'
+                f'crop=1080:{ALTURA_WEBCAM},setsar=1[{saida}]')
+    return (f'{recorte},split=2[{prefixo}cam_f][{prefixo}cam_c];'
+            f'[{prefixo}cam_f]scale=1080:{ALTURA_WEBCAM}:force_original_aspect_ratio=increase,crop=1080:{ALTURA_WEBCAM},'
+            f'boxblur=20:2,eq=brightness=-0.08,setsar=1[{prefixo}cam_fundo];'
+            f'[{prefixo}cam_c]scale=1080:{ALTURA_WEBCAM}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1[{prefixo}cam_frente];'
+            f'[{prefixo}cam_fundo][{prefixo}cam_frente]overlay=(W-w)/2:(H-h)/2[{saida}]')
+
+
 #: Cada pessoa do Modo Podcast ocupa metade do corte: 1080 x 960 (proporção 9:8).
 ALTURA_PODCAST = 960
 #: Padrão do plano aberto quando o Podcast ainda não tem os lados marcados (porcentagem de um
@@ -183,13 +204,12 @@ def compor_video(config, largura, altura, legenda='', segmentos=None):
     if not config.get('modo_estudio_ativo') or webcam.get('w', 0) <= 0:
         return compor_vertical(config, legenda)
     w, h, x, y = retangulo(webcam, largura, altura)
-    altura_cam = max(2, min(960, round(1080*h/w/2)*2))
+    altura_cam = ALTURA_WEBCAM
     restante = 1920-altura_cam
     gw, gh, gx, gy = retangulo(config.get('crop_jogo') or {}, largura, altura)
     filtro = (
         '[0:v]split=2[orig_cam][orig_jogo];'
-        f'[orig_cam]crop={w}:{h}:{x}:{y},scale=1080:{altura_cam}:force_original_aspect_ratio=decrease,'
-        f'pad=1080:{altura_cam}:(ow-iw)/2:(oh-ih)/2,setsar=1[cam];'
+        + cadeia_webcam(w, h, x, y, 'orig_cam', 'cam') + ';'
         f'[orig_jogo]crop={gw}:{gh}:{gx}:{gy},scale=1080:{restante}:force_original_aspect_ratio=increase,'
         f'crop=1080:{restante}:{x_conteudo}:(ih-oh)/2,setsar=1[jogo];'
         f'[cam][jogo]vstack=inputs=2{legenda}[v_final]'

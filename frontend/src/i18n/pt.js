@@ -210,6 +210,8 @@ export default {
     ativo: 'Ativo: Aplicando Enquadramento',
     desativado: 'Desativado: Ignorar enquadramento',
     lupa: 'Preview enquadramento (Lupa PIP)',
+    webcam169: 'A webcam preenche o espaço 16:9 do corte.',
+    webcamLivre: 'O quadro não é 16:9: a webcam entra inteira e as sobras recebem a própria webcam desfocada.',
     altZoom: 'Zoom do enquadramento',
     larguraWebcam: 'Largura da webcam: {valor}%',
     posicaoConteudo: 'Posição do conteúdo: {lado} ({valor}%)',

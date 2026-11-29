@@ -58,6 +58,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const mediaReady = urlCarregada === mediaUrl;
   const sourceVideoRef = useRef(null);
   const pipVideoRef = useRef(null);
+  const pipFundoRef = useRef(null);
   const containerRef = useRef(null);
   const boxRef = useRef(null);
 
@@ -69,19 +70,19 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const syncPreview = () => {
     const sourceVideo = sourceVideoRef.current;
     if (sourceVideo) setTempo(sourceVideo.currentTime || 0);
-    for (const pipVideo of [pipVideoRef.current, podcastVideo1Ref.current, podcastVideo2Ref.current, podcastVideo3Ref.current]) {
+    for (const pipVideo of [pipVideoRef.current, pipFundoRef.current, podcastVideo1Ref.current, podcastVideo2Ref.current, podcastVideo3Ref.current]) {
       if (sourceVideo && pipVideo && Math.abs(sourceVideo.currentTime - pipVideo.currentTime) > 0.12) {
         pipVideo.currentTime = sourceVideo.currentTime;
       }
     }
   };
 
-  // Mesma conta de core/composition.py: com webcam, o conteúdo ocupa 1080 x (1920 - altura da webcam).
-  const proporcaoConteudo = (() => {
-    if (!ativo || podcast || webcamBox.width <= 0) return 1080 / 1920;
-    const camAltura = Math.max(2, Math.min(960, Math.round(1080 * (webcamBox.height / webcamBox.width) / mediaAspect / 2) * 2));
-    return 1080 / (1920 - camAltura);
-  })();
+  // Formato do quadro da webcam em px da imagem. Até 3% fora do 16:9 preenche o espaço; além disso,
+  // a webcam entra inteira e as sobras ficam desfocadas (mesma regra de core/composition.py).
+  const proporcaoWebcam = webcamBox.height > 0 ? webcamBox.width / webcamBox.height * mediaAspect : 16 / 9;
+  const webcamPreenche = Math.abs(proporcaoWebcam / (16 / 9) - 1) <= 0.03;
+  // Mesma conta de core/composition.py: com webcam, o conteúdo ocupa 1080 x (1920 - 608).
+  const proporcaoConteudo = !ativo || podcast || webcamBox.width <= 0 ? 1080 / 1920 : 1080 / (1920 - 608);
   const larguraMoldura = Math.min(100, proporcaoConteudo / mediaAspect * 100);
   const esquerdaMoldura = (100 - larguraMoldura) * foco / 100;
 
@@ -121,8 +122,8 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
     const startY = e.clientY;
     const inicial = value[chave];
     // Altura / largura da área em pixels da imagem original.
-    const proporcao = chave === 'webcam' ? 9 / 16 : PROPORCAO_PESSOA;
-    const larguraMaxima = chave === 'webcam' ? 80 : 50;
+    const proporcao = PROPORCAO_PESSOA;
+    const larguraMaxima = 50;
     const [minX, maxX] = chave === 'esquerda' ? [0, 50] : chave === 'direita' ? [50, 100] : [0, 100];
 
     let currentX = inicial.x;
@@ -137,6 +138,9 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
       if (mode === 'drag') {
         currentX = Math.max(minX, Math.min(maxX - currentW, inicial.x + dxPercent));
         currentY = Math.max(0, Math.min(100 - currentH, inicial.y + dyPercent));
+      } else if (mode === 'resize' && chave === 'webcam') {
+        currentW = Math.max(5, Math.min(100 - currentX, inicial.width + dxPercent));
+        currentH = Math.max(5, Math.min(100 - currentY, inicial.height + dyPercent));
       } else if (mode === 'resize') {
         currentW = Math.max(10, Math.min(larguraMaxima, inicial.width + dxPercent));
         currentH = currentW * proporcao * (containerRect.width / containerRect.height);
@@ -307,32 +311,33 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
               ? 'bg-gradient-to-r from-pink-500 via-fuchsia-500 to-rose-500 scale-105'
               : 'bg-gradient-to-r from-[#b3ff33] via-[#00ffcc] to-[#7be619] shadow-[0_0_20px_rgba(179,255,51,0.25)]'
           }`}>
-            <div className="w-48 rounded-[10px] overflow-hidden bg-black relative" style={{ aspectRatio: isVideo ? mediaAspect * webcamBox.width / webcamBox.height : 16 / 9 }}>
-              <div className="relative w-full h-full overflow-hidden">
-                {isVideo ? (
-                  <video
-                    ref={pipVideoRef}
-                    src={mediaUrl}
-                    autoPlay loop muted playsInline
-                    className="absolute max-w-none"
-                    style={{
-                      width: `${100 * (100 / webcamBox.width)}%`,
-                      height: `${100 * (100 / webcamBox.height)}%`,
-                      left: `-${webcamBox.x * (100 / webcamBox.width)}%`,
-                      top: `-${webcamBox.y * (100 / webcamBox.height)}%`,
-                    }}
-                    onError={onMediaError}
-                  />
-                ) : (
-                  <img
-                    src={mediaUrl}
-                    alt={t('estudio.altZoom')}
-                    className="absolute inset-0 w-full h-full object-contain p-2"
-                  />
-                )}
-              </div>
+            <div className="w-48 rounded-[10px] overflow-hidden bg-black relative" style={{ aspectRatio: 16 / 9 }}>
+              {isVideo ? (
+                <>
+                  {!webcamPreenche && (
+                    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden blur-md brightness-90"
+                      style={{ aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { height: '100%' } : { width: '100%' }) }}>
+                      <RecorteMidia box={webcamBox} mediaUrl={mediaUrl} videoRef={pipFundoRef} onError={onMediaError} />
+                    </div>
+                  )}
+                  <div className={`absolute overflow-hidden ${webcamPreenche ? 'inset-0' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'}`}
+                    style={webcamPreenche ? undefined
+                      : { aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { width: '100%' } : { height: '100%' }) }}>
+                    <RecorteMidia box={webcamBox} mediaUrl={mediaUrl} videoRef={pipVideoRef} onError={onMediaError} />
+                  </div>
+                </>
+              ) : (
+                <img
+                  src={mediaUrl}
+                  alt={t('estudio.altZoom')}
+                  className="absolute inset-0 w-full h-full object-contain p-2"
+                />
+              )}
             </div>
           </div>
+          <span className="mt-2 max-w-56 text-center text-[11px] text-slate-500">
+            {t(webcamPreenche ? 'estudio.webcam169' : 'estudio.webcamLivre')}
+          </span>
         </div>
       )}
 
@@ -340,8 +345,9 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
         <label className="block text-xs text-slate-300">{t('estudio.larguraWebcam', { valor: webcamBox.width.toFixed(1) })}
           <input type="range" min="5" max="80" step="0.1" value={webcamBox.width} disabled={!mediaReady}
             onChange={e => {
-              const width = Math.min(Number(e.target.value), 100 - webcamBox.x, (100 - webcamBox.y) * 16 / 9 / mediaAspect);
-              atualizar({ webcam: { ...webcamBox, width, height: width * 9 / 16 * mediaAspect } });
+              const razao = webcamBox.height / webcamBox.width;
+              const width = Math.min(Number(e.target.value), 100 - webcamBox.x, (100 - webcamBox.y) / razao);
+              atualizar({ webcam: { ...webcamBox, width, height: width * razao } });
             }} className="mt-2 block w-full accent-cyan-400 disabled:opacity-40" />
         </label>
       )}

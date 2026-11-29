@@ -210,6 +210,8 @@ export default {
     ativo: 'On: Applying Framing',
     desativado: 'Off: Ignoring framing',
     lupa: 'Framing preview (PIP magnifier)',
+    webcam169: 'The webcam fills the 16:9 space of the clip.',
+    webcamLivre: 'The frame is not 16:9: the webcam goes in whole and the leftover space gets the same webcam, blurred.',
     altZoom: 'Framing zoom',
     larguraWebcam: 'Webcam width: {valor}%',
     posicaoConteudo: 'Content position: {lado} ({valor}%)',
