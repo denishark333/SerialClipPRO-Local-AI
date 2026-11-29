@@ -178,7 +178,11 @@ def _analise_da_midia(arquivo):
         fluxo = (info.get('streams') or [{}])[0]
         largura, altura = int(fluxo.get('width') or 0), int(fluxo.get('height') or 0)
         duracao = float((info.get('format') or {}).get('duration') or 0)
-        resultado = (largura, altura, planos.amostrar(arquivo, duracao, rodar, largura, altura))
+        memo = {}
+        trocas_tela = planos.trocas(arquivo, rodar)
+        cenas = planos.amostrar(arquivo, duracao, rodar, largura, altura, memo=memo, trocas_tela=trocas_tela)
+        resultado = {'largura': largura, 'altura': altura, 'duracao': duracao, 'cenas': cenas, 'memo': memo,
+                     'trocas_tela': trocas_tela, 'rodar': rodar}
         while len(_analises) >= 4:
             _analises.pop(next(iter(_analises)))
         _analises[chave] = resultado
@@ -199,21 +203,36 @@ def planos_preview(pedido: PlanosPreviewRequest):
         arquivo = None
     if arquivo is None or not arquivo.is_file():
         raise HTTPException(status_code=400, detail=tr('estudio.previa_midia'))
-    largura, altura, cenas = _analise_da_midia(arquivo)
+    analise_midia = _analise_da_midia(arquivo)
+    largura, altura, cenas = analise_midia['largura'], analise_midia['altura'], analise_midia['cenas']
     if not largura or not altura:
         raise HTTPException(status_code=400, detail=tr('estudio.previa_midia'))
     config = {campo: getattr(pedido, campo).model_dump() for campo in ('crop_esquerda', 'crop_direita', 'crop_webcam')
               if getattr(pedido, campo) is not None}
-    if pedido.layout_estudio == 'webcam':
-        # Quadro da webcam em cada cena: o desenhado, ou onde o rosto foi reencontrado.
-        return {'planos': [{'inicio': inicio, 'fim': fim, 'perfil': 'webcam', 'movida': movida,
-                            'quadros': {'webcam': {'x': c['x'], 'y': c['y'], 'width': c['w'], 'height': c['h']}}}
-                           for inicio, fim, c, movida in webcam.quadros_por_cena({'modo_estudio_ativo': True, **config}, cenas)]}
-    analise = planos.decidir_planos(cenas)
 
     def em_porcentagem(quadro):
         w, h, x, y = quadro
         return {'x': x / largura * 100, 'y': y / altura * 100, 'width': w / largura * 100, 'height': h / altura * 100}
+    if pedido.layout_estudio == 'webcam':
+        # Cada cena: webcam (o quadro desenhado ou onde foi reencontrada), close ou só conteúdo. As
+        # trocas também valem dentro do quadro (a webcam que liga ou some com o jogo rolando).
+        from core.composition import area_do_close
+        caixa = webcam._caixa(config)
+        if caixa:
+            with _analises_lock:
+                cenas = planos.amostrar(arquivo, analise_midia['duracao'], analise_midia['rodar'], largura, altura,
+                                        regiao=caixa, memo=analise_midia['memo'], trocas_tela=analise_midia['trocas_tela'])
+
+        def quadros_webcam(perfil, dados):
+            if perfil == 'webcam':
+                return {'webcam': {'x': dados['x'], 'y': dados['y'], 'width': dados['w'], 'height': dados['h']}}
+            if perfil == 'close':
+                return {'centro': em_porcentagem(area_do_close(dados['rosto'], largura, altura))}
+            return {}
+        return {'planos': [{'inicio': inicio, 'fim': fim, 'layout': 'webcam', 'perfil': perfil, 'movida': movida,
+                            'quadros': quadros_webcam(perfil, dados)}
+                           for inicio, fim, perfil, dados, movida in webcam.quadros_por_cena({'modo_estudio_ativo': True, **config}, cenas)]}
+    analise = planos.decidir_planos(cenas)
 
     return {'planos': [{'inicio': inicio, 'fim': fim, 'perfil': perfil,
                         'quadros': {nome: em_porcentagem(q) for nome, q in

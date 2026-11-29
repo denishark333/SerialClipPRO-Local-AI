@@ -212,7 +212,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
 
   // Sem mídia analisável (outro layout, imagem, erro), a resposta anterior não vale.
   // Resposta de outro layout (trocou de aba) não vale até a nova chegar.
-  const planos = midiaAnalisavel && planosPrevia?.every(plano => (plano.perfil === 'webcam') === !podcast) ? planosPrevia : null;
+  const planos = midiaAnalisavel && planosPrevia?.every(plano => (plano.layout === 'webcam') === !podcast) ? planosPrevia : null;
   const planoAtual = planos?.length ? (planos.find(plano => tempo < plano.fim) || planos[planos.length - 1]) : null;
   const closeAtual = planoAtual?.perfil === 'centralizado';
   const verQuadros = podcast && Boolean(planoAtual) && !ajustarAreas;
@@ -221,7 +221,9 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const quadroClose = closeAtual ? planoAtual.quadros.centro : { x: (100 - larguraClose) / 2, y: 0, width: larguraClose, height: 100 };
   const quadrosDivididos = podcast && planoAtual && !closeAtual && !ajustarAreas ? planoAtual.quadros : { esquerda, direita };
   // Webcam desta cena: reencontrada pelo rosto, ou a desenhada (também durante o arraste).
-  const webcamMovida = !podcast && !isInteracting && planoAtual?.movida ? planoAtual.quadros.webcam : null;
+  const webcamMovida = !podcast && !isInteracting && planoAtual?.perfil === 'webcam' && planoAtual.movida ? planoAtual.quadros.webcam : null;
+  // Cenas sem a webcam: câmera em tela cheia (close no rosto) ou só conteúdo; a lupa fica apagada.
+  const cenaSemWebcam = !podcast && !isInteracting && ['close', 'conteudo'].includes(planoAtual?.perfil) ? planoAtual : null;
   const webcamLupa = webcamMovida || webcamBox;
   // Ordem no corte vertical: a metade de cima primeiro.
   const ordemCorte = direitaEmCima ? [['direita', quadrosDivididos.direita], ['esquerda', quadrosDivididos.esquerda]]
@@ -318,7 +320,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
               ? 'bg-gradient-to-r from-pink-500 via-fuchsia-500 to-rose-500 scale-105'
               : 'bg-gradient-to-r from-[#b3ff33] via-[#00ffcc] to-[#7be619] shadow-[0_0_20px_rgba(179,255,51,0.25)]'
           }`}>
-            <div className="w-48 rounded-[10px] overflow-hidden bg-black relative" style={{ aspectRatio: 16 / 9 }}>
+            <div className={`w-48 rounded-[10px] overflow-hidden bg-black relative transition-opacity ${cenaSemWebcam ? 'opacity-30' : ''}`} style={{ aspectRatio: 16 / 9 }}>
               {isVideo ? (
                 <>
                   {!webcamPreenche && (
@@ -347,6 +349,11 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
           </span>
           {webcamMovida && (
             <span className="mt-1 max-w-56 text-center text-[11px] font-bold text-fuchsia-300">{t('estudio.webcamReencontradaDica')}</span>
+          )}
+          {cenaSemWebcam && (
+            <span className="mt-1 max-w-56 text-center text-[11px] font-bold text-fuchsia-300">
+              {t(cenaSemWebcam.perfil === 'close' ? 'estudio.cenaCloseDica' : 'estudio.cenaConteudoDica')}
+            </span>
           )}
         </div>
       )}
@@ -474,6 +481,17 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
               className="absolute border-2 border-dashed border-fuchsia-400 bg-fuchsia-400/10 hover:bg-fuchsia-400/25 rounded-lg cursor-pointer flex items-start justify-center z-20 transition-all duration-300">
               <span className="mt-1 bg-black/60 px-2 py-0.5 rounded text-[10px] font-mono text-white font-bold truncate">{t('estudio.webcamReencontrada')}</span>
             </button>
+          )}
+
+          {/* Câmera em tela cheia nesta cena: o corte vira um close vertical no rosto */}
+          {cenaSemWebcam?.perfil === 'close' && cenaSemWebcam.quadros.centro && (
+            <div style={{ left: `${cenaSemWebcam.quadros.centro.x}%`, top: `${cenaSemWebcam.quadros.centro.y}%`, width: `${cenaSemWebcam.quadros.centro.width}%`, height: `${cenaSemWebcam.quadros.centro.height}%` }}
+              className="absolute border-2 border-fuchsia-400 bg-fuchsia-400/10 rounded-lg pointer-events-none flex items-start justify-center z-10 transition-all duration-300">
+              <span className="mt-1 bg-black/60 px-2 py-0.5 rounded text-[10px] font-mono text-white font-bold truncate">{t('estudio.cenaClose')}</span>
+            </div>
+          )}
+          {cenaSemWebcam?.perfil === 'conteudo' && (
+            <span className="absolute left-1/2 bottom-2 -translate-x-1/2 z-10 rounded bg-black/70 px-2 py-0.5 text-[10px] font-mono font-bold text-fuchsia-200 pointer-events-none">{t('estudio.cenaConteudo')}</span>
           )}
 
           {/* 🎯 QUADRADO ROSA EM GRADIENTE */}

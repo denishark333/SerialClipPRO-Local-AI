@@ -222,12 +222,16 @@ def _cadeia_webcam_conteudo(config, largura, altura, entrada, saida, prefixo='',
 
 
 def compor_webcam_planos(config, largura, altura, legenda, segmentos):
-    """Webcam + conteúdo com o quadro da webcam de cada cena ([(início, fim, caixa)]), num vídeo só."""
+    """Webcam + conteúdo cena a cena ([(início, fim, perfil, dados)]), num vídeo só: 'webcam' com o
+    quadro da cena, 'close' no rosto (câmera em tela cheia) ou 'conteudo' no vertical inteiro."""
     total = len(segmentos)
     partes = ['[0:v]split=' + str(total) + ''.join(f'[s{i}]' for i in range(total))]
-    for i, (inicio, fim, caixa) in enumerate(segmentos):
+    for i, (inicio, fim, perfil, dados) in enumerate(segmentos):
         limite = f':end={fim:.3f}' if i < total - 1 else ''
         partes.append(f'[s{i}]trim=start={inicio:.3f}{limite},setpts=PTS-STARTPTS[t{i}]')
-        partes.append(_cadeia_webcam_conteudo(config, largura, altura, f't{i}', f'r{i}', f'w{i}', caixa))
+        if perfil == 'webcam':
+            partes.append(_cadeia_webcam_conteudo(config, largura, altura, f't{i}', f'r{i}', f'w{i}', dados))
+        else:
+            partes.append(_cadeia_vertical(config, f't{i}', f'r{i}', dados if perfil == 'close' else None))
     partes.append(''.join(f'[r{i}]' for i in range(total)) + f'concat=n={total}:v=1:a=0{legenda}[v_final]')
     return ';'.join(partes)

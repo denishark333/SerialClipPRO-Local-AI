@@ -1,12 +1,13 @@
-"""Webcam + conteúdo: reencontra a webcam pelo rosto quando ela muda de lugar numa cena.
+"""Webcam + conteúdo, cena a cena, pelo rosto do streamer.
 
 O quadro desenhado pelo usuário é a referência. Em cada cena (troca de câmera, como no Podcast),
-três quadros dizem onde está o rosto do streamer:
-1. dentro do quadro: o quadro fica onde está;
-2. perto dele (margem em volta): o quadro desliza até o rosto;
-3. em outro lugar da tela: só um rosto parado nas três amostras e de tamanho compatível com a
-   webcam, para personagens de jogo (que se movem e têm outros tamanhos) não contarem.
-Sem rosto confiável, vale o quadro desenhado. O tamanho do quadro nunca muda.
+três quadros dizem onde está o rosto:
+1. dentro do quadro ou perto dele: webcam + conteúdo (o quadro desliza até o rosto, se preciso);
+2. um rosto grande na tela (câmera em tela cheia): close vertical centrado nele;
+3. em outro lugar da tela, parado nas três amostras e de tamanho compatível com a webcam: a webcam
+   mudou de lugar e o quadro vai junto (personagens de jogo se movem e têm outros tamanhos);
+4. nenhum desses: a webcam saiu, e a cena fica só com o conteúdo, no corte vertical inteiro.
+O tamanho do quadro nunca muda. Errar para "só conteúdo" (streamer de lado) não estraga o corte.
 """
 from core import planos
 
@@ -14,10 +15,14 @@ from core import planos
 RAZAO_ROSTO = (.15, .8)
 #: Margem em volta do quadro (fração do tamanho dele, de cada lado) para o rosto que só se deslocou.
 MARGEM_BUSCA = .5
-#: Quanto o centro do rosto pode variar entre as amostras (fração da tela) para ser o mesmo rosto parado.
+#: Quanto o centro do rosto pode variar entre as amostras (fração da tela) para ser o mesmo rosto parado
+#: (rosto longe do quadro: personagens de jogo se movem). Perto do quadro, o streamer pode se mexer mais.
 ESTABILIDADE = .03
+ESTABILIDADE_PERTO = .1
 #: Posição do rosto dentro do quadro quando nenhuma cena do corte serve de referência.
 POSICAO_PADRAO = (.5, .42)
+#: Largura mínima do rosto (fração da tela) para a cena ser a câmera em tela cheia (close).
+ROSTO_TELA_CHEIA = .10
 
 
 def _caixa(config):
@@ -40,7 +45,7 @@ def _dentro(rosto, caixa, margem=0.0):
     return (x - margem * w <= rosto['cx'] <= x + w + margem * w) and (y - margem * h <= cy <= y + h + margem * h)
 
 
-def _rostos_estaveis(amostras, caixa, minimo):
+def _rostos_estaveis(amostras, caixa, minimo, tolerancia=ESTABILIDADE):
     """Rostos de tamanho compatível com a webcam presentes em pelo menos ``minimo`` amostras, no mesmo lugar."""
     w_caixa = caixa[2]
     validos = [[r for r in a if RAZAO_ROSTO[0] <= r['w'] / w_caixa <= RAZAO_ROSTO[1]] for a in amostras]
@@ -49,7 +54,7 @@ def _rostos_estaveis(amostras, caixa, minimo):
         for rosto in amostra:
             for grupo in grupos:
                 ref = grupo[0]
-                if abs(rosto['cx'] - ref['cx']) <= ESTABILIDADE and abs(rosto['y'] - ref['y']) <= ESTABILIDADE \
+                if abs(rosto['cx'] - ref['cx']) <= tolerancia and abs(rosto['y'] - ref['y']) <= tolerancia \
                         and len(grupo) < len(amostras):
                     grupo.append(rosto)
                     break
@@ -59,17 +64,27 @@ def _rostos_estaveis(amostras, caixa, minimo):
             for g in grupos if len(g) >= minimo]
 
 
+def _rosto_tela_cheia(amostras):
+    """O maior rosto da cena se ele ocupa a tela (câmera em tela cheia) em pelo menos duas amostras."""
+    grandes = [max(a, key=lambda r: r['w']) for a in amostras if a and max(r['w'] for r in a) >= ROSTO_TELA_CHEIA]
+    if len(grandes) < 2:
+        return None
+    return {k: sum(r[k] for r in grandes) / len(grandes) for k in ('x', 'y', 'w', 'h', 'cx')}
+
+
 def localizar(caixa, amostras):
-    """('dentro' | 'perto' | 'longe' | None, rosto) do streamer numa cena, pelas amostras de rostos."""
-    perto = []
-    for rosto in _rostos_estaveis(amostras, caixa, 2):
+    """('dentro' | 'perto' | 'tela_cheia' | 'longe' | None, rosto) do streamer numa cena."""
+    # Dentro do quadro desenhado basta aparecer numa amostra: o quadro já diz que é a webcam, e o
+    # streamer pode abaixar a cabeça ou se mexer entre as amostras.
+    for rosto in _rostos_estaveis(amostras, caixa, 1, tolerancia=1):
         if _dentro(rosto, caixa):
             return 'dentro', rosto
-        if _dentro(rosto, caixa, MARGEM_BUSCA):
-            perto.append(rosto)
+    perto = [r for r in _rostos_estaveis(amostras, caixa, 2, ESTABILIDADE_PERTO) if _dentro(r, caixa, MARGEM_BUSCA)]
     centro = (caixa[0] + caixa[2] / 2, caixa[1] + caixa[3] / 2)
     if perto:
         return 'perto', min(perto, key=lambda r: abs(r['cx'] - centro[0]) + abs(r['y'] - centro[1]))
+    if (grande := _rosto_tela_cheia(amostras)) is not None:
+        return 'tela_cheia', grande
     longe = _rostos_estaveis(amostras, caixa, len(amostras))
     if longe:
         # O mais parecido em tamanho com um rosto típico de webcam no quadro (~40% da largura).
@@ -90,14 +105,17 @@ def segmentos(config, video, duracao, executar, largura=1920, altura=1080):
     não saiu em nenhuma (o corte segue com o quadro desenhado, como sempre)."""
     if not modo_webcam(config):
         return None
-    quadros = quadros_por_cena(config, planos.amostrar(video, duracao, executar, largura, altura))
-    if not any(movida for *_, movida in quadros):
+    quadros = quadros_por_cena(config, planos.amostrar(video, duracao, executar, largura, altura, regiao=_caixa(config)))
+    if all(perfil == 'webcam' and not movida for _, _, perfil, _, movida in quadros):
         return None
-    return [(inicio, fim, caixa) for inicio, fim, caixa, _ in quadros]
+    return [(inicio, fim, perfil, dados) for inicio, fim, perfil, dados, _ in quadros]
 
 
 def quadros_por_cena(config, cenas_amostradas):
-    """[(início, fim, caixa em %, movida)] para todas as cenas (de ``planos.amostrar``)."""
+    """[(início, fim, perfil, dados, movida)] para todas as cenas (de ``planos.amostrar``).
+
+    Perfis: 'webcam' (dados: caixa em %), 'close' ({'rosto': ...}) e 'conteudo' (None).
+    """
     caixa = _caixa(config)
     if caixa is None or not cenas_amostradas:
         return []
@@ -108,20 +126,28 @@ def quadros_por_cena(config, cenas_amostradas):
         sum(r['cx'] - caixa[0] for r in dentro) / len(dentro) / caixa[2],
         sum(r['y'] + r['h'] / 2 - caixa[1] for r in dentro) / len(dentro) / caixa[3])
     resultado = []
-    anterior = caixa
     for inicio, fim, onde, rosto in cenas:
         if onde in ('perto', 'longe'):
-            atual = _mover(caixa, rosto, posicao)
+            atual = ('webcam', _mover(caixa, rosto, posicao))
         elif onde == 'dentro':
-            atual = caixa
+            atual = ('webcam', caixa)
+        elif onde == 'tela_cheia':
+            atual = ('close', (round(rosto['cx'], 3),))
         else:
-            atual = anterior  # sem rosto (streamer saiu, câmera escondida): segue a cena anterior
+            atual = ('conteudo', None)  # a webcam saiu (ou o streamer não está de frente)
         if fim - inicio < planos.TRECHO_MINIMO and resultado:
-            atual = resultado[-1][2]  # cena curta segue a anterior: o quadro não pisca
+            atual = resultado[-1][2]  # cena curta segue a anterior: a tela não pisca
         if resultado and resultado[-1][2] == atual:
             resultado[-1] = (resultado[-1][0], fim, atual)
         else:
             resultado.append((inicio, fim, atual))
-        anterior = atual
-    return [(inicio, fim, {'x': c[0] * 100, 'y': c[1] * 100, 'w': c[2] * 100, 'h': c[3] * 100}, c != caixa)
-            for inicio, fim, c in resultado]
+    saida = []
+    for inicio, fim, (perfil, valor) in resultado:
+        if perfil == 'webcam':
+            dados = {'x': valor[0] * 100, 'y': valor[1] * 100, 'w': valor[2] * 100, 'h': valor[3] * 100}
+            saida.append((inicio, fim, 'webcam', dados, valor != caixa))
+        elif perfil == 'close':
+            saida.append((inicio, fim, 'close', {'rosto': {'cx': valor[0]}}, False))
+        else:
+            saida.append((inicio, fim, 'conteudo', None, False))
+    return saida

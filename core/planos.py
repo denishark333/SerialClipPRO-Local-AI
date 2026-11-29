@@ -30,10 +30,15 @@ def modo_automatico(config):
             and config.get('perfil_podcast') == 'automatico')
 
 
-def trocas(video, executar):
-    """Instantes (s) em que a imagem muda de plano."""
+def trocas(video, executar, regiao=None):
+    """Instantes (s) em que a imagem muda de plano. Com ``regiao`` (x, y, w, h em fração da tela),
+    só ela conta: a webcam que liga ou some com o jogo rolando também vira troca."""
+    filtro = f'scale=320:-2,scdet=threshold={LIMIAR_TROCA}'
+    if regiao:
+        x, y, w, h = regiao
+        filtro = f'crop=iw*{w:.4f}:ih*{h:.4f}:iw*{x:.4f}:ih*{y:.4f},scale=160:-2,scdet=threshold={LIMIAR_TROCA}'
     resultado = executar(['ffmpeg', '-hide_banner', '-nostats', '-i', str(video), '-an',
-                          '-vf', f'scale=320:-2,scdet=threshold={LIMIAR_TROCA}', '-f', 'null', '-'])
+                          '-vf', filtro, '-f', 'null', '-'])
     if resultado.returncode != 0:
         return []
     texto = resultado.stderr if isinstance(resultado.stderr, str) else resultado.stderr.decode('utf-8', 'replace')
@@ -98,20 +103,31 @@ def segmentos_do_corte(config, video, duracao, executar, largura=1920, altura=10
     return webcam.segmentos(config, video, duracao, executar, largura, altura)
 
 
-def amostrar(video, duracao, executar, largura, altura):
-    """[(início, fim, amostras)] de cada plano: os rostos de três quadros dele (fração da tela)."""
+def amostrar(video, duracao, executar, largura, altura, regiao=None, memo=None, trocas_tela=None):
+    """[(início, fim, amostras)] de cada plano: os rostos de três quadros dele (fração da tela).
+
+    ``regiao``: trocas detectadas também nela (o quadro da webcam). ``memo``: rostos por instante já
+    analisados e ``trocas_tela``: trocas da imagem inteira já medidas, para a prévia não refazer.
+    """
     if duracao <= 0 or largura <= 0 or altura <= 0:
         return []
+    instantes = list(trocas_tela) if trocas_tela is not None else trocas(video, executar)
+    if regiao:
+        instantes = sorted(instantes + trocas(video, executar, regiao))
     cortes = [0.0]
-    for instante in trocas(video, executar):
+    for instante in instantes:
         if instante - cortes[-1] >= PLANO_MINIMO and duracao - instante >= PLANO_MINIMO:
             cortes.append(instante)
+    memo = {} if memo is None else memo
     cenas = []
     for inicio, fim in zip(cortes, cortes[1:] + [duracao]):
         amostras = []
         for fracao in AMOSTRAS:
-            imagem = quadro(video, inicio + (fim - inicio) * fracao, executar, largura, altura)
-            amostras.append(detector.detectar(imagem) if imagem is not None else [])
+            instante = round(inicio + (fim - inicio) * fracao, 2)
+            if instante not in memo:
+                imagem = quadro(video, instante, executar, largura, altura)
+                memo[instante] = detector.detectar(imagem) if imagem is not None else []
+            amostras.append(memo[instante])
         cenas.append((inicio, fim, amostras))
     return cenas
 

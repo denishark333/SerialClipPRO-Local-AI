@@ -277,8 +277,9 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
                 print(f"🎬 [Podcast] Corte {idx+1}: " + ', '.join(
                     f"{s[0]:.1f}-{s[1]:.1f}s {'aberto' if s[2] == 'dividido' else 'close'}" for s in segmentos), flush=True)
             elif segmentos:
-                print(f"🎥 [Webcam] Corte {idx+1}: reencontrada fora do quadro em " + ', '.join(
-                    f"{s[0]:.1f}-{s[1]:.1f}s (x {s[2]['x']:.0f}%, y {s[2]['y']:.0f}%)" for s in segmentos), flush=True)
+                print(f"🎥 [Webcam] Corte {idx+1}: " + ', '.join(
+                    f"{s[0]:.1f}-{s[1]:.1f}s " + {'webcam': 'webcam', 'close': 'close (tela cheia)', 'conteudo': 'só conteúdo'}[s[2]]
+                    for s in segmentos), flush=True)
             if corte['palavras'] and len(corte['palavras']) > 0:
                 srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
                 try:
