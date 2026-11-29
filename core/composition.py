@@ -34,6 +34,11 @@ LADOS_PADRAO = {'esquerda': {'x': 0, 'y': 10.4938, 'w': 50, 'h': 79.0123},
                 'direita': {'x': 50, 'y': 10.4938, 'w': 50, 'h': 79.0123}}
 #: Cada lado fica preso à sua metade do vídeo (em %), então as duas áreas nunca se sobrepõem.
 LIMITES_LADO = {'esquerda': (0, 50), 'direita': (50, 100)}
+#: Zoom automático no rosto (áreas no padrão): a área tem ~6x a largura do rosto, entre 30% e 50%
+#: da tela. Medido num podcast real: 36% ficou o melhor; 28% cortava a cabeça e borrava.
+FATOR_AREA_ROSTO, AREA_MINIMA, AREA_MAXIMA = 6.0, .30, .50
+#: Topo do rosto a 15% da altura da área: sobra espaço acima da cabeça.
+MARGEM_CABECA = .15
 
 
 def modo_podcast(config):
@@ -51,8 +56,7 @@ def posicao_da_legenda(config, segmentos=None):
     if modo_podcast(config) and segmentos:
         if len(segmentos) == 1:
             return segmentos[0][2] == 'dividido'
-        return lambda instante: next((perfil for inicio, fim, perfil in segmentos if instante < fim),
-                                     segmentos[-1][2]) == 'dividido'
+        return lambda instante: next((s[2] for s in segmentos if instante < s[1]), segmentos[-1][2]) == 'dividido'
     return legenda_no_centro(config)
 
 
@@ -70,12 +74,42 @@ def area_lado(config, lado):
     return LADOS_PADRAO[lado]
 
 
-def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo=''):
-    """Perfil 1: os dois lados empilhados, cada um numa metade 1080 x 960."""
+def _area_padrao(box, lado):
+    padrao = LADOS_PADRAO[lado]
+    try:
+        return all(abs(float(box.get(k, -1)) - padrao[k]) < .5 for k in ('x', 'y', 'w', 'h'))
+    except (TypeError, ValueError):
+        return False
+
+
+def area_no_rosto(config, lado, rosto, largura, altura):
+    """(w, h, x, y) em px da área de um lado centrada no rosto ({x, y, w, cx} em fração da tela).
+
+    Área no padrão: zoom automático no rosto, com margem acima da cabeça. Área ajustada pelo
+    usuário: mantém tamanho e altura e só desliza na horizontal até o rosto. Sempre na sua metade.
+    """
+    box = area_lado(config, lado)
+    minimo, maximo = (round(v / 100 * largura) for v in LIMITES_LADO[lado])
+    if _area_padrao(box, lado):
+        w = min(AREA_MAXIMA, max(AREA_MINIMA, FATOR_AREA_ROSTO * rosto['w'])) * largura
+        h = w * 8 / 9
+        if h > altura:
+            h, w = altura, altura * 9 / 8
+        y = min(altura - h, max(0, rosto['y'] * altura - MARGEM_CABECA * h))
+    else:
+        w, h, _, y = retangulo(box, largura, altura)
+    x = min(maximo - w, max(minimo, rosto['cx'] * largura - w / 2))
+    return int(w) & ~1, int(h) & ~1, int(x) & ~1, int(y) & ~1
+
+
+def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo='', enquadramento=None):
+    """Perfil 1: os dois lados empilhados, cada um numa metade 1080 x 960, no rosto quando houver."""
     ordem = ('direita', 'esquerda') if config.get('podcast_direita_em_cima') else ('esquerda', 'direita')
     partes = [f'[{entrada}]split=2[{prefixo}p0][{prefixo}p1]']
     for indice, (lado, rotulo) in enumerate(zip(ordem, ('cima', 'baixo'))):
-        w, h, x, y = retangulo(area_lado(config, lado), largura, altura)
+        rosto = (enquadramento or {}).get(lado)
+        w, h, x, y = (area_no_rosto(config, lado, rosto, largura, altura) if rosto
+                      else retangulo(area_lado(config, lado), largura, altura))
         partes.append(f'[{prefixo}p{indice}]crop={w}:{h}:{x}:{y},'
                       f'scale=1080:{ALTURA_PODCAST}:force_original_aspect_ratio=increase,'
                       f'crop=1080:{ALTURA_PODCAST},setsar=1[{prefixo}{rotulo}]')
@@ -83,10 +117,12 @@ def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo=''):
     return ';'.join(partes)
 
 
-def _cadeia_vertical(config, entrada, saida):
-    """Perfil 2 (e modo normal): um corte vertical único, na posição horizontal escolhida."""
+def _cadeia_vertical(config, entrada, saida, enquadramento=None):
+    """Perfil 2 (e modo normal): um corte vertical único, centrado no rosto ou na posição escolhida."""
+    rosto = (enquadramento or {}).get('rosto')
+    x = f"max(0\\,min(iw-ow\\,iw*{rosto['cx']:.4f}-ow/2))" if rosto else posicao_x(config)
     return (f'[{entrada}]scale=1080:1920:force_original_aspect_ratio=increase,'
-            f'crop=1080:1920:{posicao_x(config)}:(ih-oh)/2,setsar=1[{saida}]')
+            f'crop=1080:1920:{x}:(ih-oh)/2,setsar=1[{saida}]')
 
 
 def compor_podcast(config, largura, altura, legenda=''):
@@ -100,30 +136,29 @@ def compor_vertical(config, legenda=''):
 
 
 def compor_planos(config, largura, altura, legenda, segmentos):
-    """Podcast automático: cada trecho com o seu perfil, juntados de volta num vídeo só.
+    """Podcast automático: cada trecho com o seu perfil e enquadramento, juntados num vídeo só.
 
     O último trecho vai até o fim real do vídeo, para a imagem não terminar antes do áudio.
     """
     total = len(segmentos)
     partes = ['[0:v]split=' + str(total) + ''.join(f'[s{i}]' for i in range(total))]
-    for i, (inicio, fim, perfil) in enumerate(segmentos):
+    for i, (inicio, fim, perfil, *resto) in enumerate(segmentos):
+        enquadramento = resto[0] if resto else None
         limite = f':end={fim:.3f}' if i < total - 1 else ''
         partes.append(f'[s{i}]trim=start={inicio:.3f}{limite},setpts=PTS-STARTPTS[t{i}]')
-        partes.append(_cadeia_dividida(config, largura, altura, f't{i}', f'r{i}', f'g{i}')
-                      if perfil == 'dividido' else _cadeia_vertical(config, f't{i}', f'r{i}'))
+        partes.append(_cadeia_dividida(config, largura, altura, f't{i}', f'r{i}', f'g{i}', enquadramento)
+                      if perfil == 'dividido' else _cadeia_vertical(config, f't{i}', f'r{i}', enquadramento))
     partes.append(''.join(f'[r{i}]' for i in range(total)) + f'concat=n={total}:v=1:a=0{legenda}[v_final]')
     # Com perfis misturados não existe uma divisão fixa para a marca d'água.
     return ';'.join(partes), 0
 
 
 def compor_video(config, largura, altura, legenda='', segmentos=None):
-    """Filtro do corte vertical. ``segmentos`` ([(início, fim, perfil)]) vem do Podcast automático."""
+    """Filtro do corte vertical. ``segmentos`` ([(início, fim, perfil, enquadramento)]) vem do Podcast automático."""
     if modo_podcast(config):
         perfil = config.get('perfil_podcast')
         if segmentos:
-            if len(segmentos) > 1:
-                return compor_planos(config, largura, altura, legenda, segmentos)
-            perfil = segmentos[0][2]
+            return compor_planos(config, largura, altura, legenda, segmentos)
         # Perfil 2 do Podcast: corte vertical único (closes); perfil 1: tela dividida.
         if perfil == 'centralizado':
             return compor_vertical(config, legenda)

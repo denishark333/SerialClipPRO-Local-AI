@@ -118,7 +118,8 @@ def aplicar(identificador, legendas, revisao, enquadramento=None):
         legenda = tmp / 'legenda.ass'
         segmentos = segmentos_podcast(config, base/'original.mp4', dados['duracao'],
             lambda comando, binario=False: executar_comando(comando, stdout=subprocess.PIPE,
-                                                            stderr=subprocess.PIPE, text=not binario))
+                                                            stderr=subprocess.PIPE, text=not binario),
+            dados['largura'], dados['altura'])
         escrever_ass(legenda, [g['palavras'] for g in legendas], estilo_legenda(),
                      centro=posicao_da_legenda(config, segmentos))
         filtro, altura = compor_video(config, dados['largura'], dados['altura'],

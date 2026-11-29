@@ -22,7 +22,7 @@ from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR, AMOST
 from core.transcription import salvar_json
 from core.subtitles import filtro_legenda, escrever_legenda
 from core.composition import compor_video, posicao_da_legenda, modo_podcast
-from core.planos import segmentos as segmentos_podcast, referencias_do_video
+from core.planos import segmentos as segmentos_podcast
 from core.review import guardar as guardar_base_revisao
 from core.curation_status import verificar_ollama, mensagem_conclusao
 from core.encoders import renderizar, medir_volume, args_audio
@@ -178,10 +178,6 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         entrada = entrada.strip().strip('"').strip("'")
         if not entrada or not 1 <= max_cortes <= 50:
             raise ValueError(tr('pipeline.entrada_invalida'))
-        config_estudio, descartadas = referencias_do_video(config_estudio, obter_chave_unica(entrada))
-        if descartadas:
-            print('⚠️ [Podcast] As referências do Automático foram marcadas em outro vídeo e foram ignoradas: '
-                  'sem o plano aberto deste vídeo, os cortes saem em tela dividida.', flush=True)
         modelo_llm = modelo_ia()
         atualizar_estado(tr('status.verificando_ollama', modelo=modelo_llm), 1, 1)
         verificar_ollama(execucao, modelo_llm)
@@ -271,13 +267,14 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
             
             srt_param = ""
             srt_path = None
-            # Podcast automático: perfil 1 ou 2 em cada plano, comparando com o plano aberto de referência.
+            # Podcast automático: perfil 1 ou 2 em cada plano, pelos rostos que aparecem nele.
             segmentos = segmentos_podcast(config_estudio, corte['trecho_path'], corte['duracao'],
                 lambda comando, binario=False: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE,
-                                                                stderr=subprocess.PIPE, text=not binario))
+                                                                stderr=subprocess.PIPE, text=not binario),
+                orig_w, orig_h)
             if segmentos:
                 print(f"🎬 [Podcast] Corte {idx+1}: " + ', '.join(
-                    f"{a:.1f}-{b:.1f}s {'aberto' if p == 'dividido' else 'close'}" for a, b, p in segmentos), flush=True)
+                    f"{s[0]:.1f}-{s[1]:.1f}s {'aberto' if s[2] == 'dividido' else 'close'}" for s in segmentos), flush=True)
             if corte['palavras'] and len(corte['palavras']) > 0:
                 srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
                 try:
