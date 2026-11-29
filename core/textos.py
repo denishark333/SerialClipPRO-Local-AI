@@ -119,7 +119,10 @@ TEXTOS = {
                        'Kick only serves the VOD page to browsers. The curl_cffi component, which lets the app reach Kick like a browser, is missing.'),
     'link.kick_sem_video': ('A página do VOD da Kick não trouxe o link do vídeo. Confira se o VOD abre no navegador e se não é exclusivo para inscritos.',
                             'The Kick VOD page did not include the video link. Check that the VOD opens in the browser and is not subscriber-only.'),
-    'link.sem_stream': ('Não foi possível obter a URL de streaming do vídeo.', 'Could not get the video streaming URL.'),
+    'link.so_audio': ('A fonte liberou só o áudio deste vídeo para a sua conexão, sem a imagem. No YouTube isso é comum '
+                      'com VPN, CGNAT ou muitos acessos seguidos. Tente outra rede ou mais tarde, ou baixe o vídeo e use a aba Arquivo.',
+                      'The source only provided the audio of this video to your connection, without the picture. On YouTube this is '
+                      'common with a VPN, CGNAT or many requests in a row. Try another network or later, or download the video and use the File tab.'),
     'link.sem_audio_hibrido': ('Não foi possível obter uma fonte de áudio para o modo híbrido.', 'Could not get an audio source for hybrid mode.'),
     'link.youtube_sem_audio': ('O áudio do YouTube não foi gerado.', 'The YouTube audio was not generated.'),
     'link.youtube_falhou': ('Falha ao preparar YouTube: {erro}', 'Failed to prepare YouTube: {erro}'),

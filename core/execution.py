@@ -121,3 +121,12 @@ def executar_comando(comando, execucao=None, timeout=None, check=False, monitor=
         if check:
             resultado.check_returncode()
         return resultado
+
+
+def tem_trilha(caminho, tipo, execucao=None):
+    """False só se o ffprobe leu o arquivo e não achou trilha do tipo ('v' vídeo, 'a' áudio);
+    sem conseguir medir, True (o erro real, se houver, aparece depois)."""
+    resultado = executar_comando(["ffprobe", "-v", "error", "-select_streams", tipo, "-show_entries", "stream=index",
+                                  "-of", "csv=p=0", str(caminho)], execucao=execucao, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, text=True, timeout=15)
+    return resultado.returncode != 0 or bool(resultado.stdout.strip())

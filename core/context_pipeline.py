@@ -6,7 +6,7 @@ from core.textos import tr
 import time
 
 from core.config import DATA_DIR, estado_pipeline, estado_lock, atualizar_estado
-from core.execution import executar_comando, PipelineCancelado
+from core.execution import executar_comando, PipelineCancelado, tem_trilha
 from core.transcription import transcrever_completo, salvar_json
 from core.curation import analisar_contexto
 from core.hybrid import transcrever_hibrido
@@ -135,6 +135,9 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 time.sleep(ESPERA_NOVA_TENTATIVA)
                 execucao.verificar()
                 print(f"{identificacao} Baixando o trecho de novo.", flush=True)
+            # Um trecho sem imagem (a fonte só liberou o áudio) quebraria só na renderização, com o erro do FFmpeg.
+            if not tem_trilha(trecho, 'v', execucao):
+                raise ValueError(tr('link.so_audio'))
             print(f"{identificacao} Extração concluída em {time.monotonic()-marco_corte:.1f}s.", flush=True)
             palavras = [
                 {"word": p["word"], "start": max(0, p["start"]-inicio), "end": min(fim, p["end"])-inicio}

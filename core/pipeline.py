@@ -31,7 +31,7 @@ from core.erros import ErroFFmpeg
 from core.audio import medir_duracao
 
 from core.execution import (
-    executar_comando, reservar_execucao, finalizar_execucao, PipelineCancelado,
+    executar_comando, reservar_execucao, finalizar_execucao, PipelineCancelado, tem_trilha,
 )
 
 def limpar_url_youtube(url: str) -> str:
@@ -51,30 +51,39 @@ def limpar_url_youtube(url: str) -> str:
         pass
     return url
 
+#: Maior altura buscada para os cortes: acima disso o download pesa mais e o corte vertical não ganha nada.
+ALTURA_MAXIMA_VIDEO = 1080
+
+
+def url_do_video(info):
+    """URL de um formato com imagem (o maior até 1080p), ou None se a fonte só liberou áudio.
+
+    O 'url' do topo é o formato que o yt-dlp achou melhor, que pode ser só áudio quando o YouTube
+    restringe a conexão (VPN, CGNAT, muitos acessos): o corte sairia sem imagem.
+    """
+    candidatos = [f for f in (info, *(info.get('requested_formats') or []), *(info.get('formats') or []))
+                  if f.get('url') and f.get('vcodec') not in (None, 'none') and f.get('ext') != 'mhtml']
+    if not candidatos:
+        return None
+    ate_maximo = [f for f in candidatos if (f.get('height') or 0) <= ALTURA_MAXIMA_VIDEO] or candidatos
+    return max(ate_maximo, key=lambda f: (f.get('height') or 0, f.get('tbr') or 0))['url']
+
+
 def obter_stream_youtube(url_limpa, incluir_audio=False):
     ydl_opts_url = {
         'quiet': True,
         'no_warnings': True,
         'skip_download': True,
     }
-    
+
     info = extrair_info(ydl_opts_url, url_limpa)
     if 'entries' in info:
         info = info['entries'][0]
     recusar_live(info)
 
-    # Pega a URL de streaming dinamicamente de forma segura
-    video_streaming_url = info.get('url')
-    if not video_streaming_url and 'formats' in info:
-        # Fallback para o melhor formato URL disponível na lista
-        formats = info['formats']
-        for f in reversed(formats):
-            if f.get('url') and f.get('vcodec') != 'none':
-                video_streaming_url = f['url']
-                break
-
+    video_streaming_url = url_do_video(info)
     if not video_streaming_url:
-        raise Exception(tr('link.sem_stream'))
+        raise ValueError(tr('link.so_audio'))
     if incluir_audio:
         formatos = list(info.get('formats') or []) + list(info.get('requested_formats') or [])
         audio = next((f['url'] for f in reversed(formatos)
@@ -369,10 +378,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
 
 def tem_audio(caminho, execucao=None):
     """True se o arquivo tem pelo menos uma trilha de áudio (ou se o ffprobe não souber dizer)."""
-    resultado = executar_comando(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
-                                  "-of", "csv=p=0", caminho], execucao=execucao, stdout=subprocess.PIPE,
-                                 stderr=subprocess.PIPE, text=True, timeout=15)
-    return resultado.returncode != 0 or bool(resultado.stdout.strip())
+    return tem_trilha(caminho, 'a', execucao)
 
 
 def validar_video(caminho, execucao=None, exigir_audio=True):
