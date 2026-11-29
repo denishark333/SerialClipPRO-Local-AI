@@ -28,7 +28,7 @@ export function PipelineTab({
   limiteAmostras, setLimiteAmostras,
   carregando, iniciarGeracao,
   statusInfo,
-  selecionados, toggleCheckbox, exportarSelecionados,
+  selecionados, toggleCheckbox, marcarVarios, exportarSelecionados,
   selecionarTodos, limparSelecao,
   deletarSelecionados
 }) {
@@ -85,6 +85,39 @@ export function PipelineTab({
     }
   }
   const quantidadeSelecionada = statusInfo.videos.filter(url => selecionados[url]).length;
+
+  // Seleção na galeria como no Windows: Ctrl + clique marca ou desmarca um corte; Shift + clique marca
+  // todos entre o último corte clicado e este. Sem tecla, o clique segue para o vídeo e os botões.
+  const ancoraSelecao = useRef(null);
+  const marcarCorte = (vidUrl) => {
+    ancoraSelecao.current = vidUrl;
+    toggleCheckbox(vidUrl);
+  };
+  const cliqueNoCorte = (event, vidUrl) => {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const lista = statusInfo.videos;
+    const inicio = lista.indexOf(ancoraSelecao.current);
+    if (event.shiftKey && inicio >= 0) {
+      const fim = lista.indexOf(vidUrl);
+      marcarVarios(lista.slice(Math.min(inicio, fim), Math.max(inicio, fim) + 1));
+      ancoraSelecao.current = vidUrl;
+    } else {
+      marcarCorte(vidUrl);
+    }
+  };
+  // Shift + clique selecionaria o texto da página entre os cliques.
+  const semSelecionarTexto = (event) => { if (event.shiftKey) event.preventDefault(); };
+
+  const abrirPastaExportados = async () => {
+    try {
+      const resposta = await apiFetch('/abrir-pasta-exportados', { method: 'POST' });
+      if (!resposta.ok) throw new Error((await resposta.json().catch(() => ({}))).detail || resposta.statusText);
+    } catch (erro) {
+      notify(t('pipeline.erroAbrirPasta', { erro: erro.message }));
+    }
+  };
   // Função para lidar com a paragem forçada do pipeline
   const pararPipeline = async () => {
     try {
@@ -413,7 +446,10 @@ export function PipelineTab({
               <span></span> {t('pipeline.galeria')}
             </h2>
             <div className="flex items-center gap-4 flex-wrap">
-              <span className="text-xs font-mono text-slate-400" aria-live="polite">{t('pipeline.selecionados', { selecionados: quantidadeSelecionada, total: statusInfo.videos.length })}</span>
+              <span className="flex flex-col">
+                <span className="text-xs font-mono text-slate-400" aria-live="polite">{t('pipeline.selecionados', { selecionados: quantidadeSelecionada, total: statusInfo.videos.length })}</span>
+                <span className="text-[11px] text-slate-500">{t('pipeline.dicaSelecao')}</span>
+              </span>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -443,13 +479,22 @@ export function PipelineTab({
                 >
                    {t('pipeline.exportarSelecionados')}
                 </button>
+                <button
+                  type="button"
+                  onClick={abrirPastaExportados}
+                  title={t('pipeline.abrirPastaDica')}
+                  className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3.5 py-2 rounded-xl text-xs font-mono transition cursor-pointer"
+                >
+                  {t('pipeline.abrirPasta')}
+                </button>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-start">
             {statusInfo.videos.map(vidUrl => (
-              <div key={vidUrl} className={`bg-[#0e0a1a] border p-3 rounded-xl flex flex-col gap-2.5 shadow-lg transition-all group ${selecionados[vidUrl] ? 'border-[#b3ff33] bg-[#12101e]' : 'border-[#1b1528] hover:border-[#9333ea]'}`}>
+              <div key={vidUrl} onClickCapture={event => cliqueNoCorte(event, vidUrl)} onMouseDown={semSelecionarTexto}
+                className={`bg-[#0e0a1a] border p-3 rounded-xl flex flex-col gap-2.5 shadow-lg transition-all group ${selecionados[vidUrl] ? 'border-[#b3ff33] bg-[#12101e]' : 'border-[#1b1528] hover:border-[#9333ea]'}`}>
                 {detalhesClips[vidUrl] && <div className="text-xs text-slate-300">
                   <strong>{['recomendado', 'revisar', 'sugestao'].includes(detalhesClips[vidUrl].avaliacao) ? t(`pipeline.avaliacao.${detalhesClips[vidUrl].avaliacao}`) : t('pipeline.avaliacao.curadoria')}</strong>
                   <details className="mt-1"><summary className="cursor-pointer text-cyan-300">{t('pipeline.verAvaliacao')}</summary><p className="mt-2 leading-relaxed">{detalhesClips[vidUrl].motivo}</p></details>
@@ -468,7 +513,7 @@ export function PipelineTab({
                     <input 
                       type="checkbox" 
                       checked={!!selecionados[vidUrl]} 
-                      onChange={() => toggleCheckbox(vidUrl)}
+                      onChange={() => marcarCorte(vidUrl)}
                       className="w-5 h-5 accent-[#b3ff33] cursor-pointer rounded shadow"
                     />
                   </div>

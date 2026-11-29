@@ -25,9 +25,8 @@ previews_ativos = set()
 previews_erros = {}
 
 
-@router.post('/selecionar-video')
-def selecionar_video(request: Request):
-    from core.file_picker import selecionar_video as escolher
+def exigir_pedido_local(request: Request):
+    """Ações que abrem janelas do Windows só atendem a própria máquina e a interface do app."""
     if not request.client or request.client.host not in ('127.0.0.1', '::1', 'testclient'):
         raise HTTPException(403, tr('seletor.so_local'))
     origin = request.headers.get('origin')
@@ -35,6 +34,12 @@ def selecionar_video(request: Request):
     permitidas.update(o.strip() for o in os.getenv('CLIPPRO_ALLOWED_ORIGINS', '').split(',') if o.strip())
     if origin and origin not in permitidas:
         raise HTTPException(403, tr('seletor.origem'))
+
+
+@router.post('/selecionar-video')
+def selecionar_video(request: Request):
+    from core.file_picker import selecionar_video as escolher
+    exigir_pedido_local(request)
     try:
         return {'caminho': escolher()}
     except Exception as erro:
@@ -320,6 +325,19 @@ def exportar_selecionados(payload: ExportRequest):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/abrir-pasta-exportados")
+def abrir_pasta_exportados(request: Request):
+    """Abre a pasta segura de exportação no Explorador de Arquivos."""
+    exigir_pedido_local(request)
+    if os.name != 'nt':
+        raise HTTPException(503, tr('pasta.windows'))
+    try:
+        os.makedirs(PASTA_EXPORTADOS, exist_ok=True)
+        os.startfile(PASTA_EXPORTADOS)
+    except OSError as erro:
+        raise HTTPException(503, tr('pasta.falhou', erro=erro)) from erro
+    return {"pasta": PASTA_EXPORTADOS}
 
 @router.post("/deletar-selecionados")
 def deletar_selecionados(payload: ExportRequest):

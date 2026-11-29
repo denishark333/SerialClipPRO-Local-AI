@@ -162,6 +162,8 @@ TEXTOS = {
     'entrada.vazia': ('Informe um caminho de vídeo ou URL.', 'Provide a video path or URL.'),
 
     # --- Seletor de arquivos ---
+    'pasta.windows': ('Abrir a pasta só funciona no Windows.', 'Opening the folder only works on Windows.'),
+    'pasta.falhou': ('Não foi possível abrir a pasta: {erro}', 'Could not open the folder: {erro}'),
     'seletor.so_local': ('O seletor está disponível somente neste computador.', 'The file picker is only available on this computer.'),
     'seletor.origem': ('Origem não permitida.', 'Origin not allowed.'),
     'seletor.falhou': ('Não foi possível abrir o seletor de arquivos: {erro}', 'Could not open the file picker: {erro}'),

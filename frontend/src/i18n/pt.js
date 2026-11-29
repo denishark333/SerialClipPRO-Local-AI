@@ -184,7 +184,11 @@ export default {
     selecionarTodos: 'Selecionar todos',
     limparSelecao: 'Limpar seleção',
     excluirSelecionados: 'Excluir Selecionados',
-    exportarSelecionados: 'Exportar Selecionados (Pasta Segura)',
+    exportarSelecionados: 'Exportar Selecionados',
+    abrirPasta: 'Abrir pasta',
+    abrirPastaDica: 'Abre a pasta segura de exportação (Cortes_Exportados) no Explorador de Arquivos.',
+    dicaSelecao: 'Ctrl + clique seleciona um corte; Shift + clique seleciona um intervalo.',
+    erroAbrirPasta: 'Não foi possível abrir a pasta: {erro}',
     avaliacao: {
       recomendado: 'Recomendado',
       revisar: 'Para revisar',

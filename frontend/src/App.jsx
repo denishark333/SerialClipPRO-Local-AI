@@ -154,6 +154,11 @@ function App() {
     }));
   };
 
+  // Marca vários cortes de uma vez (Shift + clique na galeria), sem desmarcar os outros.
+  const marcarVarios = (urls) => {
+    setSelecionados(prev => ({ ...prev, ...Object.fromEntries(urls.map(url => [url, true])) }));
+  };
+
   const selecionarTodos = () => {
     setSelecionados(Object.fromEntries(statusInfo.videos.map(url => [url, true])));
   };
@@ -250,7 +255,7 @@ function App() {
                 idioma={idioma} setIdioma={setIdioma} foco={foco} setFoco={setFoco}
                 carregando={carregando} iniciarGeracao={iniciarGeracao}
                 statusInfo={statusInfo}
-                selecionados={selecionados} toggleCheckbox={toggleCheckbox} 
+                selecionados={selecionados} toggleCheckbox={toggleCheckbox} marcarVarios={marcarVarios} 
                 selecionarTodos={selecionarTodos} limparSelecao={limparSelecao}
                 exportarSelecionados={exportarSelecionados}
                 deletarSelecionados={deletarSelecionados}

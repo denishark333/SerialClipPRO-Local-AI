@@ -184,7 +184,11 @@ export default {
     selecionarTodos: 'Select all',
     limparSelecao: 'Clear selection',
     excluirSelecionados: 'Delete Selected',
-    exportarSelecionados: 'Export Selected (Safe Folder)',
+    exportarSelecionados: 'Export Selected',
+    abrirPasta: 'Open folder',
+    abrirPastaDica: 'Opens the safe export folder (Cortes_Exportados) in File Explorer.',
+    dicaSelecao: 'Ctrl + click selects a clip; Shift + click selects a range.',
+    erroAbrirPasta: 'Could not open the folder: {erro}',
     avaliacao: {
       recomendado: 'Recommended',
       revisar: 'To review',

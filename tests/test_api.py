@@ -81,6 +81,17 @@ class APITests(unittest.TestCase):
             self.assertEqual(self.client.post('/api/studio-config',
                 json={**base, **fora, 'layout_estudio': 'podcast'}).status_code, 422)
 
+    def test_abrir_pasta_exportados_so_para_a_propria_interface(self):
+        from core.config import PASTA_EXPORTADOS
+        with patch('api.routes.os.name', 'nt'), patch('api.routes.os.startfile', create=True) as abrir:
+            self.assertEqual(self.client.post('/api/abrir-pasta-exportados').status_code, 200)
+            abrir.assert_called_once_with(PASTA_EXPORTADOS)
+            resposta = self.client.post('/api/abrir-pasta-exportados', headers={'origin': 'http://ataque.exemplo.com'})
+            self.assertEqual(resposta.status_code, 403)
+            self.assertEqual(abrir.call_count, 1)
+        with patch('api.routes.os.name', 'posix'):
+            self.assertEqual(self.client.post('/api/abrir-pasta-exportados').status_code, 503)
+
     def test_dist_e_api_compartilham_servidor(self):
         from main import app
         client = TestClient(app, base_url='http://127.0.0.1')
