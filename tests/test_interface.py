@@ -1,4 +1,5 @@
 """Idioma da interface."""
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -48,4 +49,5 @@ class IdiomaDoSistemaTests(unittest.TestCase):
             for codigo, esperado in (('pt_BR.UTF-8', 'pt-BR'), ('pt_PT.UTF-8', 'pt-BR'),
                                      ('en_US.UTF-8', 'en'), ('es_ES.UTF-8', 'en')):
                 with patch.dict('os.environ', {'LC_ALL': codigo}, clear=False):
+                    os.environ.pop('CLIPPRO_IDIOMA', None)  # a variável dos testes substituiria a detecção
                     self.assertEqual(interface.idioma_do_sistema(), esperado, codigo)

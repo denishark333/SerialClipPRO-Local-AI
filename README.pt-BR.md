@@ -283,10 +283,12 @@ A pasta `tests/` reúne os testes automatizados (unittest). Eles usam mídia sin
 
 ```powershell
 $env:CLIPPRO_DATA_DIR = "$env:TEMP\clippro-testdata"
+$env:CLIPPRO_IDIOMA = "pt-BR"
+$env:PYTHONUTF8 = "1"
 python -m unittest discover -s tests
 ```
 
-`CLIPPRO_DATA_DIR` mantém os dados dos testes fora da pasta do projeto. Os testes que precisam do FFmpeg são pulados quando ele não está no PATH.
+`CLIPPRO_DATA_DIR` mantém os dados dos testes fora da pasta do projeto. As verificações conferem as mensagens em português, então `CLIPPRO_IDIOMA` fixa esse idioma qualquer que seja o do Windows, e `PYTHONUTF8` permite que o log mostre seus emojis. A mesma suíte roda no GitHub Actions a cada push e pull request. Os testes que precisam do FFmpeg são pulados quando ele não está no PATH.
 
 ## Instalador - Windows x64
 
