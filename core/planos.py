@@ -89,21 +89,41 @@ def segmentos(config, video, duracao, executar, largura=1920, altura=1080):
     return analisar(video, duracao, executar, largura, altura)
 
 
-def analisar(video, duracao, executar, largura, altura):
-    """Planos do vídeo com perfil e enquadramento pelos rostos, ou None sem nenhum rosto."""
+def segmentos_do_corte(config, video, duracao, executar, largura=1920, altura=1080):
+    """Segmentos do corte pelo layout: perfis do Podcast automático, ou quadros da webcam que mudou
+    de lugar (Webcam + conteúdo). None: o corte inteiro segue a config, como sempre."""
+    if modo_automatico(config):
+        return segmentos(config, video, duracao, executar, largura, altura)
+    from core import webcam
+    return webcam.segmentos(config, video, duracao, executar, largura, altura)
+
+
+def amostrar(video, duracao, executar, largura, altura):
+    """[(início, fim, amostras)] de cada plano: os rostos de três quadros dele (fração da tela)."""
     if duracao <= 0 or largura <= 0 or altura <= 0:
-        return None
+        return []
     cortes = [0.0]
     for instante in trocas(video, executar):
         if instante - cortes[-1] >= PLANO_MINIMO and duracao - instante >= PLANO_MINIMO:
             cortes.append(instante)
-    planos = []
+    cenas = []
     for inicio, fim in zip(cortes, cortes[1:] + [duracao]):
         amostras = []
         for fracao in AMOSTRAS:
             imagem = quadro(video, inicio + (fim - inicio) * fracao, executar, largura, altura)
             amostras.append(detector.detectar(imagem) if imagem is not None else [])
-        planos.append([inicio, fim, decidir(amostras)])
+        cenas.append((inicio, fim, amostras))
+    return cenas
+
+
+def analisar(video, duracao, executar, largura, altura):
+    """Planos do vídeo com perfil e enquadramento pelos rostos, ou None sem nenhum rosto."""
+    return decidir_planos(amostrar(video, duracao, executar, largura, altura))
+
+
+def decidir_planos(cenas):
+    """Perfil e enquadramento de cada plano a partir das amostras (de ``amostrar``), ou None sem rosto."""
+    planos = [[inicio, fim, decidir(amostras)] for inicio, fim, amostras in cenas]
     if not any(decisao for _, _, decisao in planos):
         return None
     # Plano sem rosto (pessoa de costas, só a mesa) ou curto demais segue o anterior; no começo, o primeiro decidido.

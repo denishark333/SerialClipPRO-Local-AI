@@ -200,18 +200,34 @@ def compor_video(config, largura, altura, legenda='', segmentos=None):
             return compor_vertical(config, legenda)
         return compor_podcast(config, largura, altura, legenda)
     webcam = config.get('crop_webcam') or {}
-    x_conteudo = posicao_x(config)
     if not config.get('modo_estudio_ativo') or webcam.get('w', 0) <= 0:
         return compor_vertical(config, legenda)
-    w, h, x, y = retangulo(webcam, largura, altura)
-    altura_cam = ALTURA_WEBCAM
-    restante = 1920-altura_cam
+    if segmentos:
+        return compor_webcam_planos(config, largura, altura, legenda, segmentos), ALTURA_WEBCAM
+    return _cadeia_webcam_conteudo(config, largura, altura, '0:v', 'v_mont') + f';[v_mont]null{legenda}[v_final]', ALTURA_WEBCAM
+
+
+def _cadeia_webcam_conteudo(config, largura, altura, entrada, saida, prefixo='', caixa=None):
+    """Webcam no espaço 16:9 em cima e conteúdo embaixo. ``caixa``: quadro da webcam nesta cena (em %)."""
+    w, h, x, y = retangulo(caixa or config.get('crop_webcam') or {}, largura, altura)
+    restante = 1920 - ALTURA_WEBCAM
     gw, gh, gx, gy = retangulo(config.get('crop_jogo') or {}, largura, altura)
-    filtro = (
-        '[0:v]split=2[orig_cam][orig_jogo];'
-        + cadeia_webcam(w, h, x, y, 'orig_cam', 'cam') + ';'
-        f'[orig_jogo]crop={gw}:{gh}:{gx}:{gy},scale=1080:{restante}:force_original_aspect_ratio=increase,'
-        f'crop=1080:{restante}:{x_conteudo}:(ih-oh)/2,setsar=1[jogo];'
-        f'[cam][jogo]vstack=inputs=2{legenda}[v_final]'
+    return (
+        f'[{entrada}]split=2[{prefixo}orig_cam][{prefixo}orig_jogo];'
+        + cadeia_webcam(w, h, x, y, f'{prefixo}orig_cam', f'{prefixo}cam', prefixo) + ';'
+        f'[{prefixo}orig_jogo]crop={gw}:{gh}:{gx}:{gy},scale=1080:{restante}:force_original_aspect_ratio=increase,'
+        f'crop=1080:{restante}:{posicao_x(config)}:(ih-oh)/2,setsar=1[{prefixo}jogo];'
+        f'[{prefixo}cam][{prefixo}jogo]vstack=inputs=2[{saida}]'
     )
-    return filtro, altura_cam
+
+
+def compor_webcam_planos(config, largura, altura, legenda, segmentos):
+    """Webcam + conteúdo com o quadro da webcam de cada cena ([(início, fim, caixa)]), num vídeo só."""
+    total = len(segmentos)
+    partes = ['[0:v]split=' + str(total) + ''.join(f'[s{i}]' for i in range(total))]
+    for i, (inicio, fim, caixa) in enumerate(segmentos):
+        limite = f':end={fim:.3f}' if i < total - 1 else ''
+        partes.append(f'[s{i}]trim=start={inicio:.3f}{limite},setpts=PTS-STARTPTS[t{i}]')
+        partes.append(_cadeia_webcam_conteudo(config, largura, altura, f't{i}', f'r{i}', f'w{i}', caixa))
+    partes.append(''.join(f'[r{i}]' for i in range(total)) + f'concat=n={total}:v=1:a=0{legenda}[v_final]')
+    return ';'.join(partes)

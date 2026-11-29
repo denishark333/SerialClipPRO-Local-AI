@@ -22,7 +22,7 @@ from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR, AMOST
 from core.transcription import salvar_json
 from core.subtitles import filtro_legenda, escrever_legenda
 from core.composition import compor_video, posicao_da_legenda, modo_podcast
-from core.planos import segmentos as segmentos_podcast
+from core.planos import segmentos_do_corte
 from core.review import guardar as guardar_base_revisao
 from core.curation_status import verificar_ollama, mensagem_conclusao
 from core.encoders import renderizar, medir_volume, args_audio
@@ -268,13 +268,17 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
             srt_param = ""
             srt_path = None
             # Podcast automático: perfil 1 ou 2 em cada plano, pelos rostos que aparecem nele.
-            segmentos = segmentos_podcast(config_estudio, corte['trecho_path'], corte['duracao'],
+            # Webcam + conteúdo: o quadro da webcam acompanha o rosto se ela mudar de lugar.
+            segmentos = segmentos_do_corte(config_estudio, corte['trecho_path'], corte['duracao'],
                 lambda comando, binario=False: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE,
                                                                 stderr=subprocess.PIPE, text=not binario),
                 orig_w, orig_h)
-            if segmentos:
+            if segmentos and modo_podcast(config_estudio):
                 print(f"🎬 [Podcast] Corte {idx+1}: " + ', '.join(
                     f"{s[0]:.1f}-{s[1]:.1f}s {'aberto' if s[2] == 'dividido' else 'close'}" for s in segmentos), flush=True)
+            elif segmentos:
+                print(f"🎥 [Webcam] Corte {idx+1}: reencontrada fora do quadro em " + ', '.join(
+                    f"{s[0]:.1f}-{s[1]:.1f}s (x {s[2]['x']:.0f}%, y {s[2]['y']:.0f}%)" for s in segmentos), flush=True)
             if corte['palavras'] and len(corte['palavras']) > 0:
                 srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
                 try:

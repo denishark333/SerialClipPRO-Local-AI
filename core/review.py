@@ -14,7 +14,7 @@ from core.clip_order import chave_corte
 from core.transcription import salvar_json
 from core.subtitles import grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda
 from core.composition import compor_video, posicao_da_legenda, modo_podcast
-from core.planos import segmentos as segmentos_podcast
+from core.planos import segmentos_do_corte
 from core.branding import filtro_marca, estilo_legenda
 from core.execution import executar_comando
 from core.encoders import renderizar, medir_volume, args_audio
@@ -116,7 +116,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None):
         # Frases sem alteração mantêm o tempo real de cada palavra; as editadas são estimadas.
         legendas = [{**g, 'palavras': palavras_da_frase(g, dados['legendas'])} for g in legendas]
         legenda = tmp / 'legenda.ass'
-        segmentos = segmentos_podcast(config, base/'original.mp4', dados['duracao'],
+        segmentos = segmentos_do_corte(config, base/'original.mp4', dados['duracao'],
             lambda comando, binario=False: executar_comando(comando, stdout=subprocess.PIPE,
                                                             stderr=subprocess.PIPE, text=not binario),
             dados['largura'], dados['altura'])
