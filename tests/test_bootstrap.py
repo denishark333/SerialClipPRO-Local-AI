@@ -11,11 +11,19 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def ambiente(**extra):
+    """Ambiente do Windows PowerShell 5.1 sem o PSModulePath herdado do PowerShell 7 (pwsh): com ele, cmdlets
+    como Get-FileHash não carregam, o que acontece quando os testes partem de um terminal pwsh ou do GitHub Actions."""
+    env = dict(os.environ, **extra)
+    env.pop('PSModulePath', None)
+    return env
+
+
 @unittest.skipUnless(os.name == 'nt', 'Windows apenas')
 class BootstrapTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('ffprobe') and shutil.which('ffmpeg'), 'Requer FFmpeg local')
     def test_verificacao_runtime_consume_saida_nativa_completa(self):
-        env = dict(os.environ, BOOTSTRAP_TEST_SCRIPT=str(ROOT / 'scripts/bootstrap.ps1'))
+        env = ambiente(BOOTSTRAP_TEST_SCRIPT=str(ROOT / 'scripts/bootstrap.ps1'))
         result = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
             "$ErrorActionPreference='Stop'; . $env:BOOTSTRAP_TEST_SCRIPT -LibraryOnly; Test-MediaRuntime ffmpeg; Test-MediaRuntime ffprobe"],
             env=env, capture_output=True, text=True)
@@ -35,7 +43,7 @@ class BootstrapTests(unittest.TestCase):
                 shutil.copyfile(ROOT / 'tests/bootstrap_flow.ps1', root / 'tests/bootstrap_flow.ps1')
                 result = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
                     str(root / 'tests/bootstrap_flow.ps1'), '-DataDir', str(root / 'dados'), '-Scenario', scenario],
-                    capture_output=True, text=True)
+                    env=ambiente(), capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn('FLOW_OK:' + scenario, result.stdout)
 
@@ -43,7 +51,7 @@ class BootstrapTests(unittest.TestCase):
         command = "$errorsFound=$null; [System.Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$null,[ref]$errorsFound) | Out-Null; if($errorsFound.Count){$errorsFound; exit 1}"
         # Passa o caminho pelo ambiente, evitando interpretar nomes como codigo.
         command = command.replace('$args[0]', '$env:BOOTSTRAP_TEST_FILE')
-        env = dict(os.environ, BOOTSTRAP_TEST_FILE=str(ROOT / 'scripts/bootstrap.ps1'))
+        env = ambiente(BOOTSTRAP_TEST_FILE=str(ROOT / 'scripts/bootstrap.ps1'))
         result = subprocess.run(['powershell', '-NoProfile', '-Command', command], env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
@@ -65,7 +73,7 @@ class BootstrapTests(unittest.TestCase):
             blocked = subprocess.run([sys.executable, '-c', code, str(target)], capture_output=True, text=True)
             self.assertNotEqual(blocked.returncode, 0)
             self.assertIn('Failed to resolve Python.Runtime.Loader.Initialize', blocked.stderr)
-            env = dict(os.environ, BOOTSTRAP_TEST_PACKAGE=str(root), BOOTSTRAP_TEST_SCRIPT=str(ROOT / 'scripts/bootstrap.ps1'))
+            env = ambiente(BOOTSTRAP_TEST_PACKAGE=str(root), BOOTSTRAP_TEST_SCRIPT=str(ROOT / 'scripts/bootstrap.ps1'))
             result = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
                 '. $env:BOOTSTRAP_TEST_SCRIPT -LibraryOnly; Unblock-Package $env:BOOTSTRAP_TEST_PACKAGE'],
                 env=env, capture_output=True, text=True)
