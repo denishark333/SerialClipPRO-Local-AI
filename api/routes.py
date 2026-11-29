@@ -178,7 +178,7 @@ def _analise_da_midia(arquivo):
         fluxo = (info.get('streams') or [{}])[0]
         largura, altura = int(fluxo.get('width') or 0), int(fluxo.get('height') or 0)
         duracao = float((info.get('format') or {}).get('duration') or 0)
-        resultado = (largura, altura, planos.analisar(arquivo, duracao, rodar, largura, altura))
+        resultado = (largura, altura, planos.amostrar(arquivo, duracao, rodar, largura, altura))
         while len(_analises) >= 4:
             _analises.pop(next(iter(_analises)))
         _analises[chave] = resultado
@@ -191,6 +191,7 @@ def planos_preview(pedido: PlanosPreviewRequest):
 
     Mesma análise e mesmas contas do render: a prévia mostra o que vai sair no corte.
     """
+    from core import planos, webcam
     from core.composition import quadros_do_plano
     try:
         arquivo = _midia_do_editor(pedido.midia)
@@ -198,11 +199,17 @@ def planos_preview(pedido: PlanosPreviewRequest):
         arquivo = None
     if arquivo is None or not arquivo.is_file():
         raise HTTPException(status_code=400, detail=tr('estudio.previa_midia'))
-    largura, altura, analise = _analise_da_midia(arquivo)
+    largura, altura, cenas = _analise_da_midia(arquivo)
     if not largura or not altura:
         raise HTTPException(status_code=400, detail=tr('estudio.previa_midia'))
-    config = {campo: getattr(pedido, campo).model_dump() for campo in ('crop_esquerda', 'crop_direita')
+    config = {campo: getattr(pedido, campo).model_dump() for campo in ('crop_esquerda', 'crop_direita', 'crop_webcam')
               if getattr(pedido, campo) is not None}
+    if pedido.layout_estudio == 'webcam':
+        # Quadro da webcam em cada cena: o desenhado, ou onde o rosto foi reencontrado.
+        return {'planos': [{'inicio': inicio, 'fim': fim, 'perfil': 'webcam', 'movida': movida,
+                            'quadros': {'webcam': {'x': c['x'], 'y': c['y'], 'width': c['w'], 'height': c['h']}}}
+                           for inicio, fim, c, movida in webcam.quadros_por_cena({'modo_estudio_ativo': True, **config}, cenas)]}
+    analise = planos.decidir_planos(cenas)
 
     def em_porcentagem(quadro):
         w, h, x, y = quadro

@@ -180,12 +180,14 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
     posicao: t((lado === 'direita') === direitaEmCima ? 'estudio.emCima' : 'estudio.embaixo'),
   });
   // Recalcula os quadros quando a mídia ou as áreas mudam; a análise dos rostos fica em cache no backend.
-  const midiaAnalisavel = podcast && isVideo && mediaReady && !hasMediaError;
-  const areasChave = JSON.stringify([esquerda, direita]);
+  // Podcast: perfis e quadros de cada plano. Webcam + conteúdo: onde a webcam está em cada cena
+  // (o quadro desenhado, ou onde o rosto foi reencontrado). Mesmo backend e mesma análise do render.
+  const midiaAnalisavel = ativo && isVideo && mediaReady && !hasMediaError && (podcast || webcamBox.width > 0);
+  const areasChave = JSON.stringify([layout, esquerda, direita, webcamBox]);
   useEffect(() => {
     if (!midiaAnalisavel) return undefined;
     const controller = new AbortController();
-    const [areaEsquerda, areaDireita] = JSON.parse(areasChave);
+    const [layoutAtual, areaEsquerda, areaDireita, areaWebcam] = JSON.parse(areasChave);
     const paraBox = (a) => ({ x: a.x, y: a.y, w: a.width, h: a.height });
     const timer = setTimeout(async () => {
       setAnalisando(true);
@@ -193,7 +195,8 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
       try {
         const resposta = await fetch(`${API_BASE_URL}/studio/planos-preview`, {
           method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ midia: mediaUrl, crop_esquerda: paraBox(areaEsquerda), crop_direita: paraBox(areaDireita) }),
+          body: JSON.stringify({ midia: mediaUrl, layout_estudio: layoutAtual === 'podcast' ? 'podcast' : 'webcam',
+            crop_esquerda: paraBox(areaEsquerda), crop_direita: paraBox(areaDireita), crop_webcam: paraBox(areaWebcam) }),
         });
         const dados = await resposta.json().catch(() => ({}));
         if (!resposta.ok) throw new Error(typeof dados.detail === 'string' ? dados.detail : t('estudio.erroAnalise'));
@@ -208,14 +211,18 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   }, [midiaAnalisavel, mediaUrl, areasChave, t]);
 
   // Sem mídia analisável (outro layout, imagem, erro), a resposta anterior não vale.
-  const planos = midiaAnalisavel ? planosPrevia : null;
+  // Resposta de outro layout (trocou de aba) não vale até a nova chegar.
+  const planos = midiaAnalisavel && planosPrevia?.every(plano => (plano.perfil === 'webcam') === !podcast) ? planosPrevia : null;
   const planoAtual = planos?.length ? (planos.find(plano => tempo < plano.fim) || planos[planos.length - 1]) : null;
   const closeAtual = planoAtual?.perfil === 'centralizado';
   const verQuadros = podcast && Boolean(planoAtual) && !ajustarAreas;
   // Montagens: a do plano atual com os quadros dele; a outra, com as áreas da tela dividida ou o close no centro.
   const larguraClose = Math.min(100, 9 / 16 / mediaAspect * 100);
   const quadroClose = closeAtual ? planoAtual.quadros.centro : { x: (100 - larguraClose) / 2, y: 0, width: larguraClose, height: 100 };
-  const quadrosDivididos = planoAtual && !closeAtual && !ajustarAreas ? planoAtual.quadros : { esquerda, direita };
+  const quadrosDivididos = podcast && planoAtual && !closeAtual && !ajustarAreas ? planoAtual.quadros : { esquerda, direita };
+  // Webcam desta cena: reencontrada pelo rosto, ou a desenhada (também durante o arraste).
+  const webcamMovida = !podcast && !isInteracting && planoAtual?.movida ? planoAtual.quadros.webcam : null;
+  const webcamLupa = webcamMovida || webcamBox;
   // Ordem no corte vertical: a metade de cima primeiro.
   const ordemCorte = direitaEmCima ? [['direita', quadrosDivididos.direita], ['esquerda', quadrosDivididos.esquerda]]
     : [['esquerda', quadrosDivididos.esquerda], ['direita', quadrosDivididos.direita]];
@@ -317,13 +324,13 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
                   {!webcamPreenche && (
                     <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden blur-md brightness-90"
                       style={{ aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { height: '100%' } : { width: '100%' }) }}>
-                      <RecorteMidia box={webcamBox} mediaUrl={mediaUrl} videoRef={pipFundoRef} onError={onMediaError} />
+                      <RecorteMidia box={webcamLupa} mediaUrl={mediaUrl} videoRef={pipFundoRef} onError={onMediaError} />
                     </div>
                   )}
                   <div className={`absolute overflow-hidden ${webcamPreenche ? 'inset-0' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'}`}
                     style={webcamPreenche ? undefined
                       : { aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { width: '100%' } : { height: '100%' }) }}>
-                    <RecorteMidia box={webcamBox} mediaUrl={mediaUrl} videoRef={pipVideoRef} onError={onMediaError} />
+                    <RecorteMidia box={webcamLupa} mediaUrl={mediaUrl} videoRef={pipVideoRef} onError={onMediaError} />
                   </div>
                 </>
               ) : (
@@ -338,6 +345,9 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
           <span className="mt-2 max-w-56 text-center text-[11px] text-slate-500">
             {t(webcamPreenche ? 'estudio.webcam169' : 'estudio.webcamLivre')}
           </span>
+          {webcamMovida && (
+            <span className="mt-1 max-w-56 text-center text-[11px] font-bold text-fuchsia-300">{t('estudio.webcamReencontradaDica')}</span>
+          )}
         </div>
       )}
 
@@ -454,6 +464,17 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
               />
             </div>
           ))}
+
+          {/* Webcam reencontrada pelo rosto nesta cena (o render usa este quadro nela). Um clique leva o
+              quadro desenhado para lá: vira a nova referência. */}
+          {webcamMovida && (
+            <button type="button" title={t('estudio.webcamUsarAqui')}
+              onClick={() => atualizar({ webcam: { x: webcamMovida.x, y: webcamMovida.y, width: webcamMovida.width, height: webcamMovida.height } })}
+              style={{ left: `${webcamMovida.x}%`, top: `${webcamMovida.y}%`, width: `${webcamMovida.width}%`, height: `${webcamMovida.height}%` }}
+              className="absolute border-2 border-dashed border-fuchsia-400 bg-fuchsia-400/10 hover:bg-fuchsia-400/25 rounded-lg cursor-pointer flex items-start justify-center z-20 transition-all duration-300">
+              <span className="mt-1 bg-black/60 px-2 py-0.5 rounded text-[10px] font-mono text-white font-bold truncate">{t('estudio.webcamReencontrada')}</span>
+            </button>
+          )}
 
           {/* 🎯 QUADRADO ROSA EM GRADIENTE */}
           {ativo && !podcast && (

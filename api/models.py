@@ -62,6 +62,9 @@ class PlanosPreviewRequest(BaseModel):
     #: Áreas da tela dividida em edição (ainda não salvas), como em StudioConfigRequest.
     crop_esquerda: CropBox | None = None
     crop_direita: CropBox | None = None
+    #: Webcam + conteúdo: o quadro desenhado é a referência para reencontrar a webcam em cada cena.
+    layout_estudio: Literal["webcam", "podcast"] = "podcast"
+    crop_webcam: CropBox | None = None
 
 class ExportRequest(BaseModel):
     videos: List[str]
