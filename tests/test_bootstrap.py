@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 def ambiente(**extra):
     """Ambiente do Windows PowerShell 5.1 sem o PSModulePath herdado do PowerShell 7 (pwsh): com ele, cmdlets
     como Get-FileHash não carregam, o que acontece quando os testes partem de um terminal pwsh ou do GitHub Actions."""
-    env = dict(os.environ, **extra)
-    env.pop('PSModulePath', None)
-    return env
+    # No Windows, o Python guarda os nomes das variáveis em maiúsculas (PSMODULEPATH).
+    env = {chave: valor for chave, valor in os.environ.items() if chave.upper() != 'PSMODULEPATH'}
+    return {**env, **extra}
 
 
 @unittest.skipUnless(os.name == 'nt', 'Windows apenas')
