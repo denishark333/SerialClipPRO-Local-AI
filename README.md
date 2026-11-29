@@ -27,7 +27,7 @@ This repository holds the source code, the installer packages and the public rel
 
 ## Download
 
-Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.1.0-Setup-x64.exe` for version 3.1.0). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
+Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.2.1-Setup-x64.exe` for version 3.2.1). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
 
 > Download the **Serial ClipPRO** installer. The automatic "Source code (zip)" and "Source code (tar.gz)" files contain the source code, not the ready-to-use app.
 
@@ -77,6 +77,15 @@ The layout also follows each scene: webcam on screen gives webcam + content, the
 ![The three per-scene layouts: webcam + content, close-up and content only](assets/readme/04_cenas_en.webp)
 
 The technical details are in [Studio and branding](#studio-and-branding).
+
+## What's new in version 3.2.1
+
+- **YouTube on restricted networks:** clips always come from a format with video. When the network only lets the audio through (common with VPN or CGNAT), the app says so right away with a clear message, instead of failing at the end of the render.
+- **Faster selection in the gallery:** **Ctrl + click** on a clip selects or clears it, and **Shift + click** selects a whole range, with no need to aim at each checkbox.
+- **Open folder:** a button next to **Export Selected** opens the export folder in File Explorer, ready for uploading the clips anywhere.
+- **Webcam editor:** in scenes without the webcam, the magnifier goes dark, and in close-up scenes the content frame is hidden, matching what the clip will show.
+- **yt-dlp updated** (2026.11.23), tested end to end with YouTube, Twitch and Kick VODs; downloading the YouTube audio is about twice as fast.
+- **Steadier logs:** messages no longer use emoji, which could break a run when the output was saved to a file.
 
 ## What's new in version 3.2.0
 
