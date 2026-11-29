@@ -127,6 +127,7 @@ TEXTOS = {
     # --- Pipeline ---
     'pipeline.em_andamento': ('Já existe uma execução em andamento.', 'A run is already in progress.'),
     'pipeline.entrada_invalida': ('Informe uma entrada e um limite de 1 a 50 cortes.', 'Provide an input and a limit of 1 to 50 clips.'),
+    'pipeline.arquivo_sem_audio': ('Este vídeo não tem áudio. O ClipPRO usa a fala para transcrever e escolher os cortes; use um arquivo com som.', 'This video has no audio. ClipPRO uses speech to transcribe and pick the clips; use a file with sound.'),
     'pipeline.arquivo_ausente': ('Arquivo de vídeo local não encontrado: {entrada}', 'Local video file not found: {entrada}'),
     'pipeline.modo_invalido': ('Modo de curadoria inválido.', 'Invalid curation mode.'),
     'pipeline.sem_gancho': ('Nenhum gancho válido encontrado na varredura.', 'No valid hook found in the scan.'),

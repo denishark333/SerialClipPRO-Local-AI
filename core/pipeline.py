@@ -212,6 +212,9 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
                 video_corte_fonte = os.path.abspath(caminho_alvo)
                 audio_analise_path = video_corte_fonte
                 print(f"📁 Utilizando ficheiro local: {video_corte_fonte}")
+                # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
+                if not tem_audio(video_corte_fonte, execucao):
+                    raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
             else:
                 raise FileNotFoundError(tr('pipeline.arquivo_ausente', entrada=entrada))
 
@@ -362,6 +365,14 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
                 temporarios.cleanup()
         finally:
             finalizar_execucao(execucao)
+
+
+def tem_audio(caminho, execucao=None):
+    """True se o arquivo tem pelo menos uma trilha de áudio (ou se o ffprobe não souber dizer)."""
+    resultado = executar_comando(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                                  "-of", "csv=p=0", caminho], execucao=execucao, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, text=True, timeout=15)
+    return resultado.returncode != 0 or bool(resultado.stdout.strip())
 
 
 def validar_video(caminho, execucao=None, exigir_audio=True):
