@@ -17,7 +17,7 @@ if not binaries_curl:
     raise SystemExit('curl_cffi.libs ausente: instale curl_cffi>=0.10,<0.17 no ambiente de build.')
 a = Analysis([str(root / 'desktop.py')], pathex=[str(root)],
     binaries=collect_dynamic_libs('ctranslate2') + binaries_curl,
-    datas=[(str(root / 'version.json'), '.'), (str(root / 'frontend/dist'), 'frontend/dist'), (str(root / 'assets/fonts'), 'assets/fonts')] + collect_data_files('faster_whisper') + collect_data_files('webview'),
+    datas=[(str(root / 'version.json'), '.'), (str(root / 'frontend/dist'), 'frontend/dist'), (str(root / 'assets/fonts'), 'assets/fonts'), (str(root / 'assets/modelos'), 'assets/modelos')] + collect_data_files('faster_whisper') + collect_data_files('webview'),
     hiddenimports=['uvicorn.logging', 'uvicorn.loops.auto', 'uvicorn.protocols.http.auto', 'uvicorn.protocols.websockets.auto', 'uvicorn.lifespan.on', 'curl_cffi', 'yt_dlp.networking._curlcffi'],
     excludes=['torch', 'gradio', 'IPython', 'pytest'])
 pyz = PYZ(a.pure)

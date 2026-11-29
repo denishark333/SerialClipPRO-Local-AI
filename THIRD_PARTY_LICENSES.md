@@ -35,3 +35,9 @@ SOFTWARE.
 ## Fonte Bangers
 
 - Licença: SIL Open Font License 1.1, em [assets/fonts/Bangers/OFL.txt](assets/fonts/Bangers/OFL.txt).
+
+## YuNet (detecção de rostos)
+
+- Projeto: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+- Arquivo: `assets/modelos/yunet/yunet_2023mar_dinamico.onnx`, gerado por `scripts/modelo_rostos.py` a partir de `face_detection_yunet_2023mar.onnx`. A única mudança é declarar a entrada com tamanho dinâmico; os pesos são os originais.
+- Licença: MIT, em [assets/modelos/yunet/LICENSE](assets/modelos/yunet/LICENSE).
