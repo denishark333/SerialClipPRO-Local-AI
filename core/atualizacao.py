@@ -15,10 +15,12 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -71,9 +73,32 @@ def pode_instalar():
     return bool(getattr(sys, 'frozen', False)) and os.name == 'nt'
 
 
+def _contexto_sistema():
+    """Certificado validado pelo próprio Windows, como no navegador, ou None sem o truststore.
+
+    O ssl do Python só conhece as raízes já instaladas; o Windows baixa as que faltam na hora,
+    e alguns PCs ainda não tinham a do GitHub ("unable to get issuer certificate"). Também
+    segue antivírus e redes de empresa em que o Windows já confia.
+    """
+    try:
+        import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except Exception:  # noqa: BLE001 - sem ele, segue a validação padrão do Python
+        return None
+
+
 def _abrir(url):
     pedido = urllib.request.Request(url, headers={'User-Agent': f'SerialClipPRO/{APP_VERSION}',
                                                   'Accept': 'application/vnd.github+json'})
+    contexto = _contexto_sistema()
+    if contexto is not None:
+        try:
+            return urllib.request.urlopen(pedido, timeout=TIMEOUT, context=contexto)
+        except ssl.SSLError:
+            pass  # as duas validações são completas: tenta a padrão antes de desistir
+        except urllib.error.URLError as erro:
+            if not isinstance(erro.reason, ssl.SSLError):
+                raise
     return urllib.request.urlopen(pedido, timeout=TIMEOUT)
 
 
