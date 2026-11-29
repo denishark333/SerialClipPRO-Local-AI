@@ -375,6 +375,8 @@ Whisper **Small** está ativo nos três modos, na GPU NVIDIA quando disponível 
 
 ## Galeria e desktop
 
+Para selecionar vários cortes sem mirar em cada caixinha, **Ctrl + clique** em qualquer parte de um corte o marca ou desmarca, e **Shift + clique** marca todos os cortes entre o último clicado e este. O clique simples continua tocando o vídeo. **Abrir pasta**, ao lado de **Exportar Selecionados**, abre `Cortes_Exportados` no Explorador de Arquivos, para achar os cortes exportados na hora de enviá-los a outro lugar.
+
 Na galeria, a exclusão libera os players antes de remover os arquivos. O resultado separa cortes excluídos, ausentes e bloqueados; as cópias em `Cortes_Exportados` são preservadas.
 
 No desktop, **Descarregar** abre o seletor nativo “Salvar como” e copia o corte para o destino escolhido. A exportação em lote continua usando `Cortes_Exportados` e informa essa pasta no modal de resultado. Os botões de apoio Pix e PayPal ficam no cabeçalho e abrem suas páginas no navegador padrão.

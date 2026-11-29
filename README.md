@@ -376,6 +376,8 @@ Whisper **Small** is used in all three modes, on the NVIDIA GPU when available a
 
 ## Gallery and desktop
 
+To select several clips without aiming at each checkbox, **Ctrl + click** anywhere on a clip selects or clears it, and **Shift + click** selects every clip between the last one clicked and this one. A plain click still plays the video. **Open folder**, next to **Export Selected**, opens `Cortes_Exportados` in File Explorer, so exported clips are easy to find when uploading them somewhere else.
+
 In the gallery, deleting releases the players before removing the files. The result separates clips that were deleted, missing and locked; copies in `Cortes_Exportados` are kept.
 
 On desktop, **Download** opens the native "Save as" dialog and copies the clip to the chosen location. Bulk export still uses `Cortes_Exportados` and shows that folder in the result dialog. The Pix and PayPal support buttons are in the header and open their pages in the default browser.
