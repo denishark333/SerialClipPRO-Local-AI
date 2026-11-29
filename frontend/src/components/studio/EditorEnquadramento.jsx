@@ -308,6 +308,10 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
       {/* 🔍 LUPA PIP */}
       {ativo && !podcast && (
         <div className="flex flex-col items-center justify-center bg-gradient-to-b from-[#070512] to-[#040308] border border-[#1b1528] p-2 rounded-2xl shadow-2xl">
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'webcam' }))}
+            className="self-end mb-1 rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+            ? {t('estudio.comoFuncionaPodcast')}
+          </button>
           <div className="flex items-center gap-2 mb-2">
             <span className={`w-2 h-2 rounded-full ${isInteracting ? 'bg-gradient-to-r from-pink-500 to-rose-500 animate-ping' : 'bg-gradient-to-r from-[#b3ff33] to-[#00ffcc]'}`}></span>
             <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider">

@@ -310,7 +310,7 @@ The **Subtitle Review** tab and the card below **Hardware & Folders** let you op
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original, the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before this change show up without a review source.
 
-**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language (Podcast so far). **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
+**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language (Webcam + content and Podcast so far). The **How it Works** button in each layout's editor opens its section. **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 

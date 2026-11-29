@@ -341,6 +341,47 @@ export default {
     subtitulo: 'Each feature explained in more detail, with an example and the most common questions.',
     indice: 'Features',
     duvidas: 'Common questions',
+    webcam: {
+      titulo: 'Studio Mode · Webcam + content',
+      imagem: 'On the left, the original video with the frame drawn on a vertical webcam, and a scene with the camera full screen. On the right, the three layouts the app picks per scene: webcam + content, close-up (full screen) and content only.',
+      resumo: 'For streams with a webcam over the game or other content. The webcam goes to the top of the clip, in a 16:9 space, and the content fills the rest. At each scene change, the app looks at the streamer\'s face and picks the layout on its own: webcam + content, a close-up when the camera is full screen, or content only when the webcam disappears.',
+      etapas: {
+        quadro: {
+          titulo: '① Webcam frame',
+          texto: 'Turn on Studio Mode, choose Webcam + content and draw the frame around the webcam as it is: 16:9, square or vertical. A 16:9 frame fills the space; other shapes go in whole, and the leftover space gets the same webcam, blurred. The magnifier shows the result.',
+        },
+        automatico: {
+          titulo: '② Layout per scene',
+          texto: 'At each scene change, three frames tell where the face is. On the webcam, the layout stays as usual; a large face on screen (full-screen camera) becomes a vertical close-up; with no face, the scene keeps only the content. The decision holds for the whole scene, and short scenes keep the previous one.',
+        },
+        reencontro: {
+          titulo: '③ Webcam somewhere else',
+          texto: 'If, in a scene, the webcam is outside the frame (shifted or on the other side of the screen), the app finds it again by the face and the frame follows, keeping its size. The preview shows the dashed "Webcam found again" frame: click it to move your frame there.',
+        },
+      },
+      duvidas: {
+        formato: {
+          pergunta: 'My webcam is vertical (or square). Will it get black bars?',
+          resposta: 'No. It goes in whole into the 16:9 space and the leftover space gets the same webcam, blurred. The content keeps the same space as always.',
+        },
+        deLado: {
+          pergunta: 'The webcam disappeared in a stretch where the streamer turned sideways. Is that a bug?',
+          resposta: 'It is the expected behavior: with no face in the scene, the app takes it that the webcam left and shows only the content. The clip is still valid, and the switching adds dynamism.',
+        },
+        jogo: {
+          pergunta: 'Do game characters\' faces confuse the app?',
+          resposta: 'On the drawn frame and near it, the streamer\'s face counts. Far from it, only a face that stays still in the scene and has a size compatible with the webcam counts; characters move and have other sizes.',
+        },
+        telaCheia: {
+          pergunta: 'What about a full-screen camera, as in Just Chatting?',
+          resposta: 'A large face on screen becomes a vertical close-up centered on it, filling the whole clip.',
+        },
+        previa: {
+          pergunta: 'Does the preview show what will come out?',
+          resposta: 'Yes: the magnifier and the marks over the video use the same analysis as the clip. In scenes without the webcam, the magnifier dims and a sentence tells whether the scene becomes a close-up or content only.',
+        },
+      },
+    },
     podcast: {
       titulo: 'Studio Mode · Podcast',
       imagem: 'The Podcast editor. On the wide shot, the Left and Right frames over the video and the split-screen montage highlighted; on the close-up, the Close-up frame on the face and the close-up montage highlighted.',

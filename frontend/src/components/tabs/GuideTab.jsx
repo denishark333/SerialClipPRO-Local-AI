@@ -5,6 +5,15 @@ import { useI18n } from '../../i18n/useI18n';
 // Novas seções entram em SECOES e ganham as chaves guia.<id>.* nos dicionários.
 const SECOES = [
   {
+    id: 'webcam',
+    etapas: [
+      { chave: 'quadro', cor: 'text-pink-300 border-pink-400/40 bg-pink-400/10' },
+      { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'reencontro', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+    ],
+    duvidas: ['formato', 'deLado', 'jogo', 'telaCheia', 'previa'],
+  },
+  {
     id: 'podcast',
     etapas: [
       { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },

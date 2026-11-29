@@ -341,6 +341,47 @@ export default {
     subtitulo: 'Cada recurso explicado com mais calma, com exemplo e as dúvidas mais comuns.',
     indice: 'Recursos',
     duvidas: 'Dúvidas comuns',
+    webcam: {
+      titulo: 'Modo Estúdio · Webcam + conteúdo',
+      imagem: 'À esquerda, o vídeo original com o quadro desenhado numa webcam vertical e uma cena com a câmera em tela cheia. À direita, as três montagens que o app escolhe por cena: webcam + conteúdo, close (tela cheia) e só conteúdo.',
+      resumo: 'Para lives com webcam sobre o jogo ou outro conteúdo. A webcam vai para o topo do corte, num espaço 16:9, e o conteúdo ocupa o resto. A cada troca de cena, o app olha o rosto do streamer e escolhe sozinho a montagem: webcam + conteúdo, close quando a câmera está em tela cheia, ou só o conteúdo quando a webcam some.',
+      etapas: {
+        quadro: {
+          titulo: '① Quadro da webcam',
+          texto: 'Ligue o Modo Estúdio, escolha Webcam + conteúdo e desenhe o quadro em volta da webcam, do jeito que ela é: 16:9, quadrada ou vertical. Um quadro 16:9 preenche o espaço; outros formatos entram inteiros, e as sobras recebem a própria webcam desfocada. A lupa mostra o resultado.',
+        },
+        automatico: {
+          titulo: '② Montagem por cena',
+          texto: 'Em cada troca de cena, três quadros dizem onde está o rosto. Na webcam, a montagem segue normal; um rosto grande na tela (câmera em tela cheia) vira close vertical; sem rosto, a cena fica só com o conteúdo. A decisão vale para a cena inteira, e cenas curtas seguem a anterior.',
+        },
+        reencontro: {
+          titulo: '③ Webcam em outro lugar',
+          texto: 'Se numa cena a webcam estiver fora do quadro (deslocada ou do outro lado da tela), o app a reencontra pelo rosto e o quadro vai junto, com o mesmo tamanho. Na prévia aparece o quadro tracejado "Webcam reencontrada": clique nele para levar o seu quadro para lá.',
+        },
+      },
+      duvidas: {
+        formato: {
+          pergunta: 'Minha webcam é vertical (ou quadrada). Vai ficar com barras pretas?',
+          resposta: 'Não. Ela entra inteira no espaço 16:9 e as sobras recebem a própria webcam desfocada. O conteúdo mantém o mesmo espaço de sempre.',
+        },
+        deLado: {
+          pergunta: 'A webcam sumiu num trecho em que o streamer virou de lado. É erro?',
+          resposta: 'É o comportamento esperado: sem rosto na cena, o app entende que a webcam saiu e mostra só o conteúdo. O corte continua válido, e a alternância dá dinamismo.',
+        },
+        jogo: {
+          pergunta: 'Rostos de personagens do jogo confundem o app?',
+          resposta: 'No quadro desenhado e perto dele, vale o rosto do streamer. Longe dele, só conta um rosto parado na cena e de tamanho compatível com a webcam; personagens se movem e têm outros tamanhos.',
+        },
+        telaCheia: {
+          pergunta: 'E a câmera em tela cheia, como no Just Chatting?',
+          resposta: 'Um rosto grande na tela vira um close vertical centrado nele, ocupando o corte inteiro.',
+        },
+        previa: {
+          pergunta: 'A prévia mostra o que vai sair?',
+          resposta: 'Sim: a lupa e as marcações sobre o vídeo usam a mesma análise do corte. Nas cenas sem webcam, a lupa fica apagada e uma frase diz se a cena vira close ou só conteúdo.',
+        },
+      },
+    },
     podcast: {
       titulo: 'Modo Estúdio · Podcast',
       imagem: 'O editor do Podcast. No plano aberto, os quadros Esquerda e Direita sobre o vídeo e a montagem da tela dividida em destaque; no close, o quadro Close no rosto e a montagem do close em destaque.',
