@@ -7,7 +7,7 @@
   </p>
 </div>
 
-<img width="1920" height="1045" alt="image" src="https://github.com/user-attachments/assets/4de74f11-5c49-43de-a4cd-ec6592ea3d06" />
+![Serial ClipPRO: a IA local encontra os melhores momentos das suas VODs e os transforma em cortes verticais com legenda](assets/readme/01_capa_pt.webp)
 
 **Sua live continua em cada corte.**
 
@@ -37,6 +37,8 @@ Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão
 
 A IA auxilia na seleção. Revise os cortes e as legendas antes de publicar.
 
+![Galeria de cortes prontos, cada um com a avaliação da IA](assets/readme/05_curadoria_pt.webp)
+
 ## Sua marca d'água
 
 Cada corte pode levar a identidade do seu canal. Quando um corte é compartilhado ou repostado, seu nome vai junto, e quem encontrar o vídeo em outro lugar sabe onde assistir à live completa.
@@ -47,6 +49,24 @@ Cada corte pode levar a identidade do seu canal. Quando um corte é compartilhad
 - **Clique em Salvar marca:** vale para todas as novas execuções e para os cortes gerados de novo na **Revisão de Legendas**. Cortes já gerados não mudam.
 
 Para desligar, desmarque **Aplicar marca aos cortes** e salve; a imagem continua guardada para depois.
+
+## Enquadramento
+
+O Modo Estúdio define como a live na horizontal vira um corte vertical.
+
+**Podcast:** para podcasts e entrevistas com várias câmeras. A cada troca de câmera, o app olha os rostos: um rosto grande vira close, duas pessoas viram tela dividida, cada uma centralizada. Não há nada para marcar.
+
+![Editor do Podcast: tela dividida no plano aberto e close em quem está falando](assets/readme/02_podcast_pt.webp)
+
+**Webcam + conteúdo:** desenhe o quadro em volta da sua webcam, no formato que ela tiver. Webcams verticais, quadradas ou panorâmicas entram inteiras, e o espaço que sobra recebe a mesma webcam desfocada, sem barras pretas. Se a webcam mudar de lugar, o app a reencontra pelo rosto.
+
+![Editor de Webcam + conteúdo com uma webcam fora do 16:9 e o corte vertical resultante](assets/readme/03_webcam_pt.webp)
+
+A montagem também acompanha cada cena: com a webcam na tela, webcam + conteúdo; com a câmera em tela cheia, close no rosto; sem a webcam, só o conteúdo.
+
+![As três montagens por cena: webcam + conteúdo, close e só conteúdo](assets/readme/04_cenas_pt.webp)
+
+Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
 
 ## Novidades da versão 3.2.0
 
@@ -143,6 +163,8 @@ A transcrição e a análise por IA utilizam **Whisper e Ollama no computador**.
 - O seletor de modelos, em **Primeiros Passos**, confere a memória de vídeo de placas NVIDIA e AMD para recomendar um modelo.
 
 O processamento local não elimina a necessidade de internet para baixar modelos, acessar VODs e abrir as plataformas sociais.
+
+![Roda no seu PC: renderização em NVIDIA, AMD, Intel ou CPU](assets/readme/07_local_pt.webp)
 
 ## Onde ficam os arquivos?
 
@@ -321,6 +343,8 @@ A marca d'água fica sempre no topo, longe da legenda nos dois enquadramentos. *
 As legendas usam Bangers em amarelo, em grupos de até 5 palavras, quebrando em pausas e finais de frase. No estilo **Destaque** (padrão), a palavra que está sendo falada fica 22% maior; no **Clássico**, a frase aparece inteira de uma vez. O estilo é escolhido na aba Marca e vale também para a revisão. Os tempos vêm da transcrição; essa apresentação não corrige erros de reconhecimento ou sincronização.
 
 ## Revisão opcional de legendas (teste)
+
+![Editor de legendas com tempo e texto de cada grupo](assets/readme/06_legendas_pt.webp)
 
 Galeria e revisão usam a mesma ordenação: execuções mais recentes primeiro e número original do corte em ordem crescente dentro de cada execução. Edições não alteram essa ordem e exclusões não renumeram os demais. A revisão abre na lista de salvos; arquivos que existem apenas em Exportados ficam em um filtro separado. Os cards mostram a identificação da execução para distinguir números iguais de sessões diferentes.
 

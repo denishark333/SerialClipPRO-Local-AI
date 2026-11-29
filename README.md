@@ -7,7 +7,7 @@
   </p>
 </div>
 
-<img width="1920" height="1045" alt="image" src="https://github.com/user-attachments/assets/4de74f11-5c49-43de-a4cd-ec6592ea3d06" />
+![Serial ClipPRO: local AI finds the best moments of your VODs and turns them into vertical clips with subtitles](assets/readme/01_capa_en.webp)
 
 **Your stream lives on in every clip.**
 
@@ -37,6 +37,8 @@ Go to **Releases** in this repository and download the installer attached to the
 
 The AI helps with the selection. Review the clips and subtitles before posting.
 
+![Gallery of finished clips, each with the AI evaluation](assets/readme/05_curadoria_en.webp)
+
 ## Your watermark
 
 Every clip can carry your channel's identity. When a clip is shared or reposted, your name goes with it, so people who find it elsewhere know where to watch the full stream.
@@ -47,6 +49,24 @@ Every clip can carry your channel's identity. When a clip is shared or reposted,
 - **Click Save branding:** it applies to every new run and to clips regenerated in **Subtitle Review**. Clips already generated are not changed.
 
 To turn it off, uncheck **Apply branding to clips** and save; the image stays saved for later.
+
+## Framing
+
+Studio Mode sets how the horizontal stream becomes a vertical clip.
+
+**Podcast:** for podcasts and interviews with several cameras. At each camera change, the app looks at the faces: one large face becomes a close-up, two people become split screen, each centered. There is nothing to mark.
+
+![Podcast editor: split screen on the wide shot and close-up on the person speaking](assets/readme/02_podcast_en.webp)
+
+**Webcam + content:** draw the frame around your webcam, whatever its shape. Vertical, square or panoramic webcams go in whole, with the leftover space filled by the same webcam, blurred, and no black bars. If the webcam moves to another spot, the app finds it again by the face.
+
+![Webcam + content editor with a non-16:9 webcam and the resulting vertical clip](assets/readme/03_webcam_en.webp)
+
+The layout also follows each scene: webcam on screen gives webcam + content, the camera full screen gives a close-up on the face, and without the webcam only the content stays.
+
+![The three per-scene layouts: webcam + content, close-up and content only](assets/readme/04_cenas_en.webp)
+
+The technical details are in [Studio and branding](#studio-and-branding).
 
 ## What's new in version 3.2.0
 
@@ -143,6 +163,8 @@ Transcription and AI analysis use **Whisper and Ollama on your computer**.
 - The model selector in **First Steps** checks the video memory of NVIDIA and AMD cards to recommend a model.
 
 Local processing still needs the internet to download models, access VODs and open the social platforms.
+
+![Runs on your PC: rendering on NVIDIA, AMD, Intel or CPU](assets/readme/07_local_en.webp)
 
 ## Where are the files?
 
@@ -322,6 +344,8 @@ The watermark always goes at the top, clear of the subtitles in both framings. *
 Subtitles use Bangers in yellow, in groups of up to 5 words, breaking on pauses and sentence endings. In the **Highlight** style (default), the word being spoken is 22% larger; in **Classic**, the whole phrase appears at once. The style is chosen in the Channel Branding tab and also applies to the review. Timings come from the transcript; this presentation does not fix recognition or sync errors.
 
 ## Optional subtitle review (beta)
+
+![Subtitle editor with timing and text for each group](assets/readme/06_legendas_en.webp)
 
 The gallery and the review use the same ordering: most recent runs first, and the clip's original number in ascending order within each run. Edits do not change this order and deletions do not renumber the rest. The review opens on the list of saved clips; files that exist only in Exports are in a separate filter (**Only in Exports**). The cards show the run identifier to tell apart equal numbers from different sessions.
 
