@@ -473,20 +473,24 @@ export function PipelineTab({
                 >
                    {t('pipeline.excluirSelecionados')}
                 </button>
-                <button 
-                  onClick={exportarSelecionados}
-                  className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:opacity-90 text-slate-950 font-black px-4 py-2 rounded-xl text-xs font-mono tracking-wide shadow transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                   {t('pipeline.exportarSelecionados')}
-                </button>
-                <button
-                  type="button"
-                  onClick={abrirPastaExportados}
-                  title={t('pipeline.abrirPastaDica')}
-                  className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3.5 py-2 rounded-xl text-xs font-mono transition cursor-pointer"
-                >
-                  {t('pipeline.abrirPasta')}
-                </button>
+                {/* Um botão dividido: exportar e, na parte mais escura, abrir a pasta de exportação. */}
+                <div className="flex items-stretch rounded-xl overflow-hidden shadow">
+                  <button
+                    type="button"
+                    onClick={exportarSelecionados}
+                    className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-black px-4 py-2 text-xs font-mono tracking-wide transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {t('pipeline.exportarSelecionados')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={abrirPastaExportados}
+                    title={t('pipeline.abrirPastaDica')}
+                    className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:brightness-110 border-l border-slate-950/40 text-slate-950 font-black px-3.5 py-2 text-xs font-mono tracking-wide transition-all cursor-pointer"
+                  >
+                    {t('pipeline.abrirPasta')}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
