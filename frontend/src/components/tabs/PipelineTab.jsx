@@ -98,7 +98,9 @@ export function PipelineTab({
     event.preventDefault();
     event.stopPropagation();
     const lista = statusInfo.videos;
-    const inicio = lista.indexOf(ancoraSelecao.current);
+    // O intervalo só parte do último clicado se ele ainda estiver marcado: depois de "Limpar seleção"
+    // (ou de desmarcá-lo), o Shift + clique marca só o corte clicado e o torna a nova referência.
+    const inicio = selecionados[ancoraSelecao.current] ? lista.indexOf(ancoraSelecao.current) : -1;
     if (event.shiftKey && inicio >= 0) {
       const fim = lista.indexOf(vidUrl);
       marcarVarios(lista.slice(Math.min(inicio, fim), Math.max(inicio, fim) + 1));
