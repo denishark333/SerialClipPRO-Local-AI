@@ -10,7 +10,7 @@ from core.context_pipeline import REPORT_DIR
 from core.clip_order import chave_corte
 import json
 from api.models import PipelineRequest, StudioConfigRequest, ExportRequest, PlanosPreviewRequest
-from core.pipeline import executar_pipeline_background, gerar_preview_estudio, eh_url_twitch, obter_chave_unica
+from core.pipeline import executar_pipeline_background, gerar_preview_estudio, obter_chave_unica
 from core.execution import reservar_execucao, finalizar_execucao, solicitar_cancelamento
 from core.config import (
     estado_pipeline, formatar_tempo, carregar_config_estudio, 
@@ -270,6 +270,8 @@ def get_frame_base(entrada: str = Query(None)):
         return JSONResponse(content={"url": "/serial-healer.png", "tipo": "estatico"})
         
     except Exception as e:
+        # Sem preview a interface mostra a logo; o motivo fica no log para diagnóstico.
+        print(f"⚠️ [Estúdio] Falha ao localizar o preview: {e}", flush=True)
         return JSONResponse(content={"url": "/serial-healer.png", "tipo": "estatico"})
 
 @router.get("/clips")

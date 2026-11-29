@@ -15,7 +15,7 @@ def run():
     desktop_mutex = ctypes.windll.kernel32.CreateMutexW(None, False, 'SerialClipPRO.Desktop')
     if not desktop_mutex:
         raise ctypes.WinError()
-    from core.config import DATA_DIR, BASE_DIR, estado_pipeline, estado_lock
+    from core.config import DATA_DIR, BASE_DIR
     logs = DATA_DIR / 'logs'
     logs.mkdir(parents=True, exist_ok=True)
     if sys.stdout is None:
@@ -110,11 +110,12 @@ def self_test():
     """Verifica imports e recursos do pacote sem abrir janela nem baixar modelos."""
     from core.config import BASE_DIR, DATA_DIR
     try:
-        import webview
+        # Os imports são o próprio teste: falham se o pacote do instalador ficou sem a biblioteca.
+        import webview  # noqa: F401
         from webview.platforms import winforms
         from main import app
-        from faster_whisper import WhisperModel
-        from PIL import Image
+        from faster_whisper import WhisperModel  # noqa: F401
+        from PIL import Image  # noqa: F401
         resultado = {'ok': True, 'frontend': (BASE_DIR / 'frontend/dist/index.html').is_file(),
                      'webview2': winforms._is_chromium(), 'rotas': len(app.routes),
                      'kick': kick_disponivel(), 'atualizador': atualizador_disponivel(), 'dados': str(DATA_DIR), 'recursos': str(BASE_DIR)}

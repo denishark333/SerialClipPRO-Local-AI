@@ -22,7 +22,6 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from pathlib import Path
 
 from core.config import DATA_DIR
 from core.textos import tr
