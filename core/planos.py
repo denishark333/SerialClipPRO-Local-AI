@@ -84,7 +84,14 @@ def segmentos(config, video, duracao, executar, largura=1920, altura=1080):
     ``executar(comando, binario=False)`` roda o FFmpeg e devolve o CompletedProcess. Retorna None
     fora do modo automático ou sem nenhum rosto no corte: ele segue com o perfil 1 inteiro.
     """
-    if not modo_automatico(config) or duracao <= 0 or largura <= 0 or altura <= 0:
+    if not modo_automatico(config):
+        return None
+    return analisar(video, duracao, executar, largura, altura)
+
+
+def analisar(video, duracao, executar, largura, altura):
+    """Planos do vídeo com perfil e enquadramento pelos rostos, ou None sem nenhum rosto."""
+    if duracao <= 0 or largura <= 0 or altura <= 0:
         return None
     cortes = [0.0]
     for instante in trocas(video, executar):

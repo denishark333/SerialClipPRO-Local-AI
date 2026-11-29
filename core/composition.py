@@ -102,14 +102,29 @@ def area_no_rosto(config, lado, rosto, largura, altura):
     return int(w) & ~1, int(h) & ~1, int(x) & ~1, int(y) & ~1
 
 
+def area_do_close(rosto, largura, altura):
+    """(w, h, x, y) em px do close: recorte 9:16 da altura inteira, centrado no rosto."""
+    w = min(largura, altura * 9 / 16)
+    x = min(largura - w, max(0, rosto['cx'] * largura - w / 2))
+    return int(w) & ~1, int(altura) & ~1, int(x) & ~1, 0
+
+
+def quadros_do_plano(config, perfil, enquadramento, largura, altura):
+    """Quadros (w, h, x, y) em px que o render usa num plano: 'esquerda' e 'direita', ou 'centro'."""
+    enquadramento = enquadramento or {}
+    if perfil == 'centralizado' and enquadramento.get('rosto'):
+        return {'centro': area_do_close(enquadramento['rosto'], largura, altura)}
+    return {lado: (area_no_rosto(config, lado, enquadramento[lado], largura, altura) if enquadramento.get(lado)
+                   else retangulo(area_lado(config, lado), largura, altura)) for lado in ('esquerda', 'direita')}
+
+
 def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo='', enquadramento=None):
     """Perfil 1: os dois lados empilhados, cada um numa metade 1080 x 960, no rosto quando houver."""
     ordem = ('direita', 'esquerda') if config.get('podcast_direita_em_cima') else ('esquerda', 'direita')
     partes = [f'[{entrada}]split=2[{prefixo}p0][{prefixo}p1]']
+    quadros = quadros_do_plano(config, 'dividido', enquadramento, largura, altura)
     for indice, (lado, rotulo) in enumerate(zip(ordem, ('cima', 'baixo'))):
-        rosto = (enquadramento or {}).get(lado)
-        w, h, x, y = (area_no_rosto(config, lado, rosto, largura, altura) if rosto
-                      else retangulo(area_lado(config, lado), largura, altura))
+        w, h, x, y = quadros[lado]
         partes.append(f'[{prefixo}p{indice}]crop={w}:{h}:{x}:{y},'
                       f'scale=1080:{ALTURA_PODCAST}:force_original_aspect_ratio=increase,'
                       f'crop=1080:{ALTURA_PODCAST},setsar=1[{prefixo}{rotulo}]')

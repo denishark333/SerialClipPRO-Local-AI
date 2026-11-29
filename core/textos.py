@@ -152,6 +152,7 @@ TEXTOS = {
     'preview.arquivo_ausente': ('Arquivo não encontrado: {entrada}', 'File not found: {entrada}'),
     'estudio.salvo': ('Configuração salva; será aplicada aos próximos cortes renderizados.',
                       'Settings saved; they will apply to the next rendered clips.'),
+    'estudio.previa_midia': ('Não foi possível analisar este vídeo. Espere o preview carregar e tente de novo.', 'Could not analyze this video. Wait for the preview to load and try again.'),
     'estudio.fora_do_lado': ('No Podcast, cada lado deve ficar na sua metade do vídeo.', 'In Podcast, each side must stay in its half of the video.'),
     'estudio.fora_do_video': ('O enquadramento deve ficar dentro do vídeo (0 a 100%).', 'The framing must stay inside the video (0 to 100%).'),
     'entrada.vazia': ('Informe um caminho de vídeo ou URL.', 'Provide a video path or URL.'),

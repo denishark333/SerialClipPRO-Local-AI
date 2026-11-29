@@ -1,7 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 
+import { API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { PROPORCAO_PESSOA } from './enquadramento';
+
+// Cores e nomes dos quadros do Podcast: as mesmas no vídeo e em volta de cada parte da montagem.
+const CORES_QUADRO = {
+  esquerda: { borda: 'border-cyan-300', anel: 'ring-cyan-300', fundo: 'bg-cyan-400/5' },
+  direita: { borda: 'border-amber-300', anel: 'ring-amber-300', fundo: 'bg-amber-400/5' },
+  centro: { borda: 'border-fuchsia-400', anel: 'ring-fuchsia-400', fundo: 'bg-fuchsia-400/5' },
+};
 
 // Trecho da mídia recortado numa área: usado pela lupa da webcam e pela prévia do Podcast.
 function RecorteMidia({ box, mediaUrl, videoRef, onError }) {
@@ -33,6 +41,14 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   // Podcast: o app escolhe sozinho, a cada troca de câmera, close ou tela dividida pelos rostos.
   // O editor só ajusta as áreas da tela dividida (opcionais: no padrão, o app dá zoom no rosto).
   const dividido = podcast;
+  // Planos do vídeo como o render vai montá-los (backend: mesma análise de rostos e mesmas contas).
+  const [planosPrevia, setPlanosPrevia] = useState(null);
+  const [analisando, setAnalisando] = useState(false);
+  const [erroAnalise, setErroAnalise] = useState('');
+  const [tempo, setTempo] = useState(0);
+  // Mostra as áreas arrastáveis da tela dividida no lugar dos quadros do plano atual.
+  const [ajustarAreas, setAjustarAreas] = useState(false);
+  const podcastVideo3Ref = useRef(null);
   const podcastVideo1Ref = useRef(null);
   const podcastVideo2Ref = useRef(null);
   const [isInteracting, setIsInteracting] = useState(false);
@@ -52,7 +68,8 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
 
   const syncPreview = () => {
     const sourceVideo = sourceVideoRef.current;
-    for (const pipVideo of [pipVideoRef.current, podcastVideo1Ref.current, podcastVideo2Ref.current]) {
+    if (sourceVideo) setTempo(sourceVideo.currentTime || 0);
+    for (const pipVideo of [pipVideoRef.current, podcastVideo1Ref.current, podcastVideo2Ref.current, podcastVideo3Ref.current]) {
       if (sourceVideo && pipVideo && Math.abs(sourceVideo.currentTime - pipVideo.currentTime) > 0.12) {
         pipVideo.currentTime = sourceVideo.currentTime;
       }
@@ -158,8 +175,48 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const rotuloLado = (lado) => t(lado === 'esquerda' ? 'estudio.ladoEsquerdo' : 'estudio.ladoDireito', {
     posicao: t((lado === 'direita') === direitaEmCima ? 'estudio.emCima' : 'estudio.embaixo'),
   });
+  // Recalcula os quadros quando a mídia ou as áreas mudam; a análise dos rostos fica em cache no backend.
+  const midiaAnalisavel = podcast && isVideo && mediaReady && !hasMediaError;
+  const areasChave = JSON.stringify([esquerda, direita]);
+  useEffect(() => {
+    if (!midiaAnalisavel) return undefined;
+    const controller = new AbortController();
+    const [areaEsquerda, areaDireita] = JSON.parse(areasChave);
+    const paraBox = (a) => ({ x: a.x, y: a.y, w: a.width, h: a.height });
+    const timer = setTimeout(async () => {
+      setAnalisando(true);
+      setErroAnalise('');
+      try {
+        const resposta = await fetch(`${API_BASE_URL}/studio/planos-preview`, {
+          method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ midia: mediaUrl, crop_esquerda: paraBox(areaEsquerda), crop_direita: paraBox(areaDireita) }),
+        });
+        const dados = await resposta.json().catch(() => ({}));
+        if (!resposta.ok) throw new Error(typeof dados.detail === 'string' ? dados.detail : t('estudio.erroAnalise'));
+        setPlanosPrevia(dados.planos || []);
+      } catch (erro) {
+        if (!controller.signal.aborted) { setPlanosPrevia(null); setErroAnalise(erro.message); }
+      } finally {
+        if (!controller.signal.aborted) setAnalisando(false);
+      }
+    }, 250);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [midiaAnalisavel, mediaUrl, areasChave, t]);
+
+  // Sem mídia analisável (outro layout, imagem, erro), a resposta anterior não vale.
+  const planos = midiaAnalisavel ? planosPrevia : null;
+  const planoAtual = planos?.length ? (planos.find(plano => tempo < plano.fim) || planos[planos.length - 1]) : null;
+  const closeAtual = planoAtual?.perfil === 'centralizado';
+  const verQuadros = podcast && Boolean(planoAtual) && !ajustarAreas;
+  // Montagens: a do plano atual com os quadros dele; a outra, com as áreas da tela dividida ou o close no centro.
+  const larguraClose = Math.min(100, 9 / 16 / mediaAspect * 100);
+  const quadroClose = closeAtual ? planoAtual.quadros.centro : { x: (100 - larguraClose) / 2, y: 0, width: larguraClose, height: 100 };
+  const quadrosDivididos = planoAtual && !closeAtual && !ajustarAreas ? planoAtual.quadros : { esquerda, direita };
   // Ordem no corte vertical: a metade de cima primeiro.
-  const ordemCorte = direitaEmCima ? [['direita', direita], ['esquerda', esquerda]] : [['esquerda', esquerda], ['direita', direita]];
+  const ordemCorte = direitaEmCima ? [['direita', quadrosDivididos.direita], ['esquerda', quadrosDivididos.esquerda]]
+    : [['esquerda', quadrosDivididos.esquerda], ['direita', quadrosDivididos.direita]];
+  const montagemAtiva = (tipo) => !planoAtual || ajustarAreas ? tipo === 'dividido' : (tipo === 'close') === closeAtual;
+  const nomeQuadro = (chave) => chave === 'centro' ? t('estudio.quadroClose') : rotuloLado(chave);
 
   return (
     <>
@@ -185,23 +242,53 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
             ? {t('estudio.comoFuncionaPodcast')}
           </button>
           <span className="text-center text-[11px] text-slate-400">{t('estudio.dicaPodcastRostos')}</span>
-          <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider">{t('estudio.previaPodcast')}</span>
-          <div className="relative w-32 overflow-hidden rounded-[10px] bg-black outline outline-1 outline-[#221838]" style={{ aspectRatio: 9 / 16 }}>
-            {dividido && ordemCorte.map(([lado, box], indice) => (
-              <div key={lado} className="relative h-1/2 w-full overflow-hidden">
-                {isVideo && mediaReady && !hasMediaError
-                  ? <RecorteMidia box={box} mediaUrl={mediaUrl}
-                      videoRef={indice ? podcastVideo2Ref : podcastVideo1Ref} onError={onMediaError} />
-                  : <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">{rotuloLado(lado)}</span>}
-              </div>
-            ))}
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300">{t('estudio.legendaAqui')}</span>
+          <div className="flex w-full items-start justify-center gap-3">
+            {['dividido', 'close'].map(tipo => {
+              const ativa = montagemAtiva(tipo);
+              return (
+                <div key={tipo} className={`flex flex-col items-center gap-1 transition-opacity ${ativa ? '' : 'opacity-40'}`}>
+                  <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider">
+                    {t(tipo === 'close' ? 'estudio.montagemClose' : 'estudio.montagemDividida')}
+                  </span>
+                  <div className={`relative w-28 overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`} style={{ aspectRatio: 9 / 16 }}>
+                    {tipo === 'dividido' ? ordemCorte.map(([lado, box], indice) => (
+                      <div key={lado} className={`relative h-1/2 w-full overflow-hidden ring-2 ring-inset ${CORES_QUADRO[lado].anel}`}>
+                        {isVideo && mediaReady && !hasMediaError
+                          ? <RecorteMidia box={box} mediaUrl={mediaUrl}
+                              videoRef={indice ? podcastVideo2Ref : podcastVideo1Ref} onError={onMediaError} />
+                          : <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">{rotuloLado(lado)}</span>}
+                      </div>
+                    )) : (
+                      <div className={`absolute inset-0 overflow-hidden ring-2 ring-inset ${CORES_QUADRO.centro.anel}`}>
+                        {isVideo && mediaReady && !hasMediaError
+                          ? <RecorteMidia box={quadroClose} mediaUrl={mediaUrl} videoRef={podcastVideo3Ref} onError={onMediaError} />
+                          : <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">{t('estudio.quadroClose')}</span>}
+                      </div>
+                    )}
+                    <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300 ${tipo === 'close' ? 'bottom-3' : 'top-1/2 -translate-y-1/2'}`}>{t('estudio.legendaAqui')}</span>
+                  </div>
+                  {ativa && planoAtual && !ajustarAreas && (
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">{t('estudio.estePlano')}</span>
+                  )}
+                </div>
+              );
+            })}
           </div>
-          {dividido && (
+          <span className={`text-center text-[11px] ${erroAnalise ? 'text-rose-300' : 'text-slate-500'}`}>
+            {erroAnalise || (analisando && !planos ? t('estudio.analisandoRostos')
+              : planos && !planos.length ? t('estudio.semRostosPreview') : '')}
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             <button type="button" onClick={inverterPessoas}
               className="text-[11px] text-cyan-300 hover:text-cyan-200">⇅ {t('estudio.inverterPessoas')}</button>
-          )}
-          <span className="text-center text-[11px] text-slate-500">{t('estudio.dicaPodcast')}</span>
+            {planoAtual && (
+              <button type="button" onClick={() => setAjustarAreas(valor => !valor)}
+                className="text-[11px] text-cyan-300 hover:text-cyan-200">
+                {t(ajustarAreas ? 'estudio.verAutomatico' : 'estudio.ajustarAreas')}
+              </button>
+            )}
+          </div>
+          {(ajustarAreas || !planoAtual) && <span className="text-center text-[11px] text-slate-500">{t('estudio.dicaPodcast')}</span>}
         </div>
       )}
 
@@ -334,8 +421,17 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
             </>
           )}
 
+          {/* Quadros do plano atual, como o render vai usar: só para ver, com o nome e a cor de cada um */}
+          {verQuadros && Object.entries(planoAtual.quadros).map(([chave, box]) => (
+            <div key={chave}
+              style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.width}%`, height: `${box.height}%` }}
+              className={`absolute border-2 ${CORES_QUADRO[chave].borda} ${CORES_QUADRO[chave].fundo} rounded-lg pointer-events-none flex items-start justify-center z-10 transition-all duration-300`}>
+              <span className="mt-1 bg-black/60 px-2 py-0.5 rounded text-[10px] font-mono text-white font-bold truncate">{nomeQuadro(chave)}</span>
+            </div>
+          ))}
+
           {/* Lados do Podcast: áreas 9:8, cada uma presa à sua metade do vídeo */}
-          {dividido && [['esquerda', esquerda, 'border-cyan-300/90 bg-cyan-400/5', 'from-cyan-300 to-sky-600'],
+          {dividido && !verQuadros && [['esquerda', esquerda, 'border-cyan-300/90 bg-cyan-400/5', 'from-cyan-300 to-sky-600'],
                        ['direita', direita, 'border-amber-300/90 bg-amber-400/5', 'from-amber-300 to-orange-600']]
             .map(([chave, box, borda, alca]) => (
             <div

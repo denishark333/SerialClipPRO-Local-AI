@@ -56,5 +56,12 @@ class StudioConfigRequest(BaseModel):
             raise ValueError(tr('estudio.fora_do_lado'))
         return self
 
+class PlanosPreviewRequest(BaseModel):
+    #: URL da mídia aberta no editor: o preview do estúdio ou o original de um corte da revisão.
+    midia: str = Field(min_length=1, max_length=500)
+    #: Áreas da tela dividida em edição (ainda não salvas), como em StudioConfigRequest.
+    crop_esquerda: CropBox | None = None
+    crop_direita: CropBox | None = None
+
 class ExportRequest(BaseModel):
     videos: List[str]

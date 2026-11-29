@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, FileResponse
 from core.context_pipeline import REPORT_DIR
 from core.clip_order import chave_corte
 import json
-from api.models import PipelineRequest, StudioConfigRequest, ExportRequest
+from api.models import PipelineRequest, StudioConfigRequest, ExportRequest, PlanosPreviewRequest
 from core.pipeline import executar_pipeline_background, gerar_preview_estudio, eh_url_twitch, obter_chave_unica
 from core.execution import reservar_execucao, finalizar_execucao, solicitar_cancelamento
 from core.config import (
@@ -139,6 +139,80 @@ def save_studio_config(config: StudioConfigRequest):
         return {"mensagem": tr('estudio.salvo')}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+def _midia_do_editor(url):
+    """Arquivo local por trás da URL de mídia do editor; só aceita as duas origens conhecidas."""
+    from pathlib import Path
+    from urllib.parse import urlparse
+    from core import review
+    caminho = urlparse(url).path
+    if m := re.fullmatch(r'/temp_clip_cache/([\w.\-]+)', caminho):
+        arquivo = (Path(PASTA_TEMP) / m.group(1)).resolve()
+        if arquivo.parent != Path(PASTA_TEMP).resolve():
+            return None
+        return arquivo
+    if m := re.fullmatch(r'/api/revisao/clips/([0-9a-f]{32})/original', caminho):
+        return review.pasta(m.group(1)) / 'original.mp4'
+    return None
+
+
+#: Análise de rostos das mídias do editor, por arquivo e data de modificação: ajustar as áreas
+#: só recalcula os quadros. Guarda as últimas poucas.
+_analises = {}
+_analises_lock = threading.Lock()
+
+
+def _analise_da_midia(arquivo):
+    import subprocess
+    from core import planos
+    from core.execution import executar_comando
+    chave = (str(arquivo), arquivo.stat().st_mtime_ns)
+    with _analises_lock:
+        if chave in _analises:
+            return _analises[chave]
+        rodar = lambda comando, binario=False: executar_comando(  # noqa: E731
+            comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=not binario, timeout=300)
+        sonda = rodar(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                       'stream=width,height:format=duration', '-of', 'json', str(arquivo)])
+        info = json.loads(sonda.stdout or '{}')
+        fluxo = (info.get('streams') or [{}])[0]
+        largura, altura = int(fluxo.get('width') or 0), int(fluxo.get('height') or 0)
+        duracao = float((info.get('format') or {}).get('duration') or 0)
+        resultado = (largura, altura, planos.analisar(arquivo, duracao, rodar, largura, altura))
+        while len(_analises) >= 4:
+            _analises.pop(next(iter(_analises)))
+        _analises[chave] = resultado
+        return resultado
+
+
+@router.post("/studio/planos-preview")
+def planos_preview(pedido: PlanosPreviewRequest):
+    """Planos do vídeo do editor como o Podcast automático vai montá-los, com os quadros em %.
+
+    Mesma análise e mesmas contas do render: a prévia mostra o que vai sair no corte.
+    """
+    from core.composition import quadros_do_plano
+    try:
+        arquivo = _midia_do_editor(pedido.midia)
+    except ValueError:
+        arquivo = None
+    if arquivo is None or not arquivo.is_file():
+        raise HTTPException(status_code=400, detail=tr('estudio.previa_midia'))
+    largura, altura, analise = _analise_da_midia(arquivo)
+    if not largura or not altura:
+        raise HTTPException(status_code=400, detail=tr('estudio.previa_midia'))
+    config = {campo: getattr(pedido, campo).model_dump() for campo in ('crop_esquerda', 'crop_direita')
+              if getattr(pedido, campo) is not None}
+
+    def em_porcentagem(quadro):
+        w, h, x, y = quadro
+        return {'x': x / largura * 100, 'y': y / altura * 100, 'width': w / largura * 100, 'height': h / altura * 100}
+
+    return {'planos': [{'inicio': inicio, 'fim': fim, 'perfil': perfil,
+                        'quadros': {nome: em_porcentagem(q) for nome, q in
+                                    quadros_do_plano(config, perfil, enquadramento, largura, altura).items()}}
+                       for inicio, fim, perfil, enquadramento in analise or []]}
+
 
 @router.get("/studio/frame-base")
 def get_frame_base(entrada: str = Query(None)):
