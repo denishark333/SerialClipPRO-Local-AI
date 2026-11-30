@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { apiFetch } from '../../api';
 import { useDialog } from './useDialog';
 import { version } from '../../../../version.json';
 import { useI18n } from '../../i18n/useI18n';
@@ -8,6 +9,21 @@ export function Header() {
   const { notify } = useDialog();
   const { t } = useI18n();
   const [atualizacaoAberta, setAtualizacaoAberta] = useState(false);
+  // Versão nova encontrada pela verificação silenciosa (null = nenhuma ou ainda não conferido).
+  const [novaVersao, setNovaVersao] = useState(null);
+  useEffect(() => {
+    let ativo = true;
+    const conferir = async () => {
+      try {
+        const info = await (await apiFetch('/atualizacao/verificar')).json();
+        if (ativo) setNovaVersao(info.disponivel ? info.ultima : null);
+      } catch { /* Sem internet ou GitHub fora: o botão só fica no estado normal. */ }
+    };
+    // Ao abrir o app e depois a cada 6 horas, sem avisos: só o botão muda quando há versão nova.
+    const primeira = setTimeout(conferir, 5000);
+    const repetir = setInterval(conferir, 6 * 60 * 60 * 1000);
+    return () => { ativo = false; clearTimeout(primeira); clearInterval(repetir); };
+  }, []);
   const donations = [
     ['pix', t('cabecalho.doarPix'), 'https://livepix.gg/serialhealer'],
     ['paypal', t('cabecalho.doarPaypal'), 'https://www.paypal.com/donate/?business=6KXEQHVYHLLQ8&no_recurring=0&item_name=Host%2FVPS&currency_code=BRL'],
@@ -28,8 +44,14 @@ export function Header() {
           </h1>
           <span className="mt-1 flex flex-wrap items-center gap-2">
             <span className="inline-block rounded-full border border-purple-500/40 bg-purple-950/40 px-2 py-0.5 text-xs font-mono text-cyan-300">{t('cabecalho.versao', { versao: version })}</span>
+            {/* Cinza e discreto por padrão; aceso (lima, com ponto pulsando) quando há versão nova. */}
             <button type="button" onClick={() => setAtualizacaoAberta(true)}
-              className="text-[11px] text-slate-400 underline decoration-dotted underline-offset-2 hover:text-cyan-300 focus-visible:outline focus-visible:outline-cyan-300">{t('cabecalho.verificarAtualizacoes')}</button>
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-cyan-300 ${novaVersao
+                ? 'border-lime-400/70 bg-lime-950/40 text-lime-300 shadow-[0_0_12px_rgba(179,255,51,0.35)] hover:bg-lime-900/40'
+                : 'border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white'}`}>
+              {novaVersao && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime-300 animate-pulse" />}
+              {novaVersao ? t('cabecalho.atualizacaoDisponivel', { versao: novaVersao }) : t('cabecalho.verificarAtualizacoes')}
+            </button>
           </span>
           <p className="text-slate-400 text-xs font-mono mt-0.5">{t('cabecalho.subtitulo')}</p>
         </div>

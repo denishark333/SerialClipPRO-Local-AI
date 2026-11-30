@@ -137,35 +137,6 @@ export function StepsTab() {
       </div>
       <ModelCard />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-[#0e0a1a] border border-[#1f1633] p-4 rounded-xl flex flex-col gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#9333ea]/20 text-[#9333ea] font-mono font-bold flex items-center justify-center text-sm">01</div>
-          <h3 className="text-base font-bold text-slate-200">{t('passos.passo1Titulo')}</h3>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            {t('passos.passo1Texto')}
-            <span className="block mt-1 text-purple-400 font-medium">{t('passos.modoHibrido')}</span>
-            <span className="block text-cyan-400 font-medium">{t('passos.modoContexto')}</span>
-            <span className="block text-emerald-400 font-medium">{t('passos.modoPicos')}</span>
-          </p>
-        </div>
-
-        <div className="bg-[#0e0a1a] border border-[#1f1633] p-4 rounded-xl flex flex-col gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#b3ff33]/20 text-[#b3ff33] font-mono font-bold flex items-center justify-center text-sm">02</div>
-          <h3 className="text-base font-bold text-slate-200">{t('passos.passo2Titulo')}</h3>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            {t('passos.passo2Texto')}
-          </p>
-        </div>
-
-        <div className="bg-[#0e0a1a] border border-[#1f1633] p-4 rounded-xl flex flex-col gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#00ffff]/20 text-[#00ffff] font-mono font-bold flex items-center justify-center text-sm">03</div>
-          <h3 className="text-base font-bold text-slate-200">{t('passos.passo3Titulo')}</h3>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            {t('passos.passo3Texto')}
-          </p>
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-[#0e0a1a]/70 border border-[#1f1633] p-4 rounded-xl">
           <div className="flex items-center gap-2 text-slate-200 font-bold text-base mb-3">
@@ -184,6 +155,15 @@ export function StepsTab() {
             {['hibrido', 'contexto', 'parar'].map(item => <li key={item}>{t(`passos.itensDicas.${item}`)}</li>)}
           </ul>
         </div>
+      </div>
+
+      {/* O uso do app é explicado no Como Usar; aqui fica só a preparação. */}
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 rounded-xl border border-cyan-400/40 bg-gradient-to-r from-purple-950/40 to-cyan-950/30 p-4 text-center">
+        <p className="text-sm font-semibold text-slate-200">{t('passos.proximoTitulo')}</p>
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'curadoria' }))}
+          className="rounded-xl border border-cyan-400/60 bg-cyan-950/50 px-4 py-2 text-sm font-bold text-cyan-200 hover:bg-cyan-900/60">
+          {t('passos.proximoBotao')} →
+        </button>
       </div>
     </div>
   );

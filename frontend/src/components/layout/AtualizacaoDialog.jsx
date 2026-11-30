@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
+import { NotasMarkdown } from './NotasMarkdown';
 
-// Verificação de atualização sob demanda: nada é consultado nem instalado sem o clique do usuário.
+// O cabeçalho confere em silêncio se há versão nova; baixar e instalar só acontecem pelo clique aqui.
 export function AtualizacaoDialog({ aberto, onFechar }) {
-  const { t } = useI18n();
+  const { t, idioma } = useI18n();
   const dialogo = useRef(null);
   const [info, setInfo] = useState(null);
   const [estado, setEstado] = useState({ fase: 'ocioso' });
@@ -62,7 +63,6 @@ export function AtualizacaoDialog({ aberto, onFechar }) {
       className="m-auto w-[94vw] max-w-[640px] max-h-[90vh] overflow-y-auto rounded-2xl border border-purple-500 bg-[#0e0a1a] text-white p-5 sm:p-6 shadow-2xl shadow-purple-950/60 backdrop:bg-black/80">
       <div className="flex items-center justify-between gap-3 mb-4 border-b border-purple-800/60 pb-3">
         <h3 id="titulo-atualizacao" className="text-lg font-bold">{t('atualizacao.titulo')}</h3>
-        {estado.fase !== 'instalando' && <button onClick={onFechar} className={secundario}>{t('atualizacao.fechar')}</button>}
       </div>
 
       {verificando && <p role="status" className="text-cyan-300">{t('atualizacao.verificando')}</p>}
@@ -77,7 +77,9 @@ export function AtualizacaoDialog({ aberto, onFechar }) {
         <p className="mb-3 text-xs text-slate-400">{t('atualizacao.instalada', { versao: info.atual })}</p>
         {info.notas && <>
           <p className="text-sm font-semibold text-purple-200">{t('atualizacao.novidades')}</p>
-          <div className="mt-1 mb-4 max-h-[38vh] overflow-y-auto whitespace-pre-wrap rounded-lg border border-purple-800/60 bg-[#090612] p-3 text-xs text-slate-200">{info.notas}</div>
+          <div className="mt-1 mb-4 max-h-[38vh] overflow-y-auto rounded-lg border border-purple-800/60 bg-[#090612] p-3 text-xs text-slate-200">
+            <NotasMarkdown texto={info.notas} idioma={idioma} />
+          </div>
         </>}
 
         {!info.assinada || !info.pode_instalar ? <>
@@ -102,9 +104,13 @@ export function AtualizacaoDialog({ aberto, onFechar }) {
 
       {estado.fase === 'instalando' && <p role="status" className="text-cyan-300">{estado.mensagem || t('atualizacao.instalando')}</p>}
 
-      {!verificando && estado.fase !== 'baixando' && estado.fase !== 'instalando' && (
-        <div className="mt-5 border-t border-purple-800/60 pt-3">
-          <button onClick={verificar} className="text-xs text-cyan-300 hover:text-cyan-200">{t('atualizacao.verificarDeNovo')}</button>
+      {/* Rodapé: Verificar de novo à esquerda, Fechar à direita. */}
+      {estado.fase !== 'instalando' && (
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-purple-800/60 pt-4">
+          {!verificando && estado.fase !== 'baixando'
+            ? <button onClick={verificar} className={`${botao} border border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white`}>{t('atualizacao.verificarDeNovo')}</button>
+            : <span />}
+          <button onClick={onFechar} className={secundario}>{t('atualizacao.fechar')}</button>
         </div>
       )}
     </dialog>
