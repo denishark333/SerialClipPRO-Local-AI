@@ -159,14 +159,52 @@ class ExtracaoTravadaTests(unittest.TestCase):
     dados = {'duracao': 100, 'palavras': []}
     resultado = {'selecionados': [{'inicio': 20, 'fim': 40, 'avaliacao': 'revisar'}], 'janelas': []}
 
-    def rodar(self, executar):
+    def rodar(self, executar, resolver_video=None, fontes=('cdn', 'cdn')):
         with tempfile.TemporaryDirectory() as pasta, \
                 patch.object(context_pipeline, 'REPORT_DIR', Path(pasta) / 'relatorios'), \
                 patch.object(context_pipeline, 'transcrever_completo', return_value=(self.dados, 'cache.json')), \
                 patch.object(context_pipeline, 'analisar_contexto', return_value=self.resultado), \
                 patch.object(context_pipeline, 'ESPERA_NOVA_TENTATIVA', 0), \
                 patch.object(context_pipeline, 'executar_comando', side_effect=executar) as comando:
-            return context_pipeline.preparar_cortes_contextuais('twitch', 'cdn', 'cdn', pasta, 1, Execucao(), 0, ''), comando
+            return context_pipeline.preparar_cortes_contextuais('entrada', *fontes, pasta, 1, Execucao(), 0, '',
+                                                               resolver_video=resolver_video), comando
+
+    def test_link_recusado_pede_links_novos_antes_de_tentar_de_novo(self):
+        # YouTube: vídeo e áudio separados; o primeiro par é recusado (403) na extração.
+        links = iter([('audio-1', 'video-1'), ('audio-2', 'video-2')])
+        chamadas = []
+
+        def executar(cmd, monitor=None, **kwargs):
+            chamadas.append(list(cmd))
+            recusado = 'audio-1' in cmd
+            return SimpleNamespace(returncode=1 if recusado else 0, stderr='Server returned 403 Forbidden' if recusado else '')
+
+        cortes, _ = self.rodar(executar, resolver_video=lambda: next(links), fontes=('audio-local', 'video-0'))
+        self.assertEqual(len(chamadas), 2)
+        self.assertIn('audio-1', chamadas[0])
+        self.assertIn('video-2', chamadas[1])
+        self.assertIn('audio-2', chamadas[1])
+        self.assertNotIn('audio-1', chamadas[1])
+        self.assertEqual(len(cortes), 1)
+
+    def test_sem_links_novos_tenta_de_novo_com_os_atuais(self):
+        respostas = iter([('a', 'v')])
+
+        def resolver():
+            try:
+                return next(respostas)
+            except StopIteration:
+                raise RuntimeError('plataforma fora do ar') from None
+
+        chamadas = []
+
+        def executar(cmd, monitor=None, **kwargs):
+            chamadas.append(list(cmd))
+            return SimpleNamespace(returncode=0 if len(chamadas) > 1 else 1, stderr='')
+
+        cortes, _ = self.rodar(executar, resolver_video=resolver)
+        self.assertEqual(chamadas[0], chamadas[1])
+        self.assertEqual(len(cortes), 1)
 
     def test_extracao_parada_tenta_de_novo_o_mesmo_trecho(self):
         chamadas = []

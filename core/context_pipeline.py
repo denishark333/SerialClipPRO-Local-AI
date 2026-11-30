@@ -29,6 +29,16 @@ class ExtracaoParada(Exception):
     """O FFmpeg da extração ficou sem avançar além do limite."""
 
 
+def renovar_fontes(resolver_video, fonte_audio, fonte_video):
+    """Links novos da plataforma (os de CDN vencem ou podem ser recusados). O áudio local da análise
+    é mantido quando a plataforma só devolve o vídeo."""
+    audio_separado = fonte_audio != fonte_video
+    fontes = resolver_video()
+    if isinstance(fontes, tuple):
+        return fontes
+    return (fonte_audio if audio_separado else fontes), fontes
+
+
 def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, max_cortes, execucao, ignorar_inicio, termos, resolver_video=None, modo="contexto", limite_amostras=40, idioma="pt", foco=""):
     report_id = uuid.uuid4().hex + ".json"
     caminho = REPORT_DIR / report_id
@@ -60,14 +70,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
         # A análise completa pode levar horas na CPU; renova URLs temporárias de CDN.
         if resolver_video and resultado["selecionados"]:
             execucao.verificar()
-            audio_separado = fonte_audio != fonte_video
-            fontes = resolver_video()
-            if isinstance(fontes, tuple):
-                fonte_audio, fonte_video = fontes
-            else:
-                fonte_video = fontes
-                if not audio_separado:
-                    fonte_audio = fonte_video
+            fonte_audio, fonte_video = renovar_fontes(resolver_video, fonte_audio, fonte_video)
             execucao.verificar()
         cortes = []
         inicio_extracao = time.monotonic()
@@ -103,10 +106,12 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                       f"{sem_avanco:.0f}s sem novo avanço observado.", flush=True)
                 if sem_avanco >= LIMITE_SEM_AVANCO:
                     raise ExtracaoParada()
-            cmd = ["ffmpeg", "-y", "-nostats", "-progress", str(progresso), "-ss", str(inicio), "-i", fonte_video]
-            if fonte_audio != fonte_video:
-                cmd += ["-ss", str(inicio), "-i", fonte_audio, "-map", "0:v:0", "-map", "1:a:0"]
-            cmd += ["-t", str(fim-inicio), "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-b:a", "192k", trecho]
+            def montar_comando():
+                cmd = ["ffmpeg", "-y", "-nostats", "-progress", str(progresso), "-ss", str(inicio), "-i", fonte_video]
+                if fonte_audio != fonte_video:
+                    cmd += ["-ss", str(inicio), "-i", fonte_audio, "-map", "0:v:0", "-map", "1:a:0"]
+                return cmd + ["-t", str(fim-inicio), "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-b:a", "192k", trecho]
+            cmd = montar_comando()
             marco_corte = time.monotonic()
             # Sem -rw_timeout de propósito: no HLS ele faz o FFmpeg pular o pedaço que não chegou e seguir,
             # e o corte sairia com um salto. Travou, o trecho inteiro é baixado de novo.
@@ -134,6 +139,15 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 execucao.verificar()
                 time.sleep(ESPERA_NOVA_TENTATIVA)
                 execucao.verificar()
+                # Repetir um link recusado (403) ou vencido não adianta: pede links novos antes de tentar de novo.
+                if resolver_video:
+                    try:
+                        fonte_audio, fonte_video = renovar_fontes(resolver_video, fonte_audio, fonte_video)
+                        cmd = montar_comando()
+                        print(f"{identificacao} Links novos obtidos da plataforma.", flush=True)
+                    except Exception as erro:  # noqa: BLE001 - sem links novos, tenta com os atuais
+                        print(f"{identificacao} Não foi possível renovar os links ({erro}); usando os atuais.", flush=True)
+                    execucao.verificar()
                 print(f"{identificacao} Baixando o trecho de novo.", flush=True)
             # Um trecho sem imagem (a fonte só liberou o áudio) quebraria só na renderização, com o erro do FFmpeg.
             if not tem_trilha(trecho, 'v', execucao):
