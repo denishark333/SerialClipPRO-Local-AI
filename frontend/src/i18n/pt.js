@@ -579,7 +579,7 @@ export default {
     verificando: 'Verificando...',
     verificar: 'Verificar dependências',
     seusArquivos: 'Seus arquivos: {pasta}',
-    notas: 'Notes',
+    notas: 'Notas',
     notasInstalador: 'O instalador prepara os componentes e baixa os modelos de IA escolhidos na instalação. Depois, abra o ClipPRO pelo atalho. Para retomar uma preparação interrompida, use “Preparar ou reparar Serial ClipPRO” no menu Iniciar.',
     modeloTitulo: 'Modelo de IA da curadoria',
     consultandoOllama: 'Consultando o Ollama...',

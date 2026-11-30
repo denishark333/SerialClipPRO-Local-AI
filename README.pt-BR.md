@@ -220,11 +220,11 @@ Se uma plataforma recusar o login na janela integrada, utilize **Abrir no navega
 
 **Pelo próprio aplicativo (a partir da 3.0.1):**
 
-1. Clique em **Verificar atualizações**, ao lado da versão, no topo do app.
-2. Se houver versão nova, veja o que mudou e clique em **Baixar atualização**.
+1. Ao lado da versão, no topo do app, fica o botão **Verificar atualizações**. O app confere sozinho, em silêncio, ao abrir e a cada 6 horas: quando há versão nova, o botão acende em verde e mostra **Atualização X disponível**. Clique nele (ou clique em **Verificar atualizações** a qualquer momento).
+2. Veja o que mudou, nas notas da versão no idioma da interface, e clique em **Baixar atualização**.
 3. Com o download verificado, clique em **Instalar agora**. O app fecha, o instalador mostra o progresso e o Serial ClipPRO reabre sozinho.
 
-Nada é consultado nem instalado sem o seu clique. A instalação fica bloqueada enquanto um corte está sendo processado, revisado ou pré-visualizado.
+A verificação automática só consulta o GitHub para saber se há versão nova; nada é baixado nem instalado sem o seu clique. A instalação fica bloqueada enquanto um corte está sendo processado, revisado ou pré-visualizado.
 
 **Manualmente (necessário uma vez para passar da 3.0.0 para a 3.0.1):**
 
@@ -314,7 +314,7 @@ Para compilar, prepare um ambiente Python estável x64 chamado `build-env`, inst
 
 ### Atualização pelo app
 
-O botão **Verificar atualizações** consulta a última Release do GitHub (`/api/atualizacao/*`, `core/atualizacao.py`) só quando o usuário clica. O instalador é baixado para `atualizacao/` na pasta de dados e só é aceito com uma assinatura Ed25519 válida sobre a versão, o nome do arquivo e o SHA-256; a chave pública vem embutida no app. Depois do download, um PowerShell oculto espera o processo do app encerrar e roda o instalador com `/SILENT /ATUALIZACAO=1`. Nesse modo, o instalador reabre o app ao final e roda o `bootstrap.ps1` como reparo (sem `-Modelos`), mantendo o modelo escolhido no app. Toda instalação apaga a `_internal` antes de copiar, para não sobrarem bibliotecas da versão anterior. A versão nova apaga o instalador baixado ao abrir.
+O botão **Verificar atualizações** consulta a última Release do GitHub (`/api/atualizacao/*`, `core/atualizacao.py`). O cabeçalho chama `/api/atualizacao/verificar` em silêncio 5 segundos depois de abrir e a cada 6 horas, e só acende o botão quando há versão nova; o download e a instalação dependem do clique no modal. As notas da Release são mostradas como Markdown (`NotasMarkdown.jsx`), só no idioma da interface (o trecho depois de `<a id="english"></a>` é o inglês). O instalador é baixado para `atualizacao/` na pasta de dados e só é aceito com uma assinatura Ed25519 válida sobre a versão, o nome do arquivo e o SHA-256; a chave pública vem embutida no app. Depois do download, um PowerShell oculto espera o processo do app encerrar e roda o instalador com `/SILENT /ATUALIZACAO=1`. Nesse modo, o instalador reabre o app ao final e roda o `bootstrap.ps1` como reparo (sem `-Modelos`), mantendo o modelo escolhido no app. Toda instalação apaga a `_internal` antes de copiar, para não sobrarem bibliotecas da versão anterior. A versão nova apaga o instalador baixado ao abrir.
 
 Cada Release (tag `vX.Y.Z`) precisa anexar o instalador **e** o `.sig`; sem a assinatura, o app leva o usuário à página da Release. O `build_installer.ps1` assina com a chave privada de `CLIPPRO_CHAVE_ATUALIZACAO` ou `%USERPROFILE%\.serialclippro\chave-atualizacao.pem`, que nunca entra no repositório (`scripts/chave_atualizacao.py gerar` cria o par de chaves; `-SemAssinatura` pula a assinatura, só para testes locais).
 
@@ -377,7 +377,7 @@ A aba **Revisão de Legendas** e o card abaixo de **Hardware & Pastas** permitem
 
 As bases ficam em `cache_revisao/<id único>/`: original horizontal, marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes anteriores à mudança aparecem sem base de revisão.
 
-**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface (por enquanto, Webcam + conteúdo e Podcast). O botão **Como Funciona** no editor de cada layout abre a seção dele. **Limpar cache** mostra espaço e quantidade de bases antes de confirmar. Remove somente as bases de revisão, preservando transcrições, finais e exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos. O cache permanece até limpeza manual e ocupa espaço adicional.
+**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, Podcast) e **Depois do Corte** (Revisão de Legendas). O botão **Como Funciona** no Pipeline, na Marca do Canal, na Revisão de Legendas e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra espaço e quantidade de bases antes de confirmar. Remove somente as bases de revisão, preservando transcrições, finais e exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos. O cache permanece até limpeza manual e ocupa espaço adicional.
 
 Ao aplicar uma revisão, frases não editadas mantêm o tempo real de cada palavra; nas editadas e nas bases antigas, o tempo é estimado pelo tamanho de cada palavra.
 

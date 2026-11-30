@@ -220,11 +220,11 @@ If a platform refuses to log in inside the built-in window, use **Open in browse
 
 **From inside the app (3.0.1 and later):**
 
-1. Click **Check for updates**, next to the version at the top of the app.
-2. If there is a new version, read what changed and click **Download update**.
+1. Next to the version, at the top of the app, is the **Check for updates** button. The app checks quietly on its own when it opens and every 6 hours: when there is a new version, the button lights up green and shows **Update X available**. Click it (or click **Check for updates** at any time).
+2. Read what changed, in the release notes in the interface language, and click **Download update**.
 3. When the download is verified, click **Install now**. The app closes, the installer shows its progress and Serial ClipPRO reopens on its own.
 
-Nothing is checked or installed without your click. Installing is blocked while a clip is being processed, reviewed or previewed.
+The automatic check only asks GitHub whether there is a new version; nothing is downloaded or installed without your click. Installing is blocked while a clip is being processed, reviewed or previewed.
 
 **Manually (needed once to go from 3.0.0 to 3.0.1):**
 
@@ -315,7 +315,7 @@ To build, prepare a stable x64 Python environment named `build-env`, install `re
 
 ### In-app updates
 
-The **Check for updates** button queries the latest GitHub Release (`/api/atualizacao/*`, `core/atualizacao.py`) only when the user clicks it. The installer is downloaded to `atualizacao/` in the data folder and accepted only with a valid Ed25519 signature over its version, file name and SHA-256; the public key is embedded in the app. After the download, a hidden PowerShell waits for the app process to exit and runs the installer with `/SILENT /ATUALIZACAO=1`. In that mode the installer reopens the app at the end and runs `bootstrap.ps1` as a repair (without `-Modelos`), so the model chosen in the app is kept. Every installation deletes `_internal` before copying, so no libraries from the previous version are left behind. The new version deletes the downloaded installer when it opens.
+The **Check for updates** button queries the latest GitHub Release (`/api/atualizacao/*`, `core/atualizacao.py`). The header calls `/api/atualizacao/verificar` quietly 5 seconds after opening and every 6 hours, and only lights the button up when there is a new version; downloading and installing depend on the click in the modal. Release notes are shown as Markdown (`NotasMarkdown.jsx`), only in the interface language (the part after `<a id="english"></a>` is the English one). The installer is downloaded to `atualizacao/` in the data folder and accepted only with a valid Ed25519 signature over its version, file name and SHA-256; the public key is embedded in the app. After the download, a hidden PowerShell waits for the app process to exit and runs the installer with `/SILENT /ATUALIZACAO=1`. In that mode the installer reopens the app at the end and runs `bootstrap.ps1` as a repair (without `-Modelos`), so the model chosen in the app is kept. Every installation deletes `_internal` before copying, so no libraries from the previous version are left behind. The new version deletes the downloaded installer when it opens.
 
 Each Release (tag `vX.Y.Z`) must attach the installer **and** its `.sig`; without the signature, the app sends the user to the Release page. `build_installer.ps1` signs with the private key from `CLIPPRO_CHAVE_ATUALIZACAO` or `%USERPROFILE%\.serialclippro\chave-atualizacao.pem`, which never goes into the repository (`scripts/chave_atualizacao.py gerar` creates the key pair; `-SemAssinatura` skips signing for local tests only).
 
@@ -378,7 +378,7 @@ The **Subtitle Review** tab and the card below **Hardware & Folders** let you op
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original, the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before this change show up without a review source.
 
-**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language (Webcam + content and Podcast so far). The **How it Works** button in each layout's editor opens its section. **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
+**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, Podcast) and **After the Clip** (Subtitle Review). The **How it Works** button in the Pipeline, Channel Branding, Subtitle Review and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 
