@@ -480,6 +480,51 @@ export default {
         },
       },
     },
+    revisao: {
+      menu: 'Revisão de Legendas',
+      imagem: 'Três partes da Revisão de Legendas: à esquerda, um corte na lista com o botão Revisar legendas; à direita, o editor com o vídeo original, a legenda da fala atual em destaque e os campos de início, fim e texto; no canto, a confirmação de Aplicar revisão.',
+      resumo: 'Para corrigir uma palavra errada, um nome ou um tempo fora da fala depois que o corte já está pronto. Você ajusta as legendas no original e o app gera o corte de novo, com a mesma marca e o mesmo enquadramento.',
+      etapas: {
+        corte: {
+          titulo: '① Escolha o corte',
+          texto: 'Abra a aba Revisão de Legendas. Os cortes salvos aparecem na mesma ordem da galeria; em Exibir dá para ver também os que estão só em Exportados. Clique em Revisar legendas no corte que quer corrigir.',
+        },
+        corrigir: {
+          titulo: '② Corrija texto e tempos',
+          texto: 'O editor mostra o vídeo original e a lista de legendas; a da fala atual fica em destaque. Corrija o texto, pause na fala e use Início ou Fim na posição atual para acertar o tempo, e confira com Ouvir trecho. Dá também para excluir e adicionar legendas.',
+        },
+        aplicar: {
+          titulo: '③ Aplique',
+          texto: 'Aplicar e gerar corte corrigido renderiza o corte de novo e substitui o vídeo salvo. A marca e o enquadramento continuam os mesmos. Para atualizar uma cópia que você já exportou, exporte de novo pela galeria.',
+        },
+      },
+      duvidas: {
+        exportado: {
+          pergunta: 'Corrigi a legenda, mas o arquivo exportado continua igual.',
+          resposta: 'A revisão troca só o vídeo salvo na galeria; as cópias exportadas não mudam, para nada ser sobrescrito sem você saber. Depois de aplicar, selecione o corte na galeria e exporte de novo.',
+        },
+        semBase: {
+          pergunta: 'O corte aparece com "Base indisponível". Por quê?',
+          resposta: 'Para revisar, o app guarda o trecho original de cada corte. Cortes feitos antes desse recurso, ou depois de usar Limpar cache, não têm esse trecho: continuam na galeria e podem ser exportados, mas não dá para reaplicar legendas neles.',
+        },
+        tempos: {
+          pergunta: 'Como acerto o tempo de uma legenda?',
+          resposta: 'Dê play, pause no começo da fala e clique em Início na posição atual; depois pause no fim e clique em Fim na posição atual. Os tempos são em centésimos de segundo, e Ouvir trecho toca a legenda para conferir.',
+        },
+        previa: {
+          pergunta: 'A legenda sobre o vídeo no editor não tem o visual do corte.',
+          resposta: 'Ela é só uma prévia para você saber qual fala está tocando. No corte gerado, a legenda sai com o estilo de sempre.',
+        },
+        enquadramento: {
+          pergunta: 'Posso mudar o enquadramento só desse corte?',
+          resposta: 'Pode. Em Enquadramento deste corte você ajusta a webcam só nele, por exemplo quando ela mudou de lugar no meio da live. O enquadramento padrão do Modo Estúdio não muda, e Desfazer ajustes volta ao original.',
+        },
+        espera: {
+          pergunta: 'Posso gerar outros cortes enquanto a revisão renderiza?',
+          resposta: 'Espere terminar: a revisão usa o mesmo processamento do pipeline. Ao concluir, o aviso aparece na aba e o corte atualizado já está na galeria. Fechar o editor sem aplicar descarta as alterações.',
+        },
+      },
+    },
   },
   passos: {
     titulo: 'Primeiros Passos com o Serial ClipPRO',

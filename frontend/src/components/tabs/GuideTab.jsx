@@ -34,6 +34,16 @@ const SECOES = [
     ],
     duvidas: ['previaFiel', 'soClose', 'semRosto', 'mesa', 'trechosCurtos', 'legenda'],
   },
+  {
+    id: 'revisao',
+    grupo: 'depois',
+    etapas: [
+      { chave: 'corte', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+      { chave: 'corrigir', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'aplicar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+    ],
+    duvidas: ['exportado', 'semBase', 'tempos', 'previa', 'enquadramento', 'espera'],
+  },
 ];
 // Ordem de uso: o caminho principal, os recursos opcionais e o que vem depois do corte.
 const GRUPOS = ['comecar', 'estudio', 'depois'];

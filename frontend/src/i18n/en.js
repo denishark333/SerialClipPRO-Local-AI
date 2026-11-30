@@ -480,6 +480,51 @@ export default {
         },
       },
     },
+    revisao: {
+      menu: 'Subtitle Review',
+      imagem: 'Three parts of Subtitle Review: on the left, a clip in the list with the Review subtitles button; on the right, the editor with the original video, the subtitle for the current line highlighted and the start, end and text fields; in the corner, the Apply review confirmation.',
+      resumo: 'To fix a misheard word, a name or a timing that is off after the clip is done. You adjust the subtitles on the original and the app renders the clip again, with the same branding and framing.',
+      etapas: {
+        corte: {
+          titulo: '① Pick the clip',
+          texto: 'Open the Subtitle Review tab. Saved clips show up in the same order as the gallery; Show also lists the ones that are only in Exports. Click Review subtitles on the clip you want to fix.',
+        },
+        corrigir: {
+          titulo: '② Fix text and timing',
+          texto: 'The editor shows the original video and the list of subtitles; the one for the current line is highlighted. Fix the text, pause on the line and use Start or End at current position to set the timing, and check it with Play segment. You can also delete and add subtitles.',
+        },
+        aplicar: {
+          titulo: '③ Apply',
+          texto: 'Apply and generate corrected clip renders the clip again and replaces the saved video. Branding and framing stay the same. To update a copy you already exported, export it again from the gallery.',
+        },
+      },
+      duvidas: {
+        exportado: {
+          pergunta: 'I fixed the subtitle, but the exported file is still the same.',
+          resposta: 'The review only replaces the video saved in the gallery; exported copies don\'t change, so nothing is overwritten without you knowing. After applying, select the clip in the gallery and export it again.',
+        },
+        semBase: {
+          pergunta: 'The clip shows "Base unavailable". Why?',
+          resposta: 'To review, the app keeps the original segment of each clip. Clips made before this feature, or after using Clear cache, don\'t have it: they stay in the gallery and can be exported, but subtitles can\'t be reapplied to them.',
+        },
+        tempos: {
+          pergunta: 'How do I set a subtitle\'s timing?',
+          resposta: 'Press play, pause at the start of the line and click Start at current position; then pause at the end and click End at current position. Times are in hundredths of a second, and Play segment plays the subtitle so you can check it.',
+        },
+        previa: {
+          pergunta: 'The subtitle over the video in the editor doesn\'t look like the clip\'s.',
+          resposta: 'It\'s only a preview so you know which line is playing. In the rendered clip, subtitles come out in the usual style.',
+        },
+        enquadramento: {
+          pergunta: 'Can I change the framing of just this clip?',
+          resposta: 'Yes. Framing for this clip adjusts the webcam in that clip only, for example when it moved mid-stream. The default Studio Mode framing doesn\'t change, and Undo changes goes back to the original.',
+        },
+        espera: {
+          pergunta: 'Can I generate other clips while the review renders?',
+          resposta: 'Wait for it to finish: the review uses the same processing as the pipeline. When it is done, a notice shows up in the tab and the updated clip is already in the gallery. Closing the editor without applying discards the changes.',
+        },
+      },
+    },
   },
   passos: {
     titulo: 'First Steps with Serial ClipPRO',

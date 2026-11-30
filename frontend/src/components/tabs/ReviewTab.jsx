@@ -100,7 +100,13 @@ export function ReviewTab() {
   const atual = corte?.legendas.find(g => time >= g.start && time < g.end);
   return <section className="rounded-2xl border border-purple-700/60 bg-gradient-to-br from-purple-950/30 via-[#0a0712] to-cyan-950/20 p-6">
     <h2 className="text-center text-2xl font-bold text-purple-100">{t('revisao.titulo')}</h2>
-    <p className="text-center text-slate-300 my-4 leading-relaxed">{t('revisao.descricao')}</p>
+    <p className="text-center text-slate-300 mt-4 mb-3 leading-relaxed">{t('revisao.descricao')}</p>
+    <div className="flex justify-center mb-4">
+      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'revisao' }))}
+        className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+        ? {t('estudio.comoFuncionaPodcast')}
+      </button>
+    </div>
     <p role="status" className="text-cyan-300 mb-3">{message}</p>
     <button onClick={carregar} className="rounded-xl border border-purple-400/60 bg-gradient-to-r from-purple-600 to-cyan-700 px-5 py-3 mb-5 font-bold hover:brightness-110 focus-visible:outline-2 focus-visible:outline-cyan-400">{t('revisao.atualizarLista')}</button>
     {busy && <p role="status">{t('revisao.emAndamento')}</p>}
