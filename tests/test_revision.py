@@ -93,6 +93,15 @@ class SocialTests(unittest.TestCase):
             self.assertTrue(janela.create_file_dialog.call_args.kwargs['allow_multiple'])
             core.CallDevToolsProtocolMethodAsync.assert_not_called()
 
+    def test_logado_so_com_o_cookie_de_sessao_de_cada_site(self):
+        import sys
+        cookies = {'https://www.youtube.com': {'PREF', 'LOGIN_INFO'}, 'https://www.tiktok.com': {'ttwid', 'msToken'},
+                   'https://www.instagram.com': {'csrftoken', 'sessionid'}, 'https://www.twitch.tv': {'unique_id'}}
+        with patch.dict(sys.modules, {'webview': MagicMock()}), \
+                patch.object(social, '_nomes_de_cookies', lambda _janela, site: cookies.get(site, set())):
+            self.assertEqual(social.DesktopSocial().sessoes(),
+                             {'youtube': True, 'tiktok': False, 'instagram': True, 'twitch': False})
+
     def test_sem_webview2_o_seletor_continua_o_do_windows(self):
         janela = MagicMock()
         janela.native.Invoke.side_effect = RuntimeError('sem WebView2')

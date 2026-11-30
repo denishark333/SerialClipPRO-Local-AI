@@ -4,26 +4,35 @@ import { BiliBiliIcon, KickIcon, TwitchIcon, TikTokIcon, InstagramIcon, YouTubeI
 import { useI18n } from '../../i18n/useI18n';
 const colors = { kick: 'text-[#53fc18]', twitch: 'text-[#a970ff]', youtube: 'text-red-500', instagram: 'text-pink-400', tiktok: 'text-cyan-300' };
 const icons = { kick: KickIcon, twitch: TwitchIcon, tiktok: TikTokIcon, instagram: InstagramIcon, youtube: YouTubeIcon };
+// Ordem dos cartões: as plataformas que aceitam o corte como vídeo primeiro.
+const ORDEM = ['youtube', 'tiktok', 'instagram', 'kick', 'twitch'];
+const PASSOS = [
+  { chave: 'exportar', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+  { chave: 'abrir', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+  { chave: 'enviar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+];
 
+// Publicar: os sites oficiais numa janela do app (o login fica salvo); o envio é feito pelo próprio site.
 export function SocialTab() {
   const { t } = useI18n();
   const [platforms, setPlatforms] = useState([]);
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  // Plataformas com conta logada no app (só no app desktop): atualiza ao abrir a aba e ao voltar para a janela.
+  const [logado, setLogado] = useState({});
+  useEffect(() => {
+    if (!window.pywebview?.api?.sessoes) return undefined;
+    const conferir = () => window.pywebview.api.sessoes().then(setLogado).catch(() => {});
+    conferir();
+    window.addEventListener('focus', conferir);
+    return () => window.removeEventListener('focus', conferir);
+  }, []);
   useEffect(() => {
     let active = true;
-    apiFetch('/social').then(r => r.json()).then(data => { if (active) setPlatforms(data.plataformas); })
-      .catch(e => { if (active) setMessage(e.message); });
+    apiFetch('/social').then(r => r.json()).then(data => {
+      if (active) setPlatforms([...data.plataformas].sort((a, b) => ORDEM.indexOf(a.id) - ORDEM.indexOf(b.id)));
+    }).catch(e => { if (active) setMessage(e.message); });
     return () => { active = false; };
   }, []);
-  async function save(platform) {
-    setBusy(true);
-    try {
-      await apiFetch('/social', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plataforma: platform.id, nome: platform.canal }) });
-      setMessage(t('social.nomeSalvo'));
-    } catch (e) { setMessage(e.message); }
-    finally { setBusy(false); }
-  }
   async function open(platform, external = false) {
     try {
       if (window.pywebview?.api?.abrir_rede) {
@@ -33,30 +42,56 @@ export function SocialTab() {
       }
     } catch (e) { setMessage(t('social.erroAbrir', { erro: e.message })); }
   }
+  async function abrirPasta() {
+    try { await apiFetch('/abrir-pasta-exportados', { method: 'POST' }); }
+    catch (e) { setMessage(t('pipeline.erroAbrirPasta', { erro: e.message })); }
+  }
   return <section className="w-full lg:w-[94%] mx-auto bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl flex flex-col gap-5">
-    <h2 className="text-lg font-bold text-center">{t('social.titulo')}</h2>
-    <p className="text-sm text-slate-400 text-center">{t('social.descricao')}</p>
-    <p className="text-xs text-slate-400 text-center">{t('social.dicaJanela')}</p>
-    <p className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 text-sm text-amber-200 leading-relaxed text-center">{t('social.avisoWeb')}</p>
-    <p role="status" className="text-sm text-cyan-300">{message}</p>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="text-center border-b border-[#1b1528] pb-4">
+      <h2 className="text-lg font-bold">{t('social.titulo')}</h2>
+      <p className="text-sm text-slate-400 mt-1">{t('social.descricao')}</p>
+      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'publicar' }))}
+        className="mt-3 rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+        ? {t('estudio.comoFuncionaPodcast')}
+      </button>
+    </div>
+
+    <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {PASSOS.map(({ chave, cor }) => (
+        <li key={chave} className={`rounded-xl border p-3 text-center ${cor}`}>
+          <p className="text-sm font-bold">{t(`social.passos.${chave}.titulo`)}</p>
+          <p className="text-[13px] text-slate-300 mt-1 leading-snug">{t(`social.passos.${chave}.texto`)}</p>
+        </li>
+      ))}
+    </ol>
+
+    <div className="flex justify-center">
+      <button type="button" onClick={abrirPasta} title={t('pipeline.abrirPastaDica')}
+        className="rounded-xl border border-cyan-400/50 bg-cyan-950/40 px-4 py-2 text-sm font-bold text-cyan-200 hover:bg-cyan-900/50">
+        {t('social.abrirPasta')}
+      </button>
+    </div>
+
+    <p role="status" className="text-sm text-cyan-300 text-center empty:hidden">{message}</p>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {platforms.map(platform => {
         const Icon = icons[platform.id];
         return <div key={platform.id} className="bg-[#0e0a1a] border border-[#1f1633] p-5 rounded-xl flex flex-col gap-3">
           <h3 className="font-bold flex items-center gap-2">{Icon && <Icon className={`w-8 h-8 shrink-0 ${colors[platform.id]}`} />}{platform.titulo}</h3>
-          <p className="text-sm text-slate-300 leading-relaxed">{t(`social.orientacoes.${platform.id}`)}</p>
-          <label className="text-xs text-slate-400">{t('social.nomeCanal')}
-            <input className="block mt-1 w-full bg-slate-900 rounded p-2 text-slate-100" maxLength={100} value={platform.canal} placeholder={t('social.placeholderCanal')} onChange={e => setPlatforms(previous => previous.map(p => p.id === platform.id ? { ...p, canal: e.target.value } : p))} />
-          </label>
-          <div className="flex gap-3 flex-wrap text-xs">
-            <button disabled={busy} className="rounded bg-slate-800 px-3 py-2" onClick={() => save(platform)}>{t('social.salvarNome')}</button>
-            <button className="rounded bg-purple-700 px-3 py-2" onClick={() => open(platform)}>{t('social.abrirSite')}</button>
-            <button className="text-cyan-300 underline" onClick={() => open(platform, true)}>{t('social.abrirNavegador')}</button>
+          <p className="text-sm text-slate-300 leading-relaxed flex-1">{t(`social.resumos.${platform.id}`)}</p>
+          <div className="flex items-center gap-3">
+            <button className="rounded-xl bg-purple-700 hover:bg-purple-600 px-4 py-2 text-sm font-bold" onClick={() => open(platform)}>{t('social.abrirSite')}</button>
+            {logado[platform.id] && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-400/50 bg-lime-950/30 px-2.5 py-0.5 text-xs font-semibold text-lime-300">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lime-300" />{t('social.logado')}
+              </span>
+            )}
+            <span className="ml-auto self-end"><button className="shrink-0 text-[11px] text-slate-500 underline decoration-dotted underline-offset-2 hover:text-slate-300" onClick={() => open(platform, true)}>{t('social.abrirNavegador')}</button></span>
           </div>
         </div>;
       })}
       <div className="bg-[#0e0a1a] border border-[#1f1633] p-5 rounded-xl"><h3 className="font-bold flex items-center gap-2"><BiliBiliIcon className="w-8 h-8 text-[#00a1d6]" />BiliBili</h3><p className="text-slate-400 text-sm mt-2">{t('social.emBreve')}</p></div>
     </div>
-    <p className="text-xs text-slate-500">{t('social.sessoes')}</p>
   </section>;
 }

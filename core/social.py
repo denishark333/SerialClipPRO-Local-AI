@@ -15,6 +15,14 @@ PORTAIS = {
     'kick': ('Kick', 'https://dashboard.kick.com/'),
 }
 CONFIG_PATH = DATA_DIR / 'social_canais.json'
+# Cookie que cada site grava só com conta logada (conferido no perfil do app). Indica sessão salva, não garante
+# que o site ainda a aceite. A Kick fica de fora até o cookie dela ser conferido.
+COOKIES_DE_SESSAO = {
+    'youtube': ('https://www.youtube.com', {'LOGIN_INFO', 'SAPISID'}),
+    'tiktok': ('https://www.tiktok.com', {'sessionid'}),
+    'instagram': ('https://www.instagram.com', {'sessionid'}),
+    'twitch': ('https://www.twitch.tv', {'auth-token'}),
+}
 lock = threading.RLock()
 
 
@@ -114,6 +122,40 @@ class DesktopSocial:
                 window.events.loaded += lambda: seletor_em_exportados(window)
                 self._windows[plataforma] = window
         return True
+
+
+    def sessoes(self):
+        """Plataformas com conta logada no perfil do app. Lê só os nomes dos cookies, nunca os valores."""
+        import webview
+        return {plataforma: bool(nomes & _nomes_de_cookies(webview.windows[0], site))
+                for plataforma, (site, nomes) in COOKIES_DE_SESSAO.items()}
+
+
+def _nomes_de_cookies(window, site):
+    """Nomes dos cookies de um site no perfil compartilhado do WebView2 (vazio se não der para ler)."""
+    from threading import Semaphore
+    try:
+        from System import Action
+        from System.Collections.Generic import List
+        from System.Threading.Tasks import Task
+        from Microsoft.Web.WebView2.Core import CoreWebView2Cookie
+        browser = window.native.browser
+        nomes, pronto = set(), Semaphore(0)
+
+        def recebido(tarefa):
+            try:
+                nomes.update(c.Name for c in tarefa.Result)
+            finally:
+                pronto.release()
+
+        def pedir():
+            browser.webview.CoreWebView2.CookieManager.GetCookiesAsync(site).ContinueWith(
+                Action[Task[List[CoreWebView2Cookie]]](recebido), browser.syncContextTaskScheduler)
+        window.native.Invoke(Action(pedir))
+        pronto.acquire(timeout=5)
+        return nomes
+    except Exception:  # noqa: BLE001 - fora do app desktop (ou sem WebView2), nenhum selo
+        return set()
 
 
 def _na_interface(window, funcao):
