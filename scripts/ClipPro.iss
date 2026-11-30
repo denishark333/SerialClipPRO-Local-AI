@@ -2,7 +2,7 @@
   #define PackageDir "..\dist\Serial ClipPRO"
 #endif
 #ifndef AppVersion
-  #define AppVersion "3.2.1"
+  #define AppVersion "3.2.2"
 #endif
 #ifndef InstallerOutput
   #define InstallerOutput "..\dist\installer"

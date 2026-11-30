@@ -27,7 +27,7 @@ This repository holds the source code, the installer packages and the public rel
 
 ## Download
 
-Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.2.1-Setup-x64.exe` for version 3.2.1). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
+Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.2.2-Setup-x64.exe` for version 3.2.2). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
 
 > Download the **Serial ClipPRO** installer. The automatic "Source code (zip)" and "Source code (tar.gz)" files contain the source code, not the ready-to-use app.
 
@@ -77,6 +77,14 @@ The layout also follows each scene: webcam on screen gives webcam + content, the
 ![The three per-scene layouts: webcam + content, close-up and content only](assets/readme/04_cenas_en.webp)
 
 The technical details are in [Studio and branding](#studio-and-branding).
+
+## What's new in version 3.2.2
+
+- **A 0 to 10 score on each clip:** clips approved by the AI get a score in a colored circle (red from 0 to 3, yellow from 4 to 7, green from 8 to 10). **Show evaluation** holds the partial scores and the reason. **Sort by score** puts the best first in the gallery, and Subtitle Review follows the same order.
+- **Publish without hunting for files:** in the **Social • Publish** tab, the file picker of YouTube, TikTok and the other sites opens straight in the Cortes_Exportados folder. Each site shows a **Logged in** badge when its session is saved in the app.
+- **How to Use reorganized:** sections by category (Start Here, Studio Mode and After the Clip), with the new Curation, Channel Branding, Clip Ratings, Subtitle Review and Publish sections. The **How it Works** button sits next to each feature and opens its section.
+- **Updates stand out:** the app checks for a new version on its own, in the background, and the button lights up when there is one. The release notes are shown formatted, in the interface language.
+- **Simpler First Steps:** only the setup stays, with a shortcut to Curation.
 
 ## What's new in version 3.2.1
 

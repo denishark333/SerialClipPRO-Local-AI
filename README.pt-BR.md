@@ -27,7 +27,7 @@ Este repositório reúne o código-fonte, os pacotes de instalação e as versõ
 
 ## Download
 
-Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.1-Setup-x64.exe` na versão 3.2.1). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
+Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.2-Setup-x64.exe` na versão 3.2.2). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
 
 > Baixe o instalador **Serial ClipPRO**. Os arquivos automáticos “Source code (zip)” e “Source code (tar.gz)” contêm o código-fonte, não o aplicativo pronto.
 
@@ -77,6 +77,14 @@ A montagem também acompanha cada cena: com a webcam na tela, webcam + conteúdo
 ![As três montagens por cena: webcam + conteúdo, close e só conteúdo](assets/readme/04_cenas_pt.webp)
 
 Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
+
+## Novidades da versão 3.2.2
+
+- **Nota de 0 a 10 em cada corte:** os cortes aprovados pela IA ganham uma nota num círculo colorido (vermelho de 0 a 3, amarelo de 4 a 7, verde de 8 a 10). Em **Ver avaliação** ficam as notas parciais e o motivo. **Ordenar por nota** põe os melhores primeiro na galeria, e a Revisão de Legendas segue a mesma ordem.
+- **Publicar sem procurar arquivo:** na aba **Social • Publicar**, o seletor de arquivos do YouTube, do TikTok e dos outros sites já abre na pasta Cortes_Exportados. Cada site mostra o selo **Logado** quando a sessão está salva no app.
+- **Como Usar reorganizado:** seções por categoria (Começar, Modo Estúdio e Depois do Corte), com as novas seções Curadoria, Marca do Canal, Avaliação dos Cortes, Revisão de Legendas e Publicar. O botão **Como Funciona** aparece ao lado de cada recurso e abre a seção dele.
+- **Atualizações em destaque:** o app confere sozinho, em segundo plano, se há versão nova, e o botão acende quando há. As notas da versão aparecem formatadas, no idioma da interface.
+- **Primeiros Passos mais direto:** fica só a preparação, com um atalho para a Curadoria.
 
 ## Novidades da versão 3.2.1
 
