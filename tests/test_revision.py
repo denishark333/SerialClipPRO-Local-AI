@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -68,6 +68,37 @@ class SocialTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bridge.abrir_rede('https://example.com')
             fake.create_window.assert_called_once()
+
+    def test_seletor_do_site_abre_em_exportados_e_entrega_o_arquivo(self):
+        import json
+        import sys
+        from unittest.mock import MagicMock
+        fake = MagicMock()
+        janela, core = MagicMock(), MagicMock()
+        janela.create_file_dialog.return_value = ['C:/dados/Cortes_Exportados/corte_1.mp4']
+        with tempfile.TemporaryDirectory() as pasta, patch.dict(sys.modules, {'webview': fake}), \
+                patch('core.config.PASTA_EXPORTADOS', pasta), \
+                patch.object(social, '_na_interface', lambda _janela, funcao: funcao()):
+            social._entregar_arquivo(janela, core, {'backendNodeId': 7, 'mode': 'selectSingle'})
+            self.assertEqual(janela.create_file_dialog.call_args.kwargs['directory'], pasta)
+            self.assertFalse(janela.create_file_dialog.call_args.kwargs['allow_multiple'])
+            metodo, corpo = core.CallDevToolsProtocolMethodAsync.call_args.args
+            self.assertEqual(metodo, 'DOM.setFileInputFiles')
+            self.assertEqual(json.loads(corpo), {'files': ['C:/dados/Cortes_Exportados/corte_1.mp4'], 'backendNodeId': 7})
+
+            # Cancelar o seletor não entrega nada ao site.
+            core.reset_mock()
+            janela.create_file_dialog.return_value = None
+            social._entregar_arquivo(janela, core, {'backendNodeId': 7, 'mode': 'selectMultiple'})
+            self.assertTrue(janela.create_file_dialog.call_args.kwargs['allow_multiple'])
+            core.CallDevToolsProtocolMethodAsync.assert_not_called()
+
+    def test_sem_webview2_o_seletor_continua_o_do_windows(self):
+        janela = MagicMock()
+        janela.native.Invoke.side_effect = RuntimeError('sem WebView2')
+        with contextlib.redirect_stdout(io.StringIO()) as saida:
+            social.seletor_em_exportados(janela)
+        self.assertIn('[Social]', saida.getvalue())
 
 
 @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')

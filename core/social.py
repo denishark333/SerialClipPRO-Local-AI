@@ -110,6 +110,53 @@ class DesktopSocial:
                 window.restore()
             else:
                 # Sites terceiros não recebem a ponte Python do aplicativo.
-                self._windows[plataforma] = webview.create_window(nome + ' — site oficial', url,
-                    width=1100, height=800, min_size=(800, 600))
+                window = webview.create_window(nome + ' — site oficial', url, width=1100, height=800, min_size=(800, 600))
+                window.events.loaded += lambda: seletor_em_exportados(window)
+                self._windows[plataforma] = window
         return True
+
+
+def _na_interface(window, funcao):
+    """Chamadas ao WebView2 precisam rodar no thread da janela."""
+    from System import Action
+    window.native.Invoke(Action(funcao))
+
+
+def seletor_em_exportados(window):
+    """Quando o site pede um arquivo (o envio do YouTube, por exemplo), abre o seletor do app em Cortes_Exportados.
+
+    Usa o protocolo de depuração do WebView2: intercepta o seletor da página e devolve o arquivo escolhido. Se algo
+    aqui falhar, a interceptação não é ligada e o site abre o seletor normal do Windows, como antes.
+    """
+    def ligar():
+        core = window.native.browser.webview.CoreWebView2
+        if not getattr(window, '_seletor_ligado', False):
+            def pedido(_, args):
+                dados = json.loads(args.ParameterObjectAsJson)
+                # O diálogo bloqueia: abre fora do thread da interface.
+                threading.Thread(target=_entregar_arquivo, args=(window, core, dados), daemon=True).start()
+            core.GetDevToolsProtocolEventReceiver('Page.fileChooserOpened').DevToolsProtocolEventReceived += pedido
+            window._seletor_ligado = True
+        core.CallDevToolsProtocolMethodAsync('Page.enable', '{}')
+        core.CallDevToolsProtocolMethodAsync('Page.setInterceptFileChooserDialog', json.dumps({'enabled': True}))
+    try:
+        _na_interface(window, ligar)
+    except Exception as erro:  # noqa: BLE001 - sem interceptação, vale o seletor do Windows
+        print(f'[Social] Seletor em Exportados indisponível: {erro}')
+
+
+def _entregar_arquivo(window, core, dados):
+    import webview
+    from pathlib import Path
+    from core.config import PASTA_EXPORTADOS
+    try:
+        Path(PASTA_EXPORTADOS).mkdir(parents=True, exist_ok=True)
+        escolhidos = window.create_file_dialog(
+            webview.FileDialog.OPEN, directory=PASTA_EXPORTADOS, allow_multiple=dados.get('mode') == 'selectMultiple',
+            file_types=(f"{tr('seletor.videos')} (*.mp4;*.mov;*.webm;*.m4v)", f"{tr('seletor.todos')} (*.*)"))
+        if not escolhidos:
+            return
+        corpo = json.dumps({'files': [str(c) for c in escolhidos], 'backendNodeId': dados['backendNodeId']})
+        _na_interface(window, lambda: core.CallDevToolsProtocolMethodAsync('DOM.setFileInputFiles', corpo))
+    except Exception as erro:  # noqa: BLE001
+        print(f'[Social] Não foi possível entregar o arquivo ao site: {erro}')
