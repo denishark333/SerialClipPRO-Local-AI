@@ -571,6 +571,51 @@ export default {
         },
       },
     },
+    publicar: {
+      menu: 'Publicar',
+      imagem: 'Três partes da publicação: à esquerda, a aba Social com os passos e os cartões das plataformas (o YouTube com o selo Logado); à direita, a janela de um site com o botão de enviar; por cima, o seletor de arquivos aberto em Cortes_Exportados com três cortes.',
+      resumo: 'Os cortes são publicados nos sites oficiais, numa janela do próprio app. Você entra na conta uma vez, o login fica salvo, e no envio o seletor de arquivos já abre na pasta dos cortes exportados. O app nunca publica sozinho nem pede a sua senha.',
+      etapas: {
+        exportar: {
+          titulo: '① Exporte',
+          texto: 'Na galeria, selecione os cortes que vai publicar e clique em Exportar Selecionados. Eles vão para a pasta Cortes_Exportados.',
+        },
+        abrir: {
+          titulo: '② Abra a plataforma',
+          texto: 'Na aba Social, clique em Abrir site. Na primeira vez, entre na sua conta: o login fica salvo no app, e o cartão mostra o selo Logado.',
+        },
+        enviar: {
+          titulo: '③ Envie',
+          texto: 'No site, clique para enviar um vídeo. O seletor de arquivos já abre em Cortes_Exportados: escolha o corte e termine a publicação no próprio site (título, descrição, visibilidade).',
+        },
+      },
+      duvidas: {
+        sessao: {
+          pergunta: 'O login fica salvo? Por quanto tempo?',
+          resposta: 'Fica, no perfil das janelas do app, como num navegador. Dura o quanto o site permitir: no YouTube, costuma durar meses. Atualizar o app não apaga. Para sair da conta, use o próprio site.',
+        },
+        logado: {
+          pergunta: 'O que significa o selo Logado?',
+          resposta: 'Que existe uma sessão salva no app para aquela plataforma. Se o site encerrar a sessão por conta própria, ele vai pedir para entrar de novo ao abrir. A Kick ainda não mostra o selo.',
+        },
+        janela: {
+          pergunta: 'Uma função ou o login não funciona na janela do app.',
+          resposta: 'A janela usa a versão web do site, igual ao navegador do computador. Recursos que só existem no aplicativo do celular não aparecem nela. Nesse caso, use Abrir no navegador ou o aplicativo oficial.',
+        },
+        seletor: {
+          pergunta: 'O seletor não abriu na pasta dos cortes.',
+          resposta: 'Se o app não conseguir abrir o seletor dele, o site usa o seletor normal do Windows. Clique em Abrir pasta Exportados, na aba Social, para ver onde os cortes estão.',
+        },
+        twitchKick: {
+          pergunta: 'Dá para publicar na Twitch e na Kick?',
+          resposta: 'A Twitch não publica um MP4 do computador como clipe: os clipes dela vêm das transmissões e VODs da própria plataforma. Na Kick, use o painel oficial com os recursos disponíveis na sua conta.',
+        },
+        seguro: {
+          pergunta: 'O app publica sozinho ou pede a minha senha?',
+          resposta: 'Não. Você escolhe o corte e publica no site oficial. O ClipPRO não pede senha, e os sites abertos nas janelas não têm acesso ao app.',
+        },
+      },
+    },
   },
   passos: {
     titulo: 'Primeiros Passos com o Serial ClipPRO',

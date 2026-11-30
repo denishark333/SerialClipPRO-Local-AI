@@ -210,7 +210,7 @@ Excluir um corte da galeria não apaga as cópias já exportadas. O botão **Des
 
 ## Redes sociais
 
-A aba Social reúne atalhos para Instagram, TikTok, YouTube, Twitch e Kick. BiliBili aparece como **Em breve**.
+A aba **Social • Publicar** abre os sites oficiais do YouTube, TikTok, Instagram, Kick e Twitch numa janela do app. Você entra na conta uma vez e o login fica salvo; o selo **Logado** mostra as plataformas com sessão salva. No envio, o seletor de arquivos do site já abre na pasta **Cortes_Exportados**, e a publicação termina no próprio site. BiliBili aparece como **Em breve**.
 
 Login e publicação são feitos manualmente nos sites das plataformas. O aplicativo não publica automaticamente.
 
@@ -377,7 +377,7 @@ A aba **Revisão de Legendas** e o card abaixo de **Hardware & Pastas** permitem
 
 As bases ficam em `cache_revisao/<id único>/`: original horizontal, marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes anteriores à mudança aparecem sem base de revisão.
 
-**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, Podcast) e **Depois do Corte** (Revisão de Legendas). O botão **Como Funciona** no Pipeline, na Marca do Canal, na Revisão de Legendas e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra espaço e quantidade de bases antes de confirmar. Remove somente as bases de revisão, preservando transcrições, finais e exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos. O cache permanece até limpeza manual e ocupa espaço adicional.
+**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, Podcast) e **Depois do Corte** (Revisão de Legendas, Publicar). O botão **Como Funciona** no Pipeline, na Marca do Canal, na Revisão de Legendas, na aba Social e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra espaço e quantidade de bases antes de confirmar. Remove somente as bases de revisão, preservando transcrições, finais e exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos. O cache permanece até limpeza manual e ocupa espaço adicional.
 
 Ao aplicar uma revisão, frases não editadas mantêm o tempo real de cada palavra; nas editadas e nas bases antigas, o tempo é estimado pelo tamanho de cada palavra.
 
@@ -391,7 +391,7 @@ Na galeria, a exclusão libera os players antes de remover os arquivos. O result
 
 No desktop, **Descarregar** abre o seletor nativo “Salvar como” e copia o corte para o destino escolhido. A exportação em lote continua usando `Cortes_Exportados` e informa essa pasta no modal de resultado. Os botões de apoio Pix e PayPal ficam no cabeçalho e abrem suas páginas no navegador padrão.
 
-No desktop, “Abrir site” da aba Social abre uma janela WebView2 separada do mesmo aplicativo; no navegador, abre outra aba. As sessões ficam no perfil local do WebView2 e essas janelas não recebem a ponte Python da interface principal.
+No desktop, “Abrir site” da aba Social abre uma janela WebView2 separada do mesmo aplicativo; no navegador, abre outra aba. As sessões ficam no perfil local do WebView2 e essas janelas não recebem a ponte Python da interface principal. O pedido de arquivo dos sites é interceptado pelo protocolo de depuração do WebView2 (`Page.setInterceptFileChooserDialog`): o app abre o próprio seletor em `Cortes_Exportados` e entrega o arquivo com `DOM.setFileInputFiles`; se falhar, vale o seletor do Windows. O selo **Logado** confere só o nome do cookie de sessão de cada site, nunca o valor.
 
 ## Pastas e API
 

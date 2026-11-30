@@ -55,6 +55,16 @@ const SECOES = [
     ],
     duvidas: ['exportado', 'semBase', 'tempos', 'previa', 'enquadramento', 'espera'],
   },
+  {
+    id: 'publicar',
+    grupo: 'depois',
+    etapas: [
+      { chave: 'exportar', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+      { chave: 'abrir', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'enviar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+    ],
+    duvidas: ['sessao', 'logado', 'janela', 'seletor', 'twitchKick', 'seguro'],
+  },
 ];
 // Ordem de uso: o caminho principal, os recursos opcionais e o que vem depois do corte.
 const GRUPOS = ['comecar', 'estudio', 'depois'];

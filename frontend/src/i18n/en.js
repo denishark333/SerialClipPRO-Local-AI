@@ -571,6 +571,51 @@ export default {
         },
       },
     },
+    publicar: {
+      menu: 'Publish',
+      imagem: 'Three parts of publishing: on the left, the Social tab with the steps and the platform cards (YouTube with the Logged in badge); on the right, a site window with the upload button; on top, the file picker open in Cortes_Exportados with three clips.',
+      resumo: 'Clips are published on the official sites, in a window inside the app. You sign in once, the login is saved, and when you upload, the file picker already opens in the exported clips folder. The app never publishes on its own or asks for your password.',
+      etapas: {
+        exportar: {
+          titulo: '① Export',
+          texto: 'In the gallery, select the clips you will publish and click Export Selected. They go to the Cortes_Exportados folder.',
+        },
+        abrir: {
+          titulo: '② Open the platform',
+          texto: 'In the Social tab, click Open site. The first time, sign in to your account: the login is saved in the app, and the card shows the Logged in badge.',
+        },
+        enviar: {
+          titulo: '③ Upload',
+          texto: 'On the site, click to upload a video. The file picker already opens in Cortes_Exportados: pick the clip and finish publishing on the site itself (title, description, visibility).',
+        },
+      },
+      duvidas: {
+        sessao: {
+          pergunta: 'Is the login saved? For how long?',
+          resposta: 'Yes, in the profile of the app windows, like in a browser. It lasts as long as the site allows: on YouTube, usually months. Updating the app does not erase it. To sign out, use the site itself.',
+        },
+        logado: {
+          pergunta: 'What does the Logged in badge mean?',
+          resposta: 'That there is a saved session in the app for that platform. If the site ends the session on its own, it will ask you to sign in again when you open it. Kick does not show the badge yet.',
+        },
+        janela: {
+          pergunta: 'A feature or the sign-in does not work in the app window.',
+          resposta: 'The window uses the web version of the site, the same as a desktop browser. Features that only exist in the phone app do not show up there. In that case, use Open in browser or the official app.',
+        },
+        seletor: {
+          pergunta: 'The file picker did not open in the clips folder.',
+          resposta: 'If the app cannot open its own picker, the site uses the regular Windows picker. Click Open Exported folder, in the Social tab, to see where the clips are.',
+        },
+        twitchKick: {
+          pergunta: 'Can I publish on Twitch and Kick?',
+          resposta: 'Twitch does not publish an MP4 from your computer as a clip: its clips come from the platform streams and VODs. On Kick, use the official dashboard with the features available on your account.',
+        },
+        seguro: {
+          pergunta: 'Does the app publish on its own or ask for my password?',
+          resposta: 'No. You pick the clip and publish on the official site. ClipPRO never asks for a password, and the sites opened in the windows have no access to the app.',
+        },
+      },
+    },
   },
   passos: {
     titulo: 'First Steps with Serial ClipPRO',

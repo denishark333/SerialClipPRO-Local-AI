@@ -210,7 +210,7 @@ Deleting a clip from the gallery does not delete copies already exported. The **
 
 ## Social media
 
-The Social tab gathers shortcuts to Instagram, TikTok, YouTube, Twitch and Kick. BiliBili shows up as **Coming soon**.
+The **Social • Publish** tab opens the official YouTube, TikTok, Instagram, Kick and Twitch sites in a window inside the app. You sign in once and the login is saved; the **Logged in** badge shows the platforms with a saved session. When you upload, the site's file picker already opens in the **Cortes_Exportados** folder, and publishing ends on the site itself. BiliBili shows up as **Coming soon**.
 
 Logging in and posting are done manually on the platforms' websites. The app does not post automatically.
 
@@ -378,7 +378,7 @@ The **Subtitle Review** tab and the card below **Hardware & Folders** let you op
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original, the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before this change show up without a review source.
 
-**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, Podcast) and **After the Clip** (Subtitle Review). The **How it Works** button in the Pipeline, Channel Branding, Subtitle Review and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
+**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, Podcast) and **After the Clip** (Subtitle Review, Publish). The **How it Works** button in the Pipeline, Channel Branding, Subtitle Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 
@@ -392,7 +392,7 @@ In the gallery, deleting releases the players before removing the files. The res
 
 On desktop, **Download** opens the native "Save as" dialog and copies the clip to the chosen location. Bulk export still uses `Cortes_Exportados` and shows that folder in the result dialog. The Pix and PayPal support buttons are in the header and open their pages in the default browser.
 
-On desktop, "Open site" in the Social tab opens a separate WebView2 window of the same app; in the browser, it opens another tab. Sessions are stored in the local WebView2 profile, and these windows do not get the Python bridge of the main interface.
+On desktop, "Open site" in the Social tab opens a separate WebView2 window of the same app; in the browser, it opens another tab. Sessions are stored in the local WebView2 profile, and these windows do not get the Python bridge of the main interface. The sites' file requests are intercepted through the WebView2 DevTools protocol (`Page.setInterceptFileChooserDialog`): the app opens its own picker in `Cortes_Exportados` and hands the file over with `DOM.setFileInputFiles`; if that fails, the Windows picker is used. The **Logged in** badge only checks the name of each site's session cookie, never its value.
 
 ## Folders and API
 
