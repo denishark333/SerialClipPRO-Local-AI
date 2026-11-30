@@ -46,6 +46,9 @@ function App() {
   // Idioma e foco costumam se repetir entre lives; ficam lembrados neste navegador.
   const [idioma, setIdioma] = useState(() => lerPreferencia('clippro_idioma', 'pt'));
   const [foco, setFoco] = useState(() => lerPreferencia('clippro_foco', ''));
+  // Ordem da galeria e da Revisão de Legendas (geração ou nota da IA), lembrada neste navegador.
+  const [ordenarPorNota, setOrdenarPorNota] = useState(() => lerPreferencia('clippro_ordenar_nota', '') === '1');
+  useEffect(() => { salvarPreferencia('clippro_ordenar_nota', ordenarPorNota ? '1' : ''); }, [ordenarPorNota]);
   useEffect(() => { salvarPreferencia('clippro_idioma', idioma); }, [idioma]);
   useEffect(() => { salvarPreferencia('clippro_foco', foco); }, [foco]);
   const [detalhesClips, setDetalhesClips] = useState({});
@@ -252,6 +255,7 @@ function App() {
                 modoCuradoria={modoCuradoria} setModoCuradoria={setModoCuradoria}
                 limiteAmostras={limiteAmostras} setLimiteAmostras={setLimiteAmostras}
                 termosJogo={termosJogo} setTermosJogo={setTermosJogo} detalhesClips={detalhesClips}
+                ordenarPorNota={ordenarPorNota} setOrdenarPorNota={setOrdenarPorNota}
                 idioma={idioma} setIdioma={setIdioma} foco={foco} setFoco={setFoco}
                 carregando={carregando} iniciarGeracao={iniciarGeracao}
                 statusInfo={statusInfo}
@@ -267,7 +271,7 @@ function App() {
             {abaAtiva === 'social' && <SocialTab />}
 
             {abaAtiva === 'marca' && <BrandTab />}
-            {abaAtiva === 'revisao' && <ReviewTab />}
+            {abaAtiva === 'revisao' && <ReviewTab detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} />}
 
             {abaAtiva === 'copyright' && <CopyrightTab />}
             {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} />}

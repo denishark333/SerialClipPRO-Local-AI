@@ -3,6 +3,8 @@ import React, { useEffect, useRef } from 'react';
 import { apiFetch, MEDIA_BASE_URL, API_BASE_URL } from '../../api';
 import { StudioCropper } from '../studio/StudioCropper';
 import { clipIdentity } from '../../clipIdentity';
+import { notaDoCorte, ordenarPelaNota } from '../../notaCorte';
+import { CirculoNota } from '../layout/CirculoNota';
 import { useI18n } from '../../i18n/useI18n';
 import { IDIOMAS as IDIOMAS_INTERFACE, traduzir } from '../../i18n/traduzir';
 
@@ -23,7 +25,7 @@ export function PipelineTab({
   modoInput, setModoInput,
   entrada, setEntrada,
   maxCortes, setMaxCortes, ignorarInicio, setIgnorarInicio,
-  modoCuradoria, setModoCuradoria, termosJogo, setTermosJogo, detalhesClips = {},
+  modoCuradoria, setModoCuradoria, termosJogo, setTermosJogo, detalhesClips = {}, ordenarPorNota, setOrdenarPorNota,
   idioma, setIdioma, foco, setFoco,
   limiteAmostras, setLimiteAmostras,
   carregando, iniciarGeracao,
@@ -85,6 +87,8 @@ export function PipelineTab({
     }
   }
   const quantidadeSelecionada = statusInfo.videos.filter(url => selecionados[url]).length;
+  // Galeria na ordem da geração ou pela nota da IA; a Revisão de Legendas segue a mesma escolha.
+  const videosExibidos = ordenarPorNota ? ordenarPelaNota(statusInfo.videos, url => detalhesClips[url]) : statusInfo.videos;
 
   // Seleção na galeria como no Windows: Ctrl + clique marca ou desmarca um corte; Shift + clique marca
   // todos entre o último corte clicado e este. Sem tecla, o clique segue para o vídeo e os botões.
@@ -97,7 +101,7 @@ export function PipelineTab({
     if (!event.ctrlKey && !event.metaKey && !event.shiftKey) return;
     event.preventDefault();
     event.stopPropagation();
-    const lista = statusInfo.videos;
+    const lista = videosExibidos;
     // O intervalo só parte do último clicado se ele ainda estiver marcado: depois de "Limpar seleção"
     // (ou de desmarcá-lo), o Shift + clique marca só o corte clicado e o torna a nova referência.
     const inicio = selecionados[ancoraSelecao.current] ? lista.indexOf(ancoraSelecao.current) : -1;
@@ -454,6 +458,11 @@ export function PipelineTab({
               <span></span> {t('pipeline.galeria')}
             </h2>
             <div className="flex items-center gap-4 flex-wrap">
+              <button type="button" aria-pressed={ordenarPorNota} onClick={() => setOrdenarPorNota(v => !v)}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${ordenarPorNota
+                  ? 'border-lime-400/70 bg-lime-950/40 text-lime-300' : 'border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white'}`}>
+                {t('pipeline.ordenarPorNota')}
+              </button>
               <span className="flex flex-col">
                 <span className="text-xs font-mono text-slate-400" aria-live="polite">{t('pipeline.selecionados', { selecionados: quantidadeSelecionada, total: statusInfo.videos.length })}</span>
                 <span className="text-[11px] text-slate-500">{t('pipeline.dicaSelecao')}</span>
@@ -504,13 +513,22 @@ export function PipelineTab({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-start">
-            {statusInfo.videos.map(vidUrl => (
+            {videosExibidos.map(vidUrl => (
               <div key={vidUrl} onClickCapture={event => cliqueNoCorte(event, vidUrl)} onMouseDown={semSelecionarTexto}
                 className={`bg-[#0e0a1a] border p-3 rounded-xl flex flex-col gap-2.5 shadow-lg transition-all group ${selecionados[vidUrl] ? 'border-[#b3ff33] bg-[#12101e]' : 'border-[#1b1528] hover:border-[#9333ea]'}`}>
-                {detalhesClips[vidUrl] && <div className="text-xs text-slate-300">
-                  <strong>{['recomendado', 'revisar', 'sugestao'].includes(detalhesClips[vidUrl].avaliacao) ? t(`pipeline.avaliacao.${detalhesClips[vidUrl].avaliacao}`) : t('pipeline.avaliacao.curadoria')}</strong>
-                  <details className="mt-1"><summary className="cursor-pointer text-cyan-300">{t('pipeline.verAvaliacao')}</summary><p className="mt-2 leading-relaxed">{detalhesClips[vidUrl].motivo}</p></details>
-                </div>}
+                {detalhesClips[vidUrl] && (() => {
+                  const nota = notaDoCorte(detalhesClips[vidUrl]);
+                  return <div className="flex items-start justify-between gap-2 text-xs text-slate-300">
+                    <div className="min-w-0">
+                      <strong>{['recomendado', 'revisar', 'sugestao'].includes(detalhesClips[vidUrl].avaliacao) ? t(`pipeline.avaliacao.${detalhesClips[vidUrl].avaliacao}`) : t('pipeline.avaliacao.curadoria')}</strong>
+                      <details className="mt-1"><summary className="cursor-pointer text-cyan-300">{t('pipeline.verAvaliacao')}</summary>
+                        {nota && <p className="mt-2 font-semibold text-slate-200">{t('pipeline.notasParciais', { interesse: nota.interesse, clareza: nota.clareza, desfecho: nota.desfecho })}</p>}
+                        <p className="mt-2 leading-relaxed">{detalhesClips[vidUrl].motivo}</p>
+                      </details>
+                    </div>
+                    <CirculoNota nota={nota} t={t} />
+                  </div>;
+                })()}
                 <div className="relative rounded-lg overflow-hidden bg-black aspect-[9/16] shadow-inner w-full border border-[#1f1633]">
                   <video data-clip-url={vidUrl}
                     controls 

@@ -6,6 +6,8 @@ import { useDialog } from '../layout/useDialog';
 import { useI18n, useTAtual } from '../../i18n/useI18n';
 import { EditorEnquadramento } from '../studio/EditorEnquadramento';
 import { configParaEnquadramento, enquadramentoParaConfig } from '../studio/enquadramento';
+import { notaDoCorte, ordenarPelaNota } from '../../notaCorte';
+import { CirculoNota } from '../layout/CirculoNota';
 
 function TempoLegenda({ label, value, onChange }) {
   const [draft, setDraft] = useState(null);
@@ -22,7 +24,7 @@ function TempoLegenda({ label, value, onChange }) {
     className="mt-1 block w-28 rounded-lg border border-purple-500/60 bg-[#090612] px-3 py-2 text-sm font-semibold text-cyan-200 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />;
 }
 
-export function ReviewTab() {
+export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   const [clips, setClips] = useState([]);
   const [corte, setCorte] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -116,12 +118,19 @@ export function ReviewTab() {
       <option value="exportados">{t('revisao.filtroExportados')}</option>
     </select></label>
     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
-      {clips.filter(c => origem === 'salvos' ? c.origens.includes('salvo') : !c.origens.includes('salvo')).map(c => <article key={c.nome} className="overflow-hidden rounded-xl border border-[#1f1633] bg-[#0e0a1a] transition-colors hover:border-purple-500/60">
+      {(() => {
+        // Salvos na mesma ordem da galeria: geração ou nota da IA, como estiver escolhido lá.
+        const lista = clips.filter(c => origem === 'salvos' ? c.origens.includes('salvo') : !c.origens.includes('salvo'));
+        return origem === 'salvos' && ordenarPorNota ? ordenarPelaNota(lista, c => detalhesClips[`/videos/${c.nome}`]) : lista;
+      })().map(c => <article key={c.nome} className="overflow-hidden rounded-xl border border-[#1f1633] bg-[#0e0a1a] transition-colors hover:border-purple-500/60">
         <button disabled={!c.id || busy} onClick={() => abrir(c.id)} aria-label={t('revisao.revisarDe', { nome: c.nome })} className="block w-full focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-[-2px]">
           <ClipThumbnail src={`${MEDIA_BASE_URL}/${c.origens.includes('salvo') ? 'videos' : 'exportados'}/${encodeURIComponent(c.nome)}`} />
         </button>
         <div className="p-3">
-          <p className="text-sm font-bold text-cyan-300">{clipIdentity(c.nome, t).titulo}</p>
+          <div className="flex min-h-9 items-start justify-between gap-2">
+            <p className="text-sm font-bold text-cyan-300">{clipIdentity(c.nome, t).titulo}</p>
+            <CirculoNota nota={notaDoCorte(detalhesClips[`/videos/${c.nome}`])} t={t} />
+          </div>
           <p className="text-[10px] text-slate-400">{clipIdentity(c.nome, t).sessao}</p>
           <p className="mt-1 truncate text-[10px] text-slate-400" title={c.nome}>{c.nome}</p>
           <p className="text-xs text-slate-400 my-2">{c.origens.map(o => t(`revisao.origens.${o}`)).join(' • ')}</p>
