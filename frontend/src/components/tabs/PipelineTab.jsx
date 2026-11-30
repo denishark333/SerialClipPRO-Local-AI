@@ -253,9 +253,15 @@ export function PipelineTab({
             </div>
           </div>
 
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label htmlFor="modo-curadoria" className="text-sm text-slate-400">{t('pipeline.selecaoCortes')}</label>
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'curadoria' }))}
+              className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+              ? {t('estudio.comoFuncionaPodcast')}
+            </button>
+          </div>
           <label className="text-sm text-slate-400 mb-3 flex flex-col gap-1">
-            {t('pipeline.selecaoCortes')}
-            <select value={modoCuradoria} onChange={e => setModoCuradoria(e.target.value)} disabled={carregando}
+            <select id="modo-curadoria" value={modoCuradoria} onChange={e => setModoCuradoria(e.target.value)} disabled={carregando}
               className="bg-[#0e0a1a] border border-[#1f1633] rounded p-2">
               <option value="hibrido">{t('pipeline.modos.hibrido')}</option>
               <option value="contexto">{t('pipeline.modos.contexto')}</option>

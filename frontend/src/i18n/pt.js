@@ -344,9 +344,58 @@ export default {
     titulo: 'Como usar o Serial ClipPRO',
     subtitulo: 'Cada recurso explicado com mais calma, com exemplo e as dúvidas mais comuns.',
     indice: 'Recursos',
-    duvidas: 'Dúvidas comuns',
+    duvidasSobre: 'Dúvidas comuns · {recurso}',
+    grupos: { comecar: 'Começar', estudio: 'Modo Estúdio', depois: 'Depois do Corte' },
+    ampliar: 'Ampliar imagem',
+    fechar: 'Fechar',
+    proxima: 'Próximo: {titulo}',
+    curadoria: {
+      menu: 'Curadoria',
+      imagem: 'Três partes da tela do Pipeline: à esquerda, as Configurações com um link colado e o modo Híbrido; em cima, o Monitoramento com a IA analisando um bloco; embaixo, a galeria com dois cortes marcados e o botão Exportar Selecionados | Abrir pasta.',
+      resumo: 'O caminho principal do app: você entrega uma VOD ou um vídeo do computador, a IA ouve as falas, escolhe os melhores momentos e o app entrega cortes verticais prontos, com legenda. Tudo roda no seu computador, com o modelo do Ollama que você escolheu em Primeiros Passos.',
+      etapas: {
+        link: {
+          titulo: '① Link e modo',
+          texto: 'Cole o link de uma VOD da Twitch, Kick ou YouTube (ou escolha um arquivo do computador), defina o limite de cortes e o modo de seleção. Em Configurações avançadas ficam o idioma falado, o que procurar e termos do jogo. Se a live tem webcam ou é um podcast, ajuste o Modo Estúdio antes. Depois, Iniciar geração.',
+        },
+        curadoria: {
+          titulo: '② A IA escolhe os momentos',
+          texto: 'O app transcreve as falas, divide a live em blocos e a IA dá notas a cada momento: interesse, clareza e desfecho. Cada corte começa e termina nas pausas entre frases, com 15 a 90 segundos. O Monitoramento mostra a etapa atual, e em Detalhes da execução você baixa o relatório da curadoria.',
+        },
+        galeria: {
+          titulo: '③ Galeria e exportação',
+          texto: 'Os cortes aparecem na galeria com a avaliação da IA. Marque pela caixinha, com Ctrl + clique (um a um) ou Shift + clique (um intervalo). Exportar Selecionados copia os arquivos para a pasta segura, e Abrir pasta mostra essa pasta no Explorador. Para corrigir uma legenda, use a Revisão de Legendas.',
+        },
+      },
+      duvidas: {
+        modos: {
+          pergunta: 'Qual modo de seleção eu uso?',
+          resposta: 'Híbrido serve para quase tudo, inclusive VODs longas: ele mapeia o áudio da VOD inteira e transcreve só as amostras mais promissoras. Contexto completo transcreve a VOD toda; a primeira vez demora mais, e as próximas reaproveitam a transcrição. Picos de áudio vai direto nos momentos mais altos, como gritos e risadas.',
+        },
+        demora: {
+          pergunta: 'Por que uma VOD longa demora tanto?',
+          resposta: 'Em VODs de muitas horas, boa parte do tempo vai na leitura do áudio pela internet, antes da IA começar. A velocidade da curadoria depende do modelo: se ele não cabe na memória da sua placa, parte roda na CPU e fica bem mais lento. Primeiros Passos mostra quanto cada modelo ocupa.',
+        },
+        avaliacao: {
+          pergunta: 'O que significam Recomendado, Para revisar e Sugestão automática?',
+          resposta: 'Recomendado é um corte que a IA postaria hoje. Para revisar tem potencial, mas vale assistir antes. Sugestão automática aparece quando a IA não aprovou nenhum trecho: o app sugere os momentos com mais sinais (ritmo de fala, termos e foco que você informou) para você decidir. Ver avaliação mostra o motivo.',
+        },
+        menosCortes: {
+          pergunta: 'Pedi 20 cortes e vieram menos. É erro?',
+          resposta: 'Não. O limite é um máximo: o app só entrega os trechos que passaram na avaliação e têm entre 15 e 90 segundos. Para ampliar a busca, aumente o limite de amostras em Análise avançada ou use o Contexto completo.',
+        },
+        link: {
+          pergunta: 'O link deu erro ou a extração parou no meio.',
+          resposta: 'Lives em andamento não funcionam; use a VOD depois que a live acabar. Se a plataforma recusar um link durante a extração, o app pede links novos e tenta de novo sozinho. Se o YouTube pedir para confirmar que você não é um robô, a causa costuma ser a rede (VPN ou internet compartilhada): tente sem VPN ou mais tarde.',
+        },
+        publicar: {
+          pergunta: 'Posso postar o corte direto?',
+          resposta: 'Assista antes. O app não identifica música protegida, e as plataformas podem silenciar ou bloquear cortes com música de terceiros. Para publicar, exporte e envie o arquivo pelo site oficial; a aba Social abre cada um deles.',
+        },
+      },
+    },
     webcam: {
-      titulo: 'Modo Estúdio · Webcam + conteúdo',
+      menu: 'Webcam + Conteúdo',
       imagem: 'À esquerda, o vídeo original com o quadro desenhado numa webcam vertical e uma cena com a câmera em tela cheia. À direita, as três montagens que o app escolhe por cena: webcam + conteúdo, close (tela cheia) e só conteúdo.',
       resumo: 'Para lives com webcam sobre o jogo ou outro conteúdo. A webcam vai para o topo do corte, num espaço 16:9, e o conteúdo ocupa o resto. A cada troca de cena, o app olha o rosto do streamer e escolhe sozinho a montagem: webcam + conteúdo, close quando a câmera está em tela cheia, ou só o conteúdo quando a webcam some.',
       etapas: {
@@ -387,7 +436,7 @@ export default {
       },
     },
     podcast: {
-      titulo: 'Modo Estúdio · Podcast',
+      menu: 'Podcast',
       imagem: 'O editor do Podcast. No plano aberto, os quadros Esquerda e Direita sobre o vídeo e a montagem da tela dividida em destaque; no close, o quadro Close no rosto e a montagem do close em destaque.',
       resumo: 'Para podcasts e entrevistas com várias câmeras. A cada troca de câmera, o app conta os rostos e escolhe sozinho: close centrado no rosto quando aparece uma pessoa, ou tela dividida com cada pessoa centralizada quando a câmera mostra o plano aberto. Não é preciso marcar nada.',
       etapas: {

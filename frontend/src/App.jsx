@@ -270,7 +270,7 @@ function App() {
             {abaAtiva === 'revisao' && <ReviewTab />}
 
             {abaAtiva === 'copyright' && <CopyrightTab />}
-            {abaAtiva === 'comoUsar' && <GuideTab secao={secaoGuia} />}
+            {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} />}
 
           </main>
         </div>

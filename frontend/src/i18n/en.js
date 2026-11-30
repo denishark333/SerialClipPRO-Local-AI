@@ -344,9 +344,58 @@ export default {
     titulo: 'How to use Serial ClipPRO',
     subtitulo: 'Each feature explained in more detail, with an example and the most common questions.',
     indice: 'Features',
-    duvidas: 'Common questions',
+    duvidasSobre: 'Common questions · {recurso}',
+    grupos: { comecar: 'Start Here', estudio: 'Studio Mode', depois: 'After the Clip' },
+    ampliar: 'Enlarge image',
+    fechar: 'Close',
+    proxima: 'Next: {titulo}',
+    curadoria: {
+      menu: 'Curation',
+      imagem: 'Three parts of the Pipeline screen: on the left, Settings with a pasted link and Hybrid mode; at the top, Monitoring with the AI analyzing a block; at the bottom, the gallery with two clips selected and the Export Selected | Open folder button.',
+      resumo: 'The main path through the app: you give it a VOD or a video from your computer, the AI listens to the speech, picks the best moments, and the app delivers vertical clips with subtitles. Everything runs on your computer, with the Ollama model you chose in First Steps.',
+      etapas: {
+        link: {
+          titulo: '① Link and mode',
+          texto: 'Paste a Twitch, Kick or YouTube VOD link (or pick a file from your computer), set the clip limit and the selection mode. Advanced settings hold the spoken language, what to look for and game terms. If the stream has a webcam or is a podcast, set up Studio Mode first. Then Start Generation.',
+        },
+        curadoria: {
+          titulo: '② The AI picks the moments',
+          texto: 'The app transcribes the speech, splits the stream into blocks and the AI scores each moment: interest, clarity and payoff. Each clip starts and ends at the pauses between sentences and runs 15 to 90 seconds. Monitoring shows the current step, and Run and curation details lets you download the curation report.',
+        },
+        galeria: {
+          titulo: '③ Gallery and export',
+          texto: 'Clips show up in the gallery with the AI\'s evaluation. Select them with the checkbox, Ctrl + click (one by one) or Shift + click (a range). Export Selected copies the files to the safe folder, and Open folder shows that folder in File Explorer. To fix a subtitle, use Subtitle Review.',
+        },
+      },
+      duvidas: {
+        modos: {
+          pergunta: 'Which selection mode should I use?',
+          resposta: 'Hybrid fits almost everything, long VODs included: it maps the audio of the whole VOD and transcribes only the most promising samples. Full context transcribes the whole VOD; the first run takes longer, and later runs reuse the transcript. Audio peaks goes straight to the loudest moments, like shouting and laughter.',
+        },
+        demora: {
+          pergunta: 'Why does a long VOD take so long?',
+          resposta: 'On VODs many hours long, much of the time goes into reading the audio over the internet, before the AI starts. Curation speed depends on the model: if it doesn\'t fit in your graphics card\'s memory, part of it runs on the CPU and gets much slower. First Steps shows how much each model uses.',
+        },
+        avaliacao: {
+          pergunta: 'What do Recommended, To review and Automatic suggestion mean?',
+          resposta: 'Recommended is a clip the AI would post today. To review has potential, but is worth watching first. Automatic suggestion appears when the AI approved no moment: the app suggests the stretches with the most signals (speech pace, the terms and focus you gave) for you to decide. Show evaluation tells you why.',
+        },
+        menosCortes: {
+          pergunta: 'I asked for 20 clips and got fewer. Is that an error?',
+          resposta: 'No. The limit is a maximum: the app only delivers stretches that passed the evaluation and run 15 to 90 seconds. To widen the search, raise the sample limit in Advanced analysis or use Full context.',
+        },
+        link: {
+          pergunta: 'The link failed or extraction stopped halfway.',
+          resposta: 'Streams still live don\'t work; use the VOD after the stream ends. If the platform refuses a link during extraction, the app asks for fresh links and tries again on its own. If YouTube asks you to confirm you\'re not a bot, the cause is usually the network (VPN or shared internet): try without the VPN or later.',
+        },
+        publicar: {
+          pergunta: 'Can I post the clip right away?',
+          resposta: 'Watch it first. The app doesn\'t detect copyrighted music, and platforms may mute or block clips with third-party music. To publish, export and upload the file on the official site; the Social tab opens each of them.',
+        },
+      },
+    },
     webcam: {
-      titulo: 'Studio Mode · Webcam + content',
+      menu: 'Webcam + Content',
       imagem: 'On the left, the original video with the frame drawn on a vertical webcam, and a scene with the camera full screen. On the right, the three layouts the app picks per scene: webcam + content, close-up (full screen) and content only.',
       resumo: 'For streams with a webcam over the game or other content. The webcam goes to the top of the clip, in a 16:9 space, and the content fills the rest. At each scene change, the app looks at the streamer\'s face and picks the layout on its own: webcam + content, a close-up when the camera is full screen, or content only when the webcam disappears.',
       etapas: {
@@ -387,7 +436,7 @@ export default {
       },
     },
     podcast: {
-      titulo: 'Studio Mode · Podcast',
+      menu: 'Podcast',
       imagem: 'The Podcast editor. On the wide shot, the Left and Right frames over the video and the split-screen montage highlighted; on the close-up, the Close-up frame on the face and the close-up montage highlighted.',
       resumo: 'For podcasts and interviews with several cameras. At each camera change, the app counts the faces and chooses on its own: a close-up centered on the face when one person is shown, or split screen with each person centered when the camera shows the wide shot. Nothing needs to be marked.',
       etapas: {

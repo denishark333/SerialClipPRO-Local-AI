@@ -1,11 +1,22 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 
 // Como usar: uma seção por recurso, com texto, imagem de exemplo e dúvidas comuns.
-// Novas seções entram em SECOES e ganham as chaves guia.<id>.* nos dicionários.
+// Novas seções entram em SECOES (no grupo certo) e ganham as chaves guia.<id>.* nos dicionários.
 const SECOES = [
   {
+    id: 'curadoria',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'link', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+      { chave: 'curadoria', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'galeria', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+    ],
+    duvidas: ['modos', 'demora', 'avaliacao', 'menosCortes', 'link', 'publicar'],
+  },
+  {
     id: 'webcam',
+    grupo: 'estudio',
     etapas: [
       { chave: 'quadro', cor: 'text-pink-300 border-pink-400/40 bg-pink-400/10' },
       { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
@@ -15,6 +26,7 @@ const SECOES = [
   },
   {
     id: 'podcast',
+    grupo: 'estudio',
     etapas: [
       { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
       { chave: 'previa', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
@@ -23,55 +35,100 @@ const SECOES = [
     duvidas: ['previaFiel', 'soClose', 'semRosto', 'mesa', 'trechosCurtos', 'legenda'],
   },
 ];
+// Ordem de uso: o caminho principal, os recursos opcionais e o que vem depois do corte.
+const GRUPOS = ['comecar', 'estudio', 'depois'];
 
 export function GuideTab({ secao }) {
   const { t, idioma } = useI18n();
-  const refs = useRef({});
+  // Nome do recurso (títulos, dúvidas e "Próximo"); no Modo Estúdio leva o grupo junto ("Modo Estúdio · Podcast").
+  const nomeRecurso = ({ id, grupo }) => (grupo === 'estudio' ? `${t('guia.grupos.estudio')} · ${t(`guia.${id}.menu`)}` : t(`guia.${id}.menu`));
+  const [ativa, setAtiva] = useState(() => SECOES.find(s => s.id === secao?.id)?.id || SECOES[0].id);
+  const [ampliada, setAmpliada] = useState(false);
+  const topo = useRef(null);
+  const indice = SECOES.findIndex(s => s.id === ativa);
+  const { id, etapas, duvidas } = SECOES[indice];
+  const recurso = nomeRecurso(SECOES[indice]);
+  const proxima = SECOES[indice + 1];
 
-  // Aberta por um botão "?" de um recurso: rola até a seção dele.
+  const escolher = (novo) => {
+    setAtiva(novo);
+    topo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // Aberta por um botão "?" de um recurso: leva até a seção dele.
   useEffect(() => {
-    if (secao?.id) refs.current[secao.id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [secao]);
+    topo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  useEffect(() => {
+    if (!ampliada) return undefined;
+    const fechar = (e) => { if (e.key === 'Escape') setAmpliada(false); };
+    window.addEventListener('keydown', fechar);
+    return () => window.removeEventListener('keydown', fechar);
+  }, [ampliada]);
+
+  const imagem = `/guia/${id}.${idioma}.png`;
 
   return (
-    <div className="bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl shadow-2xl flex flex-col gap-6 text-slate-300">
-      <div>
-        <h2 className="text-lg font-bold text-slate-100">{t('guia.titulo')}</h2>
+    <div ref={topo} className="scroll-mt-4 bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl shadow-2xl flex flex-col gap-6 text-slate-300">
+      <div className="text-center border-b border-[#1b1528] pb-5">
+        <h2 className="text-2xl font-bold text-slate-100">{t('guia.titulo')}</h2>
         <p className="text-sm text-slate-400 mt-1">{t('guia.subtitulo')}</p>
       </div>
 
-      <nav aria-label={t('guia.indice')} className="flex flex-wrap gap-2">
-        {SECOES.map(({ id }) => (
-          <button key={id} type="button" onClick={() => refs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            className="rounded-lg border border-[#1f1633] bg-[#0e0a1a] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white">
-            {t(`guia.${id}.titulo`)}
-          </button>
-        ))}
-      </nav>
+      <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-6 items-start">
+        <nav aria-label={t('guia.indice')} className="flex flex-col gap-4 lg:sticky lg:top-4">
+          {GRUPOS.map(grupo => {
+            const itens = SECOES.filter(s => s.grupo === grupo);
+            if (!itens.length) return null;
+            return (
+              <div key={grupo} className="flex flex-col gap-1.5">
+                <p className="text-center text-xs font-bold text-slate-300">{t(`guia.grupos.${grupo}`)}</p>
+                <div className="flex flex-wrap justify-center lg:flex-col gap-1.5">
+                  {itens.map(item => (
+                    <button key={item.id} type="button" onClick={() => escolher(item.id)} aria-current={item.id === ativa ? 'page' : undefined}
+                      className={`text-center rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${item.id === ativa
+                        ? 'border-cyan-400/60 bg-cyan-950/40 text-cyan-100'
+                        : 'border-[#1f1633] bg-[#0e0a1a] text-slate-400 hover:text-white'}`}>
+                      {t(`guia.${item.id}.menu`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
 
-      {SECOES.map(({ id, etapas, duvidas }) => (
-        <section key={id} ref={elemento => { refs.current[id] = elemento; }} className="scroll-mt-4 flex flex-col gap-4">
-          <div>
-            <h3 className="text-base font-bold text-slate-100">{t(`guia.${id}.titulo`)}</h3>
-            <p className="text-sm text-slate-400 mt-1 leading-relaxed">{t(`guia.${id}.resumo`)}</p>
+        <section key={id} className="flex flex-col gap-5 min-w-0">
+          <div className="text-center">
+            <h3 className="text-lg font-bold text-cyan-200">{t(`guia.${id}.menu`)}</h3>
+            <div aria-hidden="true" className="mx-auto mt-2 h-0.5 w-16 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400" />
+            <p className="mx-auto mt-3 max-w-4xl text-sm text-slate-400 leading-relaxed">{t(`guia.${id}.resumo`)}</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-4">
-            {/* Imagem de exemplo, uma por idioma (public/guia/<id>.<idioma>.png): o recurso como está hoje. */}
-            <img key={idioma} src={`/guia/${id}.${idioma}.png`} alt={t(`guia.${id}.imagem`)}
-              className="aspect-video w-full rounded-xl border border-[#2a2140] bg-[#0e0a1a] object-contain" />
-            <ol className="flex flex-col gap-3">
-              {etapas.map(({ chave, cor }) => (
-                <li key={chave} className={`rounded-xl border p-3 ${cor}`}>
-                  <p className="text-sm font-bold">{t(`guia.${id}.etapas.${chave}.titulo`)}</p>
-                  <p className="text-sm text-slate-300 mt-1 leading-relaxed">{t(`guia.${id}.etapas.${chave}.texto`)}</p>
-                </li>
-              ))}
-            </ol>
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4 items-start">
+          {/* Imagem de exemplo, uma por idioma (public/guia/<id>.<idioma>.png): o recurso como está hoje. */}
+          <button type="button" onClick={() => setAmpliada(true)} title={t('guia.ampliar')}
+            className="group relative rounded-xl border border-[#2a2140] bg-[#0e0a1a] overflow-hidden cursor-zoom-in">
+            <img key={idioma} src={imagem} alt={t(`guia.${id}.imagem`)} className="aspect-video w-full object-contain" />
+            <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-slate-200 opacity-80 group-hover:opacity-100">
+              {t('guia.ampliar')}
+            </span>
+          </button>
+
+          {/* Etapas ao lado da imagem em telas largas; em três colunas abaixo dela nas médias. */}
+          <ol className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-1 gap-3">
+            {etapas.map(({ chave, cor }) => (
+              <li key={chave} className={`rounded-xl border p-3 ${cor}`}>
+                <p className="text-sm font-bold">{t(`guia.${id}.etapas.${chave}.titulo`)}</p>
+                <p className="text-[13px] text-slate-300 mt-1 leading-snug">{t(`guia.${id}.etapas.${chave}.texto`)}</p>
+              </li>
+            ))}
+          </ol>
           </div>
 
           <div className="flex flex-col gap-2">
-            <h4 className="text-sm font-bold text-slate-200">{t('guia.duvidas')}</h4>
+            <h4 className="text-center text-sm font-bold text-slate-200">{t('guia.duvidasSobre', { recurso })}</h4>
             {duvidas.map(chave => (
               <details key={chave} className="rounded-lg border border-[#1f1633] bg-[#0e0a1a]/70 p-3 text-sm">
                 <summary className="cursor-pointer font-medium text-slate-200">{t(`guia.${id}.duvidas.${chave}.pergunta`)}</summary>
@@ -79,8 +136,26 @@ export function GuideTab({ secao }) {
               </details>
             ))}
           </div>
+
+          {proxima && (
+            <button type="button" onClick={() => escolher(proxima.id)}
+              className="self-end rounded-xl border border-cyan-400/50 px-4 py-2 text-sm font-bold text-cyan-300 hover:bg-cyan-950/40">
+              {t('guia.proxima', { titulo: t(`guia.${proxima.id}.menu`) })} →
+            </button>
+          )}
         </section>
-      ))}
+      </div>
+
+      {ampliada && (
+        <div role="dialog" aria-modal="true" aria-label={t(`guia.${id}.imagem`)} onClick={() => setAmpliada(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 cursor-zoom-out">
+          <img src={imagem} alt={t(`guia.${id}.imagem`)} className="max-h-full max-w-full rounded-xl border border-[#2a2140]" />
+          <button type="button" onClick={() => setAmpliada(false)} aria-label={t('guia.fechar')}
+            className="absolute top-4 right-4 rounded-full border border-slate-500 bg-black/70 px-3 py-1 text-sm font-bold text-slate-200 hover:text-white">
+            ✕
+          </button>
+        </div>
+      )}
     </div>
   );
 }
