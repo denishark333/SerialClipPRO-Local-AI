@@ -81,8 +81,9 @@ The technical details are in [Studio and branding](#studio-and-branding).
 ## What's new in version 3.2.1
 
 - **YouTube on restricted networks:** clips always come from a format with video. When the network only lets the audio through (common with VPN or CGNAT), the app says so right away with a clear message, instead of failing at the end of the render.
+- **Refused links get a second chance:** if the platform refuses a clip's download (403) or the link expires, the app asks for fresh links before trying again, instead of repeating the refused one and losing the run.
 - **Faster selection in the gallery:** **Ctrl + click** on a clip selects or clears it, and **Shift + click** selects a whole range, with no need to aim at each checkbox.
-- **Open folder:** a button next to **Export Selected** opens the export folder in File Explorer, ready for uploading the clips anywhere.
+- **Open folder:** the **Export Selected** button gained a second half that opens the export folder in File Explorer, ready for uploading the clips anywhere.
 - **Webcam editor:** in scenes without the webcam, the magnifier goes dark, and in close-up scenes the content frame is hidden, matching what the clip will show.
 - **yt-dlp updated** (2026.11.23), tested end to end with YouTube, Twitch and Kick VODs; downloading the YouTube audio is about twice as fast.
 - **Steadier logs:** messages no longer use emoji, which could break a run when the output was saved to a file.

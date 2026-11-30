@@ -81,8 +81,9 @@ Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
 ## Novidades da versão 3.2.1
 
 - **YouTube em redes restritas:** os cortes sempre vêm de um formato com imagem. Quando a rede só libera o áudio (comum com VPN ou CGNAT), o app avisa logo no início, com uma mensagem clara, em vez de falhar no fim da renderização.
+- **Link recusado ganha nova chance:** se a plataforma recusar o download de um corte (403) ou o link vencer, o app pede links novos antes de tentar de novo, em vez de repetir o recusado e perder a execução.
 - **Seleção mais rápida na galeria:** **Ctrl + clique** num corte o marca ou desmarca, e **Shift + clique** marca um intervalo inteiro, sem precisar mirar em cada caixinha.
-- **Abrir pasta:** um botão ao lado de **Exportar Selecionados** abre a pasta de exportação no Explorador de Arquivos, pronta para enviar os cortes a qualquer lugar.
+- **Abrir pasta:** o botão **Exportar Selecionados** ganhou uma segunda metade que abre a pasta de exportação no Explorador de Arquivos, pronta para enviar os cortes a qualquer lugar.
 - **Editor da webcam:** nas cenas sem a webcam, a lupa fica escurecida, e nas cenas em close a moldura do conteúdo some, igual ao que o corte vai mostrar.
 - **yt-dlp atualizado** (2026.11.23), testado de ponta a ponta com VODs do YouTube, da Twitch e da Kick; o download do áudio do YouTube ficou cerca de duas vezes mais rápido.
 - **Logs mais estáveis:** as mensagens não usam mais emojis, que podiam interromper uma execução quando a saída era gravada em arquivo.
