@@ -463,6 +463,10 @@ export function PipelineTab({
                   ? 'border-lime-400/70 bg-lime-950/40 text-lime-300' : 'border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white'}`}>
                 {t('pipeline.ordenarPorNota')}
               </button>
+              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'avaliacao' }))}
+                className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+                ? {t('estudio.comoFuncionaPodcast')}
+              </button>
               <span className="flex flex-col">
                 <span className="text-xs font-mono text-slate-400" aria-live="polite">{t('pipeline.selecionados', { selecionados: quantidadeSelecionada, total: statusInfo.videos.length })}</span>
                 <span className="text-[11px] text-slate-500">{t('pipeline.dicaSelecao')}</span>

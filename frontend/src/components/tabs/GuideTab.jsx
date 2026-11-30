@@ -46,6 +46,17 @@ const SECOES = [
     duvidas: ['previaFiel', 'soClose', 'semRosto', 'mesa', 'trechosCurtos', 'legenda'],
   },
   {
+    // Primeiro do grupo: o corte sai, você avalia, revisa a legenda e publica.
+    id: 'avaliacao',
+    grupo: 'depois',
+    etapas: [
+      { chave: 'nota', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+      { chave: 'porque', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'ordenar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+    ],
+    duvidas: ['calculo', 'semNota', 'notaBaixa', 'revisao', 'empate', 'confiar'],
+  },
+  {
     id: 'revisao',
     grupo: 'depois',
     etapas: [

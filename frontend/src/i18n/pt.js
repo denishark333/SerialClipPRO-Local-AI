@@ -382,7 +382,7 @@ export default {
         },
         avaliacao: {
           pergunta: 'O que significam Recomendado, Para revisar e Sugestão automática?',
-          resposta: 'Recomendado é um corte que a IA postaria hoje. Para revisar tem potencial, mas vale assistir antes. Sugestão automática aparece quando a IA não aprovou nenhum trecho: o app sugere os momentos com mais sinais (ritmo de fala, termos e foco que você informou) para você decidir. Ver avaliação mostra o motivo.',
+          resposta: 'Recomendado é um corte que a IA postaria hoje. Para revisar tem potencial, mas vale assistir antes. Sugestão automática aparece quando a IA não aprovou nenhum trecho: o app sugere os momentos com mais sinais (ritmo de fala, termos e foco que você informou) para você decidir. Ver avaliação mostra o motivo. A seção Avaliação dos Cortes explica a nota de 0 a 10.',
         },
         menosCortes: {
           pergunta: 'Pedi 20 cortes e vieram menos. É erro?',
@@ -526,6 +526,51 @@ export default {
         trocar: {
           pergunta: 'Como troco a logo?',
           resposta: 'Basta enviar o novo PNG: ele substitui o anterior. Remover imagem apaga a marca salva.',
+        },
+      },
+    },
+    avaliacao: {
+      menu: 'Avaliação dos Cortes',
+      imagem: 'A galeria ordenada por nota: um corte Recomendado com nota 9 em verde e Ver avaliação aberto com as notas parciais e o motivo, dois cortes Para revisar com notas 6 em amarelo e 3 em vermelho, e uma sugestão automática sem nota. O botão Ordenar por nota está aceso.',
+      resumo: 'A IA avalia cada corte que aprova: um selo, uma nota de 0 a 10 com cor por faixa e as notas parciais que explicam o porquê. Use isso para decidir por onde começar a assistir, revisar e publicar.',
+      etapas: {
+        nota: {
+          titulo: '① Leia o selo e a nota',
+          texto: 'Cada corte traz o selo da IA (Recomendado, Para revisar ou Sugestão automática) e, quando a IA o avaliou, um círculo com a nota de 0 a 10: vermelho de 0 a 3, amarelo de 4 a 7 e verde de 8 a 10.',
+        },
+        porque: {
+          titulo: '② Veja o porquê',
+          texto: 'Em Ver avaliação ficam as notas parciais, de 0 a 5 (interesse, clareza e desfecho), e o motivo escrito pela IA: o que acontece no trecho e por que ele funciona, ou não, sozinho.',
+        },
+        ordenar: {
+          titulo: '③ Ordene e escolha',
+          texto: 'Ordenar por nota põe os melhores primeiro, e a Revisão de Legendas segue a mesma ordem. Comece pelos de nota alta, revise o que precisar e exporte.',
+        },
+      },
+      duvidas: {
+        calculo: {
+          pergunta: 'Como a nota é calculada?',
+          resposta: 'A IA dá de 0 a 5 para interesse, clareza e desfecho. A nota soma o interesse duas vezes com os outros dois (de 0 a 20) e divide por 2, arredondando. Ou seja, o interesse pesa o dobro.',
+        },
+        semNota: {
+          pergunta: 'Por que um corte não tem nota?',
+          resposta: 'Sugestões automáticas não foram aprovadas pela IA, e cortes feitos antes desta versão não guardaram as notas parciais. Eles continuam na galeria, sem o círculo, e vão para o fim quando você ordena por nota.',
+        },
+        notaBaixa: {
+          pergunta: 'Nota baixa quer dizer que o corte é ruim?',
+          resposta: 'Não necessariamente. A IA avalia pela transcrição das falas: ela não vê a imagem, então uma jogada ou uma reação no rosto pode valer mais do que a nota indica.',
+        },
+        revisao: {
+          pergunta: 'A nota muda se eu revisar a legenda?',
+          resposta: 'Não. Ela vem da curadoria, feita quando o corte foi gerado.',
+        },
+        empate: {
+          pergunta: 'Por que vários cortes têm a mesma nota?',
+          resposta: 'A nota vai de 0 a 10 em números inteiros, então empates são comuns. Ao ordenar, o app desempata pela conta completa, de 0 a 20.',
+        },
+        confiar: {
+          pergunta: 'Posso publicar só pela nota?',
+          resposta: 'Use a nota para escolher por onde começar, mas assista antes de postar: a IA pode errar o contexto, e o app não identifica música protegida.',
         },
       },
     },

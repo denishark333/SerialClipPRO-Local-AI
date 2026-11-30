@@ -382,7 +382,7 @@ export default {
         },
         avaliacao: {
           pergunta: 'What do Recommended, To review and Automatic suggestion mean?',
-          resposta: 'Recommended is a clip the AI would post today. To review has potential, but is worth watching first. Automatic suggestion appears when the AI approved no moment: the app suggests the stretches with the most signals (speech pace, the terms and focus you gave) for you to decide. Show evaluation tells you why.',
+          resposta: 'Recommended is a clip the AI would post today. To review has potential, but is worth watching first. Automatic suggestion appears when the AI approved no moment: the app suggests the stretches with the most signals (speech pace, the terms and focus you gave) for you to decide. Show evaluation tells you why. The Clip Ratings section explains the 0 to 10 score.',
         },
         menosCortes: {
           pergunta: 'I asked for 20 clips and got fewer. Is that an error?',
@@ -526,6 +526,51 @@ export default {
         trocar: {
           pergunta: 'How do I change the logo?',
           resposta: 'Just upload the new PNG: it replaces the previous one. Remove image deletes the saved branding.',
+        },
+      },
+    },
+    avaliacao: {
+      menu: 'Clip Ratings',
+      imagem: 'The gallery sorted by score: a Recommended clip scored 9 in green with Show evaluation open with the partial scores and the reason, two To review clips scored 6 in yellow and 3 in red, and an automatic suggestion with no score. The Sort by score button is on.',
+      resumo: 'The AI rates every clip it approves: a label, a 0 to 10 score colored by range and the partial scores that explain why. Use them to decide where to start watching, reviewing and publishing.',
+      etapas: {
+        nota: {
+          titulo: '① Read the label and the score',
+          texto: 'Each clip has the AI label (Recommended, To review or Automatic suggestion) and, when the AI rated it, a circle with the 0 to 10 score: red from 0 to 3, yellow from 4 to 7 and green from 8 to 10.',
+        },
+        porque: {
+          titulo: '② See why',
+          texto: 'Show evaluation holds the partial scores, from 0 to 5 (interest, clarity and payoff), and the reason written by the AI: what happens in the clip and why it works, or not, on its own.',
+        },
+        ordenar: {
+          titulo: '③ Sort and pick',
+          texto: 'Sort by score puts the best first, and Subtitle Review follows the same order. Start with the high scores, review what you need and export.',
+        },
+      },
+      duvidas: {
+        calculo: {
+          pergunta: 'How is the score calculated?',
+          resposta: 'The AI gives 0 to 5 for interest, clarity and payoff. The score adds interest twice plus the other two (0 to 20) and divides by 2, rounding. In other words, interest counts double.',
+        },
+        semNota: {
+          pergunta: 'Why does a clip have no score?',
+          resposta: 'Automatic suggestions were not approved by the AI, and clips made before this version did not keep the partial scores. They stay in the gallery, without the circle, and go to the end when you sort by score.',
+        },
+        notaBaixa: {
+          pergunta: 'Does a low score mean the clip is bad?',
+          resposta: 'Not necessarily. The AI rates the speech transcript: it does not see the picture, so a play or a facial reaction may be worth more than the score shows.',
+        },
+        revisao: {
+          pergunta: 'Does the score change if I review the subtitles?',
+          resposta: 'No. It comes from the curation, done when the clip was generated.',
+        },
+        empate: {
+          pergunta: 'Why do several clips have the same score?',
+          resposta: 'The score goes from 0 to 10 in whole numbers, so ties are common. When sorting, the app breaks ties with the full count, from 0 to 20.',
+        },
+        confiar: {
+          pergunta: 'Can I publish based on the score alone?',
+          resposta: 'Use the score to decide where to start, but watch before posting: the AI can misread the context, and the app does not detect copyrighted music.',
         },
       },
     },

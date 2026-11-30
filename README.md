@@ -206,6 +206,8 @@ Paste this path into the File Explorer address bar.
 | `tools` | FFmpeg and, if installed, NVIDIA acceleration. |
 | `atualizacao` | Installer downloaded by the in-app updater; deleted automatically after the update. |
 
+Every clip rated by the AI shows a 0 to 10 score in a circle (red from 0 to 3, yellow from 4 to 7, green from 8 to 10), calculated from the interest, clarity and payoff scores; **Show evaluation** shows those scores and the reason, and **Sort by score** puts the best first (Subtitle Review follows the same order). Automatic suggestions and older clips have no score.
+
 Deleting a clip from the gallery does not delete copies already exported. The **Download** button lets you choose where to save a single video.
 
 ## Social media
@@ -378,7 +380,7 @@ The **Subtitle Review** tab and the card below **Hardware & Folders** let you op
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original, the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before this change show up without a review source.
 
-**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, Podcast) and **After the Clip** (Subtitle Review, Publish). The **How it Works** button in the Pipeline, Channel Branding, Subtitle Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
+**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, Podcast) and **After the Clip** (Clip Ratings, Subtitle Review, Publish). The **How it Works** button in the Pipeline, the gallery, Channel Branding, Subtitle Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 
