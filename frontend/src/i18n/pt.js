@@ -480,6 +480,51 @@ export default {
         },
       },
     },
+    marca: {
+      menu: 'Marca do Canal',
+      imagem: 'Três partes da aba Marca do Canal: à esquerda, o envio do PNG, a opção Aplicar marca aos cortes, a posição e os controles de tamanho; no meio, a simulação com a logo "@seucanal" na divisão entre webcam e conteúdo; à direita, os estilos de legenda Destaque e Clássico.',
+      resumo: 'Sua logo ou o endereço do canal em todos os cortes, e o estilo da legenda. Configure antes de iniciar a geração: tudo vale para os próximos cortes. É opcional; sem marca, os cortes saem sem logo.',
+      etapas: {
+        logo: {
+          titulo: '① Envie a logo',
+          texto: 'Na aba Marca do Canal, escolha um PNG de até 5 MB, de preferência com fundo transparente. O envio já salva a imagem e liga Aplicar marca aos cortes.',
+        },
+        posicao: {
+          titulo: '② Posicione e salve',
+          texto: 'Escolha a posição: Divisão acompanha a linha entre webcam e conteúdo, Manual deixa você decidir a altura, e Topo fixa em cima. Ajuste a largura e arraste a logo na simulação. Depois, clique em Salvar marca.',
+        },
+        estilo: {
+          titulo: '③ Estilo da legenda',
+          texto: 'Destaque aumenta a palavra que está sendo falada; Clássico mostra a frase inteira, sem animação. A escolha é salva na hora e vale para os próximos cortes e para a Revisão de Legendas.',
+        },
+      },
+      duvidas: {
+        jaGerados: {
+          pergunta: 'Troquei a marca. Os cortes que já fiz mudam?',
+          resposta: 'Não. A marca vale para as próximas gerações. Os cortes já gerados ficam como estão, e a Revisão de Legendas reaplica a marca que aquele corte já tinha.',
+        },
+        fundo: {
+          pergunta: 'A logo aparece com um retângulo em volta.',
+          resposta: 'O PNG tem fundo sólido. Exporte a logo com fundo transparente no seu editor de imagem e envie de novo.',
+        },
+        podcast: {
+          pergunta: 'Por que no Podcast a marca fica sempre no topo?',
+          resposta: 'Para não disputar espaço com a legenda, que no Podcast fica no meio da tela dividida e embaixo no close. Por isso o Podcast usa sempre o Topo, seja qual for a posição escolhida.',
+        },
+        semWebcam: {
+          pergunta: 'E nas cenas sem webcam?',
+          resposta: 'Na posição Divisão, quando a cena fica só com o conteúdo, a marca vai para a posição vertical que você configurou no controle de baixo.',
+        },
+        desligar: {
+          pergunta: 'Quero gerar alguns cortes sem a marca.',
+          resposta: 'Desmarque Aplicar marca aos cortes e clique em Salvar marca. A imagem continua guardada; para voltar a usar, marque de novo e salve.',
+        },
+        trocar: {
+          pergunta: 'Como troco a logo?',
+          resposta: 'Basta enviar o novo PNG: ele substitui o anterior. Remover imagem apaga a marca salva.',
+        },
+      },
+    },
     revisao: {
       menu: 'Revisão de Legendas',
       imagem: 'Três partes da Revisão de Legendas: à esquerda, um corte na lista com o botão Revisar legendas; à direita, o editor com o vídeo original, a legenda da fala atual em destaque e os campos de início, fim e texto; no canto, a confirmação de Aplicar revisão.',

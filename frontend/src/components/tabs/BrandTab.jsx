@@ -84,7 +84,13 @@ export function BrandTab() {
   };
   return <section className="w-full lg:w-[94%] mx-auto bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl">
     <h2 className="text-lg font-bold text-center">{t('marca.titulo')}</h2>
-    <p className="text-sm text-slate-400 my-3 text-center">{t('marca.descricao')}</p>
+    <p className="text-sm text-slate-400 mt-3 mb-2 text-center">{t('marca.descricao')}</p>
+    <div className="flex justify-center mb-3">
+      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'marca' }))}
+        className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+        ? {t('estudio.comoFuncionaPodcast')}
+      </button>
+    </div>
     <p role="status" className="text-sm text-cyan-300">{message}</p>
     {config && <div className="grid gap-6 mt-6 items-start lg:grid-cols-2 xl:grid-cols-[minmax(220px,0.65fr)_minmax(190px,0.6fr)_minmax(230px,0.85fr)_minmax(280px,1.15fr)]">
       <fieldset disabled={busy} className="min-w-0 flex flex-col gap-5 rounded-xl border border-purple-800/60 bg-purple-950/20 p-5">

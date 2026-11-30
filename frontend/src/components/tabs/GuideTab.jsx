@@ -15,6 +15,17 @@ const SECOES = [
     duvidas: ['modos', 'demora', 'avaliacao', 'menosCortes', 'link', 'publicar'],
   },
   {
+    // Configurada antes de gerar, por isso fica em Começar.
+    id: 'marca',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'logo', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+      { chave: 'posicao', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'estilo', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+    ],
+    duvidas: ['jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar', 'trocar'],
+  },
+  {
     id: 'webcam',
     grupo: 'estudio',
     etapas: [

@@ -480,6 +480,51 @@ export default {
         },
       },
     },
+    marca: {
+      menu: 'Channel Branding',
+      imagem: 'Three parts of the Channel Branding tab: on the left, the PNG upload, the Apply branding to clips option, the position and the size controls; in the middle, the simulation with the "@seucanal" logo on the split between webcam and content; on the right, the Highlight and Classic subtitle styles.',
+      resumo: 'Your logo or channel handle on every clip, plus the subtitle style. Set it up before you start generating: everything applies to the next clips. It is optional; without branding, clips come out without a logo.',
+      etapas: {
+        logo: {
+          titulo: '① Upload the logo',
+          texto: 'In the Channel Branding tab, choose a PNG up to 5 MB, ideally with a transparent background. Uploading already saves the image and turns on Apply branding to clips.',
+        },
+        posicao: {
+          titulo: '② Position and save',
+          texto: 'Pick the position: Between follows the line between webcam and content, Manual lets you choose the height, and Top pins it up top. Adjust the width and drag the logo in the simulation. Then click Save branding.',
+        },
+        estilo: {
+          titulo: '③ Subtitle style',
+          texto: 'Highlight enlarges the word being spoken; Classic shows the whole sentence with no animation. The choice is saved right away and applies to the next clips and to Subtitle Review.',
+        },
+      },
+      duvidas: {
+        jaGerados: {
+          pergunta: 'I changed the branding. Do the clips I already made change?',
+          resposta: 'No. Branding applies to the next runs. Clips already generated stay as they are, and Subtitle Review reapplies the branding that clip already had.',
+        },
+        fundo: {
+          pergunta: 'The logo shows up with a box around it.',
+          resposta: 'The PNG has a solid background. Export the logo with a transparent background in your image editor and upload it again.',
+        },
+        podcast: {
+          pergunta: 'Why is the branding always at the top in Podcast?',
+          resposta: 'So it doesn\'t compete with the subtitles, which in Podcast sit in the middle of the split screen and at the bottom of the close-up. That\'s why Podcast always uses Top, whatever position you chose.',
+        },
+        semWebcam: {
+          pergunta: 'What about scenes without a webcam?',
+          resposta: 'With the Between position, when a scene shows only the content, the branding moves to the vertical position you set on the bottom control.',
+        },
+        desligar: {
+          pergunta: 'I want to make some clips without the branding.',
+          resposta: 'Uncheck Apply branding to clips and click Save branding. The image stays saved; to use it again, check the box and save.',
+        },
+        trocar: {
+          pergunta: 'How do I change the logo?',
+          resposta: 'Just upload the new PNG: it replaces the previous one. Remove image deletes the saved branding.',
+        },
+      },
+    },
     revisao: {
       menu: 'Subtitle Review',
       imagem: 'Three parts of Subtitle Review: on the left, a clip in the list with the Review subtitles button; on the right, the editor with the original video, the subtitle for the current line highlighted and the start, end and text fields; in the corner, the Apply review confirmation.',
