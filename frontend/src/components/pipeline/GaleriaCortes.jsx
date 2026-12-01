@@ -1,0 +1,134 @@
+import { useRef } from 'react';
+import { apiFetch } from '../../api';
+import { ordenarPelaNota } from '../../notaCorte';
+import { useDialog } from '../layout/useDialog';
+import { useI18n } from '../../i18n/useI18n';
+import { CartaoCorte } from './CartaoCorte';
+
+// Galeria dos cortes prontos: ordenação pela nota, seleção (com Ctrl e Shift), exportar, excluir e abrir a pasta.
+export function GaleriaCortes({
+  statusInfo, detalhesClips, ordenarPorNota, setOrdenarPorNota,
+  selecionados, toggleCheckbox, marcarVarios, exportarSelecionados,
+  selecionarTodos, limparSelecao, deletarSelecionados,
+}) {
+  const { notify } = useDialog();
+  const { t } = useI18n();
+  const quantidadeSelecionada = statusInfo.videos.filter(url => selecionados[url]).length;
+  // Galeria na ordem da geração ou pela nota da IA; a Revisão de Legendas segue a mesma escolha.
+  const videosExibidos = ordenarPorNota ? ordenarPelaNota(statusInfo.videos, url => detalhesClips[url]) : statusInfo.videos;
+
+  // Seleção na galeria como no Windows: Ctrl + clique marca ou desmarca um corte; Shift + clique marca
+  // todos entre o último corte clicado e este. Sem tecla, o clique segue para o vídeo e os botões.
+  const ancoraSelecao = useRef(null);
+  const marcarCorte = (vidUrl) => {
+    ancoraSelecao.current = vidUrl;
+    toggleCheckbox(vidUrl);
+  };
+  const cliqueNoCorte = (event, vidUrl) => {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const lista = videosExibidos;
+    // O intervalo só parte do último clicado se ele ainda estiver marcado: depois de "Limpar seleção"
+    // (ou de desmarcá-lo), o Shift + clique marca só o corte clicado e o torna a nova referência.
+    const inicio = selecionados[ancoraSelecao.current] ? lista.indexOf(ancoraSelecao.current) : -1;
+    if (event.shiftKey && inicio >= 0) {
+      const fim = lista.indexOf(vidUrl);
+      marcarVarios(lista.slice(Math.min(inicio, fim), Math.max(inicio, fim) + 1));
+      ancoraSelecao.current = vidUrl;
+    } else {
+      marcarCorte(vidUrl);
+    }
+  };
+  // Shift + clique selecionaria o texto da página entre os cliques.
+  const semSelecionarTexto = (event) => { if (event.shiftKey) event.preventDefault(); };
+
+  const abrirPastaExportados = async () => {
+    try {
+      const resposta = await apiFetch('/abrir-pasta-exportados', { method: 'POST' });
+      if (!resposta.ok) throw new Error((await resposta.json().catch(() => ({}))).detail || resposta.statusText);
+    } catch (erro) {
+      notify(t('pipeline.erroAbrirPasta', { erro: erro.message }));
+    }
+  };
+
+  return (
+    <div className="md:col-span-2 xl:col-span-4 min-w-0 mx-1 sm:mx-3 bg-[#0a0712] border border-[#1b1528] p-4 sm:p-5 rounded-2xl shadow-xl flex flex-col gap-4">
+      <div className="flex justify-between items-center border-b border-[#1b1528] pb-3 flex-wrap gap-3">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+          <span></span> {t('pipeline.galeria')}
+        </h2>
+        <div className="flex items-center gap-4 flex-wrap">
+          <button type="button" aria-pressed={ordenarPorNota} onClick={() => setOrdenarPorNota(v => !v)}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${ordenarPorNota
+              ? 'border-lime-400/70 bg-lime-950/40 text-lime-300' : 'border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white'}`}>
+            {t('pipeline.ordenarPorNota')}
+          </button>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'avaliacao' }))}
+            className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+            ? {t('estudio.comoFuncionaPodcast')}
+          </button>
+          <span className="flex flex-col">
+            <span className="text-xs font-mono text-slate-400" aria-live="polite">{t('pipeline.selecionados', { selecionados: quantidadeSelecionada, total: statusInfo.videos.length })}</span>
+            <span className="text-[11px] text-slate-500">{t('pipeline.dicaSelecao')}</span>
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={selecionarTodos}
+              disabled={statusInfo.videos.length === 0 || quantidadeSelecionada === statusInfo.videos.length}
+              className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3.5 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {t('pipeline.selecionarTodos')}
+            </button>
+            <button
+              type="button"
+              onClick={limparSelecao}
+              disabled={quantidadeSelecionada === 0}
+              className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3.5 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {t('pipeline.limparSelecao')}
+            </button>
+            <button 
+              onClick={deletarSelecionados}
+              className="bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-90 text-white font-black px-3.5 py-2 rounded-xl text-xs font-mono tracking-wide shadow transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+               {t('pipeline.excluirSelecionados')}
+            </button>
+            {/* Um botão dividido: exportar e, na parte mais escura, abrir a pasta de exportação. */}
+            <div className="flex items-stretch rounded-xl overflow-hidden shadow">
+              <button
+                type="button"
+                onClick={exportarSelecionados}
+                className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-black px-4 py-2 text-xs font-mono tracking-wide transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                {t('pipeline.exportarSelecionados')}
+              </button>
+              <button
+                type="button"
+                onClick={abrirPastaExportados}
+                title={t('pipeline.abrirPastaDica')}
+                className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:brightness-110 border-l border-slate-950/40 text-slate-950 font-black px-3.5 py-2 text-xs font-mono tracking-wide transition-all cursor-pointer"
+              >
+                {t('pipeline.abrirPasta')}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-start">
+        {videosExibidos.map(vidUrl => (
+          <CartaoCorte key={vidUrl} vidUrl={vidUrl} detalhesClips={detalhesClips} selecionados={selecionados}
+            cliqueNoCorte={cliqueNoCorte} semSelecionarTexto={semSelecionarTexto} marcarCorte={marcarCorte} />
+        ))}
+        {statusInfo.videos.length === 0 && (
+          <div className="text-center py-16 border border-dashed border-[#1b1528] rounded-xl col-span-full bg-[#0e0a1a]/50">
+            <span className="text-4xl block mb-2 opacity-50"></span>
+            <p className="text-xs text-slate-400 font-mono">{t('pipeline.galeriaVazia')}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
