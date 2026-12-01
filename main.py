@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from api.media import MediaFiles
+from api.origem import SoDaInterface
 
 from core.config import BASE_DIR, PASTA_DESTINO, PASTA_EXPORTADOS, PASTA_TEMP
 from api.routes import router
@@ -25,6 +26,10 @@ allowed_origins = [
     for origem in os.getenv("CLIPPRO_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     if origem.strip()
 ]
+
+# Registrado primeiro = roda por dentro, depois do TrustedHost: um POST de outro site
+# (mesmo sem corpo) é recusado antes de chegar a qualquer rota.
+app.add_middleware(SoDaInterface)
 
 # Só aceita requisições endereçadas ao próprio computador. Sem isso, um site
 # aberto no navegador poderia usar DNS rebinding para apontar um domínio dele

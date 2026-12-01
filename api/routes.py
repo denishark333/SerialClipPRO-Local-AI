@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, FileResponse
 from core.context_pipeline import REPORT_DIR
 from core.clip_order import chave_corte
 import json
+from api.origem import origem_permitida
 from api.models import PipelineRequest, StudioConfigRequest, ExportRequest, PlanosPreviewRequest
 from core.pipeline import executar_pipeline_background, gerar_preview_estudio, obter_chave_unica
 from core.execution import reservar_execucao, finalizar_execucao, solicitar_cancelamento
@@ -29,10 +30,7 @@ def exigir_pedido_local(request: Request):
     """Ações que abrem janelas do Windows só atendem a própria máquina e a interface do app."""
     if not request.client or request.client.host not in ('127.0.0.1', '::1', 'testclient'):
         raise HTTPException(403, tr('seletor.so_local'))
-    origin = request.headers.get('origin')
-    permitidas = {str(request.base_url).rstrip('/'), 'http://localhost:5173', 'http://127.0.0.1:5173'}
-    permitidas.update(o.strip() for o in os.getenv('CLIPPRO_ALLOWED_ORIGINS', '').split(',') if o.strip())
-    if origin and origin not in permitidas:
+    if not origem_permitida(request):
         raise HTTPException(403, tr('seletor.origem'))
 
 

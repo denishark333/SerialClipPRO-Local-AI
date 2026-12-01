@@ -107,6 +107,24 @@ class APITests(unittest.TestCase):
             self.assertEqual(cliente.get('/api/status').status_code, 400)
             self.assertEqual(cliente.post('/api/stop-pipeline').status_code, 400)
 
+    def test_pedido_que_altera_algo_de_outro_site_e_recusado(self):
+        from main import app
+        cliente = TestClient(app, base_url='http://127.0.0.1:8765')
+        with patch('api.routes.solicitar_cancelamento', return_value=False) as cancelar:
+            for rota in ('/api/stop-pipeline', '/api/atualizacao/baixar', '/api/atualizacao/instalar',
+                         '/api/atualizacao/cancelar'):
+                for origem in ('http://ataque.exemplo.com', 'null', 'http://127.0.0.1:9999'):
+                    resposta = cliente.post(rota, headers={'origin': origem})
+                    self.assertEqual(resposta.status_code, 403, (rota, origem))
+            self.assertEqual(cliente.delete('/api/revisao/cache', headers={'origin': 'http://ataque.exemplo.com'}).status_code, 403)
+            cancelar.assert_not_called()
+            # A própria interface, o Vite e pedidos sem Origin (curl) continuam valendo.
+            for cabecalhos in ({'origin': 'http://127.0.0.1:8765'}, {'origin': 'http://localhost:5173'}, {}):
+                self.assertEqual(cliente.post('/api/stop-pipeline', headers=cabecalhos).status_code, 200)
+            self.assertEqual(cancelar.call_count, 3)
+        # Leitura de outra origem não é bloqueada aqui: o CORS já impede o site de ler a resposta.
+        self.assertEqual(cliente.get('/api/status', headers={'origin': 'http://ataque.exemplo.com'}).status_code, 200)
+
     def test_cors_usa_origem_conhecida_sem_credenciais(self):
         from main import app
         middleware = next(
