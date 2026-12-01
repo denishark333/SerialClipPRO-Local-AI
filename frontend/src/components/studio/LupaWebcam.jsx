@@ -8,7 +8,7 @@ import { RecorteMidia } from './RecorteMidia';
 // Abaixo, o controle de largura do quadro.
 export function LupaWebcam({
   isInteracting, isVideo, mediaUrl, mediaReady, webcamBox, webcamLupa, webcamPreenche, proporcaoWebcam,
-  webcamMovida, cenaSemWebcam, pipVideoRef, pipFundoRef, onMediaError, atualizar,
+  webcamMovida, cenaSemWebcam, pipVideoRef, pipFundoRef, onMediaError, atualizar, montagens,
 }) {
   const { t } = useI18n();
   return (
@@ -18,6 +18,10 @@ export function LupaWebcam({
           className="self-end mb-1 rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
           ? {t('estudio.comoFuncionaPodcast')}
         </button>
+        {/* As montagens do corte à esquerda; a lupa, menor, à direita: confirma a webcam encontrada. */}
+        <div className="flex w-full flex-wrap items-center justify-center gap-3">
+        {montagens}
+        <div className="flex flex-col items-center">
         <div className="flex items-center gap-2 mb-2">
           <span className={`w-2 h-2 rounded-full ${isInteracting ? 'bg-gradient-to-r from-pink-500 to-rose-500 animate-ping' : 'bg-gradient-to-r from-[#b3ff33] to-[#00ffcc]'}`}></span>
           <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider">
@@ -30,7 +34,7 @@ export function LupaWebcam({
             ? 'bg-gradient-to-r from-pink-500 via-fuchsia-500 to-rose-500 scale-105'
             : 'bg-gradient-to-r from-[#b3ff33] via-[#00ffcc] to-[#7be619] shadow-[0_0_20px_rgba(179,255,51,0.25)]'
         }`}>
-          <div className={`w-48 rounded-[10px] overflow-hidden bg-black relative transition-[filter] ${cenaSemWebcam ? 'brightness-[.3] grayscale' : ''}`} style={{ aspectRatio: 16 / 9 }}>
+          <div className={`w-36 rounded-[10px] overflow-hidden bg-black relative transition-[filter] ${cenaSemWebcam ? 'brightness-[.3] grayscale' : ''}`} style={{ aspectRatio: 16 / 9 }}>
             {isVideo ? (
               <>
                 {!webcamPreenche && (
@@ -54,14 +58,16 @@ export function LupaWebcam({
             )}
           </div>
         </div>
-        <span className="mt-2 max-w-56 text-center text-[11px] text-slate-500">
+        </div>
+        </div>
+        <span className="mt-2 max-w-80 text-center text-[11px] text-slate-500">
           {t(webcamPreenche ? 'estudio.webcam169' : 'estudio.webcamLivre')}
         </span>
         {webcamMovida && (
-          <span className="mt-1 max-w-56 text-center text-[11px] font-bold text-fuchsia-300">{t('estudio.webcamReencontradaDica')}</span>
+          <span className="mt-1 max-w-80 text-center text-[11px] font-bold text-fuchsia-300">{t('estudio.webcamReencontradaDica')}</span>
         )}
         {cenaSemWebcam && (
-          <span className="mt-1 max-w-56 text-center text-[11px] font-bold text-fuchsia-300">
+          <span className="mt-1 max-w-80 text-center text-[11px] font-bold text-fuchsia-300">
             {t(cenaSemWebcam.perfil === 'close' ? 'estudio.cenaCloseDica' : 'estudio.cenaConteudoDica')}
           </span>
         )}

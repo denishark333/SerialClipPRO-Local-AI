@@ -258,6 +258,8 @@ export default {
     comoFuncionaPodcast: 'How it Works',
     dicaPodcastRostos: 'The app chooses on its own at each camera change: a close-up centered on the face when one person is shown, or split screen with each person centered on the wide shot.',
     montagemDividida: 'Split screen',
+    montagemWebcam: 'Webcam + Content',
+    montagemSoConteudo: 'Content only',
     montagemClose: 'Close-up',
     quadroClose: 'Close-up',
     estePlano: 'This shot',

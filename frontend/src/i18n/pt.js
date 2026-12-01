@@ -258,6 +258,8 @@ export default {
     comoFuncionaPodcast: 'Como Funciona',
     dicaPodcastRostos: 'O app escolhe sozinho a cada troca de câmera: close centrado no rosto quando aparece uma pessoa, ou tela dividida com cada pessoa centralizada no plano aberto.',
     montagemDividida: 'Tela dividida',
+    montagemWebcam: 'Webcam + Conteúdo',
+    montagemSoConteudo: 'Só conteúdo',
     montagemClose: 'Close',
     quadroClose: 'Close',
     estePlano: 'Este plano',

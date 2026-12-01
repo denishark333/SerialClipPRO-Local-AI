@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { arrastarMoldura, iniciarArraste } from './gestos';
 import { LupaWebcam } from './LupaWebcam';
+import { MontagensWebcam } from './MontagensWebcam';
 import { PreviaPodcast } from './PreviaPodcast';
 import { QuadrosNoVideo } from './QuadrosNoVideo';
 import { usePlanosPreview } from './usePlanosPreview';
@@ -35,6 +36,11 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const podcastVideo1Ref = useRef(null);
   const podcastVideo2Ref = useRef(null);
   const podcastVideo3Ref = useRef(null);
+  // Montagens da Webcam + Conteúdo e do React: webcam (e o fundo desfocado), conteúdo e cena sem webcam.
+  const montagemWebcamRef = useRef(null);
+  const montagemWebcamFundoRef = useRef(null);
+  const montagemConteudoRef = useRef(null);
+  const montagemSemWebcamRef = useRef(null);
   const containerRef = useRef(null);
   const boxRef = useRef(null);
 
@@ -48,7 +54,8 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const syncPreview = () => {
     const sourceVideo = sourceVideoRef.current;
     if (sourceVideo) setTempo(sourceVideo.currentTime || 0);
-    for (const pipVideo of [pipVideoRef.current, pipFundoRef.current, podcastVideo1Ref.current, podcastVideo2Ref.current, podcastVideo3Ref.current]) {
+    for (const pipVideo of [pipVideoRef.current, pipFundoRef.current, podcastVideo1Ref.current, podcastVideo2Ref.current, podcastVideo3Ref.current,
+      montagemWebcamRef.current, montagemWebcamFundoRef.current, montagemConteudoRef.current, montagemSemWebcamRef.current]) {
       if (sourceVideo && pipVideo && Math.abs(sourceVideo.currentTime - pipVideo.currentTime) > 0.12) {
         pipVideo.currentTime = sourceVideo.currentTime;
       }
@@ -95,6 +102,17 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const focoNoRosto = layout === 'react' && !isInteracting && Number.isFinite(planoAtual?.foco_conteudo) ? planoAtual.foco_conteudo : null;
   const esquerdaMoldura = focoNoRosto === null ? esquerdaEscolhida
     : Math.min(100 - larguraMoldura, Math.max(0, focoNoRosto - larguraMoldura / 2));
+  // Celulares da Webcam + Conteúdo e do React. O conteúdo é a área da moldura; a cena sem webcam é a
+  // atual, se for uma, ou a primeira do vídeo: close no rosto ou o corte vertical inteiro.
+  const planoSemWebcam = planoAtual && planoAtual.perfil !== 'webcam' ? planoAtual
+    : planos?.find(plano => plano.perfil !== 'webcam') || null;
+  const perfilSemWebcam = planoSemWebcam?.perfil === 'close' ? 'close' : 'conteudo';
+  const focoSemWebcam = layout === 'react' && Number.isFinite(planoSemWebcam?.foco_conteudo) ? planoSemWebcam.foco_conteudo : null;
+  const semWebcamBox = perfilSemWebcam === 'close' && planoSemWebcam.quadros?.centro ? planoSemWebcam.quadros.centro : {
+    x: focoSemWebcam === null ? (100 - larguraClose) * foco / 100
+      : Math.min(100 - larguraClose, Math.max(0, focoSemWebcam - larguraClose / 2)),
+    y: 0, width: larguraClose, height: 100,
+  };
 
   return (
     <>
@@ -129,6 +147,15 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
           webcamBox={webcamBox} webcamLupa={webcamMovida || webcamBox} webcamPreenche={webcamPreenche}
           proporcaoWebcam={proporcaoWebcam} webcamMovida={webcamMovida} cenaSemWebcam={cenaSemWebcam}
           pipVideoRef={pipVideoRef} pipFundoRef={pipFundoRef} onMediaError={onMediaError} atualizar={atualizar}
+          montagens={isVideo && (
+            <MontagensWebcam
+              mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}
+              videoRefs={[montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef]}
+              webcamBox={webcamMovida || webcamBox} webcamPreenche={webcamPreenche} proporcaoWebcam={proporcaoWebcam}
+              conteudoBox={{ x: esquerdaMoldura, y: 0, width: larguraMoldura, height: 100 }}
+              semWebcamBox={semWebcamBox} perfilSemWebcam={perfilSemWebcam} planoAtual={planoAtual}
+            />
+          )}
         />
       )}
 
