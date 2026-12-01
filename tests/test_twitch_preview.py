@@ -20,7 +20,7 @@ class TwitchPreviewTests(unittest.TestCase):
                 Path(cmd[-1]).write_bytes(b'preview')
             with patch.object(pipeline, 'PASTA_TEMP', pasta), patch.object(pipeline, 'obter_url_direta_cdn', return_value='cdn'), patch.object(pipeline, 'medir_duracao', return_value=None), patch.object(pipeline, 'executar_comando', side_effect=render), patch.object(pipeline, 'validar_video'):
                 self.assertTrue(pipeline.gerar_preview_estudio('https://www.twitch.tv/videos/123', 'preview.mp4'))
-            self.assertEqual(comandos[0][3], '00:30:00')
+            self.assertEqual(comandos[0][comandos[0].index('-ss') + 1], '00:30:00')
             self.assertEqual(comandos[0][comandos[0].index('-t') + 1], '60')
 
     def test_preview_junta_trechos_de_pontos_distantes_do_vod_em_qualquer_plataforma(self):
@@ -50,7 +50,30 @@ class TwitchPreviewTests(unittest.TestCase):
             with patch.object(pipeline, 'PASTA_TEMP', pasta), patch.object(pipeline, 'obter_url_direta_cdn', return_value='cdn'),                     patch.object(pipeline, 'medir_duracao', return_value=7200),                     patch.object(pipeline, 'executar_comando', side_effect=render), patch.object(pipeline, 'validar_video'):
                 self.assertTrue(pipeline.gerar_preview_estudio('https://www.twitch.tv/videos/123', 'preview.mp4'))
             # Trechos espalhados (o primeiro em 10%), depois a metade, depois o ponto antigo.
-            self.assertEqual([c[3] for c in comandos], ['720.000', '3600.000'])
+            self.assertEqual([c[c.index('-ss') + 1] for c in comandos], ['720.000', '3600.000'])
+
+    def test_preview_travado_e_encerrado_e_a_proxima_tentativa_segue(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            comandos = []
+            def render(cmd, monitor=None, **kwargs):
+                comandos.append(list(cmd))
+                self.assertIn('-progress', cmd)
+                self.assertIsNotNone(monitor)
+                if len(comandos) == 1:
+                    raise pipeline.SemAvanco('Sem avanço por 90s; FFmpeg encerrado')
+                Path(cmd[-1]).write_bytes(b'preview')
+            with patch.object(pipeline, 'PASTA_TEMP', pasta), patch.object(pipeline, 'obter_url_direta_cdn', return_value='cdn'),                     patch.object(pipeline, 'medir_duracao', return_value=7200),                     patch.object(pipeline, 'executar_comando', side_effect=render), patch.object(pipeline, 'validar_video'):
+                self.assertTrue(pipeline.gerar_preview_estudio('https://www.twitch.tv/videos/123', 'preview.mp4'))
+            self.assertEqual(len(comandos), 2)
+
+    def test_todas_travadas_avisam_o_estudio(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            motivos = []
+            with patch.object(pipeline, 'PASTA_TEMP', pasta), patch.object(pipeline, 'obter_url_direta_cdn', return_value='cdn'),                     patch.object(pipeline, 'medir_duracao', return_value=None),                     patch.object(pipeline, 'executar_comando', side_effect=pipeline.SemAvanco('parado')):
+                self.assertFalse(pipeline.gerar_preview_estudio('https://twitch.tv/videos/123', 'preview.mp4',
+                                                                ao_falhar=motivos.append))
+            self.assertEqual(len(motivos), 1)
+            self.assertIn(str(pipeline.LIMITE_SEM_AVANCO_PREVIEW), motivos[0])
 
     def test_falha_nao_retorna_a_abertura(self):
         with tempfile.TemporaryDirectory() as pasta:

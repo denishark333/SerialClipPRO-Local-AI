@@ -6,7 +6,7 @@ from core.textos import tr
 import time
 
 from core.config import DATA_DIR, estado_pipeline, estado_lock, atualizar_estado
-from core.execution import executar_comando, PipelineCancelado, tem_trilha
+from core.execution import executar_comando, PipelineCancelado, tem_trilha, vigiar_avanco, SemAvanco
 from core.transcription import transcrever_completo, salvar_json
 from core.curation import analisar_contexto
 from core.hybrid import transcrever_hibrido
@@ -23,10 +23,6 @@ LIMITE_SEM_AVANCO = 60
 TENTATIVAS_EXTRACAO = 3
 #: Pausa (s) antes de tentar de novo, para a rede se recompor.
 ESPERA_NOVA_TENTATIVA = 3
-
-
-class ExtracaoParada(Exception):
-    """O FFmpeg da extração ficou sem avançar além do limite."""
 
 
 def renovar_fontes(resolver_video, fonte_audio, fonte_video):
@@ -82,30 +78,6 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
             identificacao = f"[Extração {indice+1}/{len(resultado['selecionados'])}]"
             print(f"{identificacao} Iniciando trecho {inicio:.2f}s–{fim:.2f}s (duração {fim-inicio:.2f}s).", flush=True)
             progresso = Path(pasta_temp) / f"progresso_contexto_{indice+1}.txt"
-            ultimo = [None, time.monotonic()]
-            def monitorar(decorrido):
-                dados = {}
-                try:
-                    with progresso.open('rb') as arquivo:
-                        arquivo.seek(0, 2)
-                        arquivo.seek(max(0, arquivo.tell() - 8192))
-                        linhas = arquivo.read().decode('utf-8', errors='replace').splitlines()
-                    for linha in linhas:
-                        chave, separador, valor = linha.partition('=')
-                        if separador:
-                            dados[chave] = valor
-                except OSError:
-                    pass
-                sinal = (dados.get('frame'), dados.get('out_time_us'))
-                if sinal != ultimo[0] and sinal != (None, None):
-                    ultimo[:] = [sinal, time.monotonic()]
-                sem_avanco = time.monotonic() - ultimo[1]
-                detalhe = (f"vídeo processado {dados.get('out_time', '?')}; velocidade {dados.get('speed', '?')}"
-                           if dados else 'aguardando o primeiro progresso do FFmpeg')
-                print(f"{identificacao} {decorrido:.0f}s decorridos; {detalhe}; "
-                      f"{sem_avanco:.0f}s sem novo avanço observado.", flush=True)
-                if sem_avanco >= LIMITE_SEM_AVANCO:
-                    raise ExtracaoParada()
             def montar_comando():
                 cmd = ["ffmpeg", "-y", "-nostats", "-progress", str(progresso), "-ss", str(inicio), "-i", fonte_video]
                 if fonte_audio != fonte_video:
@@ -117,17 +89,16 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
             # e o corte sairia com um salto. Travou, o trecho inteiro é baixado de novo.
             for tentativa in range(1, TENTATIVAS_EXTRACAO + 1):
                 progresso.unlink(missing_ok=True)
-                ultimo[:] = [None, time.monotonic()]
                 marco_tentativa = time.monotonic()
                 try:
                     res = executar_comando(cmd, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                           monitor=monitorar)
+                                           monitor=vigiar_avanco(progresso, LIMITE_SEM_AVANCO, identificacao))
                     falha = f"FFmpeg terminou com erro {res.returncode}" if res.returncode else None
                 except PipelineCancelado:
                     print(f"{identificacao} Cancelado após {time.monotonic()-marco_corte:.1f}s.", flush=True)
                     raise
-                except ExtracaoParada:
-                    res, falha = None, f"Sem avanço por {LIMITE_SEM_AVANCO}s; FFmpeg encerrado"
+                except SemAvanco as parada:
+                    res, falha = None, str(parada)
                 finally:
                     progresso.unlink(missing_ok=True)
                 if not falha:

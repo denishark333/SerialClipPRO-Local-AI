@@ -32,6 +32,7 @@ from core.audio import medir_duracao
 
 from core.execution import (
     executar_comando, reservar_execucao, finalizar_execucao, PipelineCancelado, tem_trilha,
+    vigiar_avanco, SemAvanco,
 )
 
 def limpar_url_youtube(url: str) -> str:
@@ -429,6 +430,9 @@ PONTOS_PREVIEW = (.10, .26, .42, .58, .74, .90)
 DURACAO_TRECHO_PREVIEW = 10
 #: Sem duração conhecida (ou vídeo curto), um trecho único com o mesmo tempo total.
 DURACAO_PREVIEW = len(PONTOS_PREVIEW) * DURACAO_TRECHO_PREVIEW
+#: Preview sem nenhum avanço por esse tempo (s) é dado como travado (queda da CDN). Maior que o da
+#: extração dos cortes: o comando de trechos abre seis pontos do VOD antes do primeiro progresso.
+LIMITE_SEM_AVANCO_PREVIEW = 90
 
 
 def _comando_preview_trechos(fonte, duracao, saida):
@@ -491,13 +495,25 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
             comando = list(cmd_preview)
             comando[3] = inicio
             tentativas.append(comando)
+        # Cada tentativa tem o próprio vigia: travou, o FFmpeg é encerrado e a próxima começa.
+        # Sem ele, uma queda de rede prendia o preview para sempre, e com ele o fechar e o atualizar.
+        progresso = os.path.join(pasta_temp, "progresso_preview.txt")
         for tentativa, comando in enumerate(tentativas):
+            ultima = tentativa == len(tentativas) - 1
             try:
-                executar_comando(comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+                if os.path.exists(progresso):
+                    os.remove(progresso)
+                executar_comando(comando[:1] + ["-nostats", "-progress", progresso] + comando[1:],
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+                                 monitor=vigiar_avanco(progresso, LIMITE_SEM_AVANCO_PREVIEW, "[Preview Isolado]"))
                 validar_video(trecho_preview_mp4, exigir_audio=False)
                 break
+            except SemAvanco as parada:
+                print(f"[Preview Isolado] {parada} (tentativa {tentativa + 1}/{len(tentativas)}).")
+                if ultima:
+                    raise RuntimeError(tr('preview.sem_avanco', segundos=LIMITE_SEM_AVANCO_PREVIEW)) from parada
             except (RuntimeError, subprocess.CalledProcessError):
-                if tentativa == len(tentativas) - 1:
+                if ultima:
                     raise
 
         if os.path.exists(trecho_preview_mp4) and os.path.getsize(trecho_preview_mp4) > 0:

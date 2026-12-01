@@ -3,6 +3,7 @@ import os
 import subprocess
 import threading
 import time
+from pathlib import Path
 from core.textos import tr
 
 from core.config import estado_pipeline, estado_lock, formatar_tempo
@@ -121,6 +122,46 @@ def executar_comando(comando, execucao=None, timeout=None, check=False, monitor=
         if check:
             resultado.check_returncode()
         return resultado
+
+
+class SemAvanco(Exception):
+    """O FFmpeg ficou sem gravar progresso além do limite."""
+
+
+def vigiar_avanco(arquivo_progresso, limite, rotulo):
+    """Monitor para ``executar_comando`` de um FFmpeg rodando com ``-progress arquivo_progresso``.
+
+    Uma queda de conexão com a CDN (anti-cheat de jogo, troca de rede) deixa o FFmpeg esperando
+    para sempre um dado que não vem, sem erro. Sem quadro nem tempo novos por ``limite`` segundos,
+    levanta ``SemAvanco`` e ``executar_comando`` encerra o processo. Crie um por tentativa.
+    """
+    arquivo_progresso = Path(arquivo_progresso)
+    ultimo = [None, time.monotonic()]
+
+    def monitorar(decorrido):
+        dados = {}
+        try:
+            with arquivo_progresso.open('rb') as arquivo:
+                arquivo.seek(0, 2)
+                arquivo.seek(max(0, arquivo.tell() - 8192))
+                linhas = arquivo.read().decode('utf-8', errors='replace').splitlines()
+            for linha in linhas:
+                chave, separador, valor = linha.partition('=')
+                if separador:
+                    dados[chave] = valor
+        except OSError:
+            pass
+        sinal = (dados.get('frame'), dados.get('out_time_us'))
+        if sinal != ultimo[0] and sinal != (None, None):
+            ultimo[:] = [sinal, time.monotonic()]
+        sem_avanco = time.monotonic() - ultimo[1]
+        detalhe = (f"vídeo processado {dados.get('out_time', '?')}; velocidade {dados.get('speed', '?')}"
+                   if dados else 'aguardando o primeiro progresso do FFmpeg')
+        print(f"{rotulo} {decorrido:.0f}s decorridos; {detalhe}; "
+              f"{sem_avanco:.0f}s sem novo avanço observado.", flush=True)
+        if sem_avanco >= limite:
+            raise SemAvanco(f"Sem avanço por {limite}s; FFmpeg encerrado")
+    return monitorar
 
 
 def tem_trilha(caminho, tipo, execucao=None):

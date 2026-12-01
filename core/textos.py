@@ -153,6 +153,8 @@ TEXTOS = {
     'preview.cache': ('Preview recuperado do cache instantaneamente.', 'Preview restored from cache instantly.'),
     'preview.iniciado': ('Geração do preview do estúdio iniciada em segundo plano.', 'Studio preview generation started in the background.'),
     'preview.nao_gerado': ('O preview não foi gerado.', 'The preview was not generated.'),
+    'preview.sem_avanco': ('A conexão com o vídeo parou por {segundos} s e o preview foi interrompido. Confira a internet e tente de novo.',
+                           'The connection to the video stopped for {segundos} s and the preview was interrupted. Check your internet and try again.'),
     'preview.arquivo_ausente': ('Arquivo não encontrado: {entrada}', 'File not found: {entrada}'),
     'estudio.salvo': ('Configuração salva; será aplicada aos próximos cortes renderizados.',
                       'Settings saved; they will apply to the next rendered clips.'),
