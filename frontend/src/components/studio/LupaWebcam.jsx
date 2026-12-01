@@ -65,11 +65,16 @@ export function LupaWebcam({
         </span>
       </div>
 
-      {/* O que acontece na cena atual: fora do card da lupa, num aviso com borda, como o de "não salvo". */}
-      {(webcamMovida || cenaSemWebcam) && (
-        <p role="status" className="w-full text-center text-[11px] font-bold text-fuchsia-300 p-2 bg-fuchsia-950/30 rounded-lg border border-fuchsia-500/30">
+      {/* O que acontece na cena atual, fora do card da lupa. Sempre presente e com a altura de duas
+          linhas: trocar de cena (ou de texto) não empurra o resto do estúdio. Lilás só no que foge do normal. */}
+      {mediaReady && (
+        <p role="status" className={`w-full min-h-[3.25rem] flex items-center justify-center text-center text-[11px] p-2 rounded-lg border ${
+          webcamMovida || cenaSemWebcam
+            ? 'font-bold text-fuchsia-300 bg-fuchsia-950/30 border-fuchsia-500/30'
+            : 'text-slate-400 bg-[#0e0a1a] border-[#1f1633]'}`}>
           {t(webcamMovida ? 'estudio.webcamReencontradaDica'
-            : cenaSemWebcam.perfil === 'close' ? 'estudio.cenaCloseDica' : 'estudio.cenaConteudoDica')}
+            : !cenaSemWebcam ? 'estudio.cenaWebcamDica'
+              : cenaSemWebcam.perfil === 'close' ? 'estudio.cenaCloseDica' : 'estudio.cenaConteudoDica')}
         </p>
       )}
       <p className="mb-3 text-[11px] text-slate-400">{t('estudio.dicaPosicionarWebcam')}</p>
