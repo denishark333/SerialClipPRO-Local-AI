@@ -265,3 +265,59 @@ class PlanosPreviewApiTests(TestCase):
             self.assertTrue(plano['movida'])
             self.assertLess(plano['quadros']['webcam']['x'], 10)
             self.assertAlmostEqual(plano['quadros']['webcam']['width'], 14)
+
+    def _video(self, pasta, nome):
+        video = Path(pasta) / nome
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:size=320x180:rate=10:duration=2',
+                        '-pix_fmt', 'yuv420p', str(video)], check=True, timeout=60)
+        return video
+
+    def test_analise_de_um_video_nao_segura_a_de_outro(self):
+        import threading
+        from fastapi.testclient import TestClient
+        from main import app
+        import api.routes as rotas
+        cliente = TestClient(app, base_url='http://127.0.0.1')
+        with tempfile.TemporaryDirectory() as pasta:
+            lento = self._video(pasta, 'preview_lento.mp4')
+            self._video(pasta, 'preview_outro.mp4')
+            with patch('api.routes.PASTA_TEMP', pasta), patch.object(planos.detector, 'detectar', return_value=[GRANDE]):
+                rotas._analises.clear()
+                registro, _ = rotas._registro_da_midia(lento)
+                # Uma análise longa em andamento no outro vídeo (o lock dele está ocupado).
+                with registro['lock']:
+                    respostas = []
+                    pedido = threading.Thread(target=lambda: respostas.append(cliente.post(
+                        '/api/studio/planos-preview', json={'midia': '/temp_clip_cache/preview_outro.mp4'})))
+                    pedido.start()
+                    pedido.join(timeout=60)
+                    self.assertFalse(pedido.is_alive(), 'o segundo vídeo ficou esperando o primeiro')
+            self.assertEqual(respostas[0].status_code, 200, respostas[0].text)
+
+    def test_pedido_superado_sai_sem_rodar_o_ffmpeg(self):
+        from fastapi.testclient import TestClient
+        from main import app
+        import api.routes as rotas
+        cliente = TestClient(app, base_url='http://127.0.0.1')
+        corpo = {'midia': '/temp_clip_cache/preview_arrasto.mp4', 'layout_estudio': 'webcam',
+                 'crop_webcam': {'x': 85, 'y': 30, 'w': 14, 'h': 36}}
+        with tempfile.TemporaryDirectory() as pasta:
+            video = self._video(pasta, 'preview_arrasto.mp4')
+            original = rotas._analise_da_midia
+
+            def chega_um_mais_novo(registro, arquivo):
+                resultado = original(registro, arquivo)
+                rotas._registro_da_midia(arquivo)  # outro ajuste do quadro enquanto este esperava
+                return resultado
+            with patch('api.routes.PASTA_TEMP', pasta), patch.object(planos.detector, 'detectar', return_value=[GRANDE]):
+                rotas._analises.clear()
+                trocas = planos.trocas
+                with patch.object(rotas, '_analise_da_midia', side_effect=chega_um_mais_novo), \
+                        patch.object(planos, 'trocas', side_effect=trocas) as medir:
+                    resposta = cliente.post('/api/studio/planos-preview', json=corpo)
+                    self.assertEqual(resposta.status_code, 409, resposta.text)
+                    self.assertFalse(any(len(c.args) > 2 for c in medir.call_args_list),
+                                     'mediu as trocas do quadro da webcam num pedido já superado')
+                # O pedido mais novo segue normalmente.
+                self.assertEqual(cliente.post('/api/studio/planos-preview', json=corpo).status_code, 200)
+            self.assertTrue(video.exists())

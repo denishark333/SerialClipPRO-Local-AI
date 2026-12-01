@@ -158,6 +158,7 @@ TEXTOS = {
                            'The connection to the video stopped for {segundos} s and the preview was interrupted. Check your internet and try again.'),
     'estudio.salvo': ('Configuração salva; será aplicada aos próximos cortes renderizados.',
                       'Settings saved; they will apply to the next rendered clips.'),
+    'estudio.previa_superada': ('Uma análise mais recente substituiu esta.', 'A newer analysis replaced this one.'),
     'estudio.previa_midia': ('Não foi possível analisar este vídeo. Espere o preview carregar e tente de novo.', 'Could not analyze this video. Wait for the preview to load and try again.'),
     'estudio.fora_do_lado': ('No Podcast, cada lado deve ficar na sua metade do vídeo.', 'In Podcast, each side must stay in its half of the video.'),
     'estudio.fora_do_video': ('O enquadramento deve ficar dentro do vídeo (0 a 100%).', 'The framing must stay inside the video (0 to 100%).'),

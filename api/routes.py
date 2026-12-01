@@ -161,19 +161,32 @@ def _midia_do_editor(url):
 
 
 #: Análise de rostos das mídias do editor, por arquivo e data de modificação: ajustar as áreas
-#: só recalcula os quadros. Guarda as últimas poucas.
+#: só recalcula os quadros. Guarda as últimas poucas. Cada mídia tem o próprio lock: a análise de
+#: um vídeo não segura a de outro, e pedidos do mesmo vídeo esperam a mesma análise sem repeti-la.
 _analises = {}
 _analises_lock = threading.Lock()
 
 
-def _analise_da_midia(arquivo):
+def _registro_da_midia(arquivo):
+    """(registro da mídia, número deste pedido). O número diz se um pedido mais novo já chegou."""
+    chave = (str(arquivo), arquivo.stat().st_mtime_ns)
+    with _analises_lock:
+        registro = _analises.get(chave)
+        if registro is None:
+            while len(_analises) >= 4:
+                _analises.pop(next(iter(_analises)))
+            registro = _analises[chave] = {'lock': threading.Lock(), 'resultado': None, 'pedidos': 0}
+        registro['pedidos'] += 1
+        return registro, registro['pedidos']
+
+
+def _analise_da_midia(registro, arquivo):
     import subprocess
     from core import planos
     from core.execution import executar_comando
-    chave = (str(arquivo), arquivo.stat().st_mtime_ns)
-    with _analises_lock:
-        if chave in _analises:
-            return _analises[chave]
+    with registro['lock']:
+        if registro['resultado'] is not None:
+            return registro['resultado']
         rodar = lambda comando, binario=False: executar_comando(  # noqa: E731
             comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=not binario, timeout=300)
         sonda = rodar(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
@@ -185,12 +198,9 @@ def _analise_da_midia(arquivo):
         memo = {}
         trocas_tela = planos.trocas(arquivo, rodar)
         cenas = planos.amostrar(arquivo, duracao, rodar, largura, altura, memo=memo, trocas_tela=trocas_tela)
-        resultado = {'largura': largura, 'altura': altura, 'duracao': duracao, 'cenas': cenas, 'memo': memo,
-                     'trocas_tela': trocas_tela, 'rodar': rodar}
-        while len(_analises) >= 4:
-            _analises.pop(next(iter(_analises)))
-        _analises[chave] = resultado
-        return resultado
+        registro['resultado'] = {'largura': largura, 'altura': altura, 'duracao': duracao, 'cenas': cenas,
+                                 'memo': memo, 'trocas_tela': trocas_tela, 'rodar': rodar}
+        return registro['resultado']
 
 
 @router.post("/studio/planos-preview")
@@ -207,7 +217,8 @@ def planos_preview(pedido: PlanosPreviewRequest):
         arquivo = None
     if arquivo is None or not arquivo.is_file():
         raise HTTPException(status_code=400, detail=tr('estudio.previa_midia'))
-    analise_midia = _analise_da_midia(arquivo)
+    registro, numero = _registro_da_midia(arquivo)
+    analise_midia = _analise_da_midia(registro, arquivo)
     largura, altura, cenas = analise_midia['largura'], analise_midia['altura'], analise_midia['cenas']
     if not largura or not altura:
         raise HTTPException(status_code=400, detail=tr('estudio.previa_midia'))
@@ -223,7 +234,11 @@ def planos_preview(pedido: PlanosPreviewRequest):
         from core.composition import area_do_close
         caixa = webcam._caixa(config)
         if caixa:
-            with _analises_lock:
+            with registro['lock']:
+                # Arrastar o quadro manda um pedido por ajuste e a interface só espera o último: um pedido
+                # já superado sai sem rodar o FFmpeg, em vez de formar fila na frente do mais novo.
+                if numero != registro['pedidos']:
+                    raise HTTPException(status_code=409, detail=tr('estudio.previa_superada'))
                 cenas = planos.amostrar(arquivo, analise_midia['duracao'], analise_midia['rodar'], largura, altura,
                                         regiao=caixa, memo=analise_midia['memo'], trocas_tela=analise_midia['trocas_tela'])
 
