@@ -9,7 +9,7 @@ from core.config import DATA_DIR, estado_pipeline, estado_lock, atualizar_estado
 from core.execution import executar_comando, PipelineCancelado, tem_trilha, vigiar_avanco, SemAvanco
 from core.transcription import transcrever_completo, salvar_json
 from core.curation import analisar_contexto
-from core.hybrid import transcrever_hibrido
+from core.hybrid import transcrever_hibrido, estender_bordas
 from core.curation_status import resumir_curadoria
 from core.erros import ErroFFmpeg
 
@@ -68,6 +68,14 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
         if resolver_video and resultado["selecionados"]:
             execucao.verificar()
             fonte_audio, fonte_video = renovar_fontes(resolver_video, fonte_audio, fonte_video)
+            execucao.verificar()
+        # Cortes que encostam na borda da amostra: transcreve além dela para fechar a frase.
+        if modo in AMOSTRADOS and resultado["selecionados"]:
+            reajustados = estender_bordas(resultado["selecionados"], transcricao, fonte_audio, pasta_temp,
+                                          execucao, termos, idioma, ignorar_inicio)
+            if reajustados:
+                print(f"[Curadoria] {reajustados} corte(s) reajustado(s) com a fala além da amostra.", flush=True)
+                registrar({"selecionados": resultado["selecionados"], "bordas_estendidas": reajustados})
             execucao.verificar()
         cortes = []
         inicio_extracao = time.monotonic()

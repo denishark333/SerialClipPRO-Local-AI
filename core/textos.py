@@ -33,6 +33,8 @@ TEXTOS = {
                                   '{rotulo}: mapping audio to pick samples ({feito} of {total})...'),
     'status.transcrevendo_amostra': ('{rotulo}: transcrevendo amostra {atual}/{total} ({dispositivo})...',
                                      '{rotulo}: transcribing sample {atual}/{total} ({dispositivo})...'),
+    'status.estendendo_borda': ('Completando a fala nas bordas das amostras: corte {atual}/{total}...',
+                                'Completing the speech at the sample edges: clip {atual}/{total}...'),
     'status.transcrevendo_integral': ('{rotulo}: o vídeo cabe no limite de amostras e é transcrito inteiro, {pct}% ({dispositivo})...',
                                       '{rotulo}: the video fits the sample limit and is transcribed whole, {pct}% ({dispositivo})...'),
     'status.transcricao_cache': ('Transcrição completa recuperada do cache.', 'Full transcript restored from cache.'),

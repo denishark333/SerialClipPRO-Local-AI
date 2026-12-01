@@ -217,4 +217,82 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
         registrar({'tempos_hibrido': tempos, 'amostras_transcritas': indice+1})
     execucao.verificar()
     return {'duracao': mapa['duracao'], 'segmentos': segmentos, 'palavras': palavras,
-            'janelas_amostradas': grupos}, tempos
+            'janelas_amostradas': grupos, 'amostragem': plano}, tempos
+
+
+#: Um corte a até esta distância (s) da borda da sua amostra provavelmente continua além dela.
+PERTO_DA_BORDA = 3.0
+#: Quanto (s) transcrever além da borda para o corte terminar (ou começar) a frase em andamento.
+EXTENSAO_BORDA = 30.0
+#: A extensão começa um pouco antes da borda: o Whisper ganha contexto, e as palavras do fim da
+#: amostra, onde ele costuma pôr um ponto final que não existe, são trocadas pelas da extensão.
+EMENDA_BORDA = 5.0
+
+
+def estender_bordas(selecionados, transcricao, fonte, pasta_temp, execucao, termos, idioma='pt', ignorar_inicio=0):
+    """Transcreve além da amostra os cortes que encostam na borda dela e reajusta os limites.
+
+    A IA só vê a fala da amostra; um corte que termina (ou começa) na borda provavelmente corta
+    uma frase que continua. A extensão traz a fala que faltava, e o limite vai até o fim da frase
+    em andamento na borda, dentro da tolerância de duração. Altera ``selecionados`` e as palavras
+    da ``transcricao`` (a legenda usa as novas). Devolve quantos cortes foram reajustados. Sem
+    amostras (vídeo transcrito inteiro), não faz nada.
+    """
+    from core.boundaries import refinar
+    from core.curation import DURACAO_MINIMA, DURACAO_MAXIMA, DURACAO_TOLERANCIA
+    plano = transcricao.get('amostragem') or []
+    if not plano or any(j.get('origem') == 'integral' for j in plano):
+        return 0
+    duracao = transcricao['duracao']
+    pedidos = []
+    for candidato in selecionados:
+        indice = candidato.get('amostra')
+        if not isinstance(indice, int) or not 0 <= indice < len(plano):
+            continue
+        janela = plano[indice]
+        lados = []
+        if candidato['fim'] >= janela['fim'] - PERTO_DA_BORDA and janela['fim'] < duracao - 1:
+            lados.append('fim')
+        if candidato['inicio'] <= janela['inicio'] + PERTO_DA_BORDA and janela['inicio'] > ignorar_inicio + 1:
+            lados.append('inicio')
+        if lados:
+            pedidos.append((candidato, indice, lados))
+    if not pedidos:
+        return 0
+
+    modelo = carregar_modelo()
+    tempos = {'extracao_audio_trechos': 0., 'transcricao_trechos': 0.}
+    palavras = transcricao['palavras']
+    feitas = {}
+    reajustados = 0
+    for numero, (candidato, indice, lados) in enumerate(pedidos, 1):
+        execucao.verificar()
+        atualizar_estado(tr('status.estendendo_borda', atual=numero, total=len(pedidos)), 2, 49)
+        janela = plano[indice]
+        for lado in lados:
+            if (indice, lado) in feitas:
+                continue  # outro corte já estendeu esta borda
+            if lado == 'fim':
+                a, b = max(janela['inicio'], janela['fim'] - EMENDA_BORDA), min(duracao, janela['fim'] + EXTENSAO_BORDA)
+            else:
+                a, b = max(ignorar_inicio, janela['inicio'] - EXTENSAO_BORDA), min(janela['fim'], janela['inicio'] + EMENDA_BORDA)
+            extra = _transcrever_amostra(modelo, fonte, {'inicio': a, 'fim': b},
+                                         Path(pasta_temp) / f"borda_{indice}_{lado}.wav", execucao, termos, tempos, idioma)
+            novas = [{'start': a + p['start'], 'end': a + p['end'], 'word': p['word'], 'amostra': indice}
+                     for seg in extra['segmentos'] for p in seg['palavras']]
+            palavras[:] = sorted([p for p in palavras if not (p.get('amostra') == indice and a <= p['start'] < b)] + novas,
+                                 key=lambda p: (p['start'], p['end']))
+            feitas[(indice, lado)] = (a, b)
+        # A IA marcou até onde havia fala: o reajuste parte da borda e fecha a frase em andamento nela.
+        inicio = janela['inicio'] if 'inicio' in lados else candidato['inicio']
+        fim = janela['fim'] if 'fim' in lados else candidato['fim']
+        vizinhas = [p for p in palavras if p.get('amostra') == indice
+                    and inicio - EXTENSAO_BORDA - 5 < p['start'] < fim + EXTENSAO_BORDA + 5]
+        novo = refinar(vizinhas, inicio, fim, minimo=DURACAO_MINIMA, maximo=DURACAO_MAXIMA,
+                       tolerancia=DURACAO_TOLERANCIA)
+        if novo is None:
+            continue
+        candidato.update(inicio=novo[0], fim=min(novo[1], duracao), limites='estendidos',
+                         bordas_estendidas=lados)
+        reajustados += 1
+    return reajustados

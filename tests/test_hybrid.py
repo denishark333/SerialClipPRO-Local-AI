@@ -87,3 +87,64 @@ class HybridTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EstenderBordasTests(unittest.TestCase):
+    """Cortes que encostam na borda da amostra ganham a fala de depois dela."""
+
+    @staticmethod
+    def frase(texto, inicio, amostra=0):
+        palavras, t = [], inicio
+        for palavra in texto.split():
+            palavras.append({'start': t, 'end': t + .45, 'word': palavra, 'amostra': amostra})
+            t += .5
+        return palavras, t
+
+    def estender(self, candidato, palavras, extensao, plano=None, duracao=2000):
+        from core import hybrid
+        transcricao = {'duracao': duracao, 'palavras': palavras,
+                       'amostragem': plano or [{'inicio': 370.0, 'fim': 460.0, 'origem': 'cobertura_temporal'}]}
+        pedidos = []
+
+        def transcrever(modelo, fonte, janela, arquivo, execucao, termos, tempos, idioma='pt'):
+            pedidos.append((round(janela['inicio'], 2), round(janela['fim'], 2)))
+            # A extensão repete a fala do fim da amostra, agora sem o ponto falso, e continua.
+            return {'segmentos': [{'palavras': [{'start': p['start'] - janela['inicio'], 'end': p['end'] - janela['inicio'],
+                                                 'word': p['word']} for p in extensao]}]}
+        with patch.object(hybrid, 'carregar_modelo'), patch.object(hybrid, '_transcrever_amostra', side_effect=transcrever), \
+                patch.object(hybrid, 'atualizar_estado'):
+            total = hybrid.estender_bordas([candidato], transcricao, 'fonte', '.', Execucao(), '', 'pt', 0)
+        return total, pedidos, transcricao
+
+    def test_corte_na_borda_termina_a_frase_que_continuava(self):
+        inicio_fala, t = self.frase('Isso aqui foi uma conversa longa e boa.', 380.0)
+        # Na amostra, o Whisper fecha com ponto a frase cortada na borda (460 s).
+        cortada, _ = self.frase('E eu queria entender a questão dos comediantes.', 456.0)
+        meio, _ = self.frase('palavra ' * 100, 384.5)
+        palavras = inicio_fala + [p for p in meio if p['start'] < 455.5] + cortada
+        # A fala real continua depois da borda e só termina em 466 s.
+        extensao, _ = self.frase('E eu queria entender a questão dos comediantes da escola e do que eles fazem.', 456.0)
+        candidato = {'inicio': 380.0, 'fim': 459.95, 'amostra': 0}
+        total, pedidos, transcricao = self.estender(candidato, palavras, extensao)
+        self.assertEqual(total, 1)
+        self.assertEqual(pedidos, [(455.0, 490.0)])
+        self.assertGreater(candidato['fim'], 463.0)
+        self.assertEqual(candidato['limites'], 'estendidos')
+        # As palavras com o ponto falso foram trocadas pelas da extensão (a legenda usa as novas).
+        self.assertNotIn('comediantes.', [p['word'] for p in transcricao['palavras']])
+        self.assertIn('fazem.', [p['word'] for p in transcricao['palavras']])
+
+    def test_corte_longe_da_borda_nao_transcreve_nada(self):
+        palavras, _ = self.frase('Uma frase completa no meio da amostra.', 400.0)
+        candidato = {'inicio': 400.0, 'fim': 420.0, 'amostra': 0}
+        total, pedidos, _ = self.estender(candidato, palavras, [])
+        self.assertEqual((total, pedidos), (0, []))
+        self.assertEqual(candidato['fim'], 420.0)
+
+    def test_sem_amostras_ou_no_fim_do_video_nada_muda(self):
+        palavras, _ = self.frase('Uma frase completa.', 440.0)
+        integral = [{'inicio': 0.0, 'fim': 460.0, 'origem': 'integral'}]
+        candidato = {'inicio': 430.0, 'fim': 459.5, 'amostra': 0}
+        self.assertEqual(self.estender(dict(candidato), palavras, [], plano=integral)[:2], (0, []))
+        # A amostra termina junto com o vídeo: não há fala depois para buscar.
+        self.assertEqual(self.estender(dict(candidato), palavras, [], duracao=460.0)[:2], (0, []))
