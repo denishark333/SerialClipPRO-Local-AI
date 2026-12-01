@@ -48,7 +48,7 @@ export function configParaEnquadramento(config) {
   const resultado = { ...ENQUADRAMENTO_PADRAO, ativo: Boolean(config?.modo_estudio_ativo) };
   const foco = Number(config?.foco_conteudo);
   if (Number.isFinite(foco)) resultado.foco = Math.max(0, Math.min(100, foco));
-  if (config?.layout_estudio === 'podcast') resultado.layout = 'podcast';
+  if (['podcast', 'react'].includes(config?.layout_estudio)) resultado.layout = config.layout_estudio;
   const box = config?.crop_webcam;
   if (box?.w > 0 && box?.h > 0) {
     // Presets muito antigos guardavam pixels de uma fonte 1920x1080.

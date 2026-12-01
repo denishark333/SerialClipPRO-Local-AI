@@ -23,7 +23,7 @@ export function usePlanosPreview({ analisavel, mediaUrl, layout, esquerda, direi
       try {
         const resposta = await fetch(`${API_BASE_URL}/studio/planos-preview`, {
           method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ midia: mediaUrl, layout_estudio: layoutAtual === 'podcast' ? 'podcast' : 'webcam',
+          body: JSON.stringify({ midia: mediaUrl, layout_estudio: ['podcast', 'react'].includes(layoutAtual) ? layoutAtual : 'webcam',
             crop_esquerda: paraBox(areaEsquerda), crop_direita: paraBox(areaDireita), crop_webcam: paraBox(areaWebcam) }),
         });
         const dados = await resposta.json().catch(() => ({}));

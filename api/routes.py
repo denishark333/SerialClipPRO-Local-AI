@@ -228,7 +228,7 @@ def planos_preview(pedido: PlanosPreviewRequest):
     def em_porcentagem(quadro):
         w, h, x, y = quadro
         return {'x': x / largura * 100, 'y': y / altura * 100, 'width': w / largura * 100, 'height': h / altura * 100}
-    if pedido.layout_estudio == 'webcam':
+    if pedido.layout_estudio in ('webcam', 'react'):
         # Cada cena: webcam (o quadro desenhado ou onde foi reencontrada), close ou só conteúdo. As
         # trocas também valem dentro do quadro (a webcam que liga ou some com o jogo rolando).
         from core.composition import area_do_close
@@ -248,9 +248,17 @@ def planos_preview(pedido: PlanosPreviewRequest):
             if perfil == 'close':
                 return {'centro': em_porcentagem(area_do_close(dados['rosto'], largura, altura))}
             return {}
+
+        def foco_conteudo(perfil, dados):
+            # Centro do rosto do conteúdo na cena (em % da tela): a moldura do corte vertical vai até ele.
+            if perfil == 'webcam' and dados.get('foco_conteudo') is not None:
+                return dados['foco_conteudo'] * 100
+            if perfil == 'conteudo' and dados:
+                return dados['rosto']['cx'] * 100
+            return None
         return {'planos': [{'inicio': inicio, 'fim': fim, 'layout': 'webcam', 'perfil': perfil, 'movida': movida,
-                            'quadros': quadros_webcam(perfil, dados)}
-                           for inicio, fim, perfil, dados, movida in webcam.quadros_por_cena({'modo_estudio_ativo': True, **config}, cenas)]}
+                            'quadros': quadros_webcam(perfil, dados), 'foco_conteudo': foco_conteudo(perfil, dados)}
+                           for inicio, fim, perfil, dados, movida in webcam.quadros_por_cena({'modo_estudio_ativo': True, 'layout_estudio': pedido.layout_estudio, **config}, cenas)]}
     analise = planos.decidir_planos(cenas)
 
     return {'planos': [{'inicio': inicio, 'fim': fim, 'perfil': perfil,

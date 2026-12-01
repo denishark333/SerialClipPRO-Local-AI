@@ -62,7 +62,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   // Mesma conta de core/composition.py: com webcam, o conteúdo ocupa 1080 x (1920 - 608).
   const proporcaoConteudo = !ativo || podcast || webcamBox.width <= 0 ? 1080 / 1920 : 1080 / (1920 - 608);
   const larguraMoldura = Math.min(100, proporcaoConteudo / mediaAspect * 100);
-  const esquerdaMoldura = (100 - larguraMoldura) * foco / 100;
+  const esquerdaEscolhida = (100 - larguraMoldura) * foco / 100;
 
   const rotuloLado = (lado) => t(lado === 'esquerda' ? 'estudio.ladoEsquerdo' : 'estudio.ladoDireito', {
     posicao: t((lado === 'direita') === direitaEmCima ? 'estudio.emCima' : 'estudio.embaixo'),
@@ -90,18 +90,23 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const nomeQuadro = (chave) => chave === 'centro' ? t('estudio.quadroClose') : rotuloLado(chave);
   // Na cena em tela cheia o corte é o close no rosto: a moldura do conteúdo não vale ali.
   const verMoldura = mediaReady && !hasMediaError && larguraMoldura < 100 && !podcast && cenaSemWebcam?.perfil !== 'close';
+  // React: na cena com rosto no conteúdo, o render centraliza o corte nele, e a moldura vai junto.
+  // Ao arrastar, vale a posição escolhida, que segue sendo a das cenas sem rosto.
+  const focoNoRosto = layout === 'react' && !isInteracting && Number.isFinite(planoAtual?.foco_conteudo) ? planoAtual.foco_conteudo : null;
+  const esquerdaMoldura = focoNoRosto === null ? esquerdaEscolhida
+    : Math.min(100 - larguraMoldura, Math.max(0, focoNoRosto - larguraMoldura / 2));
 
   return (
     <>
       {/* Seletor do tipo de enquadramento */}
       {ativo && (
         <div role="radiogroup" aria-label={t('estudio.layout')} className="flex items-center justify-center gap-1 rounded-xl border border-[#1b1528] bg-[#05070b]/80 p-1">
-          {['webcam', 'podcast'].map(opcao => (
+          {['webcam', 'react', 'podcast'].map(opcao => (
             <button key={opcao} type="button" role="radio" aria-checked={layout === opcao} onClick={() => atualizar({ layout: opcao })}
               className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${layout === opcao
                 ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
                 : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
-              {t(opcao === 'webcam' ? 'estudio.layoutWebcam' : 'estudio.layoutPodcast')}
+              {t({ webcam: 'estudio.layoutWebcam', react: 'estudio.layoutReact', podcast: 'estudio.layoutPodcast' }[opcao])}
             </button>
           ))}
         </div>
@@ -187,7 +192,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#b3ff33_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none"></div>
 
           <QuadrosNoVideo
-            moldura={verMoldura ? { esquerda: esquerdaMoldura, largura: larguraMoldura } : null}
+            moldura={verMoldura ? { esquerda: esquerdaMoldura, largura: larguraMoldura, noRosto: focoNoRosto !== null } : null}
             onArrastarMoldura={(e) => arrastarMoldura(e, larguraMoldura, editor())}
             quadrosPlano={verQuadros ? planoAtual.quadros : null} nomeQuadro={nomeQuadro}
             areasPodcast={podcast && !verQuadros ? { esquerda, direita } : null} rotuloLado={rotuloLado}

@@ -219,6 +219,7 @@ export default {
     desativado: 'Off: Ignoring framing',
     lupa: 'Framing preview (PIP magnifier)',
     webcam169: 'The webcam fills the 16:9 space of the clip.',
+    dicaPosicionarWebcam: 'Pause the preview at a moment when the webcam shows, fit the frame around it and save. Once is enough: after that the app follows it in each scene.',
     webcamLivre: 'The frame is not 16:9: the webcam goes in whole and the leftover space gets the same webcam, blurred.',
     webcamReencontrada: 'Webcam found again',
     webcamReencontradaDica: 'In this scene the webcam is somewhere else: the app found it again by the face and uses the lilac frame. Click it to move your frame there.',
@@ -237,12 +238,14 @@ export default {
     dicaMoldura: 'Drag the frame on the video to choose the part that shows in the vertical clip.',
     dicaMolduraCurta: 'Drag sideways to choose the part of the video that shows in the clip',
     corteVertical: 'Vertical clip',
+    corteVerticalRosto: 'Vertical clip · on the content face',
     altPreview: 'Framing Preview',
     aguardandoFrame: 'WAITING FOR FRAME CAPTURE...',
     webcam: 'Webcam',
     dicaRedimensionar: 'Drag to resize keeping the 16:9 ratio',
     layout: 'Framing type',
-    layoutWebcam: 'Webcam + content',
+    layoutWebcam: 'Webcam + Content',
+    layoutReact: 'React',
     layoutPodcast: 'Podcast',
     ladoEsquerdo: 'Left ({posicao})',
     ladoDireito: 'Right ({posicao})',
@@ -402,11 +405,11 @@ export default {
     webcam: {
       menu: 'Webcam + Content',
       imagem: 'On the left, the original video with the frame drawn on a vertical webcam, and a scene with the camera full screen. On the right, the three layouts the app picks per scene: webcam + content, close-up (full screen) and content only.',
-      resumo: 'For streams with a webcam over the game or other content. The webcam goes to the top of the clip, in a 16:9 space, and the content fills the rest. At each scene change, the app looks at the streamer\'s face and picks the layout on its own: webcam + content, a close-up when the camera is full screen, or content only when the webcam disappears.',
+      resumo: 'For streams with a webcam over the game or other content: the layout needs a webcam, and you place the frame over it once. The webcam goes to the top of the clip, in a 16:9 space, and the content fills the rest. At each scene change, the app looks at the streamer\'s face and picks the layout on its own: webcam + content, a close-up when the camera is full screen, or content only when the webcam disappears.',
       etapas: {
         quadro: {
           titulo: '① Webcam frame',
-          texto: 'Turn on Studio Mode, choose Webcam + content and draw the frame around the webcam as it is: 16:9, square or vertical. A 16:9 frame fills the space; other shapes go in whole, and the leftover space gets the same webcam, blurred. The magnifier shows the result.',
+          texto: 'Turn on Studio Mode, choose Webcam + Content and draw the frame around the webcam as it is: 16:9, square or vertical. A 16:9 frame fills the space; other shapes go in whole, and the leftover space gets the same webcam, blurred. The magnifier shows the result.',
         },
         automatico: {
           titulo: '② Layout per scene',
@@ -425,6 +428,14 @@ export default {
         deLado: {
           pergunta: 'The webcam disappeared in a stretch where the streamer turned sideways. Is that a bug?',
           resposta: 'It is the expected behavior: with no face in the scene, the app takes it that the webcam left and shows only the content. The clip is still valid, and the switching adds dynamism.',
+        },
+        semWebcam: {
+          pergunta: 'Do I need a webcam to use this layout?',
+          resposta: 'Yes, it is made for streams with a webcam. At some point in the preview the webcam has to show: pause there, draw the frame around it and save once. After that the app follows it on its own in each scene. With no webcam in the stream, use Podcast (two people talking) or keep Studio Mode off for a simple vertical clip.',
+        },
+        react: {
+          pergunta: 'For a react, with people in the video, which tab do I use?',
+          resposta: 'Use the React tab. It works like Webcam + Content, but when the content of a scene has a still face, like a podcast guest or the person in the video, the vertical crop of the content centers on it, and in the preview the frame follows. For games, stay on Webcam + Content: fixed portraits in the interface and cutscenes would be mistaken for people.',
         },
         jogo: {
           pergunta: 'Do game characters\' faces confuse the app?',

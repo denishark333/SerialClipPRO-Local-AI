@@ -26,7 +26,7 @@ export function QuadrosNoVideo({
             className="absolute inset-y-0 border-2 border-cyan-300/80 cursor-ew-resize z-[5] flex items-start justify-center"
             title={t('estudio.dicaMolduraCurta')}
           >
-            <span className="mt-1 bg-black/50 px-2 py-0.5 rounded text-[10px] font-mono text-cyan-200 font-bold pointer-events-none">{t('estudio.corteVertical')}</span>
+            <span className="mt-1 bg-black/50 px-2 py-0.5 rounded text-[10px] font-mono text-cyan-200 font-bold pointer-events-none">{t(moldura.noRosto ? 'estudio.corteVerticalRosto' : 'estudio.corteVertical')}</span>
           </div>
         </>
       )}

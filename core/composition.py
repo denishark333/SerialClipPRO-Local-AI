@@ -208,15 +208,23 @@ def compor_video(config, largura, altura, legenda='', segmentos=None):
 
 
 def _cadeia_webcam_conteudo(config, largura, altura, entrada, saida, prefixo='', caixa=None):
-    """Webcam no espaço 16:9 em cima e conteúdo embaixo. ``caixa``: quadro da webcam nesta cena (em %)."""
+    """Webcam no espaço 16:9 em cima e conteúdo embaixo. ``caixa``: quadro da webcam nesta cena (em %),
+    com ``foco_conteudo`` (centro do rosto do conteúdo, em fração da tela) quando a cena tiver um."""
     w, h, x, y = retangulo(caixa or config.get('crop_webcam') or {}, largura, altura)
     restante = 1920 - ALTURA_WEBCAM
     gw, gh, gx, gy = retangulo(config.get('crop_jogo') or {}, largura, altura)
+    foco = (caixa or {}).get('foco_conteudo')
+    if foco is not None and gw > 0:
+        # O rosto do conteúdo no centro do recorte, dentro da área do conteúdo.
+        relativo = min(1.0, max(0.0, (foco * largura - gx) / gw))
+        x_conteudo = f'max(0\\,min(iw-ow\\,iw*{relativo:.4f}-ow/2))'
+    else:
+        x_conteudo = posicao_x(config)
     return (
         f'[{entrada}]split=2[{prefixo}orig_cam][{prefixo}orig_jogo];'
         + cadeia_webcam(w, h, x, y, f'{prefixo}orig_cam', f'{prefixo}cam', prefixo) + ';'
         f'[{prefixo}orig_jogo]crop={gw}:{gh}:{gx}:{gy},scale=1080:{restante}:force_original_aspect_ratio=increase,'
-        f'crop=1080:{restante}:{posicao_x(config)}:(ih-oh)/2,setsar=1[{prefixo}jogo];'
+        f'crop=1080:{restante}:{x_conteudo}:(ih-oh)/2,setsar=1[{prefixo}jogo];'
         f'[{prefixo}cam][{prefixo}jogo]vstack=inputs=2[{saida}]'
     )
 
@@ -232,6 +240,7 @@ def compor_webcam_planos(config, largura, altura, legenda, segmentos):
         if perfil == 'webcam':
             partes.append(_cadeia_webcam_conteudo(config, largura, altura, f't{i}', f'r{i}', f'w{i}', dados))
         else:
-            partes.append(_cadeia_vertical(config, f't{i}', f'r{i}', dados if perfil == 'close' else None))
+            # Close no rosto do streamer; só conteúdo no rosto do conteúdo, se a cena tiver um.
+            partes.append(_cadeia_vertical(config, f't{i}', f'r{i}', dados if perfil in ('close', 'conteudo') else None))
     partes.append(''.join(f'[r{i}]' for i in range(total)) + f'concat=n={total}:v=1:a=0{legenda}[v_final]')
     return ';'.join(partes)

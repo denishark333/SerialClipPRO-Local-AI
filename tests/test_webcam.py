@@ -6,6 +6,7 @@ from core import webcam
 CAIXA = (.858, .315, .142, .361)
 CONFIG = {'modo_estudio_ativo': True, 'layout_estudio': 'webcam',
           'crop_webcam': {'x': 85.8, 'y': 31.5, 'w': 14.2, 'h': 36.1}}
+REACT = {**CONFIG, 'layout_estudio': 'react'}
 
 
 def rosto(cx, y=.4, w=.056):
@@ -92,3 +93,62 @@ class CorrecoesTests(TestCase):
             cenas = planos.amostrar('v.mp4', 60, None, 1920, 1080, regiao=CAIXA)
         self.assertEqual([(a, b) for a, b, _ in cenas], [(0.0, 20.0), (20.0, 50.0), (50.0, 60)])
         self.assertEqual(chamadas, [None, CAIXA])
+
+
+class RostoDoConteudoTests(TestCase):
+    """Layout React: o recorte do conteúdo vai para o rosto das pessoas do vídeo."""
+
+    def test_webcam_mais_conteudo_ignora_o_rosto_do_conteudo(self):
+        # Mesmo com um rosto parado no conteúdo (num jogo, um retrato fixo da interface), a Webcam +
+        # Conteúdo fica na posição escolhida: só o React segue rostos no conteúdo.
+        cenas = [(0, 10, [[rosto(.91), rosto(.28, w=.15)]] * 3), (10, 20, [[rosto(.35, w=.07)], [rosto(.35, w=.07)], []])]
+        quadros = webcam.quadros_por_cena(CONFIG, cenas)
+        self.assertNotIn('foco_conteudo', quadros[0][3])
+        self.assertEqual((quadros[1][2], quadros[1][3]), ('conteudo', None))
+        from unittest.mock import patch
+        from core import planos
+        with patch.object(planos, 'amostrar', return_value=cenas[:1]):
+            self.assertIsNone(webcam.segmentos(CONFIG, 'v.mp4', 10, None))
+
+    def test_react_centraliza_o_conteudo_no_convidado(self):
+        # Streamer na webcam (dentro do quadro) e um convidado parado à esquerda do conteúdo.
+        cenas = [(0, 10, [[rosto(.91), rosto(.28, w=.15)]] * 3)]
+        (inicio, fim, perfil, dados, movida), = webcam.quadros_por_cena(REACT, cenas)
+        self.assertEqual((perfil, movida), ('webcam', False))
+        self.assertAlmostEqual(dados['foco_conteudo'], .28)
+        from core.composition import compor_video
+        filtro, _ = compor_video(CONFIG, 1920, 1080, '', [(inicio, fim, perfil, dados)])
+        self.assertIn('iw*0.2800-ow/2', filtro)
+        # O mesmo vídeo sem esse rosto segue na posição escolhida.
+        sem, = webcam.quadros_por_cena(REACT, [(0, 10, [[rosto(.91)]] * 3)])
+        self.assertNotIn('foco_conteudo', sem[3])
+
+    def test_personagem_que_se_move_ou_rosto_minusculo_nao_contam(self):
+        andando = [(0, 10, [[rosto(.91), rosto(.2, w=.06)], [rosto(.91), rosto(.4, w=.06)], [rosto(.91), rosto(.6, w=.06)]])]
+        self.assertNotIn('foco_conteudo', webcam.quadros_por_cena(REACT, andando)[0][3])
+        minusculo = [(0, 10, [[rosto(.91), rosto(.3, w=.02)]] * 3)]
+        self.assertNotIn('foco_conteudo', webcam.quadros_por_cena(REACT, minusculo)[0][3])
+
+    def test_basta_aparecer_parado_em_duas_amostras_e_vale_o_maior(self):
+        cenas = [(0, 10, [[rosto(.91), rosto(.3, w=.05), rosto(.6, w=.09)],
+                          [rosto(.91), rosto(.3, w=.05), rosto(.61, w=.09)], [rosto(.91)]])]
+        self.assertAlmostEqual(webcam.quadros_por_cena(REACT, cenas)[0][3]['foco_conteudo'], .6)
+
+    def test_so_conteudo_tambem_vai_para_o_rosto(self):
+        # Sem a webcam na cena (streamer de lado), o corte vertical inteiro vai para o rosto do conteúdo.
+        # Em duas das três amostras: não basta para ser a webcam que mudou de lugar (exige as três).
+        cenas = [(0, 10, [[rosto(.35, w=.07)], [rosto(.35, w=.07)], []])]
+        (_, _, perfil, dados, _), = webcam.quadros_por_cena(REACT, cenas)
+        self.assertEqual(perfil, 'conteudo')
+        self.assertAlmostEqual(dados['rosto']['cx'], .36)  # passo de 2% da tela
+        from core.composition import compor_video
+        filtro, _ = compor_video(CONFIG, 1920, 1080, '', [(0, 10, perfil, dados)])
+        self.assertIn('iw*0.3600', filtro)
+
+    def test_rosto_no_conteudo_basta_para_gerar_segmentos(self):
+        from unittest.mock import patch
+        from core import planos
+        with patch.object(planos, 'amostrar', return_value=[(0, 10, [[rosto(.91), rosto(.28, w=.15)]] * 3)]):
+            segmentos = webcam.segmentos(REACT, 'v.mp4', 10, None)
+        self.assertEqual(segmentos[0][2], 'webcam')
+        self.assertAlmostEqual(segmentos[0][3]['foco_conteudo'], .28)

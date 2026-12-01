@@ -67,6 +67,7 @@ export function LupaWebcam({
         )}
       </div>
 
+      <p className="mb-3 text-[11px] text-slate-400">{t('estudio.dicaPosicionarWebcam')}</p>
       <label className="block text-xs text-slate-300">{t('estudio.larguraWebcam', { valor: webcamBox.width.toFixed(1) })}
         <input type="range" min="5" max="80" step="0.1" value={webcamBox.width} disabled={!mediaReady}
           onChange={e => {

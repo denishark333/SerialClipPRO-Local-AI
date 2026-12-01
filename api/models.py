@@ -38,8 +38,9 @@ class StudioConfigRequest(BaseModel):
     crop_webcam: CropBox
     #: Posição horizontal do recorte vertical do conteúdo: 0 = esquerda, 50 = centro, 100 = direita.
     foco_conteudo: float = Field(50, ge=0, le=100, allow_inf_nan=False)
-    #: "webcam": webcam em cima e conteúdo embaixo; "podcast": duas pessoas, metade do corte cada.
-    layout_estudio: Literal["webcam", "podcast"] = "webcam"
+    #: "webcam": webcam em cima e conteúdo embaixo; "react": o mesmo, com o conteúdo seguindo o rosto
+    #: das pessoas do vídeo; "podcast": duas pessoas, metade do corte cada.
+    layout_estudio: Literal["webcam", "react", "podcast"] = "webcam"
     #: Perfil do Podcast: "dividido" (duas pessoas), "centralizado" (um corte vertical único) ou
     #: "automatico" (um ou outro em cada plano, pelos rostos que aparecem nele).
     perfil_podcast: Literal["dividido", "centralizado", "automatico"] = "dividido"
@@ -63,7 +64,7 @@ class PlanosPreviewRequest(BaseModel):
     crop_esquerda: CropBox | None = None
     crop_direita: CropBox | None = None
     #: Webcam + conteúdo: o quadro desenhado é a referência para reencontrar a webcam em cada cena.
-    layout_estudio: Literal["webcam", "podcast"] = "podcast"
+    layout_estudio: Literal["webcam", "react", "podcast"] = "podcast"
     crop_webcam: CropBox | None = None
 
 class ExportRequest(BaseModel):

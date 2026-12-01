@@ -220,6 +220,7 @@ export default {
     lupa: 'Preview enquadramento (Lupa PIP)',
     webcam169: 'A webcam preenche o espaço 16:9 do corte.',
     webcamLivre: 'O quadro não é 16:9: a webcam entra inteira e as sobras recebem a própria webcam desfocada.',
+    dicaPosicionarWebcam: 'Pause o preview num momento em que a webcam aparece, ajuste o quadro em volta dela e salve. Basta uma vez: depois o app a acompanha em cada cena.',
     webcamReencontrada: 'Webcam reencontrada',
     webcamReencontradaDica: 'Nesta cena a webcam está em outro lugar: o app a reencontrou pelo rosto e usa o quadro lilás. Clique nele para levar o seu quadro para lá.',
     webcamUsarAqui: 'Clique para levar o quadro da webcam para cá',
@@ -237,12 +238,14 @@ export default {
     dicaMoldura: 'Arraste a moldura no vídeo para escolher a parte que aparece no corte vertical.',
     dicaMolduraCurta: 'Arraste para os lados para escolher a parte do vídeo que aparece no corte',
     corteVertical: 'Corte vertical',
+    corteVerticalRosto: 'Corte vertical · no rosto do conteúdo',
     altPreview: 'Preview do Enquadramento',
     aguardandoFrame: 'AGUARDANDO CAPTURA DO FRAME...',
     webcam: 'Webcam',
     dicaRedimensionar: 'Arraste para redimensionar mantendo proporção 16:9',
     layout: 'Tipo de enquadramento',
-    layoutWebcam: 'Webcam + conteúdo',
+    layoutWebcam: 'Webcam + Conteúdo',
+    layoutReact: 'React',
     layoutPodcast: 'Podcast',
     ladoEsquerdo: 'Esquerda ({posicao})',
     ladoDireito: 'Direita ({posicao})',
@@ -402,11 +405,11 @@ export default {
     webcam: {
       menu: 'Webcam + Conteúdo',
       imagem: 'À esquerda, o vídeo original com o quadro desenhado numa webcam vertical e uma cena com a câmera em tela cheia. À direita, as três montagens que o app escolhe por cena: webcam + conteúdo, close (tela cheia) e só conteúdo.',
-      resumo: 'Para lives com webcam sobre o jogo ou outro conteúdo. A webcam vai para o topo do corte, num espaço 16:9, e o conteúdo ocupa o resto. A cada troca de cena, o app olha o rosto do streamer e escolhe sozinho a montagem: webcam + conteúdo, close quando a câmera está em tela cheia, ou só o conteúdo quando a webcam some.',
+      resumo: 'Para lives com webcam sobre o jogo ou outro conteúdo: o layout precisa de uma webcam, e você posiciona o quadro sobre ela uma vez. A webcam vai para o topo do corte, num espaço 16:9, e o conteúdo ocupa o resto. A cada troca de cena, o app olha o rosto do streamer e escolhe sozinho a montagem: webcam + conteúdo, close quando a câmera está em tela cheia, ou só o conteúdo quando a webcam some.',
       etapas: {
         quadro: {
           titulo: '① Quadro da webcam',
-          texto: 'Ligue o Modo Estúdio, escolha Webcam + conteúdo e desenhe o quadro em volta da webcam, do jeito que ela é: 16:9, quadrada ou vertical. Um quadro 16:9 preenche o espaço; outros formatos entram inteiros, e as sobras recebem a própria webcam desfocada. A lupa mostra o resultado.',
+          texto: 'Ligue o Modo Estúdio, escolha Webcam + Conteúdo e desenhe o quadro em volta da webcam, do jeito que ela é: 16:9, quadrada ou vertical. Um quadro 16:9 preenche o espaço; outros formatos entram inteiros, e as sobras recebem a própria webcam desfocada. A lupa mostra o resultado.',
         },
         automatico: {
           titulo: '② Montagem por cena',
@@ -425,6 +428,14 @@ export default {
         deLado: {
           pergunta: 'A webcam sumiu num trecho em que o streamer virou de lado. É erro?',
           resposta: 'É o comportamento esperado: sem rosto na cena, o app entende que a webcam saiu e mostra só o conteúdo. O corte continua válido, e a alternância dá dinamismo.',
+        },
+        semWebcam: {
+          pergunta: 'Preciso de webcam para usar este layout?',
+          resposta: 'Sim, ele foi feito para lives com webcam. Em algum momento do preview a webcam precisa aparecer: pause ali, desenhe o quadro em volta dela e salve uma vez. Depois o app a acompanha sozinho em cada cena. Sem webcam na live, use o Podcast (duas pessoas conversando) ou deixe o Modo Estúdio desligado, para um corte vertical simples.',
+        },
+        react: {
+          pergunta: 'Para react, com pessoas no vídeo, qual aba uso?',
+          resposta: 'Use a aba React. Ela funciona igual à Webcam + Conteúdo, mas, quando o conteúdo de uma cena tem um rosto parado, como o convidado de um podcast ou a pessoa do vídeo, o corte vertical do conteúdo se centraliza nele, e na prévia a moldura vai junto. Em jogos, fique na Webcam + Conteúdo: retratos fixos da interface e cutscenes seriam confundidos com pessoas.',
         },
         jogo: {
           pergunta: 'Rostos de personagens do jogo confundem o app?',
