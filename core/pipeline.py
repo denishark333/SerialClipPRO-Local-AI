@@ -200,6 +200,71 @@ def _resolvedor_de_links(entrada, modo_curadoria):
     return lambda: obter_fontes_cdn(entrada)
 
 
+def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudio, marca, estilo,
+                      orig_w, orig_h, execucao):
+    """Legenda, layout, marca e áudio de um corte; renderiza, valida e publica. Devolve o endereço do vídeo."""
+    output_video = os.path.abspath(os.path.join(pasta_temp, f"corte_{timestamp_sessao}_{idx+1}.mp4"))
+
+    srt_param = ""
+    srt_path = None
+    # Podcast automático: perfil 1 ou 2 em cada plano, pelos rostos que aparecem nele.
+    # Webcam + conteúdo: o quadro da webcam acompanha o rosto se ela mudar de lugar.
+    segmentos = segmentos_do_corte(config_estudio, corte['trecho_path'], corte['duracao'],
+        lambda comando, binario=False: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE,
+                                                        stderr=subprocess.PIPE, text=not binario),
+        orig_w, orig_h)
+    if segmentos and modo_podcast(config_estudio):
+        print(f"[Podcast] Corte {idx+1}: " + ', '.join(
+            f"{s[0]:.1f}-{s[1]:.1f}s {'aberto' if s[2] == 'dividido' else 'close'}" for s in segmentos), flush=True)
+    elif segmentos:
+        print(f"[Webcam] Corte {idx+1}: " + ', '.join(
+            f"{s[0]:.1f}-{s[1]:.1f}s " + {'webcam': 'webcam', 'close': 'close (tela cheia)', 'conteudo': 'só conteúdo'}[s[2]]
+            for s in segmentos), flush=True)
+    if corte['palavras'] and len(corte['palavras']) > 0:
+        srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
+        try:
+            escrever_legenda(srt_path, corte['palavras'], estilo, centro=posicao_da_legenda(config_estudio, segmentos))
+
+            srt_param = filtro_legenda(srt_path)
+        except Exception as e:
+            print(f"Erro ao gerar SRT para o corte {idx+1}: {e}")
+
+    filtro, altura_webcam = compor_video(config_estudio, orig_w, orig_h, srt_param, segmentos)
+    map_args = ["-filter_complex", filtro, "-map", "[v_final]", "-map", "0:a"]
+
+    entradas_render = ["ffmpeg", "-y", "-i", corte['trecho_path']]
+    if marca:
+        entradas_render += ["-i", marca['arquivo']]
+        filtro += ';' + filtro_marca(marca, altura_webcam, topo=modo_podcast(config_estudio))
+        map_args = ["-filter_complex", filtro, "-map", "[v_marca]", "-map", "0:a"]
+
+    def tentativa(nome):
+        with estado_lock:
+            estado_pipeline['encoder_tentativa'] = nome
+
+    medida = medir_volume(corte['trecho_path'], lambda comando: executar_comando(
+        comando, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+    audio_final = args_audio(medida)
+    nome_encoder, res_render = renderizar(
+        lambda codec: entradas_render + map_args + codec + audio_final + [output_video],
+        lambda comando: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE,
+                                         stderr=subprocess.PIPE, text=True),
+        f'[Render] Corte {idx+1}', ao_tentar=tentativa)
+    with estado_lock:
+        estado_pipeline['encoder_tentativa'] = None
+        if nome_encoder:
+            estado_pipeline['encoder'] = nome_encoder
+    if nome_encoder is None:
+        raise ErroFFmpeg(tr('ffmpeg.renderizar', numero=idx+1), res_render.stderr)
+    validar_video(output_video, execucao)
+    execucao.verificar()
+    guardar_base_revisao(corte, os.path.basename(output_video), config_estudio, marca, orig_w, orig_h, timestamp_sessao)
+    os.replace(output_video, os.path.join(PASTA_DESTINO, os.path.basename(output_video)))
+    if "curadoria" in corte:
+        salvar_json(os.path.join(PASTA_DESTINO, os.path.basename(output_video) + ".json"), corte["curadoria"])
+    return f"/videos/corte_{timestamp_sessao}_{idx+1}.mp4"
+
+
 def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco=""):
     execucao = execucao or reservar_execucao()
     if execucao is None:
@@ -273,66 +338,10 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
             pct = 50 + int(((idx + 1) / total_validos) * 45)
             atualizar_estado(tr('status.passo3', atual=idx+1, total=total_validos), 3, pct)
             
-            output_video = os.path.abspath(os.path.join(pasta_temp, f"corte_{timestamp_sessao}_{idx+1}.mp4"))
-            
-            srt_param = ""
-            srt_path = None
-            # Podcast automático: perfil 1 ou 2 em cada plano, pelos rostos que aparecem nele.
-            # Webcam + conteúdo: o quadro da webcam acompanha o rosto se ela mudar de lugar.
-            segmentos = segmentos_do_corte(config_estudio, corte['trecho_path'], corte['duracao'],
-                lambda comando, binario=False: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE,
-                                                                stderr=subprocess.PIPE, text=not binario),
-                orig_w, orig_h)
-            if segmentos and modo_podcast(config_estudio):
-                print(f"[Podcast] Corte {idx+1}: " + ', '.join(
-                    f"{s[0]:.1f}-{s[1]:.1f}s {'aberto' if s[2] == 'dividido' else 'close'}" for s in segmentos), flush=True)
-            elif segmentos:
-                print(f"[Webcam] Corte {idx+1}: " + ', '.join(
-                    f"{s[0]:.1f}-{s[1]:.1f}s " + {'webcam': 'webcam', 'close': 'close (tela cheia)', 'conteudo': 'só conteúdo'}[s[2]]
-                    for s in segmentos), flush=True)
-            if corte['palavras'] and len(corte['palavras']) > 0:
-                srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
-                try:
-                    escrever_legenda(srt_path, corte['palavras'], estilo, centro=posicao_da_legenda(config_estudio, segmentos))
-
-                    srt_param = filtro_legenda(srt_path)
-                except Exception as e:
-                    print(f"Erro ao gerar SRT para o corte {idx+1}: {e}")
-
-            filtro, altura_webcam = compor_video(config_estudio, orig_w, orig_h, srt_param, segmentos)
-            map_args = ["-filter_complex", filtro, "-map", "[v_final]", "-map", "0:a"]
-
-            entradas_render = ["ffmpeg", "-y", "-i", corte['trecho_path']]
-            if marca:
-                entradas_render += ["-i", marca['arquivo']]
-                filtro += ';' + filtro_marca(marca, altura_webcam, topo=modo_podcast(config_estudio))
-                map_args = ["-filter_complex", filtro, "-map", "[v_marca]", "-map", "0:a"]
-
-            def tentativa(nome):
-                with estado_lock:
-                    estado_pipeline['encoder_tentativa'] = nome
-
-            medida = medir_volume(corte['trecho_path'], lambda comando: executar_comando(
-                comando, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
-            audio_final = args_audio(medida)
-            nome_encoder, res_render = renderizar(
-                lambda codec: entradas_render + map_args + codec + audio_final + [output_video],
-                lambda comando: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE,
-                                                 stderr=subprocess.PIPE, text=True),
-                f'[Render] Corte {idx+1}', ao_tentar=tentativa)
-            with estado_lock:
-                estado_pipeline['encoder_tentativa'] = None
-                if nome_encoder:
-                    estado_pipeline['encoder'] = nome_encoder
-            if nome_encoder is None:
-                raise ErroFFmpeg(tr('ffmpeg.renderizar', numero=idx+1), res_render.stderr)
-            validar_video(output_video, execucao)
-            execucao.verificar()
-            guardar_base_revisao(corte, os.path.basename(output_video), config_estudio, marca, orig_w, orig_h, timestamp_sessao)
-            os.replace(output_video, os.path.join(PASTA_DESTINO, os.path.basename(output_video)))
-            if "curadoria" in corte:
-                salvar_json(os.path.join(PASTA_DESTINO, os.path.basename(output_video) + ".json"), corte["curadoria"])
-            videos_gerados.append(f"/videos/corte_{timestamp_sessao}_{idx+1}.mp4")
+            videos_gerados.append(_renderizar_corte(
+                idx, corte, pasta_temp=pasta_temp, timestamp_sessao=timestamp_sessao,
+                config_estudio=config_estudio, marca=marca, estilo=estilo, orig_w=orig_w, orig_h=orig_h,
+                execucao=execucao))
 
             with estado_lock:
                 estado_pipeline["videos"] = list(videos_gerados)
