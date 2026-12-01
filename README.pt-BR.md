@@ -13,6 +13,10 @@
   </p>
 
   <p>
+    <a href="https://alternativeto.net/software/serialclippro-local-ai/about/?utm_source=badge&amp;utm_medium=referral"><img alt="Serial ClipPRO | AlternativeTo" src="https://alternativeto.net/static/badges/badge-compact-dark.svg" /></a>
+  </p>
+
+  <p>
     <a href="README.md">English</a> | <b>Português</b>
   </p>
 </div>
@@ -74,6 +78,8 @@ O Modo Estúdio define como a live na horizontal vira um corte vertical.
 
 **React:** para conteúdo de reação, em que você assiste a um vídeo com pessoas. Funciona como a Webcam + Conteúdo, e o conteúdo se centraliza, cena a cena, no rosto de quem está no vídeo. Em jogos, fique na Webcam + Conteúdo: retratos fixos da interface e cutscenes seriam confundidos com pessoas.
 
+![A mesma live de react nas duas abas: na Webcam + Conteúdo a pessoa do vídeo sai cortada; no React, centralizada](assets/readme/08_react_pt.webp)
+
 A montagem também acompanha cada cena: com a webcam na tela, webcam + conteúdo; com a câmera em tela cheia, close no rosto; sem a webcam, só o conteúdo.
 
 ![As três montagens por cena: webcam + conteúdo, close e só conteúdo](assets/readme/04_cenas_pt.webp)
@@ -86,7 +92,7 @@ Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
 - **Aba React:** para conteúdo de reação. Funciona como a Webcam + Conteúdo, e o conteúdo segue o rosto das pessoas do vídeo em cada cena. A Webcam + Conteúdo continua com a posição escolhida, o certo para jogos.
 - **Prévia montada no estúdio:** na Webcam + Conteúdo e no React, dois celulares ao lado da lupa mostram o corte como vai sair (webcam + conteúdo, e close ou só conteúdo), com **Este plano** na cena atual. **Pausar Preview** congela o vídeo e todos os recortes para enquadrar com calma.
 - **Limpar cache mais esperto:** remove só o que nenhum corte usa (bases de cortes apagados, previews antigos e sobras de execuções interrompidas) e mostra no botão quanto espaço dá para liberar.
-- **Mais estabilidade:** cortes de VODs da Twitch saem com vídeo e áudio sincronizados; o preview do estúdio não trava numa queda de rede; um vídeo local movido mostra um aviso claro em vez de abrir outro arquivo; os erros de link mais comuns aparecem numa frase clara.
+- **Mais estabilidade:** cortes de VODs da Twitch saem com vídeo e áudio sincronizados; o preview do estúdio não trava numa queda de rede; a sugestão de onde está a webcam não gruda mais na borda; um vídeo local movido mostra um aviso claro em vez de abrir outro arquivo; os erros de link mais comuns aparecem numa frase clara.
 
 ## Novidades da versão 3.2.2
 

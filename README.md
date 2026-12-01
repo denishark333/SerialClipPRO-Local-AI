@@ -13,6 +13,10 @@
   </p>
 
   <p>
+    <a href="https://alternativeto.net/software/serialclippro-local-ai/about/?utm_source=badge&amp;utm_medium=referral"><img alt="Serial ClipPRO | AlternativeTo" src="https://alternativeto.net/static/badges/badge-compact-dark.svg" /></a>
+  </p>
+
+  <p>
     <b>English</b> | <a href="README.pt-BR.md">Português</a>
   </p>
 </div>
@@ -74,6 +78,8 @@ Studio Mode sets how the horizontal stream becomes a vertical clip.
 
 **React:** for reaction content, where you watch a video with people in it. It works like Webcam + Content, and the content centers, scene by scene, on the face of whoever is in the video. For games, stay on Webcam + Content: fixed portraits in the interface and cutscenes would be mistaken for people.
 
+![The same react stream in both tabs: in Webcam + Content the person in the video is cut off; in React, centered](assets/readme/08_react_en.webp)
+
 The layout also follows each scene: webcam on screen gives webcam + content, the camera full screen gives a close-up on the face, and without the webcam only the content stays.
 
 ![The three per-scene layouts: webcam + content, close-up and content only](assets/readme/04_cenas_en.webp)
@@ -86,7 +92,7 @@ The technical details are in [Studio and branding](#studio-and-branding).
 - **React tab:** for reaction content. It works like Webcam + Content, and the content follows the faces of the people in the video in each scene. Webcam + Content keeps the position you chose, the right choice for games.
 - **Assembled preview in the studio:** in Webcam + Content and React, two phones next to the zoom show the clip as it will come out (webcam + content, and close-up or content only), with **This shot** on the current scene. **Pause Preview** freezes the video and every crop so you can frame calmly.
 - **Smarter Clear cache:** removes only what no clip uses (sources of deleted clips, old previews and leftovers from interrupted runs) and shows on the button how much space can be freed.
-- **More stability:** clips from Twitch VODs come out with video and audio in sync; the studio preview no longer hangs on a network drop; a moved local video shows a clear warning instead of opening another file; the most common link errors show up as a clear sentence.
+- **More stability:** clips from Twitch VODs come out with video and audio in sync; the studio preview no longer hangs on a network drop; the suggestion of where the webcam is no longer sticks to the edge; a moved local video shows a clear warning instead of opening another file; the most common link errors show up as a clear sentence.
 
 ## What's new in version 3.2.2
 
