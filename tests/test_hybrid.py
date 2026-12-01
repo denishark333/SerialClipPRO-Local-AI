@@ -27,6 +27,20 @@ class HybridTests(unittest.TestCase):
         self.assertEqual(curto[0]['inicio'], 0)
         self.assertEqual(curto[0]['fim'], 20)
 
+    def test_video_que_cabe_no_orcamento_e_transcrito_inteiro(self):
+        # 22 min com 40 amostras de 90 s (60 min): uma transcrição contínua, sem emendas.
+        plano = planejar_janelas([100, 500, 900], 1336, 40)
+        self.assertEqual(plano, [{'inicio': 0, 'fim': 1336, 'origem': 'integral'}])
+        # A abertura ignorada continua fora.
+        self.assertEqual(planejar_janelas([], 1336, 40, 120), [{'inicio': 120, 'fim': 1336, 'origem': 'integral'}])
+        # Exatamente no orçamento ainda é inteiro; um segundo além volta às amostras.
+        self.assertEqual(len(planejar_janelas([], 3600, 40)), 1)
+        acima = planejar_janelas([], 3601, 40)
+        self.assertGreater(len(acima), 1)
+        self.assertNotIn('integral', {j['origem'] for j in acima})
+        # O limite de amostras escolhido pelo usuário muda a régua: 10 amostras = 15 min.
+        self.assertGreater(len(planejar_janelas([], 1336, 10)), 1)
+
     def test_nao_junta_contextos_de_amostras_distantes(self):
         grupos = [[{'id': f'{i}-{j}', 'start': i*1000+j*10, 'end': i*1000+j*10+9,
                     'text': 'Conversa com chat', 'amostra': i} for j in range(3)] for i in range(2)]

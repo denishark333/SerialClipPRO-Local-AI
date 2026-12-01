@@ -103,7 +103,7 @@ export default {
     analiseAvancada: 'Análise avançada',
     limiteAmostras: 'Limite de amostras para análise',
     dicaAmostras: 'Controla quantos trechos serão examinados, não a quantidade de cortes gerados. Mais amostras ampliam a cobertura e podem aumentar o tempo de análise.',
-    dicaMinutos: 'Até {minutos} minutos de áudio para transcrição. Regiões fora das amostras podem passar despercebidas.',
+    dicaMinutos: 'Até {minutos} minutos de áudio para transcrição. Vídeos até esse tamanho são transcritos inteiros; nos maiores, regiões fora das amostras podem passar despercebidas.',
     configuracoesAvancadas: 'Configurações avançadas',
     idiomaLive: 'Idioma falado na live',
     idiomasLive: {
@@ -375,7 +375,7 @@ export default {
       duvidas: {
         modos: {
           pergunta: 'Qual modo de seleção eu uso?',
-          resposta: 'Híbrido serve para quase tudo, inclusive VODs longas: ele mapeia o áudio da VOD inteira e transcreve só as amostras mais promissoras. Contexto completo transcreve a VOD toda; a primeira vez demora mais, e as próximas reaproveitam a transcrição. Picos de áudio vai direto nos momentos mais altos, como gritos e risadas.',
+          resposta: 'Híbrido serve para quase tudo, inclusive VODs longas: ele mapeia o áudio da VOD inteira e transcreve só as amostras mais promissoras. Se o vídeo couber no limite de amostras, ele é transcrito inteiro, sem emendas. Contexto completo transcreve a VOD toda; a primeira vez demora mais, e as próximas reaproveitam a transcrição. Picos de áudio vai direto nos momentos mais altos, como gritos e risadas.',
         },
         demora: {
           pergunta: 'Por que uma VOD longa demora tanto?',

@@ -103,7 +103,7 @@ export default {
     analiseAvancada: 'Advanced analysis',
     limiteAmostras: 'Sample limit for analysis',
     dicaAmostras: 'Controls how many segments are examined, not how many clips are generated. More samples widen the coverage and may increase analysis time.',
-    dicaMinutos: 'Up to {minutos} minutes of audio to transcribe. Regions outside the samples may be missed.',
+    dicaMinutos: 'Up to {minutos} minutes of audio to transcribe. Videos up to that length are transcribed whole; in longer ones, regions outside the samples may be missed.',
     configuracoesAvancadas: 'Advanced settings',
     idiomaLive: 'Language spoken in the stream',
     idiomasLive: {
@@ -375,7 +375,7 @@ export default {
       duvidas: {
         modos: {
           pergunta: 'Which selection mode should I use?',
-          resposta: 'Hybrid fits almost everything, long VODs included: it maps the audio of the whole VOD and transcribes only the most promising samples. Full context transcribes the whole VOD; the first run takes longer, and later runs reuse the transcript. Audio peaks goes straight to the loudest moments, like shouting and laughter.',
+          resposta: 'Hybrid fits almost everything, long VODs included: it maps the audio of the whole VOD and transcribes only the most promising samples. If the video fits the sample limit, it is transcribed whole, with no seams. Full context transcribes the whole VOD; the first run takes longer, and later runs reuse the transcript. Audio peaks goes straight to the loudest moments, like shouting and laughter.',
         },
         demora: {
           pergunta: 'Why does a long VOD take so long?',

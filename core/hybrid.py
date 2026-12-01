@@ -20,6 +20,11 @@ def planejar_janelas(picos, duracao, limite=40, ignorar_inicio=0):
     inicio = ignorar_inicio if duracao > ignorar_inicio else 0
     if not math.isfinite(duracao) or duracao <= inicio:
         return []
+    # Quando o orçamento cobre o vídeo inteiro, uma transcrição contínua no lugar de amostras: sem
+    # emendas, um corte nunca termina na borda de uma amostra, e o Whisper não fecha com ponto final
+    # uma frase que continua depois. O áudio transcrito não passa do que o orçamento já permitia.
+    if duracao - inicio <= limite * 90.:
+        return [{'inicio': inicio, 'fim': duracao, 'origem': 'integral'}]
     tamanho = min(90., duracao-inicio)
     quantidade = min(limite, max(1, math.ceil((duracao-inicio)/tamanho)))
     cobertura = max(1, math.ceil(quantidade/3))
@@ -68,8 +73,11 @@ def planejar_picos(picos, duracao, ignorar_inicio=0, tamanho=90.):
     return janelas
 
 
-def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempos, idioma="pt"):
-    """Transcreve uma amostra. Tempos relativos ao início da amostra."""
+def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempos, idioma="pt", ao_progresso=None):
+    """Transcreve uma amostra. Tempos relativos ao início da amostra.
+
+    ``ao_progresso(segundos, duracao)`` acompanha uma amostra longa (o vídeo inteiro).
+    """
     t = time.monotonic()
     res = executar_comando([
         'ffmpeg', '-y', '-ss', str(janela['inicio']), '-i', fonte,
@@ -97,6 +105,8 @@ def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempo
                 if math.isfinite(st) and math.isfinite(et) and et > st and w.word.strip():
                     palavras.append({'start': st, 'end': et, 'word': w.word.strip()})
             segmentos.append({'start': a, 'end': b, 'text': seg.text.strip(), 'palavras': palavras})
+            if ao_progresso:
+                ao_progresso(b, duracao)
         tempos['transcricao_trechos'] += time.monotonic()-t
     finally:
         arquivo.unlink(missing_ok=True)
@@ -164,7 +174,10 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
     segmentos, palavras, grupos = [], [], []
     for indice, janela in enumerate(plano):
         execucao.verificar()
-        atualizar_estado(tr('status.transcrevendo_amostra', rotulo=rotulo, atual=indice+1, total=len(plano), dispositivo=dispositivo()), 2, 25+int(9*indice/len(plano)))
+        if janela.get('origem') == 'integral':
+            atualizar_estado(tr('status.transcrevendo_integral', rotulo=rotulo, pct=0, dispositivo=dispositivo()), 2, 25)
+        else:
+            atualizar_estado(tr('status.transcrevendo_amostra', rotulo=rotulo, atual=indice+1, total=len(plano), dispositivo=dispositivo()), 2, 25+int(9*indice/len(plano)))
         cache = None
         if entrada is not None:
             cache = transcription.CACHE_DIR / 'amostras' / (transcription.chave(
@@ -178,8 +191,15 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
                 t = time.monotonic()
                 modelo = carregar_modelo()
                 tempos['carregamento_whisper'] = time.monotonic()-t
+            progresso = None
+            if janela.get('origem') == 'integral':
+                # Uma amostra só, de vários minutos: a barra anda com a transcrição.
+                def progresso(lido, total):
+                    fracao = min(1., lido / total) if total else 0.
+                    atualizar_estado(tr('status.transcrevendo_integral', rotulo=rotulo, pct=int(100 * fracao),
+                                        dispositivo=dispositivo()), 2, 25 + int(9 * fracao))
             dados = _transcrever_amostra(modelo, fonte, janela, Path(pasta_temp) / f"amostra_{indice}.wav",
-                                         execucao, termos, tempos, idioma)
+                                         execucao, termos, tempos, idioma, ao_progresso=progresso)
             execucao.verificar()
             if cache:
                 transcription.salvar_json(cache, dados)
