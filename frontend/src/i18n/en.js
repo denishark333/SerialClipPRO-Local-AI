@@ -224,7 +224,7 @@ export default {
     continuarPreview: 'Resume Preview',
     webcamLivre: 'The frame is not 16:9: the webcam goes in whole and the leftover space gets the same webcam, blurred.',
     webcamReencontrada: 'Webcam found again',
-    webcamReencontradaDica: 'In this scene the webcam is somewhere else: the app found it again by the face and uses the lilac frame. Click it to move your frame there.',
+    webcamReencontradaDica: 'In this scene the webcam is somewhere else: the app found it again by the face and uses the lilac frame. Click its label to move your frame there.',
     webcamUsarAqui: 'Click to move the webcam frame here',
     cenaClose: 'Close-up (full screen)',
     cenaConteudo: 'This scene: content only',

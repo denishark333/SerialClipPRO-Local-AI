@@ -224,7 +224,7 @@ export default {
     pausarPreview: 'Pausar Preview',
     continuarPreview: 'Continuar Preview',
     webcamReencontrada: 'Webcam reencontrada',
-    webcamReencontradaDica: 'Nesta cena a webcam está em outro lugar: o app a reencontrou pelo rosto e usa o quadro lilás. Clique nele para levar o seu quadro para lá.',
+    webcamReencontradaDica: 'Nesta cena a webcam está em outro lugar: o app a reencontrou pelo rosto e usa o quadro lilás. Clique no rótulo dele para levar o seu quadro para lá.',
     webcamUsarAqui: 'Clique para levar o quadro da webcam para cá',
     cenaClose: 'Close (tela cheia)',
     cenaConteudo: 'Nesta cena: só conteúdo',

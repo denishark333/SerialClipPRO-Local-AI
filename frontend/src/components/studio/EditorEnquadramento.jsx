@@ -109,7 +109,9 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   const quadroClose = closeAtual ? planoAtual.quadros.centro : { x: (100 - larguraClose) / 2, y: 0, width: larguraClose, height: 100 };
   const quadrosDivididos = podcast && planoAtual && !closeAtual && !ajustarAreas ? planoAtual.quadros : { esquerda, direita };
   // Webcam desta cena: reencontrada pelo rosto, ou a desenhada (também durante o arraste).
-  const webcamMovida = !podcast && !isInteracting && planoAtual?.perfil === 'webcam' && planoAtual.movida ? planoAtual.quadros.webcam : null;
+  const sugestao = !podcast && !isInteracting && planoAtual?.perfil === 'webcam' && planoAtual.movida ? planoAtual.quadros.webcam : null;
+  // Sugestão no mesmo lugar do quadro atual (por exemplo, logo depois de usá-la) não aparece.
+  const webcamMovida = sugestao && (Math.abs(sugestao.x - webcamBox.x) > 1 || Math.abs(sugestao.y - webcamBox.y) > 1) ? sugestao : null;
   // Cenas sem a webcam: câmera em tela cheia (close no rosto) ou só conteúdo; a lupa fica apagada.
   const cenaSemWebcam = !podcast && !isInteracting && ['close', 'conteudo'].includes(planoAtual?.perfil) ? planoAtual : null;
   // Ordem no corte vertical: a metade de cima primeiro.

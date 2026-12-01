@@ -61,13 +61,15 @@ export function QuadrosNoVideo({
 
       {/* Webcam reencontrada pelo rosto nesta cena (o render usa este quadro nela). Um clique leva o
           quadro desenhado para lá: vira a nova referência. */}
+      {/* Só o rótulo é clicável: o tracejado não pode cobrir o quadro arrastável da webcam. */}
       {webcamMovida && (
-        <button type="button" title={t('estudio.webcamUsarAqui')}
-          onClick={onUsarWebcamMovida}
-          style={posicao(webcamMovida)}
-          className="absolute border-2 border-dashed border-fuchsia-400 bg-fuchsia-400/10 hover:bg-fuchsia-400/25 rounded-lg cursor-pointer flex items-start justify-center z-20 transition-all duration-300">
-          <span className="mt-1 bg-black/60 px-2 py-0.5 rounded text-[10px] font-mono text-white font-bold truncate">{t('estudio.webcamReencontrada')}</span>
-        </button>
+        <div style={posicao(webcamMovida)}
+          className="absolute border-2 border-dashed border-fuchsia-400 bg-fuchsia-400/10 rounded-lg pointer-events-none flex items-start justify-center z-20 transition-all duration-300">
+          <button type="button" title={t('estudio.webcamUsarAqui')} onClick={onUsarWebcamMovida}
+            className="pointer-events-auto mt-1 bg-black/70 hover:bg-fuchsia-600/80 px-2 py-0.5 rounded text-[10px] font-mono text-white font-bold truncate cursor-pointer">
+            {t('estudio.webcamReencontrada')}
+          </button>
+        </div>
       )}
 
       {/* Câmera em tela cheia nesta cena: o corte vira um close vertical no rosto */}

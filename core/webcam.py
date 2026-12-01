@@ -139,6 +139,24 @@ def rosto_do_conteudo(amostras, caixa, streamer=None):
     return round(sum(r['cx'] for r in maior) / len(maior), 3)
 
 
+#: Folga (fração do tamanho do quadro) entre o rosto e a borda quando o quadro só desliza até ele.
+FOLGA_ROSTO = .08
+
+
+def _conter(caixa, rosto):
+    """Quadro do mesmo tamanho deslocado o mínimo para conter o rosto, dentro da tela.
+
+    Para o rosto logo fora do quadro desenhado: a webcam da live é um overlay fixo e quem se mexe
+    é o streamer. Recentralizar empurraria o quadro para fora da tela e o prenderia na borda.
+    """
+    x, y, w, h = caixa
+    esquerda, direita = rosto['x'] - FOLGA_ROSTO * w, rosto['x'] + rosto['w'] + FOLGA_ROSTO * w
+    cima, baixo = rosto['y'] - FOLGA_ROSTO * h, rosto['y'] + rosto['h'] + FOLGA_ROSTO * h
+    nx = min(max(x, direita - w), esquerda) if direita - esquerda <= w else rosto['cx'] - w / 2
+    ny = min(max(y, baixo - h), cima) if baixo - cima <= h else rosto['y'] + rosto['h'] / 2 - h / 2
+    return (min(1 - w, max(0, nx)), min(1 - h, max(0, ny)), w, h)
+
+
 def _mover(caixa, rosto, posicao):
     """Quadro do mesmo tamanho com o rosto na posição relativa ``posicao``, dentro da tela."""
     x, y, w, h = caixa
@@ -187,7 +205,9 @@ def quadros_por_cena(config, cenas_amostradas):
     for inicio, fim, onde, rosto, amostras in cenas:
         # O terceiro item é o foco do conteúdo: o rosto dele (react, entrevista) ou None (posição escolhida).
         if onde in ('perto', 'longe'):
-            movida = _mover(caixa, rosto, posicao)
+            # Perto: o streamer se inclinou para fora do quadro; ele só desliza até o rosto.
+            # Longe: a webcam mudou de lugar na tela; o quadro vai até ela, com o rosto onde costuma ficar.
+            movida = _conter(caixa, rosto) if onde == 'perto' else _mover(caixa, rosto, posicao)
             atual = ('webcam', movida, foco(amostras, movida, rosto))
         elif onde == 'dentro':
             atual = ('webcam', caixa, foco(amostras, caixa, rosto))

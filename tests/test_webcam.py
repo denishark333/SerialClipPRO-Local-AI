@@ -152,3 +152,25 @@ class RostoDoConteudoTests(TestCase):
             segmentos = webcam.segmentos(REACT, 'v.mp4', 10, None)
         self.assertEqual(segmentos[0][2], 'webcam')
         self.assertAlmostEqual(segmentos[0][3]['foco_conteudo'], .28)
+
+
+class SugestaoDoQuadroTests(TestCase):
+    """A webcam da live é um overlay fixo: o streamer que se inclina não arrasta o quadro para a borda."""
+
+    def test_rosto_perto_desliza_o_minimo_sem_recentralizar(self):
+        # Quadro no canto superior direito; o rosto sai um pouco pela esquerda dele.
+        config = {'modo_estudio_ativo': True, 'crop_webcam': {'x': 75.0, 'y': 1.0, 'w': 20.0, 'h': 30.0}}
+        caixa = (.75, .01, .20, .30)
+        dentro = rosto(.85, y=.08, w=.06)
+        fora = rosto(.74, y=.08, w=.06)
+        cenas = [(0, 10, [[dentro]] * 3), (10, 20, [[fora]] * 3)]
+        movida = next(q[3] for q in webcam.quadros_por_cena(config, cenas) if q[4])
+        # Desliza só até conter o rosto (borda esquerda logo antes dele), sem colar na borda da tela.
+        self.assertAlmostEqual(movida['x'], (fora['x'] - webcam.FOLGA_ROSTO * caixa[2]) * 100, places=3)
+        self.assertAlmostEqual(movida['y'], 1.0, places=3)
+        self.assertLess(movida['x'] + movida['w'], 100)
+
+    def test_webcam_que_mudou_de_lugar_continua_recentralizando(self):
+        cenas = [(0, 10, [[rosto(.91)]] * 3), (10, 20, [[rosto(.07)]] * 3)]
+        movida = next(q[3] for q in webcam.quadros_por_cena(CONFIG, cenas) if q[4])
+        self.assertAlmostEqual(movida['x'] + (.91 - .858) * 100, 7, delta=.5)
