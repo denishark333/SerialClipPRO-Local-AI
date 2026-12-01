@@ -54,13 +54,16 @@ def pausas(palavras):
             if b['start'] - a['end'] >= PAUSA_MINIMA]
 
 
-def refinar(palavras, inicio, fim, minimo=15.0, maximo=90.0):
+def refinar(palavras, inicio, fim, minimo=15.0, maximo=90.0, tolerancia=None):
     """Ajusta (inicio, fim) às frases e pausas de ``palavras``.
 
     ``palavras`` deve estar em ordem e pertencer a um trecho contínuo de fala.
-    Retorna o novo (inicio, fim) ou None quando nenhum ajuste respeita a
-    duração; nesse caso, quem chama mantém o intervalo original.
+    ``maximo`` é a duração-alvo; ``tolerancia`` (padrão: o próprio máximo) é até
+    onde o corte pode passar dele para terminar a frase em andamento, em vez de
+    cortar no meio da fala. Retorna o novo (inicio, fim) ou None quando nenhum
+    ajuste respeita a duração; nesse caso, quem chama mantém o intervalo original.
     """
+    tolerancia = max(maximo, tolerancia if tolerancia is not None else maximo)
     palavras = [p for p in palavras if _valida(p)]
     if not palavras:
         return None
@@ -72,7 +75,7 @@ def refinar(palavras, inicio, fim, minimo=15.0, maximo=90.0):
     ultima = _ajustar_fim(palavras, dentro[-1])
     if ultima <= primeira:
         return None
-    ultima = _limitar_duracao(palavras, primeira, ultima, minimo, maximo)
+    ultima = _limitar_duracao(palavras, primeira, ultima, minimo, maximo, tolerancia)
     if ultima is None:
         return None
 
@@ -80,7 +83,7 @@ def refinar(palavras, inicio, fim, minimo=15.0, maximo=90.0):
     novo_inicio = _alinhar_inicio(palavras[primeira]['start'], silencios)
     novo_fim = _alinhar_fim(palavras[ultima]['end'], silencios)
     # O alinhamento só alarga o corte; o teto continua valendo.
-    novo_fim = min(novo_fim, novo_inicio + maximo)
+    novo_fim = min(novo_fim, novo_inicio + tolerancia)
     return max(0.0, novo_inicio), novo_fim
 
 
@@ -115,18 +118,26 @@ def _ajustar_fim(palavras, indice):
     return indice
 
 
-def _limitar_duracao(palavras, primeira, ultima, minimo, maximo):
+def _limitar_duracao(palavras, primeira, ultima, minimo, maximo, tolerancia=None):
     inicio = palavras[primeira]['start']
+    tolerancia = maximo if tolerancia is None else tolerancia
 
     def duracao(i):
         return palavras[i]['end'] - inicio
 
     if duracao(ultima) > maximo:
-        cabem = [i for i in range(ultima, primeira, -1) if duracao(i) <= maximo]
-        if not cabem:
-            return None
-        frases = [i for i in cabem if termina_frase(palavras[i])]
-        ultima = frases[0] if frases else cabem[0]
+        # Passar do alvo só para terminar a frase em andamento nele, e até a tolerância:
+        # cortar no meio da fala soa pior que alguns segundos a mais.
+        fecha = next((i for i in range(primeira, ultima + 1)
+                      if duracao(i) > maximo and termina_frase(palavras[i])), None)
+        if fecha is not None and duracao(fecha) <= tolerancia:
+            ultima = fecha
+        else:
+            cabem = [i for i in range(ultima, primeira, -1) if duracao(i) <= maximo]
+            if not cabem:
+                return None
+            frases = [i for i in cabem if termina_frase(palavras[i])]
+            ultima = frases[0] if frases else cabem[0]
 
     if duracao(ultima) < minimo:
         for candidato in range(ultima + 1, len(palavras)):
@@ -137,7 +148,7 @@ def _limitar_duracao(palavras, primeira, ultima, minimo, maximo):
                 if duracao(ultima) >= minimo:
                     break
 
-    return ultima if minimo <= duracao(ultima) <= maximo else None
+    return ultima if minimo <= duracao(ultima) <= tolerancia else None
 
 
 def _alinhar_inicio(inicio, silencios):

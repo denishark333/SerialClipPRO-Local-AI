@@ -164,7 +164,7 @@ export default {
     motivosDescartes: 'Discard reasons',
     descartes: {
       abaixo_minimo: 'Under 15 seconds',
-      acima_maximo: 'Over 90 seconds',
+      acima_maximo: 'Over 120 seconds',
       ids_inexistentes: 'IDs missing from the window',
       ordem_invalida: 'Start after end',
       nao_detalhado: 'Reason not detailed',
@@ -365,7 +365,7 @@ export default {
         },
         curadoria: {
           titulo: '② The AI picks the moments',
-          texto: 'The app transcribes the speech, splits the stream into blocks and the AI scores each moment: interest, clarity and payoff. Each clip starts and ends at the pauses between sentences and runs 15 to 90 seconds. Monitoring shows the current step, and Run and curation details lets you download the curation report.',
+          texto: 'The app transcribes the speech, splits the stream into blocks and the AI scores each moment: interest, clarity and payoff. Each clip starts and ends at the pauses between sentences and runs 15 to 90 seconds; it only goes past that, up to 120, to finish the sentence in progress. Monitoring shows the current step, and Run and curation details lets you download the curation report.',
         },
         galeria: {
           titulo: '③ Gallery and export',
@@ -387,7 +387,7 @@ export default {
         },
         menosCortes: {
           pergunta: 'I asked for 20 clips and got fewer. Is that an error?',
-          resposta: 'No. The limit is a maximum: the app only delivers stretches that passed the evaluation and run 15 to 90 seconds. To widen the search, raise the sample limit in Advanced analysis or use Full context.',
+          resposta: 'No. The limit is a maximum: the app only delivers stretches that passed the evaluation and run 15 to 90 seconds (up to 120 when a sentence needs finishing). To widen the search, raise the sample limit in Advanced analysis or use Full context.',
         },
         link: {
           pergunta: 'The link failed or extraction stopped halfway.',

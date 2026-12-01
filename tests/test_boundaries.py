@@ -46,6 +46,33 @@ class RefinarTests(unittest.TestCase):
         self.assertLessEqual(fim - inicio, 30)
         self.assertGreaterEqual(fim - inicio, 15)
 
+    # Frases terminam em 4,95, 10,95, 16,95, 22,95, 28,95, 34,95, 40,95 s...
+    def test_passa_do_alvo_so_para_terminar_a_frase_em_andamento(self):
+        palavras = fala(*[FRASE] * 10)
+        _, fim = boundaries.refinar(palavras, 0.0, 33.0, minimo=15, maximo=30, tolerancia=40)
+        # A frase em andamento aos 30 s termina em 34,95: o corte vai até ela, não para em 28,95.
+        self.assertGreater(fim, 34.95)
+        self.assertLess(fim, 36.0)
+
+    def test_sem_tolerancia_continua_parando_antes_do_alvo(self):
+        palavras = fala(*[FRASE] * 10)
+        _, fim = boundaries.refinar(palavras, 0.0, 33.0, minimo=15, maximo=30)
+        self.assertLessEqual(fim, 30.0)
+        self.assertGreater(fim, 28.95)
+
+    def test_tolerancia_nao_atravessa_outras_frases(self):
+        palavras = fala(*[FRASE] * 10)
+        # A sugestão vai até 45 s, mas só a frase em andamento no alvo (até 34,95) entra.
+        _, fim = boundaries.refinar(palavras, 0.0, 45.0, minimo=15, maximo=30, tolerancia=40)
+        self.assertGreater(fim, 34.95)
+        self.assertLess(fim, 36.0)
+
+    def test_frase_que_passa_da_tolerancia_volta_para_o_alvo(self):
+        palavras = fala(*[FRASE] * 10)
+        _, fim = boundaries.refinar(palavras, 0.0, 33.0, minimo=15, maximo=30, tolerancia=33)
+        self.assertLessEqual(fim, 30.0)
+        self.assertGreater(fim, 28.95)
+
     def test_estende_ate_a_duracao_minima(self):
         palavras = fala(*[FRASE] * 6)
         inicio, fim = boundaries.refinar(palavras, 0.0, 4.0, minimo=15, maximo=90)

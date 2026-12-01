@@ -83,8 +83,10 @@ Não invente falas, nomes, ações visuais ou timestamps ausentes da transcriç�
 Responda no schema JSON solicitado."""
 
 
-#: Duração aceita para um corte.
+#: Duração aceita para um corte. O máximo é o alvo: a IA e as fusões miram nele.
 DURACAO_MINIMA, DURACAO_MAXIMA = 15.0, 90.0
+#: Teto real: o corte só passa do máximo para terminar a frase em andamento, até aqui.
+DURACAO_TOLERANCIA = 120.0
 #: A ampliação não atravessa pausas maiores que isto (provável mudança de assunto).
 PAUSA_MAXIMA_AMPLIACAO = 8.0
 
@@ -222,7 +224,8 @@ def ajustar_limites(candidatos, palavras, duracao_total):
         vizinhas = [p for p in palavras
                     if inicio - 120 < p["start"] < fim + 120
                     and p.get("amostra") == candidato.get("amostra")]
-        novo = refinar(vizinhas, inicio, fim, minimo=15.0, maximo=90.0)
+        novo = refinar(vizinhas, inicio, fim, minimo=DURACAO_MINIMA, maximo=DURACAO_MAXIMA,
+                       tolerancia=DURACAO_TOLERANCIA)
         if novo is None:
             candidato["limites"] = "originais"
             continue
@@ -391,7 +394,9 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
                         a, b = _ampliar(decisao, a, b, trechos, posicao)
                         if b['end'] - a['start'] < DURACAO_MINIMA:
                             causa = 'abaixo_minimo'
-                    elif decisao['duracao_segundos'] > DURACAO_MAXIMA:
+                    # Um momento um pouco acima do alvo não é descartado inteiro: o ajuste de
+                    # limites o traz para o alvo, ou fecha a frase dentro da tolerância.
+                    elif decisao['duracao_segundos'] > DURACAO_TOLERANCIA:
                         causa = 'acima_maximo'
                 if causa:
                     decisao["validacao"] = "IDs ou duração inválidos"

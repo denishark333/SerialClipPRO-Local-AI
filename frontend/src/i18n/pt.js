@@ -164,7 +164,7 @@ export default {
     motivosDescartes: 'Motivos dos descartes',
     descartes: {
       abaixo_minimo: 'Abaixo de 15 segundos',
-      acima_maximo: 'Acima de 90 segundos',
+      acima_maximo: 'Acima de 120 segundos',
       ids_inexistentes: 'IDs ausentes na janela',
       ordem_invalida: 'Início após o fim',
       nao_detalhado: 'Motivo não detalhado',
@@ -365,7 +365,7 @@ export default {
         },
         curadoria: {
           titulo: '② A IA escolhe os momentos',
-          texto: 'O app transcreve as falas, divide a live em blocos e a IA dá notas a cada momento: interesse, clareza e desfecho. Cada corte começa e termina nas pausas entre frases, com 15 a 90 segundos. O Monitoramento mostra a etapa atual, e em Detalhes da execução você baixa o relatório da curadoria.',
+          texto: 'O app transcreve as falas, divide a live em blocos e a IA dá notas a cada momento: interesse, clareza e desfecho. Cada corte começa e termina nas pausas entre frases, com 15 a 90 segundos; passa disso, até 120, só para terminar a frase em andamento. O Monitoramento mostra a etapa atual, e em Detalhes da execução você baixa o relatório da curadoria.',
         },
         galeria: {
           titulo: '③ Galeria e exportação',
@@ -387,7 +387,7 @@ export default {
         },
         menosCortes: {
           pergunta: 'Pedi 20 cortes e vieram menos. É erro?',
-          resposta: 'Não. O limite é um máximo: o app só entrega os trechos que passaram na avaliação e têm entre 15 e 90 segundos. Para ampliar a busca, aumente o limite de amostras em Análise avançada ou use o Contexto completo.',
+          resposta: 'Não. O limite é um máximo: o app só entrega os trechos que passaram na avaliação e têm entre 15 e 90 segundos (até 120 quando é preciso terminar uma frase). Para ampliar a busca, aumente o limite de amostras em Análise avançada ou use o Contexto completo.',
         },
         link: {
           pergunta: 'O link deu erro ou a extração parou no meio.',

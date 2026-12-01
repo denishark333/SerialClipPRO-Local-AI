@@ -60,11 +60,20 @@ class DiagnosticoTests(unittest.TestCase):
         self.assertNotIn('não foram avaliados', rel['resumo_curadoria']['mensagem'])
 
     def test_duracoes_tem_motivos_distintos(self):
-        for inicio, fim, causa in [('s0', 's1', 'acima_maximo'), ('s0', 's0', 'abaixo_minimo')]:
+        # Com segmentos de 25 s, s0 a s1 dura 125 s: acima da tolerância de 120 s.
+        for inicio, fim, causa, segmento in [('s0', 's1', 'acima_maximo', 25), ('s0', 's0', 'abaixo_minimo', 10)]:
             rel, _ = self.analisar(resposta={'momentos': [dict(
                 inicio_id=inicio, fim_id=fim, categoria='outro', avaliacao='revisar',
-                interesse=2, clareza=2, desfecho=2, motivo='Trecho para revisão.', fala_chave='trecho')]}, duracao_segmento=10)
+                interesse=2, clareza=2, desfecho=2, motivo='Trecho para revisão.', fala_chave='trecho')]},
+                duracao_segmento=segmento)
             self.assertGreater(rel['resumo_curadoria']['descartes'][causa], 0)
+
+    def test_momento_um_pouco_acima_do_alvo_nao_e_descartado(self):
+        # s0 a s1 dura 110 s: passa do alvo de 90 s, mas cabe na tolerância.
+        rel, _ = self.analisar(resposta={'momentos': [dict(
+            inicio_id='s0', fim_id='s1', categoria='outro', avaliacao='revisar',
+            interesse=2, clareza=2, desfecho=2, motivo='Trecho para revisão.', fala_chave='trecho')]}, duracao_segmento=10)
+        self.assertEqual(rel['resumo_curadoria']['descartes'].get('acima_maximo', 0), 0)
 
     def test_um_descarte_com_cortes_aprovados_e_sucesso(self):
         resumo = {'situacao': 'completa', 'falhas_analise': 0, 'decisoes_invalidas': 1, 'sugestoes': 0}
