@@ -168,6 +168,38 @@ def obter_dimensoes_video(caminho_ou_url, execucao=None):
         print(f"Erro ao obter dimensões via ffprobe: {e}. Usando padrão 1920x1080.")
     return 1920, 1080
 
+def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
+    """(áudio da análise, vídeo dos cortes) pela origem: YouTube, Twitch/Kick ou arquivo local."""
+    if entrada.startswith("http://") or entrada.startswith("https://"):
+        if "youtube.com" in entrada or "youtu.be" in entrada:
+            if modo_curadoria in AMOSTRADOS:
+                audio_analise_path, video_corte_fonte = obter_stream_youtube(limpar_url_youtube(entrada), incluir_audio=True)
+            else:
+                audio_analise_path, video_corte_fonte = preparar_origem_youtube(entrada, pasta_temp, execucao)
+            print("Fontes de áudio e vídeo do YouTube preparadas.")
+        else:
+            audio_analise_path, video_corte_fonte = obter_fontes_cdn(entrada)
+            print("Link CDN da Twitch/Kick obtido com sucesso."
+                  + (" Análise usará só o áudio." if audio_analise_path != video_corte_fonte else ""))
+    else:
+        video_corte_fonte = arquivo_local(entrada)
+        audio_analise_path = video_corte_fonte
+        print(f"Utilizando ficheiro local: {video_corte_fonte}")
+        # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
+        if not tem_audio(video_corte_fonte, execucao):
+            raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
+    return audio_analise_path, video_corte_fonte
+
+
+def _resolvedor_de_links(entrada, modo_curadoria):
+    """Função que pede links novos à plataforma (os de CDN vencem durante análises longas); None se local."""
+    if not entrada.startswith(("http://", "https://")):
+        return None
+    if "youtube.com" in entrada or "youtu.be" in entrada:
+        return lambda: obter_stream_youtube(limpar_url_youtube(entrada), incluir_audio=modo_curadoria in AMOSTRADOS)
+    return lambda: obter_fontes_cdn(entrada)
+
+
 def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco=""):
     execucao = execucao or reservar_execucao()
     if execucao is None:
@@ -197,28 +229,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         # PASSO 1: Obtenção inteligente (Áudio leve para YT / CDN / Local)
         # -------------------------------------------------------------
         atualizar_estado(tr('status.passo1'), 1, 10)
-        
-        audio_analise_path = None
-        video_corte_fonte = None
-
-        if entrada.startswith("http://") or entrada.startswith("https://"):
-            if "youtube.com" in entrada or "youtu.be" in entrada:
-                if modo_curadoria in AMOSTRADOS:
-                    audio_analise_path, video_corte_fonte = obter_stream_youtube(limpar_url_youtube(entrada), incluir_audio=True)
-                else:
-                    audio_analise_path, video_corte_fonte = preparar_origem_youtube(entrada, pasta_temp, execucao)
-                print("Fontes de áudio e vídeo do YouTube preparadas.")
-            else:
-                audio_analise_path, video_corte_fonte = obter_fontes_cdn(entrada)
-                print("Link CDN da Twitch/Kick obtido com sucesso."
-                      + (" Análise usará só o áudio." if audio_analise_path != video_corte_fonte else ""))
-        else:
-            video_corte_fonte = arquivo_local(entrada)
-            audio_analise_path = video_corte_fonte
-            print(f"Utilizando ficheiro local: {video_corte_fonte}")
-            # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
-            if not tem_audio(video_corte_fonte, execucao):
-                raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
+        audio_analise_path, video_corte_fonte = _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao)
 
         orig_w, orig_h = obter_dimensoes_video(video_corte_fonte, execucao)
         print(f"Resolução de origem detectada pelo pipeline: {orig_w}x{orig_h}")
@@ -235,16 +246,10 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
             raise ValueError(tr('pipeline.modo_invalido'))
         # Os três modos usam a mesma curadoria: transcrevem (a fonte inteira ou
         # amostras), avaliam todos os trechos e escolhem os melhores pela nota.
-        resolver_video = None
-        if entrada.startswith(("http://", "https://")):
-            if "youtube.com" in entrada or "youtu.be" in entrada:
-                resolver_video = lambda: obter_stream_youtube(limpar_url_youtube(entrada),
-                                                              incluir_audio=modo_curadoria in AMOSTRADOS)
-            else:
-                resolver_video = lambda: obter_fontes_cdn(entrada)
         cortes_validados = preparar_cortes_contextuais(
             entrada, audio_analise_path, video_corte_fonte, pasta_temp,
-            max_cortes, execucao, ignorar_inicio_segundos, termos_jogo, resolver_video=resolver_video,
+            max_cortes, execucao, ignorar_inicio_segundos, termos_jogo,
+            resolver_video=_resolvedor_de_links(entrada, modo_curadoria),
             modo=modo_curadoria, limite_amostras=limite_amostras, idioma=idioma, foco=foco,
         )
 
