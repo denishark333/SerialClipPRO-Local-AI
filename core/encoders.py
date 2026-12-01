@@ -96,7 +96,8 @@ def renderizar(montar, executar, rotulo, ao_tentar=None):
             print(f'{rotulo}: codificado com {nome}.', flush=True)
             return nome, resultado
         falharam.append(nome)
-        print(f'{rotulo}: {nome} falhou: {_texto(resultado.stderr)[-500:]}', flush=True)
+        from core import registro
+        registro.aviso('ffmpeg', f'{rotulo}: {nome} falhou: {_texto(resultado.stderr)[-500:]}')
     return None, resultado
 
 

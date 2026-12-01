@@ -16,13 +16,10 @@ def run():
     if not desktop_mutex:
         raise ctypes.WinError()
     from core.config import DATA_DIR, BASE_DIR
-    logs = DATA_DIR / 'logs'
-    logs.mkdir(parents=True, exist_ok=True)
-    if sys.stdout is None:
-        sys.stdout = open(logs / 'desktop.log', 'a', encoding='utf-8', buffering=1)
-    if sys.stderr is None:
-        sys.stderr = sys.stdout
-    logging.basicConfig(filename=str(logs / 'errors.log'), level=logging.INFO)
+    from core import registro
+    from core.version import APP_VERSION
+    # Sem console (o app instalado), os print viram a atividade do desktop.log, com data e rotação.
+    registro.configurar(DATA_DIR / 'logs', APP_VERSION, redirecionar_saida=sys.stdout is None)
     import webview
     import uvicorn
     from core.local_server import LocalServer
@@ -46,7 +43,8 @@ def run():
         sock.bind(('127.0.0.1', 0))
         sock.listen(128)
         port = sock.getsockname()[1]
-        server = LocalServer(uvicorn.Config(app, host='127.0.0.1', port=port, log_level='warning'))
+        # log_config=None: o uvicorn usa o registro do app (mesmo filtro de ruído, mesmos arquivos).
+        server = LocalServer(uvicorn.Config(app, host='127.0.0.1', port=port, log_level='warning', log_config=None))
         thread = threading.Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True)
         thread.start()
         try:
@@ -161,7 +159,7 @@ if __name__ == '__main__':
     try:
         run()
     except Exception as error:
-        logging.exception('Falha ao abrir desktop')
+        logging.getLogger('clippro.app').exception('Falha ao abrir desktop')
         import ctypes
         try:
             from core.textos import tr

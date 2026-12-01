@@ -11,6 +11,7 @@ from core.execution import PipelineCancelado
 from core.curation_status import resumir_curadoria, tipo_falha
 from core.boundaries import refinar
 from core import ia, transcription
+from core import registro as registro_log
 from core.idiomas import nome as nome_idioma
 
 OPCOES_LLM = {"temperature": 0.1, "num_predict": 2048, "num_ctx": 8192}
@@ -418,7 +419,8 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
             execucao.verificar()
             falhas_consecutivas += 1
             registro.update(estado="nao_avaliado", tipo_erro=tipo_falha(erro), erro=str(erro))
-            print(f"[Curadoria] Bloco {indice+1}/{len(janelas)} não avaliado ({registro['tipo_erro']}): {erro}")
+            registro_log.aviso('ia', f"Curadoria: bloco {indice+1}/{len(janelas)} não avaliado ({registro['tipo_erro']}, "
+                                     f"modelo {modelo_llm}): {erro}")
         if salvar_progresso:
             salvar_progresso(relatorio)
     execucao.verificar()
@@ -431,8 +433,10 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
     if any(c['avaliacao'] == 'sugestao' for c in relatorio['selecionados']):
         relatorio['fallback'] = relatorio['resumo_curadoria']['mensagem']
     resumo = relatorio['resumo_curadoria']
-    print(f"[Curadoria] {resumo['analisadas']}/{resumo['janelas']} blocos avaliados; "
-          f"{resumo['falhas_tentadas']} falhas; {resumo['suspensas']} suspensos. {resumo['mensagem']}")
+    linha = (f"Curadoria: {resumo['analisadas']}/{resumo['janelas']} blocos avaliados; "
+             f"{resumo['falhas_tentadas']} falhas; {resumo['suspensas']} suspensos. {resumo['mensagem']}")
+    # Com blocos perdidos, o resumo vai para o errors.log: explica uma curadoria fraca.
+    (registro_log.aviso if resumo['falhas_tentadas'] or resumo['suspensas'] else registro_log.atividade)('ia', linha)
     if salvar_progresso:
         salvar_progresso(relatorio)
     return relatorio

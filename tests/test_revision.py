@@ -109,9 +109,9 @@ class SocialTests(unittest.TestCase):
     def test_sem_webview2_o_seletor_continua_o_do_windows(self):
         janela = MagicMock()
         janela.native.Invoke.side_effect = RuntimeError('sem WebView2')
-        with contextlib.redirect_stdout(io.StringIO()) as saida:
+        with self.assertLogs('clippro.app', 'WARNING') as registro:
             social.seletor_em_exportados(janela)
-        self.assertIn('[Social]', saida.getvalue())
+        self.assertIn('Social', registro.output[0])
 
 
 @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')

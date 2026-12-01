@@ -1,9 +1,20 @@
 import contextlib
 import io
+import logging
 import unittest
 from unittest.mock import MagicMock, patch
 
 from core import whisper
+
+
+class Coletor(logging.Handler):
+    """Guarda as mensagens de um logger."""
+    def __init__(self):
+        super().__init__()
+        self.linhas = []
+
+    def emit(self, registro):
+        self.linhas.append(registro.getMessage())
 
 
 class CarregarModeloTests(unittest.TestCase):
@@ -24,9 +35,15 @@ class CarregarModeloTests(unittest.TestCase):
                 patch('ctranslate2.get_cuda_device_count', return_value=gpus), \
                 patch('ctranslate2.get_supported_compute_types', return_value=set(precisoes)), \
                 contextlib.redirect_stdout(io.StringIO()) as saida:
-            primeiro = whisper.carregar_modelo()
-            segundo = whisper.carregar_modelo()
-        return primeiro, segundo, classe, saida.getvalue()
+            # Avisos (GPU recusada) saem pelo registro do app, não pelo print.
+            avisos = Coletor()
+            logging.getLogger('clippro.transcricao').addHandler(avisos)
+            try:
+                primeiro = whisper.carregar_modelo()
+                segundo = whisper.carregar_modelo()
+            finally:
+                logging.getLogger('clippro.transcricao').removeHandler(avisos)
+        return primeiro, segundo, classe, saida.getvalue() + '\n'.join(avisos.linhas)
 
     def test_usa_gpu_testada_com_a_melhor_precisao(self):
         primeiro, segundo, classe, saida = self.carregar()

@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, FileResponse
 from core.context_pipeline import REPORT_DIR
 from core.clip_order import chave_corte
+from core import registro as registro_log
 import json
 from api.origem import origem_permitida
 from api.models import PipelineRequest, StudioConfigRequest, ExportRequest, PlanosPreviewRequest
@@ -89,14 +90,14 @@ def disparar_geracao_preview(data: PipelineRequest, background_tasks: Background
         caminho_completo = os.path.join(PASTA_TEMP, nome_arquivo)
 
         if os.path.exists(caminho_completo) and os.path.getsize(caminho_completo) > 0:
-            print(f"[Cache Hit] Preview já existe para a chave: {chave_vod}")
+            print(f"[Estúdio] Preview já existe para a chave: {chave_vod}")
             return {
                 "status": "sucesso",
                 "mensagem": tr('preview.cache'),
                 "preview_url": f"/temp_clip_cache/{nome_arquivo}"
             }
 
-        print(f"[Cache Miss] A gerar novo preview exclusivo para a chave: {chave_vod}")
+        print(f"[Estúdio] Gerando o preview para a chave: {chave_vod}")
         with preview_lock:
             if nome_arquivo not in previews_ativos:
                 previews_erros.pop(nome_arquivo, None)
@@ -298,7 +299,7 @@ def get_frame_base(entrada: str = Query(None)):
         
     except Exception as e:
         # Sem preview a interface mostra a logo; o motivo fica no log para diagnóstico.
-        print(f"[Estúdio] Falha ao localizar o preview: {e}", flush=True)
+        registro_log.aviso('arquivos', f"Estúdio: falha ao localizar o preview: {e}")
         return JSONResponse(content={"url": "/serial-healer.png", "tipo": "estatico"})
 
 @router.get("/clips")
@@ -338,7 +339,7 @@ def exportar_selecionados(payload: ExportRequest):
                 shutil.copy2(origem, destino)
                 exportados_com_sucesso.append(nome_arquivo)
             else:
-                print(f"Ficheiro não encontrado para exportar: {origem}")
+                registro_log.aviso('arquivos', f"Corte não encontrado para exportar: {origem}")
                 
         return {
             "mensagem": tr('galeria.exportados', total=len(exportados_com_sucesso)),

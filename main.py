@@ -84,7 +84,11 @@ def run():
                 'rodando, use a aba existente ou encerre o terminal anterior '
                 'com Ctrl+C antes de reabrir. Detalhes: ' + str(erro)
             ) from erro
-        server = BrowserServer(uvicorn.Config(app, host='127.0.0.1', port=8765, log_level='warning'))
+        from core import registro
+        from core.config import DATA_DIR
+        # Em desenvolvimento os print seguem no terminal; avisos e erros também vão para o errors.log.
+        registro.configurar(DATA_DIR / 'logs', APP_VERSION, console=True)
+        server = BrowserServer(uvicorn.Config(app, host='127.0.0.1', port=8765, log_level='warning', log_config=None))
         print('Serial ClipPRO: http://127.0.0.1:8765 — encerre com Ctrl+C.', flush=True)
         server.run(sockets=[sock])
 

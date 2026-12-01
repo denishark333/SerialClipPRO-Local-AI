@@ -73,7 +73,8 @@ def _primeira_carga(WhisperModel):
             list(segmentos)
             return modelo, ("cuda", precisao)
         except Exception as erro:
-            print(f"[Whisper] GPU indisponível ({erro}). Usando CPU.", flush=True)
+            from core import registro
+            registro.aviso('transcricao', f"Whisper: GPU indisponível ({erro}). Usando CPU.")
     return WhisperModel(MODELO, device="cpu", compute_type="int8"), ("cpu", "int8")
 
 

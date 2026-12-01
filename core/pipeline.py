@@ -28,6 +28,7 @@ from core.curation_status import verificar_ollama, mensagem_conclusao
 from core.encoders import renderizar, medir_volume, args_audio
 from core.ia import modelo as modelo_ia
 from core.erros import ErroFFmpeg
+from core import registro
 from core.audio import medir_duracao
 
 from core.execution import (
@@ -165,7 +166,7 @@ def obter_dimensoes_video(caminho_ou_url, execucao=None):
     except Exception as e:
         if execucao:
             execucao.verificar()
-        print(f"Erro ao obter dimensões via ffprobe: {e}. Usando padrão 1920x1080.")
+        registro.aviso('ffmpeg', f"Não foi possível medir a resolução com o ffprobe ({e}); usando 1920x1080.")
     return 1920, 1080
 
 def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
@@ -227,7 +228,7 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
 
             srt_param = filtro_legenda(srt_path)
         except Exception as e:
-            print(f"Erro ao gerar SRT para o corte {idx+1}: {e}")
+            registro.erro('pipeline', f"Legenda do corte {idx+1} não gerada; o corte sai sem legenda.", e)
 
     filtro, altura_webcam = compor_video(config_estudio, orig_w, orig_h, srt_param, segmentos)
     map_args = ["-filter_complex", filtro, "-map", "[v_final]", "-map", "0:a"]
@@ -283,7 +284,7 @@ def _fechar_relatorio(tempos, execucao, detalhe_erro):
                 dados.setdefault("erro_detalhe", detalhe_erro)
             salvar_json(caminho_relatorio, dados)
         except (OSError, ValueError) as erro_relatorio:
-            print(f"Não foi possível atualizar os tempos do relatório: {erro_relatorio}")
+            registro.aviso('arquivos', f"Não foi possível atualizar os tempos do relatório: {erro_relatorio}")
 
 
 def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco=""):
@@ -380,7 +381,11 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
             inicio = estado_pipeline["tempo_inicio"]
             estado_pipeline["tempo_total"] = formatar_tempo(time.time() - inicio if inicio > 0 else 0)
             pct = estado_pipeline["progresso_pct"]
-        print(f"Erro crítico no pipeline: {str(e)}")
+        # Erros esperados (link privado, arquivo movido) já têm frase clara; o traceback só ajuda nos outros.
+        esperado = isinstance(e, (ErroFFmpeg, FileNotFoundError, ValueError)) or type(e).__module__.startswith('yt_dlp')
+        # Do FFmpeg, o fim da saída dele é o que explica a falha.
+        detalhe = f"\n{e.detalhe[-1500:]}" if isinstance(e, ErroFFmpeg) and e.detalhe else ""
+        registro.erro(registro.categoria_de(e), f"Execução interrompida: {e}{detalhe}", None if esperado else e)
         atualizar_estado(tr('status.erro', erro=str(e)), -1, pct)
         if isinstance(e, ErroFFmpeg):
             detalhe_erro = e.detalhe
@@ -532,7 +537,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
                 validar_video(trecho_preview_mp4, exigir_audio=False)
                 break
             except SemAvanco as parada:
-                print(f"[Preview Isolado] {parada} (tentativa {tentativa + 1}/{len(tentativas)}).")
+                registro.aviso('ffmpeg', f"Preview do estúdio: {parada} (tentativa {tentativa + 1}/{len(tentativas)}).")
                 if ultima:
                     raise RuntimeError(tr('preview.sem_avanco', segundos=LIMITE_SEM_AVANCO_PREVIEW)) from parada
             except (RuntimeError, subprocess.CalledProcessError):
@@ -548,7 +553,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
             ao_falhar(tr('preview.nao_gerado'))
         return False
     except Exception as e:
-        print(f"Erro ao gerar preview isolado: {e}")
+        registro.aviso(registro.categoria_de(e), f"Preview do estúdio não gerado: {e}")
         if ao_falhar:
             ao_falhar(str(e))
         return False

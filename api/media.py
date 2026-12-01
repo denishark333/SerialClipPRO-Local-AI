@@ -1,9 +1,19 @@
 """Serve media without holding Windows file handles while clients pause reading."""
+import os
 import anyio
 from starlette.responses import FileResponse
 from starlette.staticfiles import StaticFiles
 from starlette.datastructures import MutableHeaders
 from secrets import token_hex
+from core import registro
+
+
+class MidiaRemovida(OSError):
+    """O arquivo saiu do disco (corte apagado) enquanto o player ainda lia: esperado, não é falha.
+
+    A conexão é encerrada do mesmo jeito; ``ruido_esperado`` tira o traceback do servidor dos logs.
+    """
+    ruido_esperado = True
 
 
 class MediaResponse(FileResponse):
@@ -15,9 +25,22 @@ class MediaResponse(FileResponse):
                 with open(self.path, 'rb') as file:
                     file.seek(start)
                     return file.read(min(self.chunk_size, end - start))
-            chunk = await anyio.to_thread.run_sync(read_chunk)
+            try:
+                chunk = await anyio.to_thread.run_sync(read_chunk)
+            except FileNotFoundError as erro:
+                registro.atividade('player', f'Vídeo removido durante a reprodução: {self.path}')
+                raise MidiaRemovida(str(erro)) from erro
+            except PermissionError as erro:
+                # No Windows, um arquivo apagado enquanto outro programa ainda o lê fica com a exclusão
+                # pendente e recusa a abertura. Se não foi isso (antivírus segurando o arquivo), o aviso fica.
+                if os.path.exists(self.path):
+                    registro.aviso('arquivos', f'Vídeo bloqueado por outro programa durante a reprodução: {self.path}')
+                else:
+                    registro.atividade('player', f'Vídeo removido durante a reprodução: {self.path}')
+                raise MidiaRemovida(str(erro)) from erro
             if not chunk:
-                raise OSError('Media changed during streaming')
+                registro.atividade('player', f'Vídeo alterado durante a reprodução: {self.path}')
+                raise MidiaRemovida('Media changed during streaming')
             start += len(chunk)
             yield chunk
 

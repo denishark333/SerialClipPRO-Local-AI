@@ -12,6 +12,7 @@ from core.curation import analisar_contexto
 from core.hybrid import transcrever_hibrido, estender_bordas
 from core.curation_status import resumir_curadoria
 from core.erros import ErroFFmpeg
+from core import registro
 
 REPORT_DIR = DATA_DIR / "relatorios_curadoria"
 #: Modos que transcrevem amostras da fonte em vez da fonte inteira.
@@ -122,8 +123,8 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                     progresso.unlink(missing_ok=True)
                 if not falha:
                     break
-                print(f"{identificacao} {falha} após {time.monotonic()-marco_tentativa:.1f}s "
-                      f"(tentativa {tentativa}/{TENTATIVAS_EXTRACAO}).", flush=True)
+                registro.aviso('ffmpeg', f"{identificacao} {falha} após {time.monotonic()-marco_tentativa:.1f}s "
+                                         f"(tentativa {tentativa}/{TENTATIVAS_EXTRACAO}).")
                 if tentativa == TENTATIVAS_EXTRACAO:
                     raise ErroFFmpeg(tr('ffmpeg.extrair_trecho'), res.stderr if res is not None else falha)
                 execucao.verificar()
@@ -136,7 +137,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                         cmd = montar_comando()
                         print(f"{identificacao} Links novos obtidos da plataforma.", flush=True)
                     except Exception as erro:  # noqa: BLE001 - sem links novos, tenta com os atuais
-                        print(f"{identificacao} Não foi possível renovar os links ({erro}); usando os atuais.", flush=True)
+                        registro.aviso('fonte', f"{identificacao} Não foi possível renovar os links ({erro}); usando os atuais.")
                     execucao.verificar()
                 print(f"{identificacao} Baixando o trecho de novo.", flush=True)
             # Um trecho sem imagem (a fonte só liberou o áudio) quebraria só na renderização, com o erro do FFmpeg.

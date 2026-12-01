@@ -185,7 +185,8 @@ def seletor_em_exportados(window):
     try:
         _na_interface(window, ligar)
     except Exception as erro:  # noqa: BLE001 - sem interceptação, vale o seletor do Windows
-        print(f'[Social] Seletor em Exportados indisponível: {erro}')
+        from core import registro
+        registro.aviso('app', f'Social: seletor em Exportados indisponível: {erro}')
 
 
 def _entregar_arquivo(window, core, dados):
@@ -202,4 +203,5 @@ def _entregar_arquivo(window, core, dados):
         corpo = json.dumps({'files': [str(c) for c in escolhidos], 'backendNodeId': dados['backendNodeId']})
         _na_interface(window, lambda: core.CallDevToolsProtocolMethodAsync('DOM.setFileInputFiles', corpo))
     except Exception as erro:  # noqa: BLE001
-        print(f'[Social] Não foi possível entregar o arquivo ao site: {erro}')
+        from core import registro
+        registro.aviso('app', f'Social: não foi possível entregar o arquivo ao site: {erro}')
