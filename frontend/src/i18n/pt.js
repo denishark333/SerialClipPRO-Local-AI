@@ -439,7 +439,7 @@ export default {
         },
         react: {
           pergunta: 'Para react, com pessoas no vídeo, qual aba uso?',
-          resposta: 'Use a aba React. Ela funciona igual à Webcam + Conteúdo, mas, quando o conteúdo de uma cena tem um rosto parado, como o convidado de um podcast ou a pessoa do vídeo, o corte vertical do conteúdo se centraliza nele, e na prévia a moldura vai junto. Em jogos, fique na Webcam + Conteúdo: retratos fixos da interface e cutscenes seriam confundidos com pessoas.',
+          resposta: 'Use a aba React, explicada na seção React, logo abaixo desta. Em jogos, fique na Webcam + Conteúdo.',
         },
         jogo: {
           pergunta: 'Rostos de personagens do jogo confundem o app?',
@@ -452,6 +452,51 @@ export default {
         previa: {
           pergunta: 'A prévia mostra o que vai sair?',
           resposta: 'Sim: a lupa e as marcações sobre o vídeo usam a mesma análise do corte. Nas cenas sem webcam, a lupa fica apagada e uma frase diz se a cena vira close ou só conteúdo.',
+        },
+      },
+    },
+    react: {
+      menu: 'React',
+      imagem: 'À esquerda, uma live de react: o vídeo assistido com a pessoa fora do centro, a webcam e o chat. Sobre o vídeo, a moldura fixa da Webcam + Conteúdo, no centro, e a do React, no rosto. À direita, os dois cortes: na Webcam + Conteúdo a pessoa sai cortada; no React, centralizada.',
+      resumo: 'Para conteúdo de reação: você assiste a um vídeo com pessoas e a sua webcam aparece junto. Funciona como a Webcam + Conteúdo, mas o conteúdo se centraliza, cena a cena, no rosto de quem está no vídeo. Em jogos, use a Webcam + Conteúdo.',
+      etapas: {
+        aba: {
+          titulo: '① Escolha a aba React',
+          texto: 'No Modo Estúdio, escolha React. Ela usa o mesmo quadro da webcam da Webcam + Conteúdo: se você já posicionou o quadro lá, ele vale aqui também.',
+        },
+        webcam: {
+          titulo: '② Posicione a webcam uma vez',
+          texto: 'Pause o preview num momento em que a sua webcam aparece, desenhe o quadro em volta dela e salve. Depois o app a acompanha em cada cena, como na Webcam + Conteúdo.',
+        },
+        rosto: {
+          titulo: '③ Confira o rosto do conteúdo',
+          texto: 'Toque o preview: nas cenas com uma pessoa no vídeo, a moldura do corte vertical vai até o rosto dela e mostra "no rosto do conteúdo". Os celulares ao lado da lupa mostram o corte como vai sair.',
+        },
+      },
+      duvidas: {
+        quando: {
+          pergunta: 'React ou Webcam + Conteúdo?',
+          resposta: 'React quando o conteúdo tem pessoas: vídeos, entrevistas e podcasts assistidos na live. Webcam + Conteúdo para jogos e telas sem pessoas: lá o conteúdo fica sempre na posição que você escolher.',
+        },
+        jogo: {
+          pergunta: 'Por que não usar o React em jogos?',
+          resposta: 'Retratos fixos da interface (avatar, grupo, placar) e cutscenes parecem pessoas paradas para o detector de rostos. Num jogo, o recorte poderia ir para o canto da tela em vez da ação.',
+        },
+        varios: {
+          pergunta: 'E se houver mais de uma pessoa no vídeo?',
+          resposta: 'O app escolhe o rosto maior da cena. Quando o vídeo troca de câmera, a escolha é feita de novo na cena seguinte.',
+        },
+        semRosto: {
+          pergunta: 'E nas cenas sem ninguém no vídeo?',
+          resposta: 'Vale a Posição do conteúdo que você escolheu, como na Webcam + Conteúdo. O rosto só manda nas cenas em que aparece parado, em pelo menos duas das três amostras da cena.',
+        },
+        streamer: {
+          pergunta: 'O meu rosto na webcam pode ser confundido com o do vídeo?',
+          resposta: 'Não. Rostos dentro do quadro da webcam, ou perto dele, são sempre do streamer e nunca movem o conteúdo.',
+        },
+        previa: {
+          pergunta: 'A prévia mostra o que vai sair?',
+          resposta: 'Sim: a moldura, os celulares e o aviso abaixo da lupa usam a mesma análise do corte. Pausar Preview, abaixo do vídeo, congela tudo no mesmo quadro.',
         },
       },
     },

@@ -8,13 +8,13 @@ import { RecorteMidia } from './RecorteMidia';
 // Abaixo, o controle de largura do quadro.
 export function LupaWebcam({
   isInteracting, isVideo, mediaUrl, mediaReady, webcamBox, webcamLupa, webcamPreenche, proporcaoWebcam,
-  webcamMovida, cenaSemWebcam, pipVideoRef, pipFundoRef, onMediaError, atualizar, montagens,
+  webcamMovida, cenaSemWebcam, pipVideoRef, pipFundoRef, onMediaError, atualizar, montagens, secaoGuia = 'webcam',
 }) {
   const { t } = useI18n();
   return (
     <>
       <div className="flex flex-col items-center justify-center bg-gradient-to-b from-[#070512] to-[#040308] border border-[#1b1528] p-2 rounded-2xl shadow-2xl">
-        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'webcam' }))}
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: secaoGuia }))}
           className="self-end mb-1 rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
           ? {t('estudio.comoFuncionaPodcast')}
         </button>

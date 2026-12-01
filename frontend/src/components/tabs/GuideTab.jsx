@@ -36,6 +36,17 @@ const SECOES = [
     duvidas: ['semWebcam', 'formato', 'deLado', 'react', 'jogo', 'telaCheia', 'previa'],
   },
   {
+    // Logo depois da Webcam + Conteúdo: o mesmo layout, com o conteúdo seguindo as pessoas do vídeo.
+    id: 'react',
+    grupo: 'estudio',
+    etapas: [
+      { chave: 'aba', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+      { chave: 'webcam', cor: 'text-pink-300 border-pink-400/40 bg-pink-400/10' },
+      { chave: 'rosto', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+    ],
+    duvidas: ['quando', 'jogo', 'varios', 'semRosto', 'streamer', 'previa'],
+  },
+  {
     id: 'podcast',
     grupo: 'estudio',
     etapas: [

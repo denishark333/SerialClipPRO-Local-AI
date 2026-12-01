@@ -169,6 +169,7 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
           webcamBox={webcamBox} webcamLupa={webcamMovida || webcamBox} webcamPreenche={webcamPreenche}
           proporcaoWebcam={proporcaoWebcam} webcamMovida={webcamMovida} cenaSemWebcam={cenaSemWebcam}
           pipVideoRef={pipVideoRef} pipFundoRef={pipFundoRef} onMediaError={onMediaError} atualizar={atualizar}
+          secaoGuia={layout === 'react' ? 'react' : 'webcam'}
           montagens={isVideo && (
             <MontagensWebcam
               mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}

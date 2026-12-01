@@ -439,7 +439,7 @@ export default {
         },
         react: {
           pergunta: 'For a react, with people in the video, which tab do I use?',
-          resposta: 'Use the React tab. It works like Webcam + Content, but when the content of a scene has a still face, like a podcast guest or the person in the video, the vertical crop of the content centers on it, and in the preview the frame follows. For games, stay on Webcam + Content: fixed portraits in the interface and cutscenes would be mistaken for people.',
+          resposta: 'Use the React tab, explained in the React section, right below this one. For games, stay on Webcam + Content.',
         },
         jogo: {
           pergunta: 'Do game characters\' faces confuse the app?',
@@ -452,6 +452,51 @@ export default {
         previa: {
           pergunta: 'Does the preview show what will come out?',
           resposta: 'Yes: the magnifier and the marks over the video use the same analysis as the clip. In scenes without the webcam, the magnifier dims and a sentence tells whether the scene becomes a close-up or content only.',
+        },
+      },
+    },
+    react: {
+      menu: 'React',
+      imagem: 'On the left, a react stream: the video being watched with the person off center, the webcam and the chat. Over the video, the fixed Webcam + Content frame, in the center, and the React one, on the face. On the right, the two clips: in Webcam + Content the person is cut off; in React, centered.',
+      resumo: 'For reaction content: you watch a video with people and your webcam shows along. It works like Webcam + Content, but the content centers, scene by scene, on the face of whoever is in the video. For games, use Webcam + Content.',
+      etapas: {
+        aba: {
+          titulo: '① Pick the React tab',
+          texto: 'In Studio Mode, pick React. It uses the same webcam frame as Webcam + Content: if you already placed the frame there, it applies here too.',
+        },
+        webcam: {
+          titulo: '② Place the webcam once',
+          texto: 'Pause the preview at a moment when your webcam shows, draw the frame around it and save. After that the app follows it in each scene, as in Webcam + Content.',
+        },
+        rosto: {
+          titulo: '③ Check the content face',
+          texto: 'Play the preview: in scenes with a person in the video, the vertical clip frame moves to their face and shows "on the content face". The phones next to the zoom show the clip as it will come out.',
+        },
+      },
+      duvidas: {
+        quando: {
+          pergunta: 'React or Webcam + Content?',
+          resposta: 'React when the content has people: videos, interviews and podcasts watched on stream. Webcam + Content for games and screens without people: there the content always stays at the position you choose.',
+        },
+        jogo: {
+          pergunta: 'Why not use React for games?',
+          resposta: 'Fixed portraits in the interface (avatar, party, scoreboard) and cutscenes look like still people to the face detector. In a game, the crop could move to a corner of the screen instead of the action.',
+        },
+        varios: {
+          pergunta: 'What if there is more than one person in the video?',
+          resposta: 'The app picks the largest face in the scene. When the video switches camera, the choice is made again in the next scene.',
+        },
+        semRosto: {
+          pergunta: 'What about scenes with no one in the video?',
+          resposta: 'The Content position you chose applies, as in Webcam + Content. The face only takes over in scenes where it stays still, in at least two of the three samples of the scene.',
+        },
+        streamer: {
+          pergunta: 'Can my face on the webcam be mistaken for the one in the video?',
+          resposta: 'No. Faces inside the webcam frame, or near it, are always the streamer and never move the content.',
+        },
+        previa: {
+          pergunta: 'Does the preview show what will come out?',
+          resposta: 'Yes: the frame, the phones and the notice below the zoom use the same analysis as the clip. Pause Preview, below the video, freezes everything on the same frame.',
         },
       },
     },
