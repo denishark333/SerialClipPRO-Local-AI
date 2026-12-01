@@ -11,8 +11,29 @@ ROOT = Path(__file__).resolve().parent.parent
 COMPILER = ROOT / 'build-tools/InnoSetup/ISCC.exe'
 
 
+def app_instalado_aberto():
+    """True se o Serial ClipPRO estiver aberto nesta sessão do Windows.
+
+    O instalador tem ``AppMutex=SerialClipPRO.Desktop`` e não instala com o app aberto, nem a
+    instalação isolada deste teste: o resultado seria uma falha que não diz nada sobre o código.
+    """
+    import ctypes
+    kernel32 = ctypes.windll.kernel32
+    kernel32.OpenMutexW.restype = ctypes.c_void_p
+    sincronizar = 0x00100000
+    handle = kernel32.OpenMutexW(sincronizar, False, 'SerialClipPRO.Desktop')
+    if not handle:
+        return False
+    kernel32.CloseHandle(ctypes.c_void_p(handle))
+    return True
+
+
 @unittest.skipUnless(os.name == 'nt' and COMPILER.exists(), 'Requer compilador Inno Setup local')
 class InstallerTests(unittest.TestCase):
+    def setUp(self):
+        if app_instalado_aberto():
+            self.skipTest('Serial ClipPRO aberto: feche o app para testar o instalador')
+
     def test_instalacao_atualizacao_preservacao_e_falha(self):
         with tempfile.TemporaryDirectory(dir=ROOT / 'build') as folder:
             root = Path(folder)
