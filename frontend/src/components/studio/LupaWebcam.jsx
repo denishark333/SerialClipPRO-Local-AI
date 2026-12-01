@@ -63,16 +63,15 @@ export function LupaWebcam({
         <span className="mt-2 max-w-80 text-center text-[11px] text-slate-500">
           {t(webcamPreenche ? 'estudio.webcam169' : 'estudio.webcamLivre')}
         </span>
-        {webcamMovida && (
-          <span className="mt-1 max-w-80 text-center text-[11px] font-bold text-fuchsia-300">{t('estudio.webcamReencontradaDica')}</span>
-        )}
-        {cenaSemWebcam && (
-          <span className="mt-1 max-w-80 text-center text-[11px] font-bold text-fuchsia-300">
-            {t(cenaSemWebcam.perfil === 'close' ? 'estudio.cenaCloseDica' : 'estudio.cenaConteudoDica')}
-          </span>
-        )}
       </div>
 
+      {/* O que acontece na cena atual: fora do card da lupa, num aviso com borda, como o de "não salvo". */}
+      {(webcamMovida || cenaSemWebcam) && (
+        <p role="status" className="w-full text-center text-[11px] font-bold text-fuchsia-300 p-2 bg-fuchsia-950/30 rounded-lg border border-fuchsia-500/30">
+          {t(webcamMovida ? 'estudio.webcamReencontradaDica'
+            : cenaSemWebcam.perfil === 'close' ? 'estudio.cenaCloseDica' : 'estudio.cenaConteudoDica')}
+        </p>
+      )}
       <p className="mb-3 text-[11px] text-slate-400">{t('estudio.dicaPosicionarWebcam')}</p>
       <label className="block text-xs text-slate-300">{t('estudio.larguraWebcam', { valor: webcamBox.width.toFixed(1) })}
         <input type="range" min="5" max="80" step="0.1" value={webcamBox.width} disabled={!mediaReady}

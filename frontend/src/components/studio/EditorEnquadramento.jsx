@@ -51,16 +51,38 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
   // O container é lido no evento, não durante a renderização.
   const editor = () => ({ container: containerRef.current, value, atualizar, setIsInteracting });
 
+  const videosRecortados = () => [pipVideoRef, pipFundoRef, podcastVideo1Ref, podcastVideo2Ref, podcastVideo3Ref,
+    montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef].map(ref => ref.current).filter(Boolean);
   const syncPreview = () => {
     const sourceVideo = sourceVideoRef.current;
     if (sourceVideo) setTempo(sourceVideo.currentTime || 0);
-    for (const pipVideo of [pipVideoRef.current, pipFundoRef.current, podcastVideo1Ref.current, podcastVideo2Ref.current, podcastVideo3Ref.current,
-      montagemWebcamRef.current, montagemWebcamFundoRef.current, montagemConteudoRef.current, montagemSemWebcamRef.current]) {
-      if (sourceVideo && pipVideo && Math.abs(sourceVideo.currentTime - pipVideo.currentTime) > 0.12) {
+    for (const pipVideo of videosRecortados()) {
+      if (sourceVideo && Math.abs(sourceVideo.currentTime - pipVideo.currentTime) > 0.12) {
         pipVideo.currentTime = sourceVideo.currentTime;
       }
     }
   };
+
+  // Pausar o preview para enquadrar com calma: o vídeo principal e todos os recortes param no mesmo quadro.
+  const [pausado, setPausado] = useState(false);
+  const alternarPausa = () => {
+    const sourceVideo = sourceVideoRef.current;
+    if (!sourceVideo) return;
+    if (sourceVideo.paused) sourceVideo.play().catch(() => {});
+    else sourceVideo.pause();
+  };
+  useEffect(() => {
+    // Também vale para os recortes que aparecem depois (trocar de aba, mudar de cena).
+    const sourceVideo = sourceVideoRef.current;
+    for (const pipVideo of videosRecortados()) {
+      if (pausado) {
+        pipVideo.pause();
+        if (sourceVideo) pipVideo.currentTime = sourceVideo.currentTime;
+      } else if (pipVideo.paused) {
+        pipVideo.play().catch(() => {});
+      }
+    }
+  });
 
   // Formato do quadro da webcam em px da imagem. Até 3% fora do 16:9 preenche o espaço; além disso,
   // a webcam entra inteira e as sobras ficam desfocadas (mesma regra de core/composition.py).
@@ -186,6 +208,8 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
               onLoadedMetadata={event => { setMediaAspect(event.currentTarget.videoWidth / event.currentTarget.videoHeight); setUrlCarregada(mediaUrl); }}
               onTimeUpdate={syncPreview}
               onSeeked={syncPreview}
+              onPlay={() => setPausado(false)}
+              onPause={() => setPausado(true)}
               src={mediaUrl}
               autoPlay
               loop
@@ -231,6 +255,15 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
           />
         </div>
       </div>
+      {/* Fora do vídeo, para não disputar espaço com a moldura e os quadros arrastáveis. */}
+      {isVideo && mediaReady && !hasMediaError && (
+        <div className="-mt-1 flex justify-center">
+          <button type="button" onClick={alternarPausa} aria-pressed={pausado}
+            className="rounded-full border border-cyan-400/40 px-3 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+            {pausado ? `▶ ${t('estudio.continuarPreview')}` : `⏸ ${t('estudio.pausarPreview')}`}
+          </button>
+        </div>
+      )}
     </>
   );
 }
