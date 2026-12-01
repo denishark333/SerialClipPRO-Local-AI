@@ -213,20 +213,12 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
                 print("Link CDN da Twitch/Kick obtido com sucesso."
                       + (" Análise usará só o áudio." if audio_analise_path != video_corte_fonte else ""))
         else:
-            caminho_alvo = entrada
-            if not os.path.exists(caminho_alvo):
-                caminho_downloads = os.path.expanduser("~\\Downloads")
-                caminho_alvo = os.path.join(caminho_downloads, os.path.basename(entrada))
-            
-            if os.path.exists(caminho_alvo):
-                video_corte_fonte = os.path.abspath(caminho_alvo)
-                audio_analise_path = video_corte_fonte
-                print(f"Utilizando ficheiro local: {video_corte_fonte}")
-                # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
-                if not tem_audio(video_corte_fonte, execucao):
-                    raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
-            else:
-                raise FileNotFoundError(tr('pipeline.arquivo_ausente', entrada=entrada))
+            video_corte_fonte = arquivo_local(entrada)
+            audio_analise_path = video_corte_fonte
+            print(f"Utilizando ficheiro local: {video_corte_fonte}")
+            # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
+            if not tem_audio(video_corte_fonte, execucao):
+                raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
 
         orig_w, orig_h = obter_dimensoes_video(video_corte_fonte, execucao)
         print(f"Resolução de origem detectada pelo pipeline: {orig_w}x{orig_h}")
@@ -423,6 +415,17 @@ def obter_chave_unica(entrada: str) -> str:
     return hashlib.md5(entrada.strip().encode('utf-8')).hexdigest() + "_6trechos"
 
 
+def arquivo_local(entrada: str) -> str:
+    """Caminho absoluto do vídeo escolhido no computador.
+
+    Só o caminho exato: procurar o mesmo nome em outra pasta (como Downloads) abriria, sem
+    avisar, outro vídeo quando o escolhido foi movido ou apagado.
+    """
+    if not os.path.isfile(entrada):
+        raise FileNotFoundError(tr('pipeline.arquivo_ausente', entrada=entrada))
+    return os.path.abspath(entrada)
+
+
 def eh_url_twitch(entrada: str) -> bool:
     url = urlsplit(entrada.strip())
     host = (url.hostname or "").lower()
@@ -470,14 +473,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
             else:
                 video_corte_fonte = obter_url_direta_cdn(entrada)
         else:
-            caminho_alvo = entrada
-            if not os.path.exists(caminho_alvo):
-                caminho_downloads = os.path.expanduser("~\\Downloads")
-                caminho_alvo = os.path.join(caminho_downloads, os.path.basename(entrada))
-            if os.path.exists(caminho_alvo):
-                video_corte_fonte = os.path.abspath(caminho_alvo)
-            else:
-                raise FileNotFoundError(tr('preview.arquivo_ausente', entrada=entrada))
+            video_corte_fonte = arquivo_local(entrada)
 
         trecho_preview_mp4 = os.path.join(pasta_temp, nome_arquivo)
         print(f"[Preview Isolado] Extraindo {DURACAO_PREVIEW} segundos para: {nome_arquivo}...")
