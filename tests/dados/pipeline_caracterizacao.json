@@ -1,0 +1,2045 @@
+{
+ "local_webcam_com_marca": {
+  "comandos": [
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\marca.png",
+    "-filter_complex",
+    "[0:v]split=2[orig_cam][orig_jogo];[orig_cam]crop=672:378:1152:594,scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608,setsar=1[cam];[orig_jogo]crop=1920:1080:0:0,scale=1080:1312:force_original_aspect_ratio=increase,crop=1080:1312:(iw-ow)*0.5000:(ih-oh)/2,setsar=1[jogo];[cam][jogo]vstack=inputs=2[v_mont];[v_mont]null,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:554:eof_action=repeat[v_marca]",
+    "-map",
+    "[v_marca]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_1.mp4"
+   ],
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\marca.png",
+    "-filter_complex",
+    "[0:v]split=2[orig_cam][orig_jogo];[orig_cam]crop=672:378:1152:594,scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608,setsar=1[cam];[orig_jogo]crop=1920:1080:0:0,scale=1080:1312:force_original_aspect_ratio=increase,crop=1080:1312:(iw-ow)*0.5000:(ih-oh)/2,setsar=1[jogo];[cam][jogo]vstack=inputs=2[v_mont];[v_mont]null,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:554:eof_action=repeat[v_marca]",
+    "-map",
+    "[v_marca]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_2.mp4"
+   ]
+  ],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Passo 2/3: Analisando contexto de diálogos e reações...",
+    2,
+    30
+   ],
+   [
+    "Passo 3/3: Renderizando corte 1 de 2...",
+    3,
+    72
+   ],
+   [
+    "Passo 3/3: Renderizando corte 2 de 2...",
+    3,
+    95
+   ],
+   [
+    "Pipeline Concluído com Sucesso! (00:00)",
+    3,
+    100
+   ]
+  ],
+  "fontes": [],
+  "curadoria": [
+   {
+    "entrada": "<raiz>\\live.mp4",
+    "fonte_audio": "<raiz>\\live.mp4",
+    "fonte_video": "<raiz>\\live.mp4",
+    "max_cortes": 2,
+    "ignorar": 120,
+    "termos": "clutch",
+    "resolver": null,
+    "pasta_temp_e_do_pipeline": true,
+    "modo": "hibrido",
+    "limite_amostras": 12,
+    "idioma": "pt",
+    "foco": "jogadas"
+   }
+  ],
+  "legendas": [
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_1.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   },
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_2.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   }
+  ],
+  "segmentos": [
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   },
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   }
+  ],
+  "composicao": [
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 608
+   },
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 608
+   }
+  ],
+  "marca": [
+   {
+    "altura_webcam": 608,
+    "topo": false
+   },
+   {
+    "altura_webcam": 608,
+    "topo": false
+   }
+  ],
+  "publicados": {
+   "corte_<sessao>_1.mp4": 11000,
+   "corte_<sessao>_1.mp4.json": {
+    "nota": 8,
+    "motivo": "reação forte"
+   },
+   "corte_<sessao>_2.mp4": 11000
+  },
+  "bases_revisao": [
+   {
+    "sessao": "<sessao>",
+    "nome": "corte_<sessao>_1.mp4",
+    "duracao": 30.0,
+    "config": {
+     "modo_estudio_ativo": true,
+     "layout_estudio": "webcam",
+     "crop_jogo": {
+      "w": 100,
+      "h": 100,
+      "x": 0,
+      "y": 0
+     },
+     "crop_webcam": {
+      "w": 35,
+      "h": 35,
+      "x": 60,
+      "y": 55
+     },
+     "foco_conteudo": 50
+    },
+    "marca": {
+     "ativo": true,
+     "tem_imagem": true,
+     "largura_pct": 20,
+     "x_pct": 90,
+     "y_pct": 5,
+     "posicao": "divisao",
+     "aspecto": 2.0
+    },
+    "largura": 1920,
+    "altura": 1080,
+    "legendas": [
+     {
+      "start": 1.0,
+      "end": 1.9,
+      "text": "olha isso",
+      "palavras": [
+       {
+        "start": 1.0,
+        "end": 1.4,
+        "word": "olha"
+       },
+       {
+        "start": 1.4,
+        "end": 1.9,
+        "word": "isso"
+       }
+      ]
+     }
+    ],
+    "revisao": 0,
+    "arquivos": [
+     "dados.json",
+     "marca.png",
+     "original.mp4"
+    ]
+   },
+   {
+    "sessao": "<sessao>",
+    "nome": "corte_<sessao>_2.mp4",
+    "duracao": 30.0,
+    "config": {
+     "modo_estudio_ativo": true,
+     "layout_estudio": "webcam",
+     "crop_jogo": {
+      "w": 100,
+      "h": 100,
+      "x": 0,
+      "y": 0
+     },
+     "crop_webcam": {
+      "w": 35,
+      "h": 35,
+      "x": 60,
+      "y": 55
+     },
+     "foco_conteudo": 50
+    },
+    "marca": {
+     "ativo": true,
+     "tem_imagem": true,
+     "largura_pct": 20,
+     "x_pct": 90,
+     "y_pct": 5,
+     "posicao": "divisao",
+     "aspecto": 2.0
+    },
+    "largura": 1920,
+    "altura": 1080,
+    "legendas": [
+     {
+      "start": 1.0,
+      "end": 1.9,
+      "text": "olha isso",
+      "palavras": [
+       {
+        "start": 1.0,
+        "end": 1.4,
+        "word": "olha"
+       },
+       {
+        "start": 1.4,
+        "end": 1.9,
+        "word": "isso"
+       }
+      ]
+     }
+    ],
+    "revisao": 0,
+    "arquivos": [
+     "dados.json",
+     "marca.png",
+     "original.mp4"
+    ]
+   }
+  ],
+  "relatorio": {
+   "entrada": "<raiz>\\live.mp4",
+   "estado": "extraindo",
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4",
+    "/videos/corte_<sessao>_2.mp4"
+   ],
+   "resultado_pipeline": "Pipeline Concluído com Sucesso! (00:00)"
+  },
+  "estado_final": {
+   "status": "Pipeline Concluído com Sucesso! (00:00)",
+   "etapa": 3,
+   "progresso_pct": 100,
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4",
+    "/videos/corte_<sessao>_2.mp4"
+   ],
+   "encoder": "NVIDIA NVENC",
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": false,
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "tempo_total_preenchido": true
+  }
+ },
+ "podcast_com_planos": {
+  "comandos": [
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\marca.png",
+    "-filter_complex",
+    "[0:v]split=2[s0][s1];[s0]trim=start=0.000:end=12.000,setpts=PTS-STARTPTS[t0];[t0]split=2[g0p0][g0p1];[g0p0]crop=768:864:18:108,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960,setsar=1[g0cima];[g0p1]crop=768:864:978:108,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960,setsar=1[g0baixo];[g0cima][g0baixo]vstack=inputs=2[r0];[s1]trim=start=12.000,setpts=PTS-STARTPTS[t1];[t1]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:max(0\\,min(iw-ow\\,iw*0.5250-ow/2)):(ih-oh)/2,setsar=1[r1];[r0][r1]concat=n=2:v=1:a=0,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:48:eof_action=repeat[v_marca]",
+    "-map",
+    "[v_marca]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_1.mp4"
+   ]
+  ],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Passo 2/3: Analisando contexto de diálogos e reações...",
+    2,
+    30
+   ],
+   [
+    "Passo 3/3: Renderizando corte 1 de 1...",
+    3,
+    95
+   ],
+   [
+    "Pipeline Concluído com Sucesso! (00:00)",
+    3,
+    100
+   ]
+  ],
+  "fontes": [],
+  "curadoria": [
+   {
+    "entrada": "<raiz>\\live.mp4",
+    "fonte_audio": "<raiz>\\live.mp4",
+    "fonte_video": "<raiz>\\live.mp4",
+    "max_cortes": 1,
+    "ignorar": 120,
+    "termos": "clutch",
+    "resolver": null,
+    "pasta_temp_e_do_pipeline": true,
+    "modo": "hibrido",
+    "limite_amostras": 12,
+    "idioma": "pt",
+    "foco": "jogadas"
+   }
+  ],
+  "legendas": [
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_1.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": {
+     "0s": true,
+     "5s": true,
+     "11.9s": true,
+     "12s": false,
+     "20s": false,
+     "29.9s": false
+    }
+   }
+  ],
+  "segmentos": [
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   }
+  ],
+  "composicao": [
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": [
+     [
+      0.0,
+      12.0,
+      "dividido",
+      {
+       "esquerda": {
+        "x": 0.15,
+        "y": 0.3,
+        "w": 0.12,
+        "h": 0.2,
+        "cx": 0.21
+       },
+       "direita": {
+        "x": 0.65,
+        "y": 0.3,
+        "w": 0.12,
+        "h": 0.2,
+        "cx": 0.71
+       }
+      }
+     ],
+     [
+      12.0,
+      30.0,
+      "centralizado",
+      {
+       "rosto": {
+        "x": 0.4,
+        "y": 0.2,
+        "w": 0.25,
+        "h": 0.4,
+        "cx": 0.525
+       }
+      }
+     ]
+    ],
+    "altura_webcam": 0
+   }
+  ],
+  "marca": [
+   {
+    "altura_webcam": 0,
+    "topo": true
+   }
+  ],
+  "publicados": {
+   "corte_<sessao>_1.mp4": 11000,
+   "corte_<sessao>_1.mp4.json": {
+    "nota": 8,
+    "motivo": "reação forte"
+   }
+  },
+  "bases_revisao": [
+   {
+    "sessao": "<sessao>",
+    "nome": "corte_<sessao>_1.mp4",
+    "duracao": 30.0,
+    "config": {
+     "modo_estudio_ativo": true,
+     "layout_estudio": "podcast",
+     "perfil_podcast": "auto",
+     "crop_esquerda": {
+      "w": 40,
+      "h": 80,
+      "x": 5,
+      "y": 10
+     },
+     "crop_direita": {
+      "w": 40,
+      "h": 80,
+      "x": 55,
+      "y": 10
+     },
+     "crop_jogo": {
+      "w": 100,
+      "h": 100,
+      "x": 0,
+      "y": 0
+     },
+     "crop_webcam": {
+      "w": 35,
+      "h": 35,
+      "x": 60,
+      "y": 55
+     },
+     "foco_conteudo": 50
+    },
+    "marca": {
+     "ativo": true,
+     "tem_imagem": true,
+     "largura_pct": 20,
+     "x_pct": 90,
+     "y_pct": 5,
+     "posicao": "divisao",
+     "aspecto": 2.0
+    },
+    "largura": 1920,
+    "altura": 1080,
+    "legendas": [
+     {
+      "start": 1.0,
+      "end": 1.9,
+      "text": "olha isso",
+      "palavras": [
+       {
+        "start": 1.0,
+        "end": 1.4,
+        "word": "olha"
+       },
+       {
+        "start": 1.4,
+        "end": 1.9,
+        "word": "isso"
+       }
+      ]
+     }
+    ],
+    "revisao": 0,
+    "arquivos": [
+     "dados.json",
+     "marca.png",
+     "original.mp4"
+    ]
+   }
+  ],
+  "relatorio": {
+   "entrada": "<raiz>\\live.mp4",
+   "estado": "extraindo",
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "resultado_pipeline": "Pipeline Concluído com Sucesso! (00:00)"
+  },
+  "estado_final": {
+   "status": "Pipeline Concluído com Sucesso! (00:00)",
+   "etapa": 3,
+   "progresso_pct": 100,
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "encoder": "NVIDIA NVENC",
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": false,
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "tempo_total_preenchido": true
+  }
+ },
+ "erro_do_ffmpeg_no_corte_2": {
+  "comandos": [
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_1.mp4"
+   ],
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_2.mp4"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_amf",
+    "-quality",
+    "balanced",
+    "-rc",
+    "cqp",
+    "-qp_i",
+    "20",
+    "-qp_p",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_2.mp4"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_qsv",
+    "-preset",
+    "medium",
+    "-global_quality",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_2.mp4"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-crf",
+    "23",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_2.mp4"
+   ]
+  ],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Passo 2/3: Analisando contexto de diálogos e reações...",
+    2,
+    30
+   ],
+   [
+    "Passo 3/3: Renderizando corte 1 de 2...",
+    3,
+    72
+   ],
+   [
+    "Passo 3/3: Renderizando corte 2 de 2...",
+    3,
+    95
+   ],
+   [
+    "Erro: Falha ao renderizar o corte 2: falha do encoder no corte 2",
+    -1,
+    95
+   ]
+  ],
+  "fontes": [],
+  "curadoria": [
+   {
+    "entrada": "<raiz>\\live.mp4",
+    "fonte_audio": "<raiz>\\live.mp4",
+    "fonte_video": "<raiz>\\live.mp4",
+    "max_cortes": 2,
+    "ignorar": 120,
+    "termos": "clutch",
+    "resolver": null,
+    "pasta_temp_e_do_pipeline": true,
+    "modo": "hibrido",
+    "limite_amostras": 12,
+    "idioma": "pt",
+    "foco": "jogadas"
+   }
+  ],
+  "legendas": [
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_1.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   },
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_2.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   }
+  ],
+  "segmentos": [
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   },
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   }
+  ],
+  "composicao": [
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 0
+   },
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 0
+   }
+  ],
+  "marca": [],
+  "publicados": {
+   "corte_<sessao>_1.mp4": 11000,
+   "corte_<sessao>_1.mp4.json": {
+    "nota": 8,
+    "motivo": "reação forte"
+   }
+  },
+  "bases_revisao": [
+   {
+    "sessao": "<sessao>",
+    "nome": "corte_<sessao>_1.mp4",
+    "duracao": 30.0,
+    "config": {},
+    "marca": null,
+    "largura": 1920,
+    "altura": 1080,
+    "legendas": [
+     {
+      "start": 1.0,
+      "end": 1.9,
+      "text": "olha isso",
+      "palavras": [
+       {
+        "start": 1.0,
+        "end": 1.4,
+        "word": "olha"
+       },
+       {
+        "start": 1.4,
+        "end": 1.9,
+        "word": "isso"
+       }
+      ]
+     }
+    ],
+    "revisao": 0,
+    "arquivos": [
+     "dados.json",
+     "original.mp4"
+    ]
+   }
+  ],
+  "relatorio": {
+   "entrada": "<raiz>\\live.mp4",
+   "estado": "extraindo",
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "resultado_pipeline": "Erro: Falha ao renderizar o corte 2: falha do encoder no corte 2",
+   "erro_detalhe": "falha do encoder no corte 2"
+  },
+  "estado_final": {
+   "status": "Erro: Falha ao renderizar o corte 2: falha do encoder no corte 2",
+   "etapa": -1,
+   "progresso_pct": 95,
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "encoder": "NVIDIA NVENC",
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": false,
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "tempo_total_preenchido": true
+  }
+ },
+ "cancelado_no_corte_2": {
+  "comandos": [
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_1.mp4"
+   ],
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_2.mp4"
+   ]
+  ],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Passo 2/3: Analisando contexto de diálogos e reações...",
+    2,
+    30
+   ],
+   [
+    "Passo 3/3: Renderizando corte 1 de 2...",
+    3,
+    72
+   ],
+   [
+    "Passo 3/3: Renderizando corte 2 de 2...",
+    3,
+    95
+   ]
+  ],
+  "fontes": [],
+  "curadoria": [
+   {
+    "entrada": "<raiz>\\live.mp4",
+    "fonte_audio": "<raiz>\\live.mp4",
+    "fonte_video": "<raiz>\\live.mp4",
+    "max_cortes": 2,
+    "ignorar": 120,
+    "termos": "clutch",
+    "resolver": null,
+    "pasta_temp_e_do_pipeline": true,
+    "modo": "hibrido",
+    "limite_amostras": 12,
+    "idioma": "pt",
+    "foco": "jogadas"
+   }
+  ],
+  "legendas": [
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_1.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   },
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_2.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   }
+  ],
+  "segmentos": [
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   },
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   }
+  ],
+  "composicao": [
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 0
+   },
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 0
+   }
+  ],
+  "marca": [],
+  "publicados": {
+   "corte_<sessao>_1.mp4": 11000,
+   "corte_<sessao>_1.mp4.json": {
+    "nota": 8,
+    "motivo": "reação forte"
+   }
+  },
+  "bases_revisao": [
+   {
+    "sessao": "<sessao>",
+    "nome": "corte_<sessao>_1.mp4",
+    "duracao": 30.0,
+    "config": {},
+    "marca": null,
+    "largura": 1920,
+    "altura": 1080,
+    "legendas": [
+     {
+      "start": 1.0,
+      "end": 1.9,
+      "text": "olha isso",
+      "palavras": [
+       {
+        "start": 1.0,
+        "end": 1.4,
+        "word": "olha"
+       },
+       {
+        "start": 1.4,
+        "end": 1.9,
+        "word": "isso"
+       }
+      ]
+     }
+    ],
+    "revisao": 0,
+    "arquivos": [
+     "dados.json",
+     "original.mp4"
+    ]
+   }
+  ],
+  "relatorio": {
+   "entrada": "<raiz>\\live.mp4",
+   "estado": "extraindo",
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "resultado_pipeline": "cancelado"
+  },
+  "estado_final": {
+   "status": "Pipeline cancelado pelo usuário.",
+   "etapa": -1,
+   "progresso_pct": 95,
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "encoder": "NVIDIA NVENC",
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": true,
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "tempo_total_preenchido": true
+  }
+ },
+ "youtube_hibrido_por_streaming": {
+  "comandos": [
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_1.mp4"
+   ]
+  ],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Passo 2/3: Analisando contexto de diálogos e reações...",
+    2,
+    30
+   ],
+   [
+    "Passo 3/3: Renderizando corte 1 de 1...",
+    3,
+    95
+   ],
+   [
+    "Pipeline Concluído com Sucesso! (00:00)",
+    3,
+    100
+   ]
+  ],
+  "fontes": [
+   [
+    "stream_youtube",
+    "https://www.youtube.com/watch?v=abc123",
+    true
+   ],
+   [
+    "stream_youtube",
+    "https://www.youtube.com/watch?v=abc123",
+    true
+   ]
+  ],
+  "curadoria": [
+   {
+    "entrada": "https://www.youtube.com/watch?v=abc123",
+    "fonte_audio": "yt-audio-stream",
+    "fonte_video": "yt-video-stream",
+    "max_cortes": 1,
+    "ignorar": 120,
+    "termos": "clutch",
+    "resolver": [
+     "yt-audio-stream",
+     "yt-video-stream"
+    ],
+    "pasta_temp_e_do_pipeline": true,
+    "modo": "hibrido",
+    "limite_amostras": 12,
+    "idioma": "pt",
+    "foco": "jogadas"
+   }
+  ],
+  "legendas": [
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_1.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   }
+  ],
+  "segmentos": [
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   }
+  ],
+  "composicao": [
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 0
+   }
+  ],
+  "marca": [],
+  "publicados": {
+   "corte_<sessao>_1.mp4": 11000,
+   "corte_<sessao>_1.mp4.json": {
+    "nota": 8,
+    "motivo": "reação forte"
+   }
+  },
+  "bases_revisao": [
+   {
+    "sessao": "<sessao>",
+    "nome": "corte_<sessao>_1.mp4",
+    "duracao": 30.0,
+    "config": {},
+    "marca": null,
+    "largura": 1920,
+    "altura": 1080,
+    "legendas": [
+     {
+      "start": 1.0,
+      "end": 1.9,
+      "text": "olha isso",
+      "palavras": [
+       {
+        "start": 1.0,
+        "end": 1.4,
+        "word": "olha"
+       },
+       {
+        "start": 1.4,
+        "end": 1.9,
+        "word": "isso"
+       }
+      ]
+     }
+    ],
+    "revisao": 0,
+    "arquivos": [
+     "dados.json",
+     "original.mp4"
+    ]
+   }
+  ],
+  "relatorio": {
+   "entrada": "https://www.youtube.com/watch?v=abc123",
+   "estado": "extraindo",
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "resultado_pipeline": "Pipeline Concluído com Sucesso! (00:00)"
+  },
+  "estado_final": {
+   "status": "Pipeline Concluído com Sucesso! (00:00)",
+   "etapa": 3,
+   "progresso_pct": 100,
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "encoder": "NVIDIA NVENC",
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": false,
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "tempo_total_preenchido": true
+  }
+ },
+ "youtube_contexto_com_download": {
+  "comandos": [
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_1.mp4"
+   ]
+  ],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Passo 2/3: Analisando contexto de diálogos e reações...",
+    2,
+    30
+   ],
+   [
+    "Passo 3/3: Renderizando corte 1 de 1...",
+    3,
+    95
+   ],
+   [
+    "Pipeline Concluído com Sucesso! (00:00)",
+    3,
+    100
+   ]
+  ],
+  "fontes": [
+   [
+    "baixar_youtube",
+    "https://www.youtube.com/watch?v=abc123"
+   ],
+   [
+    "stream_youtube",
+    "https://www.youtube.com/watch?v=abc123",
+    false
+   ]
+  ],
+  "curadoria": [
+   {
+    "entrada": "https://www.youtube.com/watch?v=abc123",
+    "fonte_audio": "yt-audio.m4a",
+    "fonte_video": "yt-video-stream",
+    "max_cortes": 1,
+    "ignorar": 120,
+    "termos": "clutch",
+    "resolver": [
+     "yt-audio-stream",
+     "yt-video-stream"
+    ],
+    "pasta_temp_e_do_pipeline": true,
+    "modo": "contexto",
+    "limite_amostras": 12,
+    "idioma": "pt",
+    "foco": "jogadas"
+   }
+  ],
+  "legendas": [
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_1.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   }
+  ],
+  "segmentos": [
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   }
+  ],
+  "composicao": [
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 0
+   }
+  ],
+  "marca": [],
+  "publicados": {
+   "corte_<sessao>_1.mp4": 11000,
+   "corte_<sessao>_1.mp4.json": {
+    "nota": 8,
+    "motivo": "reação forte"
+   }
+  },
+  "bases_revisao": [
+   {
+    "sessao": "<sessao>",
+    "nome": "corte_<sessao>_1.mp4",
+    "duracao": 30.0,
+    "config": {},
+    "marca": null,
+    "largura": 1920,
+    "altura": 1080,
+    "legendas": [
+     {
+      "start": 1.0,
+      "end": 1.9,
+      "text": "olha isso",
+      "palavras": [
+       {
+        "start": 1.0,
+        "end": 1.4,
+        "word": "olha"
+       },
+       {
+        "start": 1.4,
+        "end": 1.9,
+        "word": "isso"
+       }
+      ]
+     }
+    ],
+    "revisao": 0,
+    "arquivos": [
+     "dados.json",
+     "original.mp4"
+    ]
+   }
+  ],
+  "relatorio": {
+   "entrada": "https://www.youtube.com/watch?v=abc123",
+   "estado": "extraindo",
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "resultado_pipeline": "Pipeline Concluído com Sucesso! (00:00)"
+  },
+  "estado_final": {
+   "status": "Pipeline Concluído com Sucesso! (00:00)",
+   "etapa": 3,
+   "progresso_pct": 100,
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "encoder": "NVIDIA NVENC",
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": false,
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "tempo_total_preenchido": true
+  }
+ },
+ "twitch_picos": {
+  "comandos": [
+   [
+    "ffmpeg",
+    "-hide_banner",
+    "-nostats",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-vn",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    "-f",
+    "null",
+    "-"
+   ],
+   [
+    "ffmpeg",
+    "-y",
+    "-i",
+    "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "-filter_complex",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "-map",
+    "[v_final]",
+    "-map",
+    "0:a",
+    "-c:v",
+    "h264_nvenc",
+    "-preset",
+    "p5",
+    "-cq",
+    "20",
+    "-af",
+    "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=-21.90:measured_TP=-6.31:measured_LRA=4.20:measured_thresh=-32.10:offset=0.05:linear=true",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-ar",
+    "48000",
+    "<raiz>\\temp\\pipeline_<tmp>\\corte_<sessao>_1.mp4"
+   ]
+  ],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Passo 2/3: Analisando contexto de diálogos e reações...",
+    2,
+    30
+   ],
+   [
+    "Passo 3/3: Renderizando corte 1 de 1...",
+    3,
+    95
+   ],
+   [
+    "Pipeline Concluído com Sucesso! (00:00)",
+    3,
+    100
+   ]
+  ],
+  "fontes": [
+   [
+    "cdn",
+    "https://www.twitch.tv/videos/123456"
+   ],
+   [
+    "cdn",
+    "https://www.twitch.tv/videos/123456"
+   ]
+  ],
+  "curadoria": [
+   {
+    "entrada": "https://www.twitch.tv/videos/123456",
+    "fonte_audio": "cdn-audio",
+    "fonte_video": "cdn-video",
+    "max_cortes": 1,
+    "ignorar": 120,
+    "termos": "clutch",
+    "resolver": [
+     "cdn-audio",
+     "cdn-video"
+    ],
+    "pasta_temp_e_do_pipeline": true,
+    "modo": "picos",
+    "limite_amostras": 12,
+    "idioma": "pt",
+    "foco": "jogadas"
+   }
+  ],
+  "legendas": [
+   {
+    "arquivo": "<raiz>\\temp\\pipeline_<tmp>\\legenda_corte_1.ass",
+    "palavras": [
+     {
+      "word": "olha",
+      "start": 1.0,
+      "end": 1.4
+     },
+     {
+      "word": "isso",
+      "start": 1.4,
+      "end": 1.9
+     }
+    ],
+    "estilo": "destaque",
+    "centro": false
+   }
+  ],
+  "segmentos": [
+   {
+    "video": "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
+    "duracao": 30.0,
+    "largura": 1920,
+    "altura": 1080
+   }
+  ],
+  "composicao": [
+   {
+    "largura": 1920,
+    "altura": 1080,
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "segmentos": null,
+    "altura_webcam": 0
+   }
+  ],
+  "marca": [],
+  "publicados": {
+   "corte_<sessao>_1.mp4": 11000,
+   "corte_<sessao>_1.mp4.json": {
+    "nota": 8,
+    "motivo": "reação forte"
+   }
+  },
+  "bases_revisao": [
+   {
+    "sessao": "<sessao>",
+    "nome": "corte_<sessao>_1.mp4",
+    "duracao": 30.0,
+    "config": {},
+    "marca": null,
+    "largura": 1920,
+    "altura": 1080,
+    "legendas": [
+     {
+      "start": 1.0,
+      "end": 1.9,
+      "text": "olha isso",
+      "palavras": [
+       {
+        "start": 1.0,
+        "end": 1.4,
+        "word": "olha"
+       },
+       {
+        "start": 1.4,
+        "end": 1.9,
+        "word": "isso"
+       }
+      ]
+     }
+    ],
+    "revisao": 0,
+    "arquivos": [
+     "dados.json",
+     "original.mp4"
+    ]
+   }
+  ],
+  "relatorio": {
+   "entrada": "https://www.twitch.tv/videos/123456",
+   "estado": "extraindo",
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "resultado_pipeline": "Pipeline Concluído com Sucesso! (00:00)"
+  },
+  "estado_final": {
+   "status": "Pipeline Concluído com Sucesso! (00:00)",
+   "etapa": 3,
+   "progresso_pct": 100,
+   "videos": [
+    "/videos/corte_<sessao>_1.mp4"
+   ],
+   "encoder": "NVIDIA NVENC",
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": false,
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem",
+    "renderizacao"
+   ],
+   "tempo_total_preenchido": true
+  }
+ },
+ "local_sem_audio": {
+  "comandos": [],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Erro: Este vídeo não tem áudio. O ClipPRO usa a fala para transcrever e escolher os cortes; use um arquivo com som.",
+    -1,
+    10
+   ]
+  ],
+  "fontes": [],
+  "curadoria": [],
+  "legendas": [],
+  "segmentos": [],
+  "composicao": [],
+  "marca": [],
+  "publicados": {},
+  "bases_revisao": [],
+  "relatorio": null,
+  "estado_final": {
+   "status": "Erro: Este vídeo não tem áudio. O ClipPRO usa a fala para transcrever e escolher os cortes; use um arquivo com som.",
+   "etapa": -1,
+   "progresso_pct": 10,
+   "videos": [],
+   "encoder": null,
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": false,
+   "tempos_etapas": [
+    "preparacao_origem"
+   ],
+   "tempo_total_preenchido": true
+  }
+ },
+ "curadoria_sem_nenhum_corte": {
+  "comandos": [],
+  "progresso": [
+   [
+    "Verificando Ollama e modelo gemma4:12b...",
+    1,
+    1
+   ],
+   [
+    "Passo 1/3: Preparando fontes de mídia...",
+    1,
+    10
+   ],
+   [
+    "Passo 2/3: Analisando contexto de diálogos e reações...",
+    2,
+    30
+   ],
+   [
+    "Erro: Nenhum gancho válido encontrado na varredura.",
+    -1,
+    30
+   ]
+  ],
+  "fontes": [],
+  "curadoria": [
+   {
+    "entrada": "<raiz>\\live.mp4",
+    "fonte_audio": "<raiz>\\live.mp4",
+    "fonte_video": "<raiz>\\live.mp4",
+    "max_cortes": 3,
+    "ignorar": 120,
+    "termos": "clutch",
+    "resolver": null,
+    "pasta_temp_e_do_pipeline": true,
+    "modo": "hibrido",
+    "limite_amostras": 12,
+    "idioma": "pt",
+    "foco": "jogadas"
+   }
+  ],
+  "legendas": [],
+  "segmentos": [],
+  "composicao": [],
+  "marca": [],
+  "publicados": {},
+  "bases_revisao": [],
+  "relatorio": {
+   "entrada": "<raiz>\\live.mp4",
+   "estado": "extraindo",
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem"
+   ],
+   "videos": [],
+   "resultado_pipeline": "Erro: Nenhum gancho válido encontrado na varredura."
+  },
+  "estado_final": {
+   "status": "Erro: Nenhum gancho válido encontrado na varredura.",
+   "etapa": -1,
+   "progresso_pct": 30,
+   "videos": [],
+   "encoder": null,
+   "encoder_tentativa": null,
+   "executando": false,
+   "cancelando": false,
+   "cancelado": false,
+   "tempos_etapas": [
+    "analise_e_extracao",
+    "preparacao_origem"
+   ],
+   "tempo_total_preenchido": true
+  }
+ }
+}
