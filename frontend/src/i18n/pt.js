@@ -243,7 +243,6 @@ export default {
     corteVertical: 'Corte vertical',
     corteVerticalRosto: 'Corte vertical · no rosto do conteúdo',
     altPreview: 'Preview do Enquadramento',
-    aguardandoFrame: 'AGUARDANDO CAPTURA DO FRAME...',
     webcam: 'Webcam',
     dicaRedimensionar: 'Arraste para redimensionar mantendo proporção 16:9',
     layout: 'Tipo de enquadramento',

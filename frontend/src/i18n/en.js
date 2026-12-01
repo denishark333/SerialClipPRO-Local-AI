@@ -243,7 +243,6 @@ export default {
     corteVertical: 'Vertical clip',
     corteVerticalRosto: 'Vertical clip · on the content face',
     altPreview: 'Framing Preview',
-    aguardandoFrame: 'WAITING FOR FRAME CAPTURE...',
     webcam: 'Webcam',
     dicaRedimensionar: 'Drag to resize keeping the 16:9 ratio',
     layout: 'Framing type',

@@ -234,8 +234,9 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
                 alt="Placeholder"
                 className="w-24 h-24 object-contain opacity-75 mb-2 drop-shadow-lg"
               />
-              <span className="text-[10px] font-mono tracking-widest text-slate-400">
-                {t('estudio.aguardandoFrame')}
+              {/* Só aparece quando a mídia falhou: o motivo está no aviso acima do editor. */}
+              <span className="text-[10px] font-mono tracking-widest text-rose-300/80 uppercase">
+                {t('estudio.previewIndisponivel')}
               </span>
             </div>
           )}

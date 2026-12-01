@@ -70,6 +70,23 @@ class LiveTests(unittest.TestCase):
         self.assertIn('offline', str(contexto.exception))
         self.assertNotIn('\x1b', str(contexto.exception))
 
+    def test_video_inexistente_ou_privado_tem_frase_clara(self):
+        casos = [('[twitch:vod] 999999999999: Video 999999999999 does not exist', 'não existe ou foi removido'),
+                 ('[youtube] abc: Video unavailable. This video has been removed by the uploader', 'não existe ou foi removido'),
+                 ('[youtube] abc: Private video. Sign in if you\'ve been granted access', 'privado ou restrito'),
+                 ('[twitch:vod] 123: This video is only available to subscribers', 'privado ou restrito')]
+        for texto, esperado in casos:
+            with self.subTest(texto=texto), self.assertRaises(ValueError) as contexto:
+                self.extrair(erro=yt_dlp.utils.DownloadError('\x1b[0;31mERROR:\x1b[0m ' + texto))
+            self.assertIn(esperado, str(contexto.exception))
+            self.assertNotIn('does not exist', str(contexto.exception))
+
+    def test_verificacao_de_robo_do_youtube_nao_vira_video_privado(self):
+        erro = yt_dlp.utils.DownloadError("ERROR: [youtube] abc: Sign in to confirm you're not a bot")
+        with self.assertRaises(ValueError) as contexto:
+            self.extrair(erro=erro)
+        self.assertIn('Não foi possível abrir o link', str(contexto.exception))
+
     def test_link_quebrado_sem_codigos_de_cor(self):
         erro = yt_dlp.utils.DownloadError('\x1b[0;31mERROR:\x1b[0m Unsupported URL: https://exemplo.com')
         with self.assertRaises(ValueError) as contexto:

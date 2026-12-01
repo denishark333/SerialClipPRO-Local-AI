@@ -26,6 +26,13 @@ def extrair_info(opcoes: dict, url: str) -> dict:
             raise ValueError(tr('link.offline')) from erro
         if "kick.com" in url and re.search(r"HTTP Error (403|404)", texto):
             raise ValueError(tr('link.kick_api')) from erro
+        # Os casos mais comuns numa frase clara, no idioma da interface; os outros seguem com o
+        # texto técnico. "Sign in to confirm you're not a bot" (YouTube) não é vídeo privado: fica de fora.
+        if re.search(r"does not exist|has been removed|no longer available|video (is )?unavailable|"
+                     r"HTTP Error 404|not found", texto, re.I):
+            raise ValueError(tr('link.inexistente')) from erro
+        if re.search(r"private video|video is private|subscriber|members[- ]only|requires authentication", texto, re.I):
+            raise ValueError(tr('link.privado')) from erro
         raise ValueError(tr('link.nao_abre', erro=texto[:300])) from erro
 
 
