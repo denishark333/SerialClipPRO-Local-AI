@@ -645,7 +645,7 @@ export default {
         },
         logado: {
           pergunta: 'O que significa o selo Logado?',
-          resposta: 'Que existe uma sessão salva no app para aquela plataforma. Se o site encerrar a sessão por conta própria, ele vai pedir para entrar de novo ao abrir. A Kick ainda não mostra o selo.',
+          resposta: 'Que existe uma sessão salva no app para aquela plataforma. Se o site encerrar a sessão por conta própria, ele vai pedir para entrar de novo ao abrir.',
         },
         janela: {
           pergunta: 'Uma função ou o login não funciona na janela do app.',

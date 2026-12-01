@@ -96,11 +96,15 @@ class SocialTests(unittest.TestCase):
     def test_logado_so_com_o_cookie_de_sessao_de_cada_site(self):
         import sys
         cookies = {'https://www.youtube.com': {'PREF', 'LOGIN_INFO'}, 'https://www.tiktok.com': {'ttwid', 'msToken'},
-                   'https://www.instagram.com': {'csrftoken', 'sessionid'}, 'https://www.twitch.tv': {'unique_id'}}
+                   'https://www.instagram.com': {'csrftoken', 'sessionid'}, 'https://www.twitch.tv': {'unique_id'},
+                   # A Kick dá kick_session a qualquer visitante; só o login grava session_token.
+                   'https://kick.com': {'kick_session', 'cf_clearance'}}
         with patch.dict(sys.modules, {'webview': MagicMock()}), \
                 patch.object(social, '_nomes_de_cookies', lambda _janela, site: cookies.get(site, set())):
             self.assertEqual(social.DesktopSocial().sessoes(),
-                             {'youtube': True, 'tiktok': False, 'instagram': True, 'twitch': False})
+                             {'youtube': True, 'tiktok': False, 'instagram': True, 'twitch': False, 'kick': False})
+            cookies['https://kick.com'].add('session_token')
+            self.assertTrue(social.DesktopSocial().sessoes()['kick'])
 
     def test_sem_webview2_o_seletor_continua_o_do_windows(self):
         janela = MagicMock()

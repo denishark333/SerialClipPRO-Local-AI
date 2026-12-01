@@ -15,13 +15,14 @@ PORTAIS = {
     'kick': ('Kick', 'https://dashboard.kick.com/'),
 }
 CONFIG_PATH = DATA_DIR / 'social_canais.json'
-# Cookie que cada site grava só com conta logada (conferido no perfil do app). Indica sessão salva, não garante
-# que o site ainda a aceite. A Kick fica de fora até o cookie dela ser conferido.
+# Cookie que cada site grava só com conta logada (conferido no perfil do app e, na Kick, também numa visita
+# sem login, que não grava session_token). Indica sessão salva, não garante que o site ainda a aceite.
 COOKIES_DE_SESSAO = {
     'youtube': ('https://www.youtube.com', {'LOGIN_INFO', 'SAPISID'}),
     'tiktok': ('https://www.tiktok.com', {'sessionid'}),
     'instagram': ('https://www.instagram.com', {'sessionid'}),
     'twitch': ('https://www.twitch.tv', {'auth-token'}),
+    'kick': ('https://kick.com', {'session_token'}),
 }
 lock = threading.RLock()
 

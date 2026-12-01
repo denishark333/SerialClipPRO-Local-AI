@@ -645,7 +645,7 @@ export default {
         },
         logado: {
           pergunta: 'What does the Logged in badge mean?',
-          resposta: 'That there is a saved session in the app for that platform. If the site ends the session on its own, it will ask you to sign in again when you open it. Kick does not show the badge yet.',
+          resposta: 'That there is a saved session in the app for that platform. If the site ends the session on its own, it will ask you to sign in again when you open it.',
         },
         janela: {
           pergunta: 'A feature or the sign-in does not work in the app window.',
