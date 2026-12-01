@@ -284,7 +284,10 @@ export default {
   },
   app: {
     limparCacheTitulo: 'Clear cache',
-    limparCachePergunta: 'Free up {total}?\n\n• {bases} review bases of clips that are no longer in the gallery or in Exports ({tamanhoBases})\n• Old studio previews and leftovers from interrupted runs ({tamanhoTemp})\n\nThe bases of the {mantidas} clips in the gallery and Exports stay, along with the preview of the video open in the studio, final videos, exports and transcripts.',
+    limparCachePergunta: 'Free up {total}?\n{itens}\n\nThe bases of the {mantidas} clips in the gallery and Exports stay, along with the preview of the video open in the studio, final videos, exports, transcripts and the error log (errors.log).',
+    limparCacheBases: '\n• {bases} review bases of clips that are no longer in the gallery or in Exports ({tamanho})',
+    limparCacheTemporarios: '\n• Old studio previews and leftovers from interrupted runs ({tamanho})',
+    limparCacheRegistros: '\n• Old activity logs ({tamanho})',
     limparCacheVazio: 'Nothing to clear: the cache only holds what the clips in the gallery and Exports use.',
     semComunicacao: 'No connection to the backend: {erro}',
     semEntrada: 'Please choose a video file or enter a URL!',

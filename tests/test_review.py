@@ -87,6 +87,18 @@ class ReviewTests(TestCase):
             self.assertTrue((temp/mantido).exists(), mantido)
         self.assertEqual(review.estatisticas()['bases'], 0)
 
+    def test_limpar_cache_remove_so_as_copias_antigas_da_atividade(self):
+        logs = self.root / 'logs'
+        logs.mkdir()
+        for nome in ('desktop.log', 'desktop.log.1', 'desktop.log.2', 'errors.log', 'errors.log.1', 'models-setup.log'):
+            (logs / nome).write_bytes(b'x' * 100)
+        self.assertEqual(review.estatisticas()['bytes_registros'], 200)
+        self.assertEqual(review.limpar(), 200)
+        # O desktop.log atual está aberto pelo app; o errors.log e as cópias vão anexados nos Issues.
+        self.assertEqual(sorted(p.name for p in logs.iterdir()),
+                         ['desktop.log', 'errors.log', 'errors.log.1', 'models-setup.log'])
+        self.assertEqual(review.estatisticas()['bytes_registros'], 0)
+
     def test_limpar_cache_recusa_pasta_trocada(self):
         with patch.object(review, 'PASTA_TEMP', str(self.root/'outra')):
             with self.assertRaises(ValueError):

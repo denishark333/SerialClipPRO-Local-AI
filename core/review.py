@@ -18,6 +18,7 @@ from core.planos import segmentos_do_corte
 from core.branding import filtro_marca, estilo_legenda
 from core.execution import executar_comando
 from core.encoders import renderizar, medir_volume, args_audio
+from core.registro import ARQUIVO_ATIVIDADE
 
 ROOT = DATA_DIR / 'cache_revisao'
 
@@ -100,6 +101,8 @@ def descartaveis(manter_preview=None, previews_ativos=()):
 
     Fica a base de cada corte que ainda está em Prontos ou Exportados, o preview que
     está sendo gerado e o preview do vídeo aberto no estúdio (``manter_preview``).
+    Dos registros, só as cópias antigas da atividade: o desktop.log atual está aberto pelo
+    app, e o errors.log (com as cópias) é o que o usuário anexa num Issue; nunca sai.
     """
     raiz = _pasta_dedicada(ROOT, 'cache_revisao')
     temp = _pasta_dedicada(PASTA_TEMP, 'temp_clip_cache')
@@ -123,21 +126,26 @@ def descartaveis(manter_preview=None, previews_ativos=()):
                 temporarios.append(item)
         elif nome.startswith('preview_') and nome.endswith('.mp4')                 and nome != manter_preview and nome not in previews_ativos:
             temporarios.append(item)
-    return dict(bases=bases, mantidas=mantidas, temporarios=temporarios)
+    logs = DATA_DIR / 'logs'
+    copia_antiga = re.compile(re.escape(ARQUIVO_ATIVIDADE) + r'\.\d+')
+    registros = [item for item in (logs.iterdir() if logs.is_dir() and not logs.is_symlink() else ())
+                 if item.is_file() and copia_antiga.fullmatch(item.name)]
+    return dict(bases=bases, mantidas=mantidas, temporarios=temporarios, registros=registros)
 
 
 def estatisticas(manter_preview=None, previews_ativos=()):
     itens = descartaveis(manter_preview, previews_ativos)
     return dict(bases=len(itens['bases']), mantidas=itens['mantidas'],
                 bytes_bases=sum(map(_tamanho, itens['bases'])),
-                bytes_temporarios=sum(map(_tamanho, itens['temporarios'])))
+                bytes_temporarios=sum(map(_tamanho, itens['temporarios'])),
+                bytes_registros=sum(map(_tamanho, itens['registros'])))
 
 
 def limpar(manter_preview=None, previews_ativos=()):
     """Remove o que ``descartaveis`` lista; um arquivo em uso fica para a próxima limpeza."""
     itens = descartaveis(manter_preview, previews_ativos)
     liberados = 0
-    for item in itens['bases'] + itens['temporarios']:
+    for item in itens['bases'] + itens['temporarios'] + itens['registros']:
         tamanho = _tamanho(item)
         try:
             if item.is_dir():
