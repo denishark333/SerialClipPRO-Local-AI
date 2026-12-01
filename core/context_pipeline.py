@@ -21,6 +21,9 @@ AMOSTRADOS = ("hibrido", "picos")
 LIMITE_SEM_AVANCO = 60
 #: Tentativas por corte antes de desistir; cada uma baixa o trecho inteiro de novo.
 TENTATIVAS_EXTRACAO = 3
+#: Quanto (s) a extração entra antes do corte para depois cortar exato na saída: maior que um segmento
+#: HLS (2 s na Twitch, até ~6 s em outras fontes), para vídeo e áudio separados começarem juntos.
+MARGEM_EXTRACAO = 10.0
 #: Pausa (s) antes de tentar de novo, para a rede se recompor.
 ESPERA_NOVA_TENTATIVA = 3
 
@@ -88,10 +91,17 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
             print(f"{identificacao} Iniciando trecho {inicio:.2f}s–{fim:.2f}s (duração {fim-inicio:.2f}s).", flush=True)
             progresso = Path(pasta_temp) / f"progresso_contexto_{indice+1}.txt"
             def montar_comando():
-                cmd = ["ffmpeg", "-y", "-nostats", "-progress", str(progresso), "-ss", str(inicio), "-i", fonte_video]
+                # Entra um pouco antes e corta exato na saída, já com os fluxos decodificados na mesma régua
+                # de tempo. Com vídeo e áudio em listas HLS separadas (Twitch), o -ss na entrada cai em
+                # segmentos diferentes: o vídeo chegava a começar quase 2 s depois do áudio, e o corte saía
+                # dessincronizado.
+                margem = min(MARGEM_EXTRACAO, inicio)
+                antes = f"{inicio - margem:.3f}"
+                cmd = ["ffmpeg", "-y", "-nostats", "-progress", str(progresso), "-ss", antes, "-i", fonte_video]
                 if fonte_audio != fonte_video:
-                    cmd += ["-ss", str(inicio), "-i", fonte_audio, "-map", "0:v:0", "-map", "1:a:0"]
-                return cmd + ["-t", str(fim-inicio), "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-b:a", "192k", trecho]
+                    cmd += ["-ss", antes, "-i", fonte_audio, "-map", "0:v:0", "-map", "1:a:0"]
+                return cmd + ["-ss", f"{margem:.3f}", "-t", str(fim-inicio), "-c:v", "libx264", "-preset", "ultrafast",
+                              "-c:a", "aac", "-b:a", "192k", trecho]
             cmd = montar_comando()
             marco_corte = time.monotonic()
             # Sem -rw_timeout de propósito: no HLS ele faz o FFmpeg pular o pedaço que não chegou e seguir,
