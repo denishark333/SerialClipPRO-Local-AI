@@ -27,7 +27,7 @@ Este repositório reúne o código-fonte, os pacotes de instalação e as versõ
 
 ## Download
 
-Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.2-Setup-x64.exe` na versão 3.2.2). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
+Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.3-Setup-x64.exe` na versão 3.2.3). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
 
 > Baixe o instalador **Serial ClipPRO**. Os arquivos automáticos “Source code (zip)” e “Source code (tar.gz)” contêm o código-fonte, não o aplicativo pronto.
 
@@ -68,15 +68,25 @@ O Modo Estúdio define como a live na horizontal vira um corte vertical.
 
 ![Editor do Podcast: tela dividida no plano aberto e close em quem está falando](assets/readme/02_podcast_pt.webp)
 
-**Webcam + conteúdo:** desenhe o quadro em volta da sua webcam, no formato que ela tiver. Webcams verticais, quadradas ou panorâmicas entram inteiras, e o espaço que sobra recebe a mesma webcam desfocada, sem barras pretas. Se a webcam mudar de lugar, o app a reencontra pelo rosto.
+**Webcam + Conteúdo:** desenhe o quadro em volta da sua webcam, no formato que ela tiver. Webcams verticais, quadradas ou panorâmicas entram inteiras, e o espaço que sobra recebe a mesma webcam desfocada, sem barras pretas. Se a webcam mudar de lugar, o app a reencontra pelo rosto.
 
 ![Editor de Webcam + conteúdo com uma webcam fora do 16:9 e o corte vertical resultante](assets/readme/03_webcam_pt.webp)
+
+**React:** para conteúdo de reação, em que você assiste a um vídeo com pessoas. Funciona como a Webcam + Conteúdo, e o conteúdo se centraliza, cena a cena, no rosto de quem está no vídeo. Em jogos, fique na Webcam + Conteúdo: retratos fixos da interface e cutscenes seriam confundidos com pessoas.
 
 A montagem também acompanha cada cena: com a webcam na tela, webcam + conteúdo; com a câmera em tela cheia, close no rosto; sem a webcam, só o conteúdo.
 
 ![As três montagens por cena: webcam + conteúdo, close e só conteúdo](assets/readme/04_cenas_pt.webp)
 
 Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
+
+## Novidades da versão 3.2.3
+
+- **Cortes que terminam a frase:** vídeos que cabem no limite de amostras do Híbrido são transcritos inteiros, sem emendas. Nas VODs maiores, quando um corte encosta na borda de uma amostra, o app transcreve a fala seguinte para fechar a frase. Um corte só passa dos 90 segundos, até 120, para terminar a frase em andamento.
+- **Aba React:** para conteúdo de reação. Funciona como a Webcam + Conteúdo, e o conteúdo segue o rosto das pessoas do vídeo em cada cena. A Webcam + Conteúdo continua com a posição escolhida, o certo para jogos.
+- **Prévia montada no estúdio:** na Webcam + Conteúdo e no React, dois celulares ao lado da lupa mostram o corte como vai sair (webcam + conteúdo, e close ou só conteúdo), com **Este plano** na cena atual. **Pausar Preview** congela o vídeo e todos os recortes para enquadrar com calma.
+- **Limpar cache mais esperto:** remove só o que nenhum corte usa (bases de cortes apagados, previews antigos e sobras de execuções interrompidas) e mostra no botão quanto espaço dá para liberar.
+- **Mais estabilidade:** cortes de VODs da Twitch saem com vídeo e áudio sincronizados; o preview do estúdio não trava numa queda de rede; um vídeo local movido mostra um aviso claro em vez de abrir outro arquivo; os erros de link mais comuns aparecem numa frase clara.
 
 ## Novidades da versão 3.2.2
 
@@ -334,15 +344,15 @@ O desktop bloqueia fechamento enquanto o pipeline estiver ativo: cancele e aguar
 
 ## Modos e custo
 
-- **Híbrido:** varre o áudio e combina picos com cobertura temporal. Até 40 amostras de 90 segundos por padrão (60 minutos de áudio para transcrição). Pode perder acontecimentos fora das amostras. O limite de amostras é diferente do limite de cortes gerados.
+- **Híbrido:** varre o áudio e combina picos com cobertura temporal. Até 40 amostras de 90 segundos por padrão (60 minutos de áudio para transcrição). Pode perder acontecimentos fora das amostras. Se a fonte (sem a abertura ignorada) couber nesse limite, ela é transcrita inteira, de forma contínua, sem amostras. Nas maiores, um corte que encosta na borda de uma amostra ganha mais 30 segundos de transcrição além dela, para terminar a frase. O limite de amostras é diferente do limite de cortes gerados.
 - **Picos:** uma amostra por pico de áudio; todas são avaliadas e os cortes saem pela nota.
 - **Contexto completo:** prepara e transcreve toda a fonte em blocos; custa mais CPU e leitura de mídia.
 
 A varredura percorre toda a fonte, mesmo sem salvar a VOD integral; o ffmpeg grava a posição com `-progress`, e a barra avança de 15% a 25% durante a varredura. Na Twitch, a análise usa a variante só de áudio; na Kick, a menor qualidade de vídeo (mesmo áudio). Mapa de áudio, amostras transcritas e blocos avaliados ficam em cache: uma nova execução da mesma VOD só refaz o que mudou (o mapa é refeito se a VOD cresceu).
 
-Depois, cada corte é extraído da fonte. Se o download ficar 60 segundos sem avançar (por exemplo, uma queda de conexão com a CDN), o FFmpeg é encerrado e o trecho inteiro é baixado de novo, em até 3 tentativas, para uma instabilidade de rede não travar nem derrubar a execução.
+Depois, cada corte é extraído da fonte. Se o download ficar 60 segundos sem avançar (por exemplo, uma queda de conexão com a CDN), o FFmpeg é encerrado e o trecho inteiro é baixado de novo, em até 3 tentativas, para uma instabilidade de rede não travar nem derrubar a execução. A extração entra alguns segundos antes do corte e corta exato depois de decodificar: vídeo e áudio de fontes separadas (como na Twitch) saem sincronizados.
 
-A curadoria envia cada bloco ao modelo configurado com o idioma da live e as prioridades do campo **O que procurar**. A resposta segue um esquema JSON; a fala-chave de cada momento é conferida na transcrição, momentos curtos são ampliados com a fala vizinha, candidatos adjacentes são fundidos e os limites são ajustados a frases completas e pausas. Se a IA não aprovar nada, o app sugere trechos para revisão por sinais neutros (termos e foco informados, exclamações, perguntas, repetições, fala acelerada).
+A curadoria envia cada bloco ao modelo configurado com o idioma da live e as prioridades do campo **O que procurar**. A resposta segue um esquema JSON; a fala-chave de cada momento é conferida na transcrição, momentos curtos são ampliados com a fala vizinha, candidatos adjacentes são fundidos e os limites são ajustados a frases completas e pausas. O corte mira até 90 segundos e só passa disso, até 120, para terminar a frase em andamento. Se a IA não aprovar nada, o app sugere trechos para revisão por sinais neutros (termos e foco informados, exclamações, perguntas, repetições, fala acelerada).
 
 A renderização final e a revisão de legendas tentam NVIDIA NVENC, depois AMD AMF (`h264_amf`), depois Intel QuickSync (`h264_qsv`) e, se todos falharem, CPU com libx264; um encoder que falhar não é tentado de novo na sessão. O áudio é normalizado em duas passagens a -14 LUFS. As etapas com Ollama/Whisper verificam cancelamento nos pontos disponíveis; nem toda chamada é interrompida instantaneamente.
 
@@ -359,6 +369,10 @@ Na aba **Marca do Canal**, envie um PNG (até 5 MB, 4096 pixels por dimensão), 
 O envio de um PNG ativa a marca automaticamente. Para uma imagem já salva e desativada, marque **Aplicar marca aos cortes** e salve. Desmarcar e salvar desativa a aplicação. O terminal informa o estado da marca no início de cada execução.
 
 Com o modo estúdio ativo, a webcam ocupa uma área 16:9 (1080 × 608) acima do conteúdo, sem cobri-lo. Um quadro 16:9 preenche essa área; em outros formatos, a webcam entra inteira e as sobras recebem a própria webcam desfocada, sem barras pretas e sem tirar espaço do conteúdo. Se, numa cena, a webcam estiver fora do quadro desenhado (deslocada ou do outro lado da tela), o detector de rostos a reencontra e o quadro vai junto, com o mesmo tamanho; só conta um rosto de tamanho compatível com a webcam e parado na cena, para personagens de jogo não confundirem. Sem um rosto confiável, vale o quadro desenhado. A lupa mostra o quadro reencontrado em cada cena. A montagem também troca sozinha por cena: com a câmera em tela cheia (um rosto grande na imagem), o corte vira um close vertical centrado no rosto; sem a webcam na cena (câmera desligada, tela de intervalo ou o streamer fora de quadro), fica só o conteúdo, no vertical inteiro. Cenas com menos de 1,5 s seguem a anterior. O conteúdo preenche toda a área abaixo, mantendo a proporção e cortando as laterais quando necessário, sem faixas de preenchimento. Sem webcam, o conteúdo ocupa o corte vertical inteiro. Nos dois casos, **Posição do conteúdo** (ou arrastar a moldura **Corte vertical** sobre o preview) escolhe qual parte da imagem fica no corte, da esquerda (0%) à direita (100%); o padrão é o centro (50%).
+
+No **React** (Modo Estúdio → React), tudo isso vale, e o conteúdo também acompanha as pessoas do vídeo: em cada cena, um rosto parado no conteúdo, fora do quadro da webcam, com pelo menos 3,5% da largura da imagem e no mesmo lugar em duas das três amostras, vira o centro do recorte do conteúdo (e do corte vertical inteiro nas cenas só com conteúdo). Sem esse rosto, vale a **Posição do conteúdo**. Na Webcam + Conteúdo, o conteúdo fica sempre na posição escolhida.
+
+Nos dois layouts, dois celulares ao lado da lupa mostram as montagens do corte (webcam + conteúdo; close ou só conteúdo), com a da cena atual acesa e marcada **Este plano**, e um aviso abaixo diz o que acontece na cena. **Pausar Preview**, abaixo do vídeo, congela o vídeo e todos os recortes no mesmo quadro (também no ajuste de enquadramento da Revisão).
 
 O **Podcast** (Modo Estúdio → Podcast) é para podcasts e entrevistas com várias câmeras. Cada corte alterna sozinho, plano a plano, entre dois enquadramentos, escolhidos pelos rostos, sem marcar nada:
 
@@ -387,7 +401,7 @@ A aba **Revisão de Legendas** e o card abaixo de **Hardware & Pastas** permitem
 
 As bases ficam em `cache_revisao/<id único>/`: original horizontal, marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes anteriores à mudança aparecem sem base de revisão.
 
-**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Legendas, Publicar). O botão **Como Funciona** no Pipeline, na galeria, na Marca do Canal, na Revisão de Legendas, na aba Social e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra espaço e quantidade de bases antes de confirmar. Remove somente as bases de revisão, preservando transcrições, finais e exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos. O cache permanece até limpeza manual e ocupa espaço adicional.
+**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Legendas, Publicar). O botão **Como Funciona** no Pipeline, na galeria, na Marca do Canal, na Revisão de Legendas, na aba Social e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, as transcrições, os finais e as exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
 
 Ao aplicar uma revisão, frases não editadas mantêm o tempo real de cada palavra; nas editadas e nas bases antigas, o tempo é estimado pelo tamanho de cada palavra.
 

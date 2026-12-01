@@ -27,7 +27,7 @@ This repository holds the source code, the installer packages and the public rel
 
 ## Download
 
-Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.2.2-Setup-x64.exe` for version 3.2.2). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
+Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.2.3-Setup-x64.exe` for version 3.2.3). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
 
 > Download the **Serial ClipPRO** installer. The automatic "Source code (zip)" and "Source code (tar.gz)" files contain the source code, not the ready-to-use app.
 
@@ -68,15 +68,25 @@ Studio Mode sets how the horizontal stream becomes a vertical clip.
 
 ![Podcast editor: split screen on the wide shot and close-up on the person speaking](assets/readme/02_podcast_en.webp)
 
-**Webcam + content:** draw the frame around your webcam, whatever its shape. Vertical, square or panoramic webcams go in whole, with the leftover space filled by the same webcam, blurred, and no black bars. If the webcam moves to another spot, the app finds it again by the face.
+**Webcam + Content:** draw the frame around your webcam, whatever its shape. Vertical, square or panoramic webcams go in whole, with the leftover space filled by the same webcam, blurred, and no black bars. If the webcam moves to another spot, the app finds it again by the face.
 
 ![Webcam + content editor with a non-16:9 webcam and the resulting vertical clip](assets/readme/03_webcam_en.webp)
+
+**React:** for reaction content, where you watch a video with people in it. It works like Webcam + Content, and the content centers, scene by scene, on the face of whoever is in the video. For games, stay on Webcam + Content: fixed portraits in the interface and cutscenes would be mistaken for people.
 
 The layout also follows each scene: webcam on screen gives webcam + content, the camera full screen gives a close-up on the face, and without the webcam only the content stays.
 
 ![The three per-scene layouts: webcam + content, close-up and content only](assets/readme/04_cenas_en.webp)
 
 The technical details are in [Studio and branding](#studio-and-branding).
+
+## What's new in version 3.2.3
+
+- **Clips that finish the sentence:** videos that fit the Hybrid sample limit are transcribed whole, with no seams. In longer VODs, when a clip touches the edge of a sample, the app transcribes the speech that follows to close the sentence. A clip only goes past 90 seconds, up to 120, to finish the sentence in progress.
+- **React tab:** for reaction content. It works like Webcam + Content, and the content follows the faces of the people in the video in each scene. Webcam + Content keeps the position you chose, the right choice for games.
+- **Assembled preview in the studio:** in Webcam + Content and React, two phones next to the zoom show the clip as it will come out (webcam + content, and close-up or content only), with **This shot** on the current scene. **Pause Preview** freezes the video and every crop so you can frame calmly.
+- **Smarter Clear cache:** removes only what no clip uses (sources of deleted clips, old previews and leftovers from interrupted runs) and shows on the button how much space can be freed.
+- **More stability:** clips from Twitch VODs come out with video and audio in sync; the studio preview no longer hangs on a network drop; a moved local video shows a clear warning instead of opening another file; the most common link errors show up as a clear sentence.
 
 ## What's new in version 3.2.2
 
@@ -335,15 +345,15 @@ The desktop app blocks closing while the pipeline is running: cancel and wait be
 
 ## Modes and cost
 
-- **Hybrid:** scans the audio and combines peaks with time coverage. Up to 40 samples of 90 seconds by default (60 minutes of audio to transcribe). It can miss events outside the samples. The sample limit is separate from the limit on generated clips.
+- **Hybrid:** scans the audio and combines peaks with time coverage. Up to 40 samples of 90 seconds by default (60 minutes of audio to transcribe). It can miss events outside the samples. If the source (without the skipped opening) fits that limit, it is transcribed whole, continuously, with no samples. In longer ones, a clip that touches the edge of a sample gets 30 more seconds of transcript past it, to finish the sentence. The sample limit is separate from the limit on generated clips.
 - **Peaks:** one sample per audio peak; all of them are evaluated and clips are picked by score.
 - **Full context:** prepares and transcribes the whole source in chunks; costs more CPU and media reading.
 
 The scan covers the whole source, even without saving the full VOD; ffmpeg writes its position with `-progress`, and the bar moves from 15% to 25% while the scan runs. On Twitch, analysis uses the audio-only variant; on Kick, the lowest video quality (same audio). The audio map, transcribed samples and evaluated chunks are cached: running the same VOD again only redoes what changed (the map is rebuilt if the VOD grew).
 
-Each clip is then extracted from the source. If the download makes no progress for 60 seconds (for example, a dropped connection to the CDN), FFmpeg is stopped and the whole stretch is downloaded again, up to 3 attempts, so a network hiccup does not hang or break the run.
+Each clip is then extracted from the source. If the download makes no progress for 60 seconds (for example, a dropped connection to the CDN), FFmpeg is stopped and the whole stretch is downloaded again, up to 3 attempts, so a network hiccup does not hang or break the run. Extraction starts a few seconds before the clip and cuts exactly after decoding: video and audio from separate sources (as on Twitch) come out in sync.
 
-Curation sends each chunk to the configured model along with the stream language and the priorities from the **What to look for** field. The response follows a JSON schema; each moment's key line is checked against the transcript, short moments are expanded with the neighboring speech, adjacent candidates are merged and boundaries are snapped to complete sentences and pauses. If the AI approves nothing, the app suggests segments for review based on neutral signals (provided terms and focus, exclamations, questions, repetition, fast speech).
+Curation sends each chunk to the configured model along with the stream language and the priorities from the **What to look for** field. The response follows a JSON schema; each moment's key line is checked against the transcript, short moments are expanded with the neighboring speech, adjacent candidates are merged and boundaries are snapped to complete sentences and pauses. A clip aims at up to 90 seconds and only goes past that, up to 120, to finish the sentence in progress. If the AI approves nothing, the app suggests segments for review based on neutral signals (provided terms and focus, exclamations, questions, repetition, fast speech).
 
 Final rendering and subtitle review try NVIDIA NVENC, then AMD AMF (`h264_amf`), then Intel QuickSync (`h264_qsv`) and, if all of them fail, the CPU with libx264; an encoder that fails is not retried during the session. Audio is normalized in two passes to -14 LUFS. The Ollama/Whisper steps check for cancellation at the available points; not every call is interrupted instantly.
 
@@ -360,6 +370,10 @@ In the **Channel Branding** tab, upload a PNG (up to 5 MB, 4096 pixels per side)
 Uploading a PNG turns branding on automatically. For an image that is already saved but turned off, check **Apply branding to clips** and save. Unchecking and saving turns it off. The terminal reports the branding state at the start of each run.
 
 With studio mode on, the webcam takes a 16:9 area (1080 × 608) above the content without covering it. A 16:9 frame fills that area; with other shapes, the webcam goes in whole and the leftover space gets the same webcam, blurred, with no black bars and without taking space from the content. If, in a scene, the webcam is outside the drawn frame (shifted or on the other side of the screen), the face detector finds it again and the frame follows, keeping its size; only a face of a size compatible with the webcam that stays still in the scene counts, so game characters do not confuse it. With no reliable face, the drawn frame applies. The magnifier shows the frame found in each scene. The layout also switches on its own per scene: with the camera full screen (a large face in the image), the clip becomes a vertical close-up centered on the face; without the webcam in the scene (camera off, break screen or the streamer out of frame), only the content stays, filling the vertical frame. Scenes shorter than 1.5 s keep the previous layout. The content fills the whole area below, keeping the aspect ratio and cutting the sides when needed, with no padding bars. Without a webcam, the content fills the whole vertical clip. In both cases, **Content position** (or dragging the **Vertical clip** frame over the preview) chooses which part of the image is kept, from left (0%) to right (100%); the default is the center (50%).
+
+In **React** (Studio Mode → React), all of this applies, and the content also follows the people in the video: in each scene, a still face in the content, outside the webcam frame, at least 3.5% of the image width and in the same place in two of the three samples, becomes the center of the content crop (and of the whole vertical clip in content-only scenes). With no such face, **Content position** applies. In Webcam + Content, the content always stays at the chosen position.
+
+In both layouts, two phones next to the zoom show the clip layouts (webcam + content; close-up or content only), with the current scene's one lit and marked **This shot**, and a notice below says what happens in the scene. **Pause Preview**, below the video, freezes the video and every crop on the same frame (also in the Review framing editor).
 
 **Podcast** (Studio Mode → Podcast) is meant for podcasts and interviews with several cameras. Each clip switches on its own, shot by shot, between two framings, chosen by the faces, with nothing to mark:
 
@@ -388,7 +402,7 @@ The **Subtitle Review** tab and the card below **Hardware & Folders** let you op
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original, the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before this change show up without a review source.
 
-**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, Podcast) and **After the Clip** (Clip Ratings, Subtitle Review, Publish). The **How it Works** button in the Pipeline, the gallery, Channel Branding, Subtitle Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows the space and number of sources before you confirm. It removes only the review sources, keeping transcripts, final clips and exports. The pipeline, applying a review and clearing the cache cannot run at the same time. The cache stays until you clear it manually and takes up extra space.
+**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Subtitle Review, Publish). The **How it Works** button in the Pipeline, the gallery, Channel Branding, Subtitle Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, transcripts, final clips and exports stay. The pipeline, applying a review and clearing the cache cannot run at the same time.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 
