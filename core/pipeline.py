@@ -265,6 +265,27 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
     return f"/videos/corte_{timestamp_sessao}_{idx+1}.mp4"
 
 
+def _fechar_relatorio(tempos, execucao, detalhe_erro):
+    """Publica os tempos por etapa e grava no relatório da curadoria os vídeos e o resultado da execução."""
+    with estado_lock:
+        estado_pipeline["tempos_etapas"] = {k: round(v, 2) for k, v in tempos.items()}
+        relatorio_url = estado_pipeline.get("relatorio_curadoria")
+        # Cópia do que vai para o relatório: o arquivo é gravado fora do lock.
+        final = dict(tempos_etapas=estado_pipeline["tempos_etapas"], videos=list(estado_pipeline["videos"]),
+                     status=estado_pipeline["status"])
+    if relatorio_url:
+        caminho_relatorio = REPORT_DIR / os.path.basename(relatorio_url)
+        try:
+            dados = json.loads(caminho_relatorio.read_text(encoding="utf-8"))
+            dados.update(tempos_etapas=final["tempos_etapas"], videos=final["videos"],
+                         resultado_pipeline="cancelado" if execucao.cancelamento.is_set() else final["status"])
+            if detalhe_erro:
+                dados.setdefault("erro_detalhe", detalhe_erro)
+            salvar_json(caminho_relatorio, dados)
+        except (OSError, ValueError) as erro_relatorio:
+            print(f"Não foi possível atualizar os tempos do relatório: {erro_relatorio}")
+
+
 def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco=""):
     execucao = execucao or reservar_execucao()
     if execucao is None:
@@ -367,23 +388,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
 
     finally:
         tempos[etapa_medida] = time.monotonic() - marco_etapa
-        with estado_lock:
-            estado_pipeline["tempos_etapas"] = {k: round(v, 2) for k, v in tempos.items()}
-            relatorio_url = estado_pipeline.get("relatorio_curadoria")
-            # Cópia do que vai para o relatório: o arquivo é gravado fora do lock.
-            final = dict(tempos_etapas=estado_pipeline["tempos_etapas"], videos=list(estado_pipeline["videos"]),
-                         status=estado_pipeline["status"])
-        if relatorio_url:
-            caminho_relatorio = REPORT_DIR / os.path.basename(relatorio_url)
-            try:
-                dados = json.loads(caminho_relatorio.read_text(encoding="utf-8"))
-                dados.update(tempos_etapas=final["tempos_etapas"], videos=final["videos"],
-                             resultado_pipeline="cancelado" if execucao.cancelamento.is_set() else final["status"])
-                if detalhe_erro:
-                    dados.setdefault("erro_detalhe", detalhe_erro)
-                salvar_json(caminho_relatorio, dados)
-            except (OSError, ValueError) as erro_relatorio:
-                print(f"Não foi possível atualizar os tempos do relatório: {erro_relatorio}")
+        _fechar_relatorio(tempos, execucao, detalhe_erro)
         try:
             if temporarios is not None:
                 temporarios.cleanup()
