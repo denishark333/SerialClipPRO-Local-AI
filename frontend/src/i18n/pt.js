@@ -276,8 +276,9 @@ export default {
     previewIndisponivelDetalhe: 'Preview indisponível. Tente atualizar após o processamento.',
   },
   app: {
-    limparCacheTitulo: 'Limpar cache de revisão',
-    limparCachePergunta: 'Remover {bases} bases de revisão ({mb} MB)? Os vídeos finais, exportados e transcrições serão preservados. Sem os originais, não será possível reaplicar legendas nesses cortes.',
+    limparCacheTitulo: 'Limpar cache',
+    limparCachePergunta: 'Liberar {total}?\n\n• {bases} bases de revisão de cortes que não estão mais na galeria nem em Exportados ({tamanhoBases})\n• Previews antigos do estúdio e temporários de execuções interrompidas ({tamanhoTemp})\n\nFicam as bases dos {mantidas} cortes da galeria e de Exportados, o preview do vídeo aberto no estúdio, os vídeos finais, os exportados e as transcrições.',
+    limparCacheVazio: 'Nada para limpar: o cache só tem o que os cortes da galeria e de Exportados usam.',
     semComunicacao: 'Sem comunicação com o backend: {erro}',
     semEntrada: 'Por favor, selecione um arquivo de vídeo ou insira uma URL!',
     erroIniciar: 'Erro ao iniciar pipeline: {erro}',
@@ -599,7 +600,7 @@ export default {
         },
         semBase: {
           pergunta: 'O corte aparece com "Base indisponível". Por quê?',
-          resposta: 'Para revisar, o app guarda o trecho original de cada corte. Cortes feitos antes desse recurso, ou depois de usar Limpar cache, não têm esse trecho: continuam na galeria e podem ser exportados, mas não dá para reaplicar legendas neles.',
+          resposta: 'Para revisar, o app guarda o trecho original de cada corte. Cortes feitos antes desse recurso não têm esse trecho: continuam na galeria e podem ser exportados, mas não dá para reaplicar legendas neles.',
         },
         tempos: {
           pergunta: 'Como acerto o tempo de uma legenda?',

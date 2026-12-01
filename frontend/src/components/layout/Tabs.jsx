@@ -1,7 +1,9 @@
 import React from 'react';
 import { useI18n } from '../../i18n/useI18n';
 
-export function Tabs({ abaAtiva, setAbaAtiva, limparCache }) {
+import { tamanho } from '../../tamanho';
+
+export function Tabs({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0 }) {
   const { t } = useI18n();
   return (
     <div className="bg-[#0a0712] border border-[#1b1528] p-3 rounded-2xl shadow-xl flex items-center gap-2 overflow-x-auto">
@@ -38,7 +40,11 @@ export function Tabs({ abaAtiva, setAbaAtiva, limparCache }) {
             {t(`abas.${aba}`)}
           </button>
         ))}
-      <button onClick={limparCache} className="shrink-0 border border-cyan-400/60 bg-gradient-to-r from-purple-900 to-cyan-950 rounded-xl px-5 py-3 text-sm font-semibold text-cyan-100 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-400">{t('abas.limparCache')}</button>
+      <button onClick={limparCache} className="shrink-0 border border-cyan-400/60 bg-gradient-to-r from-purple-900 to-cyan-950 rounded-xl px-5 py-3 text-sm font-semibold text-cyan-100 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-400">
+        {t('abas.limparCache')}
+        {/* Abaixo de 100 MB não vale a pena chamar atenção. */}
+        {descartavel >= 100 * 1024 ** 2 && <span className="ml-2 rounded-md bg-cyan-400/15 px-1.5 py-0.5 text-xs text-cyan-200">{tamanho(descartavel)}</span>}
+      </button>
       </div>
     </div>
   );

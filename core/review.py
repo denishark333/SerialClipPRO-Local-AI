@@ -9,7 +9,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from core.config import DATA_DIR, PASTA_DESTINO, PASTA_EXPORTADOS
+from core.config import DATA_DIR, PASTA_DESTINO, PASTA_EXPORTADOS, PASTA_TEMP
 from core.clip_order import chave_corte
 from core.transcription import salvar_json
 from core.subtitles import grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda
@@ -81,17 +81,73 @@ def listar():
     return sorted(videos.values(), key=lambda item: chave_corte(item['nome']))
 
 
-def estatisticas():
-    arquivos = [p for p in ROOT.rglob('*') if p.is_file()]
-    return dict(bytes=sum(p.stat().st_size for p in arquivos), bases=sum(p.name == 'dados.json' for p in arquivos))
+def _tamanho(caminho):
+    if caminho.is_file():
+        return caminho.stat().st_size
+    return sum(p.stat().st_size for p in caminho.rglob('*') if p.is_file())
 
 
-def limpar():
-    # ROOT é dedicado: não alcança transcrições, temporários, finais ou exportados.
-    if ROOT.resolve() != (DATA_DIR.resolve() / 'cache_revisao') or ROOT.is_symlink():
+def _pasta_dedicada(pasta, nome):
+    # Só as pastas próprias do app: nunca transcrições, finais ou exportados.
+    pasta = Path(pasta)
+    if pasta.resolve() != (DATA_DIR.resolve() / nome) or pasta.is_symlink():
         raise ValueError(tr('revisao.cache_invalido'))
-    if ROOT.exists():
-        shutil.rmtree(ROOT)
+    return pasta
+
+
+def descartaveis(manter_preview=None, previews_ativos=()):
+    """O que Limpar cache remove: dados do app que nenhum corte usa mais.
+
+    Fica a base de cada corte que ainda está em Prontos ou Exportados, o preview que
+    está sendo gerado e o preview do vídeo aberto no estúdio (``manter_preview``).
+    """
+    raiz = _pasta_dedicada(ROOT, 'cache_revisao')
+    temp = _pasta_dedicada(PASTA_TEMP, 'temp_clip_cache')
+    vivos = {p.name for d in (PASTA_DESTINO, PASTA_EXPORTADOS) for p in Path(d).glob('*.mp4')}
+    bases, mantidas, temporarios = [], 0, []
+    for item in (raiz.iterdir() if raiz.is_dir() else ()):
+        if not item.is_dir():
+            continue
+        try:
+            if carregar(item.name)['nome'] in vivos:
+                mantidas += 1
+                continue
+        except (OSError, ValueError, KeyError):
+            pass  # base quebrada, incompleta ou sem dados: também é descartável
+        bases.append(item)
+    for item in (temp.iterdir() if temp.is_dir() else ()):
+        nome = item.name
+        if item.is_dir():
+            # Sobras de execuções interrompidas; o preview em andamento usa preview_job_.
+            if nome.startswith('pipeline_') or (nome.startswith('preview_job_') and not previews_ativos):
+                temporarios.append(item)
+        elif nome.startswith('preview_') and nome.endswith('.mp4')                 and nome != manter_preview and nome not in previews_ativos:
+            temporarios.append(item)
+    return dict(bases=bases, mantidas=mantidas, temporarios=temporarios)
+
+
+def estatisticas(manter_preview=None, previews_ativos=()):
+    itens = descartaveis(manter_preview, previews_ativos)
+    return dict(bases=len(itens['bases']), mantidas=itens['mantidas'],
+                bytes_bases=sum(map(_tamanho, itens['bases'])),
+                bytes_temporarios=sum(map(_tamanho, itens['temporarios'])))
+
+
+def limpar(manter_preview=None, previews_ativos=()):
+    """Remove o que ``descartaveis`` lista; um arquivo em uso fica para a próxima limpeza."""
+    itens = descartaveis(manter_preview, previews_ativos)
+    liberados = 0
+    for item in itens['bases'] + itens['temporarios']:
+        tamanho = _tamanho(item)
+        try:
+            if item.is_dir():
+                shutil.rmtree(item)
+            else:
+                item.unlink()
+            liberados += tamanho
+        except OSError:
+            liberados += tamanho - (_tamanho(item) if item.exists() else 0)
+    return liberados
 
 
 def aplicar(identificador, legendas, revisao, enquadramento=None):

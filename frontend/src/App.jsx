@@ -9,6 +9,7 @@ import { Header } from './components/layout/Header';
 import { SeletorIdioma } from './components/layout/SeletorIdioma';
 import { Footer } from './components/layout/Footer';
 import { Tabs } from './components/layout/Tabs';
+import { tamanho } from './tamanho';
 import { PipelineTab } from './components/tabs/PipelineTab';
 import { StepsTab } from './components/tabs/StepsTab';
 import { SocialTab } from './components/tabs/SocialTab';
@@ -25,17 +26,27 @@ function salvarPreferencia(chave, valor) {
   try { window.localStorage.setItem(chave, valor); } catch { /* armazenamento indisponível */ }
 }
 
+// O preview do vídeo aberto no estúdio não entra na limpeza.
+const consultaCache = entrada => entrada.trim() ? `?entrada=${encodeURIComponent(entrada.trim())}` : '';
+
 function App() {
   const { notify, ask } = useDialog();
   const { t } = useI18n();
   const tAtual = useTAtual();
+  // Remove só o que nenhum corte usa; o preview do vídeo aberto no estúdio fica.
   async function limparCache() {
+    const consulta = consultaCache(entrada);
     try {
-      const dados = await (await apiFetch('/revisao/cache')).json();
-      if (!await ask(t('app.limparCachePergunta', { bases: dados.bases, mb: (dados.bytes/1024/1024).toFixed(1) }), t('app.limparCacheTitulo'))) return;
-      const resultado = await (await apiFetch('/revisao/cache', { method: 'DELETE' })).json();
+      const dados = await (await apiFetch(`/revisao/cache${consulta}`)).json();
+      const total = dados.bytes_bases + dados.bytes_temporarios;
+      setDescartavel(total);
+      if (!total && !dados.bases) { notify(t('app.limparCacheVazio')); return; }
+      if (!await ask(t('app.limparCachePergunta', { total: tamanho(total), bases: dados.bases, mantidas: dados.mantidas,
+        tamanhoBases: tamanho(dados.bytes_bases), tamanhoTemp: tamanho(dados.bytes_temporarios) }), t('app.limparCacheTitulo'))) return;
+      const resultado = await (await apiFetch(`/revisao/cache${consulta}`, { method: 'DELETE' })).json();
       notify(resultado.mensagem);
     } catch (e) { notify(e.message); }
+    setRemedir(vez => vez + 1);
   }
   const [entrada, setEntrada] = useState('');
   const [maxCortes, setMaxCortes] = useState(50);
@@ -63,6 +74,9 @@ function App() {
   const [carregando, setCarregando] = useState(false);
   const [modoInput, setModoInput] = useState('arquivo');
   const [abaAtiva, setAbaAtiva] = useState('pipeline');
+  // Espaço que Limpar cache liberaria; medido a cada troca de aba, só para mostrar no botão.
+  const [descartavel, setDescartavel] = useState(0);
+  const [remedir, setRemedir] = useState(0);
   // Seção do Como usar pedida por um botão "?"; o contador força rolar de novo ao repetir o clique.
   const [secaoGuia, setSecaoGuia] = useState(null);
   useEffect(() => {
@@ -98,6 +112,17 @@ function App() {
       console.error("Erro ao carregar clipes salvos da pasta:", e);
     }
   };
+
+  // O tamanho no botão Limpar cache acompanha a aba e o vídeo aberto (cujo preview fica).
+  useEffect(() => {
+    const medicao = setTimeout(async () => {
+      try {
+        const dados = await (await apiFetch(`/revisao/cache${consultaCache(entrada)}`)).json();
+        setDescartavel(dados.bytes_bases + dados.bytes_temporarios);
+      } catch { setDescartavel(0); }
+    }, 400);
+    return () => clearTimeout(medicao);
+  }, [abaAtiva, entrada, remedir]);
 
   // Carrega os clipes salvos assim que a aplicação é montada
   useEffect(() => {
@@ -241,7 +266,7 @@ function App() {
 
         <div className="w-full mx-auto flex flex-col gap-6">
           
-          <Tabs abaAtiva={abaAtiva} setAbaAtiva={setAbaAtiva} limparCache={limparCache} />
+          <Tabs abaAtiva={abaAtiva} setAbaAtiva={setAbaAtiva} limparCache={limparCache} descartavel={descartavel} />
 
           <main className="flex flex-col gap-6">
             

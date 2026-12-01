@@ -185,8 +185,8 @@ TEXTOS = {
 
     # --- Revisão ---
     'revisao.aguarde': ('Aguarde o pipeline ou a revisão terminar.', 'Wait for the pipeline or the review to finish.'),
-    'revisao.cache_limpo': ('Bases de revisão removidas. Vídeos finais, exportados e transcrições preservados.',
-                            'Review bases removed. Final videos, exports and transcripts were kept.'),
+    'revisao.cache_limpo': ('{mb} MB liberados. Os cortes da galeria, os exportados e as transcrições foram preservados.',
+                            '{mb} MB freed. Gallery clips, exports and transcripts were kept.'),
     'revisao.sem_base': ('Base de revisão indisponível.', 'Review base unavailable.'),
     'revisao.iniciada': ('Revisão iniciada.', 'Review started.'),
     'revisao.id_invalido': ('Identificador inválido.', 'Invalid identifier.'),

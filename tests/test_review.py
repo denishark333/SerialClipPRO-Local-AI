@@ -20,7 +20,8 @@ class ReviewTests(TestCase):
         self.addCleanup(self.stack.close)
         self.root = Path(self.stack.enter_context(tempfile.TemporaryDirectory()))
         for nome, valor in [('DATA_DIR', self.root), ('ROOT', self.root/'cache_revisao'),
-                            ('PASTA_DESTINO', str(self.root/'finais')), ('PASTA_EXPORTADOS', str(self.root/'exportados'))]:
+                            ('PASTA_DESTINO', str(self.root/'finais')), ('PASTA_EXPORTADOS', str(self.root/'exportados')),
+                            ('PASTA_TEMP', str(self.root/'temp_clip_cache'))]:
             self.stack.enter_context(patch.object(review, nome, valor))
         Path(review.PASTA_DESTINO).mkdir()
         Path(review.PASTA_EXPORTADOS).mkdir()
@@ -46,11 +47,50 @@ class ReviewTests(TestCase):
         exportado = Path(review.PASTA_EXPORTADOS)/'corte.mp4'
         exportado.write_bytes(b'exportado')
         self.assertEqual(review.listar()[0]['id'], a)
-        self.assertEqual(review.estatisticas()['bases'], 2)
+        # Só a base de novo.mp4 é descartável: o corte dela não existe mais.
+        self.assertEqual(review.estatisticas()['bases'], 1)
+        self.assertEqual(review.estatisticas()['mantidas'], 1)
         self.assertEqual(self.client.delete('/revisao/cache').status_code, 200)
         self.assertEqual(final.read_bytes(), b'final')
         self.assertEqual(exportado.read_bytes(), b'exportado')
-        self.assertIsNone(review.listar()[0]['id'])
+        self.assertEqual(review.listar()[0]['id'], a)
+        self.assertFalse(review.pasta(b).exists())
+
+    def test_limpar_cache_so_remove_o_descartavel(self):
+        so_exportado = self.guardar('exportado.mp4')
+        (Path(review.PASTA_EXPORTADOS)/'exportado.mp4').write_bytes(b'x')
+        orfa = self.guardar('apagado.mp4')
+        quebrada = review.ROOT/('f' * 32)
+        quebrada.mkdir()
+        pendente = review.ROOT/'pendente_abc'
+        pendente.mkdir()
+        temp = Path(review.PASTA_TEMP)
+        temp.mkdir()
+        (temp/'.gitkeep').write_bytes(b'')
+        for nome in ['preview_twitch_1_30m_10s.mp4', 'preview_twitch_2_6trechos.mp4',
+                     'preview_twitch_3_6trechos.mp4', 'preview_twitch_4_6trechos.mp4']:
+            (temp/nome).write_bytes(b'12345')
+        (temp/'pipeline_sobra').mkdir()
+        (temp/'pipeline_sobra'/'trecho.mp4').write_bytes(b'123')
+        (temp/'preview_job_sobra').mkdir()
+        dados = review.estatisticas('preview_twitch_3_6trechos.mp4', {'preview_twitch_4_6trechos.mp4'})
+        self.assertEqual((dados['bases'], dados['mantidas']), (3, 1))
+        self.assertEqual(dados['bytes_temporarios'], 13)
+        liberados = review.limpar('preview_twitch_3_6trechos.mp4', {'preview_twitch_4_6trechos.mp4'})
+        self.assertGreater(liberados, 13)
+        self.assertTrue(review.pasta(so_exportado).exists())
+        for removido in [review.pasta(orfa), quebrada, pendente, temp/'pipeline_sobra',
+                         temp/'preview_twitch_1_30m_10s.mp4', temp/'preview_twitch_2_6trechos.mp4']:
+            self.assertFalse(removido.exists(), removido)
+        # Fica o preview aberto no estúdio, o que está sendo gerado, a pasta dele e o .gitkeep.
+        for mantido in ['preview_twitch_3_6trechos.mp4', 'preview_twitch_4_6trechos.mp4', 'preview_job_sobra', '.gitkeep']:
+            self.assertTrue((temp/mantido).exists(), mantido)
+        self.assertEqual(review.estatisticas()['bases'], 0)
+
+    def test_limpar_cache_recusa_pasta_trocada(self):
+        with patch.object(review, 'PASTA_TEMP', str(self.root/'outra')):
+            with self.assertRaises(ValueError):
+                review.estatisticas()
 
     def test_exclusao_mutua_e_validacao(self):
         identificador = self.guardar()

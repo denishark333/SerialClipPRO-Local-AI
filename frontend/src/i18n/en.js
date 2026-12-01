@@ -276,8 +276,9 @@ export default {
     previewIndisponivelDetalhe: 'Preview unavailable. Try refreshing after processing.',
   },
   app: {
-    limparCacheTitulo: 'Clear review cache',
-    limparCachePergunta: 'Remove {bases} review bases ({mb} MB)? Final videos, exports and transcripts will be kept. Without the originals, subtitles can no longer be reapplied to these clips.',
+    limparCacheTitulo: 'Clear cache',
+    limparCachePergunta: 'Free up {total}?\n\n• {bases} review bases of clips that are no longer in the gallery or in Exports ({tamanhoBases})\n• Old studio previews and leftovers from interrupted runs ({tamanhoTemp})\n\nThe bases of the {mantidas} clips in the gallery and Exports stay, along with the preview of the video open in the studio, final videos, exports and transcripts.',
+    limparCacheVazio: 'Nothing to clear: the cache only holds what the clips in the gallery and Exports use.',
     semComunicacao: 'No connection to the backend: {erro}',
     semEntrada: 'Please choose a video file or enter a URL!',
     erroIniciar: 'Error starting the pipeline: {erro}',
@@ -599,7 +600,7 @@ export default {
         },
         semBase: {
           pergunta: 'The clip shows "Base unavailable". Why?',
-          resposta: 'To review, the app keeps the original segment of each clip. Clips made before this feature, or after using Clear cache, don\'t have it: they stay in the gallery and can be exported, but subtitles can\'t be reapplied to them.',
+          resposta: 'To review, the app keeps the original segment of each clip. Clips made before this feature don\'t have it: they stay in the gallery and can be exported, but subtitles can\'t be reapplied to them.',
         },
         tempos: {
           pergunta: 'How do I set a subtitle\'s timing?',

@@ -1,6 +1,6 @@
 import threading
 from core.textos import tr
-from fastapi import APIRouter, HTTPException, BackgroundTasks
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Query
 from api.media import MediaResponse
 from pydantic import BaseModel, Field
 from core import review
@@ -36,18 +36,28 @@ def clips():
     return review.listar()
 
 
+def _preservar(entrada):
+    """Preview do vídeo aberto no estúdio e os que ainda estão sendo gerados."""
+    from api.routes import preview_lock, previews_ativos
+    from core.pipeline import obter_chave_unica
+    with preview_lock:
+        ativos = set(previews_ativos)
+    return (f'preview_{obter_chave_unica(entrada)}.mp4' if entrada and entrada.strip() else None), ativos
+
+
 @router.get('/cache')
-def cache():
-    return review.estatisticas()
+def cache(entrada: str | None = Query(None, max_length=4096)):
+    return review.estatisticas(*_preservar(entrada))
 
 
 @router.delete('/cache')
-def limpar():
+def limpar(entrada: str | None = Query(None, max_length=4096)):
     if not reservar_manutencao():
         raise HTTPException(409, tr('revisao.aguarde'))
     try:
-        review.limpar()
-        return {'mensagem': tr('revisao.cache_limpo')}
+        liberados = review.limpar(*_preservar(entrada))
+        return {'mensagem': tr('revisao.cache_limpo', mb=f'{liberados / 1024 / 1024:.1f}'),
+                'bytes': liberados}
     finally:
         liberar_manutencao()
 
