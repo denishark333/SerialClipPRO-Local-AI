@@ -137,8 +137,9 @@ def save_studio_config(config: StudioConfigRequest):
         novo_config["enquadramento_feito"] = True
         
         salvar_config_estudio(novo_config)
-        estado_pipeline["enquadramento_feito"] = True
-        
+        with estado_lock:
+            estado_pipeline["enquadramento_feito"] = True
+
         return {"mensagem": tr('estudio.salvo')}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

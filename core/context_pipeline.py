@@ -38,7 +38,8 @@ def renovar_fontes(resolver_video, fonte_audio, fonte_video):
 def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, max_cortes, execucao, ignorar_inicio, termos, resolver_video=None, modo="contexto", limite_amostras=40, idioma="pt", foco=""):
     report_id = uuid.uuid4().hex + ".json"
     caminho = REPORT_DIR / report_id
-    estado_pipeline["relatorio_curadoria"] = f"/api/relatorios-curadoria/{report_id}"
+    with estado_lock:
+        estado_pipeline["relatorio_curadoria"] = f"/api/relatorios-curadoria/{report_id}"
     relatorio = {"entrada": entrada, "estado": "transcrevendo", "selecionados": []}
 
     def registrar(dados):

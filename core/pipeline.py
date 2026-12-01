@@ -337,34 +337,42 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
                 salvar_json(os.path.join(PASTA_DESTINO, os.path.basename(output_video) + ".json"), corte["curadoria"])
             videos_gerados.append(f"/videos/corte_{timestamp_sessao}_{idx+1}.mp4")
 
-            estado_pipeline["videos"] = list(videos_gerados)
+            with estado_lock:
+                estado_pipeline["videos"] = list(videos_gerados)
 
         execucao.verificar()
-        tempo_total_seg = time.time() - estado_pipeline["tempo_inicio"]
-        estado_pipeline["tempo_total"] = formatar_tempo(tempo_total_seg)
-        atualizar_estado(mensagem_conclusao(estado_pipeline.get('resumo_curadoria'), estado_pipeline['tempo_total']), 3, 100)
+        with estado_lock:
+            estado_pipeline["tempo_total"] = formatar_tempo(time.time() - estado_pipeline["tempo_inicio"])
+            resumo, tempo_total = estado_pipeline.get('resumo_curadoria'), estado_pipeline['tempo_total']
+        atualizar_estado(mensagem_conclusao(resumo, tempo_total), 3, 100)
 
     except PipelineCancelado:
         pass
     except Exception as e:
-        tempo_total_seg = time.time() - estado_pipeline["tempo_inicio"] if estado_pipeline["tempo_inicio"] > 0 else 0
-        estado_pipeline["tempo_total"] = formatar_tempo(tempo_total_seg)
+        with estado_lock:
+            inicio = estado_pipeline["tempo_inicio"]
+            estado_pipeline["tempo_total"] = formatar_tempo(time.time() - inicio if inicio > 0 else 0)
+            pct = estado_pipeline["progresso_pct"]
         print(f"Erro crítico no pipeline: {str(e)}")
-        atualizar_estado(tr('status.erro', erro=str(e)), -1, estado_pipeline["progresso_pct"])
+        atualizar_estado(tr('status.erro', erro=str(e)), -1, pct)
         if isinstance(e, ErroFFmpeg):
             detalhe_erro = e.detalhe
 
 
     finally:
         tempos[etapa_medida] = time.monotonic() - marco_etapa
-        estado_pipeline["tempos_etapas"] = {k: round(v, 2) for k, v in tempos.items()}
-        relatorio_url = estado_pipeline.get("relatorio_curadoria")
+        with estado_lock:
+            estado_pipeline["tempos_etapas"] = {k: round(v, 2) for k, v in tempos.items()}
+            relatorio_url = estado_pipeline.get("relatorio_curadoria")
+            # Cópia do que vai para o relatório: o arquivo é gravado fora do lock.
+            final = dict(tempos_etapas=estado_pipeline["tempos_etapas"], videos=list(estado_pipeline["videos"]),
+                         status=estado_pipeline["status"])
         if relatorio_url:
             caminho_relatorio = REPORT_DIR / os.path.basename(relatorio_url)
             try:
                 dados = json.loads(caminho_relatorio.read_text(encoding="utf-8"))
-                dados.update(tempos_etapas=estado_pipeline["tempos_etapas"], videos=estado_pipeline["videos"],
-                             resultado_pipeline="cancelado" if execucao.cancelamento.is_set() else estado_pipeline["status"])
+                dados.update(tempos_etapas=final["tempos_etapas"], videos=final["videos"],
+                             resultado_pipeline="cancelado" if execucao.cancelamento.is_set() else final["status"])
                 if detalhe_erro:
                     dados.setdefault("erro_detalhe", detalhe_erro)
                 salvar_json(caminho_relatorio, dados)
