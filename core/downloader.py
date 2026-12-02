@@ -54,7 +54,13 @@ def _extrair(url_vod: str) -> dict:
 
 
 def _url_video(info: dict) -> str:
-    return info.get('url') or (info.get('requested_formats')[0].get('url') if info.get('requested_formats') else info.get('formats')[-1].get('url'))
+    if info.get('url'):
+        return info['url']
+    # Mantém a prioridade do formato selecionado e, depois, dos melhores formatos.
+    for formato in [*(info.get('requested_formats') or []), *reversed(info.get('formats') or [])]:
+        if formato.get('url') and formato.get('vcodec') != 'none':
+            return formato['url']
+    raise ValueError(tr('link.sem_formatos'))
 
 
 def _fontes_kick(url_vod: str, erro: Exception) -> tuple[str, str]:

@@ -119,6 +119,7 @@ TEXTOS = {
     'ffmpeg.extrair_trecho': ('Falha ao extrair o trecho do corte', 'Failed to extract the clip segment'),
     'ffmpeg.extrair_amostra': ('Falha ao extrair amostra de áudio', 'Failed to extract an audio sample'),
     'ffmpeg.renderizar': ('Falha ao renderizar o corte {numero}', 'Failed to render clip {numero}'),
+    'ffmpeg.revisao': ('Falha ao gerar o corte revisado', 'Failed to generate the revised clip'),
     'ffmpeg.preparar_audio': ('Falha ao preparar o áudio', 'Failed to prepare the audio'),
 
     # --- Links e downloads ---
@@ -130,6 +131,8 @@ TEXTOS = {
                      'The channel is offline and the link does not point to a VOD. Use the VOD link (twitch.tv/videos/… or kick.com/channel/videos/…).'),
     'link.kick_api': ('A Kick não encontrou esse VOD pela API.', 'Kick could not find this VOD through its API.'),
     'link.nao_abre': ('Não foi possível abrir o link: {erro}', 'Could not open the link: {erro}'),
+    'link.sem_formatos': ('A plataforma não disponibilizou um formato de vídeo utilizável para esse link. Confira se o vídeo abre no navegador ou baixe o vídeo e use a aba Arquivo.',
+                          'The platform did not provide a usable video format for this link. Check that the video opens in your browser, or download it and use the File tab.'),
     'link.inexistente': ('Esse vídeo não existe ou foi removido. Confira o link copiando-o de novo da página do vídeo.',
                          'This video does not exist or was removed. Check the link by copying it again from the video page.'),
     'link.privado': ('Esse vídeo é privado ou restrito (só para inscritos, membros ou com login). O app abre apenas vídeos públicos.',

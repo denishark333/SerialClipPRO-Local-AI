@@ -10,6 +10,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from core import review
+from core.erros import ErroFFmpeg
 from core.execution import reservar_execucao, finalizar_execucao, reservar_manutencao, liberar_manutencao
 from api.review import router
 
@@ -163,6 +164,36 @@ class ReviewTests(TestCase):
                 review.aplicar(identificador, [], 0)
         self.assertEqual(final.read_bytes(), b'final anterior')
         self.assertEqual(review.carregar(identificador)['revisao'], 0)
+
+    def test_falha_do_render_mostra_resumo_e_registra_detalhe_sem_alterar_corte(self):
+        from core import interface
+        identificador = self.guardar()
+        final = Path(review.PASTA_DESTINO)/'corte.mp4'
+        final.write_bytes(b'final anterior')
+        detalhe = 'ffmpeg version teste\nNo space left on device\nConversion failed!'
+        for idioma, mensagem in [('pt-BR', 'Falha ao gerar o corte revisado'),
+                                  ('en', 'Failed to generate the revised clip')]:
+            with self.subTest(idioma=idioma), \
+                    patch.object(interface, 'idioma', return_value=idioma), \
+                    patch.object(review, 'renderizar', return_value=(None, subprocess.CompletedProcess([], 1, '', detalhe))), \
+                    patch.object(review, 'medir_volume', return_value=None), \
+                    patch('api.review.registro.erro') as registrar:
+                with self.assertRaises(ErroFFmpeg) as falha:
+                    review.aplicar(identificador, [], 0)
+                self.assertEqual(falha.exception.detalhe, detalhe)
+                resposta = self.client.post(f'/revisao/clips/{identificador}',
+                                            json={'revisao': 0, 'legendas': []})
+                self.assertEqual(resposta.status_code, 200)
+                estado = self.client.get('/revisao/status').json()
+                self.assertIn(mensagem, estado['erro'])
+                self.assertNotIn('ffmpeg version', estado['erro'])
+                self.assertNotIn('Conversion failed!', estado['erro'])
+                self.assertFalse(estado['executando'])
+                registrar.assert_called_once()
+                self.assertEqual(registrar.call_args.args[0], 'ffmpeg')
+                self.assertIn(detalhe, registrar.call_args.args[1])
+                self.assertEqual(final.read_bytes(), b'final anterior')
+                self.assertEqual(review.carregar(identificador)['revisao'], 0)
 
     def test_legenda_animada_usa_tempos_reais_e_estima_frases_editadas(self):
         self.corte['palavras'] = [dict(start=0, end=.2, word='Mano'), dict(start=.3, end=.5, word='eu'),

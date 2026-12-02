@@ -3,7 +3,8 @@ from core.textos import tr
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Query
 from api.media import MediaResponse
 from pydantic import BaseModel, Field
-from core import review
+from core import review, registro
+from core.erros import ErroFFmpeg
 from api.models import StudioConfigRequest
 from core.execution import reservar_manutencao, liberar_manutencao
 
@@ -88,6 +89,8 @@ def executar(identificador, payload):
         review.aplicar(identificador, [g.model_dump() for g in payload.legendas], payload.revisao,
                        payload.enquadramento.model_dump() if payload.enquadramento else None)
     except Exception as erro:
+        if isinstance(erro, ErroFFmpeg):
+            registro.erro('ffmpeg', f'Revisão: {erro}\n{erro.detalhe}')
         with lock:
             estado['erro'] = str(erro)
     finally:

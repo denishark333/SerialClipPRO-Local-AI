@@ -18,6 +18,7 @@ from core.planos import segmentos_do_corte
 from core.branding import filtro_marca, estilo_legenda
 from core.execution import executar_comando
 from core.encoders import renderizar, medir_volume, args_audio
+from core.erros import ErroFFmpeg
 from core.registro import ARQUIVO_ATIVIDADE
 
 ROOT = DATA_DIR / 'cache_revisao'
@@ -238,7 +239,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None):
                 monitor=lambda t: print(f'[Revisão] Renderizando {dados["nome"]}: {t:.0f}s', flush=True)),
             '[Revisão]')
         if nome_encoder is None:
-            raise RuntimeError(resultado.stderr[-2000:])
+            raise ErroFFmpeg(tr('ffmpeg.revisao'), resultado.stderr)
         validar_video(str(video))
         # Exportações anteriores nunca são sobrescritas.
         destino = Path(PASTA_DESTINO)/dados['nome']

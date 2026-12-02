@@ -3,11 +3,38 @@ from pathlib import Path
 import unittest
 from unittest.mock import MagicMock, patch
 
-from core.downloader import obter_url_direta_cdn, obter_fontes_cdn
+from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, _url_video
+from core import interface
 from core.pipeline import preparar_origem_youtube
 
 
 class DownloaderTests(unittest.TestCase):
+    def test_link_sem_formato_utilizavel_tem_mensagem_no_idioma_da_interface(self):
+        casos = [{}, {'formats': None}, {'formats': []}, {'formats': [{}]},
+                 {'requested_formats': [{}], 'formats': []},
+                 {'formats': [{'url': 'https://cdn.example/audio', 'vcodec': 'none'}]}]
+        for idioma, mensagem in [('pt-BR', 'A plataforma não disponibilizou'),
+                                  ('en', 'The platform did not provide')]:
+            for info in casos:
+                for obter in (obter_url_direta_cdn, obter_fontes_cdn):
+                    with self.subTest(idioma=idioma, info=info, obter=obter.__name__), \
+                            patch.object(interface, 'idioma', return_value=idioma), \
+                            patch('core.downloader._extrair', return_value=info):
+                        with self.assertRaisesRegex(ValueError, mensagem):
+                            obter('https://www.twitch.tv/videos/123')
+
+    def test_selecao_preserva_prioridade_e_ignora_formatos_sem_video(self):
+        direto = 'https://cdn.example/direto'
+        selecionado = 'https://cdn.example/selecionado'
+        melhor = 'https://cdn.example/melhor'
+        formatos = [{'url': 'https://cdn.example/menor'}, {'url': melhor}, {},
+                    {'url': 'https://cdn.example/audio', 'vcodec': 'none'}]
+        self.assertEqual(_url_video({'url': direto, 'requested_formats': [{'url': selecionado}],
+                                    'formats': formatos}), direto)
+        self.assertEqual(_url_video({'requested_formats': [{}, {'url': selecionado}],
+                                    'formats': formatos}), selecionado)
+        self.assertEqual(_url_video({'requested_formats': [{}], 'formats': formatos}), melhor)
+
     def test_twitch_mantem_formato_e_extracao_sem_download(self):
         with patch('core.downloader.yt_dlp.YoutubeDL') as ydl:
             sessao = ydl.return_value.__enter__.return_value
