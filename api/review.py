@@ -47,15 +47,18 @@ def _preservar(entrada):
 
 @router.get('/cache')
 def cache(entrada: str | None = Query(None, max_length=4096)):
-    return review.estatisticas(*_preservar(entrada))
+    from core import social
+    # Cache dos sites da aba Social (só no app desktop): sai junto, e os logins ficam.
+    return {**review.estatisticas(*_preservar(entrada)), 'bytes_navegador': social.tamanho_cache_navegador()}
 
 
 @router.delete('/cache')
 def limpar(entrada: str | None = Query(None, max_length=4096)):
+    from core import social
     if not reservar_manutencao():
         raise HTTPException(409, tr('revisao.aguarde'))
     try:
-        liberados = review.limpar(*_preservar(entrada))
+        liberados = review.limpar(*_preservar(entrada)) + social.limpar_cache_navegador()
         return {'mensagem': tr('revisao.cache_limpo', mb=f'{liberados / 1024 / 1024:.1f}'),
                 'bytes': liberados}
     finally:

@@ -159,6 +159,76 @@ def _nomes_de_cookies(window, site):
         return set()
 
 
+def _janela_principal():
+    """Janela do app desktop, ou None (servidor de desenvolvimento, testes): sem ela, não há cache do WebView."""
+    import sys
+    webview = sys.modules.get('webview')
+    janelas = getattr(webview, 'windows', None) if webview else None
+    return janelas[0] if janelas else None
+
+
+def pasta_cache_navegador():
+    """Cache de navegação do perfil do app: o que os sites da aba Social guardam (scripts, imagens).
+
+    Os logins ficam nos cookies, em outra pasta do perfil, e não são tocados.
+    """
+    from core.config import DATA_DIR
+    return DATA_DIR / 'webview' / 'EBWebView' / 'Default' / 'Cache'
+
+
+def _tamanho_pasta(pasta):
+    total = 0
+    for arquivo in pasta.rglob('*') if pasta.is_dir() else ():
+        try:
+            if arquivo.is_file():
+                total += arquivo.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def tamanho_cache_navegador():
+    """Bytes que o Limpar cache libera no cache dos sites; 0 fora do app desktop (não há como limpar)."""
+    return _tamanho_pasta(pasta_cache_navegador()) if _janela_principal() else 0
+
+
+def limpar_cache_navegador(espera=15):
+    """Limpa o cache de navegação do WebView (o mesmo do Ctrl+Shift+Del de um navegador, só a parte "cache").
+
+    Usa o protocolo de depuração do WebView2 (Network.clearBrowserCache): os cookies, e com eles os logins
+    da aba Social, ficam. Devolve quantos bytes saíram da pasta; 0 fora do app desktop ou se falhar.
+    """
+    janela = _janela_principal()
+    if janela is None:
+        return 0
+    import time
+    from core import registro
+    pasta = pasta_cache_navegador()
+    antes = _tamanho_pasta(pasta)
+    pronto = threading.Event()
+    try:
+        from System import Action, String
+        from System.Threading.Tasks import Task
+
+        def pedir():
+            core = janela.native.browser.webview.CoreWebView2
+            core.CallDevToolsProtocolMethodAsync('Network.clearBrowserCache', '{}').ContinueWith(
+                Action[Task[String]](lambda _tarefa: pronto.set()))
+        _na_interface(janela, pedir)
+        if not pronto.wait(espera):
+            registro.aviso('app', 'Limpar cache: o WebView não confirmou a limpeza do cache dos sites a tempo.')
+    except Exception as erro:  # noqa: BLE001 - sem o WebView2, o resto do Limpar cache segue
+        registro.aviso('app', f'Limpar cache: cache dos sites não foi limpo ({erro}).')
+        return 0
+    # O Chromium apaga os arquivos logo depois de confirmar; o que estiver em uso fica para a próxima.
+    for _ in range(10):
+        time.sleep(.3)
+        depois = _tamanho_pasta(pasta)
+        if depois < antes:
+            break
+    return max(0, antes - depois)
+
+
 def _na_interface(window, funcao):
     """Chamadas ao WebView2 precisam rodar no thread da janela."""
     from System import Action

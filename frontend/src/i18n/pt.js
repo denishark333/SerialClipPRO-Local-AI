@@ -296,6 +296,7 @@ export default {
     limparCacheBases: '\n• {bases} bases de revisão de cortes que não estão mais na galeria nem em Exportados ({tamanho})',
     limparCacheTemporarios: '\n• Previews antigos do estúdio e temporários de execuções interrompidas ({tamanho})',
     limparCacheRegistros: '\n• Registros de atividade antigos ({tamanho})',
+    limparCacheNavegador: '\n• Cache dos sites abertos na aba Social • Publicar; os logins continuam ({tamanho})',
     limparCacheVazio: 'Nada para limpar: o cache só tem o que os cortes da galeria e de Exportados usam.',
     semComunicacao: 'Sem comunicação com o backend: {erro}',
     semEntrada: 'Por favor, selecione um arquivo de vídeo ou insira uma URL!',
