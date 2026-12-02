@@ -130,7 +130,39 @@ def descartaveis(manter_preview=None, previews_ativos=()):
     copia_antiga = re.compile(re.escape(ARQUIVO_ATIVIDADE) + r'\.\d+')
     registros = [item for item in (logs.iterdir() if logs.is_dir() and not logs.is_symlink() else ())
                  if item.is_file() and copia_antiga.fullmatch(item.name)]
-    return dict(bases=bases, mantidas=mantidas, temporarios=temporarios, registros=registros)
+    return dict(bases=bases, mantidas=mantidas, temporarios=temporarios, registros=registros,
+                antigos=_sem_uso_recente())
+
+
+#: Transcrições e relatórios sem uso há mais que isso (dias) entram no Limpar cache.
+DIAS_SEM_USO = 30
+
+
+def _sem_uso_recente():
+    """Transcrições (cache para refazer um vídeo rápido) e relatórios de curadoria sem uso há DIAS_SEM_USO.
+
+    Uma transcrição reaproveitada renova a data (transcription.ler_json). O relatório da última execução,
+    aberto pelo link do Monitoramento, fica sempre.
+    """
+    import time
+    from core.config import estado_pipeline
+    limite = time.time() - DIAS_SEM_USO * 86400
+    atual = os.path.basename(estado_pipeline.get('relatorio_curadoria') or '')
+    preservar = {atual, atual[:-5] + '_amostras.json'} if atual.endswith('.json') else set()
+    antigos = []
+    for nome in ('transcricoes', 'relatorios_curadoria'):
+        pasta = DATA_DIR / nome
+        if not pasta.is_dir() or pasta.is_symlink():
+            continue
+        pasta = _pasta_dedicada(pasta, nome)
+        for arquivo in pasta.rglob('*'):
+            try:
+                if (arquivo.is_file() and not arquivo.is_symlink() and arquivo.name not in preservar
+                        and arquivo.stat().st_mtime < limite):
+                    antigos.append(arquivo)
+            except OSError:
+                continue
+    return antigos
 
 
 def estatisticas(manter_preview=None, previews_ativos=()):
@@ -138,14 +170,15 @@ def estatisticas(manter_preview=None, previews_ativos=()):
     return dict(bases=len(itens['bases']), mantidas=itens['mantidas'],
                 bytes_bases=sum(map(_tamanho, itens['bases'])),
                 bytes_temporarios=sum(map(_tamanho, itens['temporarios'])),
-                bytes_registros=sum(map(_tamanho, itens['registros'])))
+                bytes_registros=sum(map(_tamanho, itens['registros'])),
+                bytes_antigos=sum(map(_tamanho, itens['antigos'])))
 
 
 def limpar(manter_preview=None, previews_ativos=()):
     """Remove o que ``descartaveis`` lista; um arquivo em uso fica para a próxima limpeza."""
     itens = descartaveis(manter_preview, previews_ativos)
     liberados = 0
-    for item in itens['bases'] + itens['temporarios'] + itens['registros']:
+    for item in itens['bases'] + itens['temporarios'] + itens['registros'] + itens['antigos']:
         tamanho = _tamanho(item)
         try:
             if item.is_dir():

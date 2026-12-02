@@ -40,7 +40,7 @@ function App() {
     const consulta = consultaCache(entrada);
     try {
       const dados = await (await apiFetch(`/revisao/cache${consulta}`)).json();
-      const total = dados.bytes_bases + dados.bytes_temporarios + dados.bytes_registros + (dados.bytes_navegador || 0);
+      const total = dados.bytes_bases + dados.bytes_temporarios + dados.bytes_registros + (dados.bytes_antigos || 0) + (dados.bytes_navegador || 0);
       setDescartavel(total);
       if (!total && !dados.bases) { notify(t('app.limparCacheVazio')); return; }
       // Cada linha só aparece quando há algo dela para apagar.
@@ -48,6 +48,7 @@ function App() {
         dados.bases && t('app.limparCacheBases', { bases: dados.bases, tamanho: tamanho(dados.bytes_bases) }),
         dados.bytes_temporarios && t('app.limparCacheTemporarios', { tamanho: tamanho(dados.bytes_temporarios) }),
         dados.bytes_registros && t('app.limparCacheRegistros', { tamanho: tamanho(dados.bytes_registros) }),
+        dados.bytes_antigos && t('app.limparCacheAntigos', { tamanho: tamanho(dados.bytes_antigos) }),
         dados.bytes_navegador && t('app.limparCacheNavegador', { tamanho: tamanho(dados.bytes_navegador) }),
       ].filter(Boolean).join('');
       if (!await ask(t('app.limparCachePergunta', { total: tamanho(total), mantidas: dados.mantidas, itens }),
@@ -127,7 +128,7 @@ function App() {
     const medicao = setTimeout(async () => {
       try {
         const dados = await (await apiFetch(`/revisao/cache${consultaCache(entrada)}`)).json();
-        setDescartavel(dados.bytes_bases + dados.bytes_temporarios + dados.bytes_registros + (dados.bytes_navegador || 0));
+        setDescartavel(dados.bytes_bases + dados.bytes_temporarios + dados.bytes_registros + (dados.bytes_antigos || 0) + (dados.bytes_navegador || 0));
       } catch { setDescartavel(0); }
     }, 400);
     return () => clearTimeout(medicao);

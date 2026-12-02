@@ -35,11 +35,19 @@ def chave(*partes):
 
 
 def ler_json(caminho):
-    """Conteúdo de um cache, ou None se ausente ou corrompido."""
+    """Conteúdo de um cache, ou None se ausente ou corrompido.
+
+    Um cache reaproveitado tem a data renovada: o Limpar cache só remove o que não é usado há tempo.
+    """
     try:
-        return json.loads(Path(caminho).read_text(encoding="utf-8"))
+        dados = json.loads(Path(caminho).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+    try:
+        os.utime(caminho, None)
+    except OSError:
+        pass
+    return dados
 
 
 def chave_transcricao(entrada, termos, idioma="pt"):

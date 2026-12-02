@@ -99,6 +99,33 @@ class ReviewTests(TestCase):
                          ['desktop.log', 'errors.log', 'errors.log.1', 'models-setup.log'])
         self.assertEqual(review.estatisticas()['bytes_registros'], 0)
 
+    def test_limpar_cache_remove_transcricoes_e_relatorios_sem_uso_recente(self):
+        import os
+        import time
+        from core import transcription
+        from core.config import estado_pipeline
+        antigo = time.time() - (review.DIAS_SEM_USO + 5) * 86400
+        transcricoes, relatorios = self.root / 'transcricoes', self.root / 'relatorios_curadoria'
+        (transcricoes / 'amostras').mkdir(parents=True)
+        relatorios.mkdir()
+        arquivos = {
+            'velha': transcricoes / 'amostras' / 'velha.json', 'recente': transcricoes / 'recente.json',
+            'reusada': transcricoes / 'reusada.json', 'relatorio_velho': relatorios / ('a' * 32 + '.json'),
+            'ultimo': relatorios / ('b' * 32 + '.json'), 'ultimo_amostras': relatorios / ('b' * 32 + '_amostras.json'),
+        }
+        for nome, arquivo in arquivos.items():
+            arquivo.write_text('{"x": 1}', encoding='utf-8')
+            if nome != 'recente':
+                os.utime(arquivo, (antigo, antigo))
+        # Uma transcrição reaproveitada numa execução renova a data e fica.
+        self.assertEqual(transcription.ler_json(arquivos['reusada']), {'x': 1})
+        with patch.dict(estado_pipeline, {'relatorio_curadoria': '/api/relatorios-curadoria/' + 'b' * 32 + '.json'}):
+            self.assertEqual(review.estatisticas()['bytes_antigos'], 2 * len('{"x": 1}'))
+            review.limpar()
+        sobraram = {nome for nome, arquivo in arquivos.items() if arquivo.exists()}
+        # O relatório da última execução (link do Monitoramento) fica sempre, mesmo antigo.
+        self.assertEqual(sobraram, {'recente', 'reusada', 'ultimo', 'ultimo_amostras'})
+
     def test_limpar_cache_recusa_pasta_trocada(self):
         with patch.object(review, 'PASTA_TEMP', str(self.root/'outra')):
             with self.assertRaises(ValueError):

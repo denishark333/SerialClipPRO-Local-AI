@@ -292,10 +292,11 @@ export default {
   },
   app: {
     limparCacheTitulo: 'Clear cache',
-    limparCachePergunta: 'Free up {total}?\n{itens}\n\nThe bases of the {mantidas} clips in the gallery and Exports stay, along with the preview of the video open in the studio, final videos, exports, transcripts and the error log (errors.log).',
+    limparCachePergunta: 'Free up {total}?\n{itens}\n\nThe bases of the {mantidas} clips in the gallery and Exports stay, along with the preview of the video open in the studio, final videos, exports, transcripts and reports used in the last 30 days, and the error log (errors.log).',
     limparCacheBases: '\n• {bases} review bases of clips that are no longer in the gallery or in Exports ({tamanho})',
     limparCacheTemporarios: '\n• Old studio previews and leftovers from interrupted runs ({tamanho})',
     limparCacheRegistros: '\n• Old activity logs ({tamanho})',
+    limparCacheAntigos: '\n• Transcripts and reports unused for more than 30 days ({tamanho})',
     limparCacheNavegador: '\n• Cache of the sites opened in the Social • Publish tab; logins stay ({tamanho})',
     limparCacheVazio: 'Nothing to clear: the cache only holds what the clips in the gallery and Exports use.',
     semComunicacao: 'No connection to the backend: {erro}',

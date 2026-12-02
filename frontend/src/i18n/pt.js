@@ -292,10 +292,11 @@ export default {
   },
   app: {
     limparCacheTitulo: 'Limpar cache',
-    limparCachePergunta: 'Liberar {total}?\n{itens}\n\nFicam as bases dos {mantidas} cortes da galeria e de Exportados, o preview do vídeo aberto no estúdio, os vídeos finais, os exportados, as transcrições e o registro de erros (errors.log).',
+    limparCachePergunta: 'Liberar {total}?\n{itens}\n\nFicam as bases dos {mantidas} cortes da galeria e de Exportados, o preview do vídeo aberto no estúdio, os vídeos finais, os exportados, as transcrições e os relatórios usados nos últimos 30 dias, e o registro de erros (errors.log).',
     limparCacheBases: '\n• {bases} bases de revisão de cortes que não estão mais na galeria nem em Exportados ({tamanho})',
     limparCacheTemporarios: '\n• Previews antigos do estúdio e temporários de execuções interrompidas ({tamanho})',
     limparCacheRegistros: '\n• Registros de atividade antigos ({tamanho})',
+    limparCacheAntigos: '\n• Transcrições e relatórios sem uso há mais de 30 dias ({tamanho})',
     limparCacheNavegador: '\n• Cache dos sites abertos na aba Social • Publicar; os logins continuam ({tamanho})',
     limparCacheVazio: 'Nada para limpar: o cache só tem o que os cortes da galeria e de Exportados usam.',
     semComunicacao: 'Sem comunicação com o backend: {erro}',
