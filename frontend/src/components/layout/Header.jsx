@@ -9,6 +9,7 @@ export function Header({ estadoOllama = null }) {
   const { notify } = useDialog();
   const { t } = useI18n();
   const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
+  const modeloAusente = estadoOllama === 'modeloAusente';
   const [atualizacaoAberta, setAtualizacaoAberta] = useState(false);
   // Versão nova encontrada pela verificação silenciosa (null = nenhuma ou ainda não conferido).
   const [novaVersao, setNovaVersao] = useState(null);
@@ -60,9 +61,9 @@ export function Header({ estadoOllama = null }) {
 
       <div className="flex flex-col gap-3 items-end">
       {/* O mesmo estado do painel Hardware & Pastas: antes, o indicador ficava verde mesmo com o Ollama fechado. */}
-      <div role="status" className={`flex items-center gap-2 bg-[#0a0712] px-4 py-2 rounded-xl border text-xs font-mono ${indisponivel ? 'border-red-500/80' : 'border-[#1b1528]'}`}>
-        <span className={`w-2.5 h-2.5 rounded-full ${estadoOllama === 'ativo' ? 'bg-[#b3ff33] animate-pulse' : indisponivel ? 'bg-red-500' : 'bg-slate-500'}`}></span>
-        <span className={indisponivel ? 'text-red-300' : 'text-slate-300'}>
+      <div role="status" className={`flex items-center gap-2 bg-[#0a0712] px-4 py-2 rounded-xl border text-xs font-mono ${modeloAusente ? 'border-amber-400/80' : indisponivel ? 'border-red-500/80' : 'border-[#1b1528]'}`}>
+        <span className={`w-2.5 h-2.5 rounded-full ${estadoOllama === 'ativo' ? 'bg-[#b3ff33] animate-pulse' : modeloAusente ? 'bg-amber-400' : indisponivel ? 'bg-red-500' : 'bg-slate-500'}`}></span>
+        <span className={modeloAusente ? 'text-amber-300' : indisponivel ? 'text-red-300' : 'text-slate-300'}>
           {t(estadoOllama === 'ativo' ? 'cabecalho.motorAtivo' : indisponivel ? 'cabecalho.motorIndisponivel' : 'cabecalho.motorVerificando')}
         </span>
       </div>

@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 export function PainelHardware({ statusInfo, estadoOllama, abrirRevisao }) {
   const { t } = useI18n();
   const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
+  const modeloAusente = estadoOllama === 'modeloAusente';
   // Modelo da curadoria em uso (escolhido em Primeiros Passos); a aba é remontada ao voltar para ela.
   const [modeloIA, setModeloIA] = React.useState('');
   useEffect(() => {
@@ -33,11 +34,11 @@ export function PainelHardware({ statusInfo, estadoOllama, abrirRevisao }) {
             <span className="text-slate-400">{t('pipeline.iaEngine')}</span>
             <span className="text-cyan-400 font-bold text-right">{modeloIA || '—'}</span>
           </div>
-          {/* Mesma aparência das outras linhas; sem o Ollama (ou sem o modelo), a borda fica vermelha. */}
+          {/* Serviço indisponível em vermelho; modelo ausente em amarelo. */}
           <div title={indisponivel ? t(`pipeline.ollamaDica.${estadoOllama}`) : undefined}
-            className={`bg-[#0e0a1a] border p-2.5 rounded-xl flex justify-between items-center ${indisponivel ? 'border-red-500/80' : 'border-[#1f1633]'}`}>
+            className={`bg-[#0e0a1a] border p-2.5 rounded-xl flex justify-between items-center ${modeloAusente ? 'border-amber-400/80' : indisponivel ? 'border-red-500/80' : 'border-[#1f1633]'}`}>
             <span className="text-slate-400">{t('pipeline.ollama')}</span>
-            <span role="status" className={`font-bold text-right ${indisponivel ? 'text-red-300' : 'text-cyan-400'}`}>
+            <span role="status" className={`font-bold text-right ${modeloAusente ? 'text-amber-300' : indisponivel ? 'text-red-300' : 'text-cyan-400'}`}>
               {estadoOllama ? t(`pipeline.ollamaEstado.${estadoOllama}`) : '—'}
             </span>
           </div>
