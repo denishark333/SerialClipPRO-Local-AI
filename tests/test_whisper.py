@@ -23,7 +23,7 @@ class CarregarModeloTests(unittest.TestCase):
         self.addCleanup(whisper.redefinir)
 
     def carregar(self, gpus=1, precisoes=('float16', 'int8'), gpu_falha=False):
-        def criar(modelo, device, compute_type):
+        def criar(modelo, device, compute_type, local_files_only=False):
             instancia = MagicMock(device=device, compute_type=compute_type)
             if device == 'cuda' and gpu_falha:
                 instancia.transcribe.side_effect = RuntimeError('Library cudnn_ops64_9.dll is not found')
@@ -70,6 +70,28 @@ class CarregarModeloTests(unittest.TestCase):
         primeiro, _, classe, _ = self.carregar(gpus=0)
         self.assertEqual(primeiro.device, 'cpu')
         self.assertTrue(all(c.kwargs['device'] == 'cpu' for c in classe.call_args_list))
+
+
+class ModeloDoDiscoTests(unittest.TestCase):
+    """O modelo vem do disco quando já foi baixado: nenhuma consulta ao Hugging Face a cada carga."""
+
+    def test_modelo_no_disco_nao_consulta_a_internet(self):
+        classe = MagicMock()
+        whisper._abrir(classe, device='cpu', compute_type='int8')
+        classe.assert_called_once_with(whisper.MODELO, local_files_only=True, device='cpu', compute_type='int8')
+
+    def test_primeira_vez_baixa_o_modelo(self):
+        from huggingface_hub.errors import LocalEntryNotFoundError
+        classe = MagicMock(side_effect=[LocalEntryNotFoundError('sem cópia no disco'), 'modelo baixado'])
+        self.assertEqual(whisper._abrir(classe, device='cpu', compute_type='int8'), 'modelo baixado')
+        self.assertEqual(classe.call_args_list[1].kwargs, {'device': 'cpu', 'compute_type': 'int8'})
+
+    def test_outra_falha_nao_vai_a_internet(self):
+        # Uma falha de CUDA não tem nada a ver com o modelo no disco: sobe sem uma consulta inútil.
+        classe = MagicMock(side_effect=RuntimeError('CUDA failed with error 999'))
+        with self.assertRaises(RuntimeError):
+            whisper._abrir(classe, device='cuda', compute_type='float16')
+        self.assertEqual(classe.call_count, 1)
 
 
 class DllsCudaTests(unittest.TestCase):

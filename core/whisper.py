@@ -44,11 +44,24 @@ def carregar_modelo():
         if _escolha is None:
             modelo, escolha = _primeira_carga(WhisperModel)
             _escolha = escolha
-            print(f"[Whisper] {MODELO.capitalize()} em {escolha[0].upper()}/{escolha[1]}. "
-                  "O primeiro uso pode baixar o modelo.", flush=True)
+            print(f"[Whisper] {MODELO.capitalize()} em {escolha[0].upper()}/{escolha[1]}.", flush=True)
             return modelo
         device, precisao = _escolha
-    return WhisperModel(MODELO, device=device, compute_type=precisao)
+    return _abrir(WhisperModel, device=device, compute_type=precisao)
+
+
+def _abrir(WhisperModel, **opcoes):
+    """O modelo do disco quando já foi baixado: sem consultar a internet a cada carga.
+
+    Sem local_files_only, o faster-whisper pergunta ao Hugging Face pela versão do modelo toda vez que
+    carrega, mesmo com ele no disco: atrasa sem internet e contradiz o app que só sai para a internet
+    para verificar atualizações. Só a primeira vez (ou um modelo incompleto no disco) baixa. Outras
+    falhas (CUDA, por exemplo) sobem como antes, sem uma consulta inútil.
+    """
+    try:
+        return WhisperModel(MODELO, local_files_only=True, **opcoes)
+    except FileNotFoundError:  # huggingface_hub.errors.LocalEntryNotFoundError e arquivos faltando
+        return WhisperModel(MODELO, **opcoes)
 
 
 def escolha():
@@ -68,14 +81,14 @@ def _primeira_carga(WhisperModel):
     if precisao:
         try:
             import numpy as np
-            modelo = WhisperModel(MODELO, device="cuda", compute_type=precisao)
+            modelo = _abrir(WhisperModel, device="cuda", compute_type=precisao)
             segmentos, _ = modelo.transcribe(np.zeros(16000, dtype=np.float32), language="pt")
             list(segmentos)
             return modelo, ("cuda", precisao)
         except Exception as erro:
             from core import registro
             registro.aviso('transcricao', f"Whisper: GPU indisponível ({erro}). Usando CPU.")
-    return WhisperModel(MODELO, device="cpu", compute_type="int8"), ("cpu", "int8")
+    return _abrir(WhisperModel, device="cpu", compute_type="int8"), ("cpu", "int8")
 
 
 def _precisao_gpu():
