@@ -5,6 +5,7 @@ grande é close (perfil 2, corte único centrado nele); dois ou mais, ou um pequ
 aberto (perfil 1, tela dividida com cada metade no rosto da pessoa). A decisão vale para o
 plano inteiro, nunca quadro a quadro, para a imagem não tremer.
 """
+import os
 import re
 
 import numpy as np
@@ -96,11 +97,25 @@ def segmentos(config, video, duracao, executar, largura=1920, altura=1080):
 
 def segmentos_do_corte(config, video, duracao, executar, largura=1920, altura=1080):
     """Segmentos do corte pelo layout: perfis do Podcast automático, ou quadros da webcam que mudou
-    de lugar (Webcam + conteúdo). None: o corte inteiro segue a config, como sempre."""
-    if modo_automatico(config):
-        return segmentos(config, video, duracao, executar, largura, altura)
-    from core import webcam
-    return webcam.segmentos(config, video, duracao, executar, largura, altura)
+    de lugar (Webcam + conteúdo). None: o corte inteiro segue a config, como sempre.
+
+    Se a análise de rostos falhar (o detector não carrega nesta máquina, um quadro que não sai), o
+    corte sai com o layout fixo da config, o mesmo de quando não há rosto, em vez de falhar: sem
+    isso, um problema no detector derrubava todos os cortes dos layouts com rosto.
+    """
+    from core.execution import PipelineCancelado
+    try:
+        if modo_automatico(config):
+            return segmentos(config, video, duracao, executar, largura, altura)
+        from core import webcam
+        return webcam.segmentos(config, video, duracao, executar, largura, altura)
+    except PipelineCancelado:
+        raise
+    except Exception as erro:  # noqa: BLE001 - qualquer falha da análise vira layout fixo
+        from core import registro
+        registro.erro('rostos', f'Análise de rostos indisponível para {os.path.basename(str(video))}; '
+                                f'o corte sai com o layout fixo do estúdio.', erro)
+        return None
 
 
 def amostrar(video, duracao, executar, largura, altura, regiao=None, memo=None, trocas_tela=None):

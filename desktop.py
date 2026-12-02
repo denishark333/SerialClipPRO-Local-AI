@@ -114,10 +114,15 @@ def self_test():
         from main import app
         from faster_whisper import WhisperModel  # noqa: F401
         from PIL import Image  # noqa: F401
+        from core import rostos
         resultado = {'ok': True, 'frontend': (BASE_DIR / 'frontend/dist/index.html').is_file(),
                      'webview2': winforms._is_chromium(), 'rotas': len(app.routes),
-                     'kick': kick_disponivel(), 'atualizador': atualizador_disponivel(), 'dados': str(DATA_DIR), 'recursos': str(BASE_DIR)}
-        resultado['ok'] = resultado['frontend'] and resultado['webview2'] and resultado['kick'] and resultado['atualizador']
+                     'kick': kick_disponivel(), 'atualizador': atualizador_disponivel(),
+                     'rostos': rostos.diagnostico(), 'dados': str(DATA_DIR), 'recursos': str(BASE_DIR)}
+        # O modelo de rostos ausente é erro do pacote e barra; se ele só não carregar nesta máquina, o app
+        # funciona com o layout fixo do estúdio: fica no self-test.json como diagnóstico, sem barrar.
+        resultado['ok'] = (resultado['frontend'] and resultado['webview2'] and resultado['kick']
+                           and resultado['atualizador'] and resultado['rostos']['modelo'])
     except Exception as error:
         import traceback
         resultado = {'ok': False, 'erro': str(error), 'traceback': traceback.format_exc()}

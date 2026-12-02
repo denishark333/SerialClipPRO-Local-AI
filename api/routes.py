@@ -204,12 +204,31 @@ def _analise_da_midia(registro, arquivo):
         return registro['resultado']
 
 
+#: A falha do detector de rostos vai para o log uma vez por sessão: cada ajuste do quadro pede a prévia de novo.
+_rostos_falha_registrada = False
+
+
 @router.post("/studio/planos-preview")
 def planos_preview(pedido: PlanosPreviewRequest):
     """Planos do vídeo do editor como o Podcast automático vai montá-los, com os quadros em %.
 
-    Mesma análise e mesmas contas do render: a prévia mostra o que vai sair no corte.
+    Mesma análise e mesmas contas do render: a prévia mostra o que vai sair no corte. Se o detector de
+    rostos não funcionar nesta máquina, a prévia avisa numa frase clara; o render segue com o layout fixo.
     """
+    global _rostos_falha_registrada
+    from core.execution import PipelineCancelado
+    try:
+        return _planos_preview(pedido)
+    except (HTTPException, PipelineCancelado):
+        raise
+    except Exception as erro:  # noqa: BLE001 - detector, onnxruntime ou quadro do vídeo
+        if not _rostos_falha_registrada:
+            _rostos_falha_registrada = True
+            registro_log.erro('rostos', 'Prévia do estúdio sem análise de rostos.', erro)
+        raise HTTPException(status_code=503, detail=tr('estudio.rostos_indisponivel')) from erro
+
+
+def _planos_preview(pedido):
     from core import planos, webcam
     from core.composition import quadros_do_plano
     try:

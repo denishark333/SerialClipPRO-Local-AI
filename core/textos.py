@@ -104,6 +104,10 @@ TEXTOS = {
     'ffmpeg.disco': ('não há espaço livre em disco.', 'there is no free disk space.'),
     'ffmpeg.sem_detalhe': ('o FFmpeg terminou sem detalhar o erro.', 'FFmpeg stopped without detailing the error.'),
     'ffmpeg.link_video': ('<link do vídeo>', '<video link>'),
+    'estudio.rostos_indisponivel': ('A análise de rostos não está disponível nesta máquina. Os cortes saem com o quadro fixo do estúdio, '
+                                    'sem acompanhar rostos. Detalhes no errors.log.',
+                                    'Face analysis is not available on this machine. Clips come out with the fixed studio frame, '
+                                    'without following faces. Details in errors.log.'),
     'rede.travou': ('a conexão com o vídeo parou de responder durante {etapa} ({segundos} s sem dados, em {tentativas} tentativas). '
                     'Verifique a internet (programas que bloqueiam a rede, como anticheats de jogos, também causam isso) e inicie de novo.',
                     'the connection to the video stopped responding during {etapa} ({segundos} s without data, in {tentativas} attempts). '

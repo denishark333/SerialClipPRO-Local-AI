@@ -51,6 +51,23 @@ def _nms(caixas, notas, limiar):
     return mantidos
 
 
+def diagnostico():
+    """Estado do detector para o self-test do instalador.
+
+    ``modelo``: o arquivo veio no pacote; sem ele é erro de build. ``carrega``: o onnxruntime abriu o
+    modelo e analisou uma imagem nesta máquina. Se não carregar, o app segue sem acompanhar rostos
+    (layout fixo), por isso isso fica registrado sem barrar a instalação.
+    """
+    resultado = {'modelo': MODELO.is_file(), 'carrega': False, 'erro': None}
+    if resultado['modelo']:
+        try:
+            detectar(np.zeros((240, 320, 3), np.uint8))
+            resultado['carrega'] = True
+        except Exception as erro:  # noqa: BLE001 - qualquer falha do onnxruntime vira diagnóstico
+            resultado['erro'] = f'{type(erro).__name__}: {erro}'
+    return resultado
+
+
 def detectar(imagem_bgr, confianca=CONFIANCA):
     """Rostos de uma imagem BGR (altura x largura x 3, uint8), da esquerda para a direita.
 
