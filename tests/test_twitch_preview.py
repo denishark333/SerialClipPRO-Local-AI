@@ -90,7 +90,7 @@ class TwitchPreviewTests(unittest.TestCase):
             resposta = routes.disparar_geracao_preview(PipelineRequest(entrada=entrada), tasks)
             self.assertEqual(resposta['status'], 'processando')
             self.assertEqual(len(tasks.tasks), 1)
-            self.assertEqual(json.loads(routes.get_frame_base(entrada).body)['tipo'], 'estatico')
+            self.assertEqual(json.loads(routes.get_frame_base(entrada).body)['tipo'], 'processando')
             novo = Path(resposta['preview_url']).name
             (Path(pasta) / novo).write_bytes(b'novo')
             self.assertEqual(json.loads(routes.get_frame_base(entrada).body)['url'], resposta['preview_url'])

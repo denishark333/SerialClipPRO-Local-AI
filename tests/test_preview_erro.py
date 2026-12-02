@@ -38,6 +38,16 @@ class PreviewErroTests(unittest.TestCase):
         # Pedir de novo (por exemplo, depois de corrigir o problema) volta a esperar o preview.
         with patch.object(routes.BackgroundTasks, 'add_task'):
             self.client.post('/api/gerar-preview', json={'entrada': KICK})
+        self.assertEqual(self.frame()['tipo'], 'processando')
+
+    def test_processando_enquanto_gera_e_estatico_quando_nada_gera(self):
+        # Enquanto o preview está sendo gerado, o estúdio espera sem limite: uma VOD longa passa de 3 min.
+        with patch.object(routes.BackgroundTasks, 'add_task'):
+            self.client.post('/api/gerar-preview', json={'entrada': KICK})
+        self.assertEqual(self.frame()['tipo'], 'processando')
+        # Terminou sem arquivo e sem motivo registrado (o servidor reiniciou, por exemplo): volta a ser
+        # estático, e o estúdio usa a espera limitada.
+        routes.previews_ativos.clear()
         self.assertEqual(self.frame()['tipo'], 'estatico')
 
 

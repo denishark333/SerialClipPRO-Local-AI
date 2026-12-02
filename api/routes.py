@@ -313,7 +313,14 @@ def get_frame_base(entrada: str = Query(None)):
             return JSONResponse(content={"url": "/serial-healer.png", "tipo": "erro",
                                          "mensagem": previews_erros[nome_especifico]})
 
-        # 4. Se o preview específico ainda não existe, retorna a logo estática
+        # 4. Ainda sendo gerado: o estúdio continua esperando. Uma VOD longa pode passar de alguns
+        # minutos (várias tentativas, cada uma com o vigia de travamento), e a geração sempre termina.
+        with preview_lock:
+            gerando = nome_especifico in previews_ativos
+        if gerando:
+            return JSONResponse(content={"url": "/serial-healer.png", "tipo": "processando"})
+
+        # 5. Nada sendo gerado e nenhum preview pronto: a logo estática.
         return JSONResponse(content={"url": "/serial-healer.png", "tipo": "estatico"})
         
     except Exception as e:

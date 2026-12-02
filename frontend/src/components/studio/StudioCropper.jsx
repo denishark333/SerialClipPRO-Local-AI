@@ -70,6 +70,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
     const controller = new AbortController();
     let timer;
     let tentativa = 0;
+    let semPreview = 0;
     const consultar = async () => {
       tentativa += 1;
       if (tentativa === 1) {
@@ -89,8 +90,13 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
           setError(`${tAtual.current('estudio.erroGerar')} ${data.mensagem || ''}`.trim());
           return;
         }
+        // Ainda sendo gerado: espera o tempo que for preciso (a geração sempre termina, com vídeo ou com erro).
+        if (data.tipo === 'processando') { timer = setTimeout(consultar, 1500); return; }
+        // Nada sendo gerado e sem preview: dá ~3 min (o pedido pode ainda não ter chegado) e desiste.
+        // Só estas consultas contam: o tempo em "processando" não gasta a espera.
         if (source && data.tipo !== 'video_real') {
-          if (tentativa < 120) { timer = setTimeout(consultar, 1500); return; }
+          semPreview += 1;
+          if (semPreview < 120) { timer = setTimeout(consultar, 1500); return; }
           throw new Error(tAtual.current('estudio.previewIndisponivelDetalhe'));
         }
         const root = API_BASE_URL.replace(/\/api$/, '');
