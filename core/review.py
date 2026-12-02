@@ -155,7 +155,8 @@ def _sem_uso_recente():
         if not pasta.is_dir() or pasta.is_symlink():
             continue
         pasta = _pasta_dedicada(pasta, nome)
-        for arquivo in pasta.rglob('*'):
+        # Só os caches do app (.json): qualquer outro arquivo deixado ali (um .gitkeep) não é dele.
+        for arquivo in pasta.rglob('*.json'):
             try:
                 if (arquivo.is_file() and not arquivo.is_symlink() and arquivo.name not in preservar
                         and arquivo.stat().st_mtime < limite):
