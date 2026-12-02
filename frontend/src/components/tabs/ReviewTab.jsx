@@ -8,6 +8,7 @@ import { EditorEnquadramento } from '../studio/EditorEnquadramento';
 import { configParaEnquadramento, enquadramentoParaConfig } from '../studio/enquadramento';
 import { notaDoCorte, ordenarPelaNota } from '../../notaCorte';
 import { CirculoNota } from '../layout/CirculoNota';
+import { resumoLegenda } from '../../legendas';
 
 function TempoLegenda({ label, value, onChange }) {
   const [draft, setDraft] = useState(null);
@@ -35,6 +36,8 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   const [enquadramento, setEnquadramento] = useState(null);
   const [enquadramentoAlterado, setEnquadramentoAlterado] = useState(false);
   const [erroOriginal, setErroOriginal] = useState(false);
+  const [aparencia, setAparencia] = useState(null);
+  const [erroAparencia, setErroAparencia] = useState(false);
   const modal = useRef(null);
   const player = useRef(null);
   const estavaExecutando = useRef(false);
@@ -68,6 +71,11 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
     poll();
     return () => { active = false; clearTimeout(timer); };
   }, [tAtual]);
+  async function lerAparencia() {
+    const dados = await (await apiFetch('/marca')).json();
+    setAparencia(dados); setErroAparencia(false);
+    return dados;
+  }
   async function abrir(id) {
     try {
       const dados = await (await apiFetch(`/revisao/clips/${id}`)).json();
@@ -75,6 +83,9 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
       setEnquadramento(configParaEnquadramento(dados.config));
       setEnquadramentoAlterado(false); setErroOriginal(false);
       setTime(0); setMessage('');
+      setAparencia(null); setErroAparencia(false);
+      try { await lerAparencia(); }
+      catch { setErroAparencia(true); }
     } catch (e) { setMessage(e.message); }
   }
   async function fechar() {
@@ -89,9 +100,11 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
     setEnquadramento(valor); setEnquadramentoAlterado(true);
   }
   async function aplicar() {
-    const pergunta = enquadramentoAlterado ? 'revisao.aplicarPerguntaEnquadramento' : 'revisao.aplicarPergunta';
-    if (!await ask(t(pergunta), t('revisao.aplicarTitulo'))) return;
     try {
+      // Reconsulta antes de confirmar: não usa um resumo que ficou antigo durante a edição.
+      const atualizada = await lerAparencia();
+      const pergunta = enquadramentoAlterado ? 'revisao.aplicarPerguntaEnquadramento' : 'revisao.aplicarPergunta';
+      if (!await ask(`${t(pergunta)}\n\n${resumoLegenda(atualizada, t)}`, t('revisao.aplicarTitulo'))) return;
       player.current?.pause();
       await apiFetch(`/revisao/clips/${corte.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ revisao: corte.revisao, legendas: corte.legendas,
@@ -148,6 +161,12 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
             <video ref={player} controls preload="metadata" className="w-full" src={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} onTimeUpdate={e => setTime(e.currentTarget.currentTime)} />
             <p className="pointer-events-none absolute bottom-14 left-2 right-2 text-center text-yellow-300 font-bold text-xl" style={{ textShadow: '1px 1px 3px black' }}>{atual?.text}</p>
           </div><p className="text-xs text-slate-400 mt-3">{t('revisao.dicaOriginal')}</p>
+            <div className="mt-3 rounded-xl border border-cyan-800/50 bg-cyan-950/20 p-3 space-y-2">
+              <h4 className="text-sm font-semibold text-cyan-200">{t('revisao.aparenciaTitulo')}</h4>
+              <p className="text-xs text-slate-200 leading-relaxed">{aparencia ? resumoLegenda(aparencia, t)
+                : t(erroAparencia ? 'revisao.aparenciaIndisponivel' : 'revisao.aparenciaCarregando')}</p>
+              <p className="text-xs text-slate-400 leading-relaxed">{t('revisao.aparenciaDica')}</p>
+            </div>
             <p className="text-sm text-cyan-300 mt-2">{t('revisao.posicaoAtual', { tempo: time.toFixed(2) })}</p>
             <p className="text-xs text-slate-400 mt-2">{t('revisao.dicaTempos')}</p>
             <details className="mt-4 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">

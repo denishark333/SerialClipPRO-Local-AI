@@ -16,7 +16,7 @@ from core.config import (
     estado_pipeline, estado_lock, atualizar_estado,
     carregar_config_estudio, formatar_tempo
 )
-from core.branding import snapshot as snapshot_marca, filtro_marca, estilo_legenda
+from core.branding import snapshot as snapshot_marca, filtro_marca, config_legenda
 from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live
 from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR, AMOSTRADOS
 from core.transcription import salvar_json
@@ -205,7 +205,7 @@ def _resolvedor_de_links(entrada, modo_curadoria):
     return lambda: obter_fontes_cdn(entrada)
 
 
-def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudio, marca, estilo,
+def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudio, marca, estilo, opcoes_legenda=None,
                       orig_w, orig_h, execucao):
     """Legenda, layout, marca e áudio de um corte; renderiza, valida e publica. Devolve o endereço do vídeo."""
     output_video = os.path.abspath(os.path.join(pasta_temp, f"corte_{timestamp_sessao}_{idx+1}.mp4"))
@@ -228,9 +228,10 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
     if corte['palavras'] and len(corte['palavras']) > 0:
         srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
         try:
-            escrever_legenda(srt_path, corte['palavras'], estilo, centro=posicao_da_legenda(config_estudio, segmentos))
+            escrever_legenda(srt_path, corte['palavras'], estilo, centro=posicao_da_legenda(
+                config_estudio, segmentos, (opcoes_legenda or {}).get('posicao_legenda', 'automatica')))
 
-            srt_param = filtro_legenda(srt_path)
+            srt_param = filtro_legenda(srt_path, opcoes_legenda)
         except Exception as e:
             registro.erro('pipeline', f"Legenda do corte {idx+1} não gerada; o corte sai sem legenda.", e)
 
@@ -305,7 +306,8 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         temporarios = tempfile.TemporaryDirectory(prefix="pipeline_", dir=PASTA_TEMP)
         pasta_temp = temporarios.name
         marca = snapshot_marca(pasta_temp)
-        estilo = estilo_legenda()  # fixado no início: mudar a aba Marca no meio não mistura estilos
+        opcoes_legenda = config_legenda()  # fixadas no início: todos os cortes usam as mesmas escolhas
+        estilo = opcoes_legenda['estilo_legenda']
         config_estudio = carregar_config_estudio()
         print('[Marca] ' + ('Ativa nesta execução.' if marca else 'Desativada ou sem imagem nesta execução.'))
         entrada = entrada.strip().strip('"').strip("'")
@@ -366,7 +368,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
             
             videos_gerados.append(_renderizar_corte(
                 idx, corte, pasta_temp=pasta_temp, timestamp_sessao=timestamp_sessao,
-                config_estudio=config_estudio, marca=marca, estilo=estilo, orig_w=orig_w, orig_h=orig_h,
+                config_estudio=config_estudio, marca=marca, estilo=estilo, opcoes_legenda=opcoes_legenda, orig_w=orig_w, orig_h=orig_h,
                 execucao=execucao))
 
             with estado_lock:

@@ -203,7 +203,7 @@ class ReviewTests(TestCase):
         guardado = review.carregar(identificador)['legendas']
         self.assertEqual(guardado[0]['palavras'][1], dict(start=.3, end=.5, word='eu'))
         escritos = []
-        with patch.object(review, 'escrever_ass', side_effect=lambda caminho, grupos, estilo, centro=False: escritos.append((grupos, estilo))),                 patch.object(review, 'estilo_legenda', return_value='destaque'),                 patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
+        with patch.object(review, 'escrever_ass', side_effect=lambda caminho, grupos, estilo, centro=False: escritos.append((grupos, estilo))),                 patch.object(review, 'config_legenda', return_value=dict(estilo_legenda='destaque', posicao_legenda='automatica')),                 patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
             with self.assertRaises(RuntimeError):
                 review.aplicar(identificador, [{k: guardado[0][k] for k in ('start', 'end', 'text')},
                                                dict(start=1.0, end=1.4, text='Socorro, gente!')], 0)

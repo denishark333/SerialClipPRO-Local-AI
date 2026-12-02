@@ -66,6 +66,71 @@ class RevisaoTests(TestCase):
 
 
 class FonteTests(TestCase):
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_paleta_completa_renderiza_a_cor_escolhida(self):
+        import numpy as np
+        from core.branding import MarcaConfig
+        with tempfile.TemporaryDirectory() as pasta:
+            arquivo = Path(pasta) / 'cor.ass'
+            subtitles.escrever_legenda(arquivo, [dict(start=0, end=1, word='COR')], 'classico')
+            for nome, rgb in subtitles.CORES.items():
+                with self.subTest(cor=nome):
+                    opcoes = MarcaConfig(cor_legenda=nome).model_dump()
+                    resultado = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i',
+                        'color=size=384x288:duration=1:rate=1:color=black',
+                        '-vf', subtitles.filtro_legenda(arquivo, opcoes).lstrip(','),
+                        '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                        capture_output=True, timeout=30)
+                    self.assertEqual(resultado.returncode, 0, resultado.stderr)
+                    pixels = np.frombuffer(resultado.stdout, dtype=np.uint8).reshape(-1, 3).astype(int)
+                    esperado = np.array([int(rgb[i:i+2], 16) for i in (0, 2, 4)])
+                    self.assertTrue(np.any(np.max(np.abs(pixels - esperado), axis=1) < 15), nome)
+
+    def test_divisao_webcam_acompanha_cenas_e_preserva_podcast(self):
+        from core.composition import posicao_da_legenda
+        config = dict(modo_estudio_ativo=True, crop_webcam=dict(w=30))
+        segmentos = [(0, 1, 'webcam', {}), (1, 2, 'close', {}), (2, 3, 'conteudo', {})]
+        posicao = posicao_da_legenda(config, segmentos, 'divisao')
+        self.assertAlmostEqual(posicao(.5), 608 / 1920)
+        self.assertIs(posicao(1.5), False)
+        self.assertIs(posicao(2.5), False)
+        self.assertIs(posicao_da_legenda(config), False)
+        self.assertIs(posicao_da_legenda({}, posicao='divisao'), False)
+        with tempfile.TemporaryDirectory() as pasta:
+            arquivo = Path(pasta) / 'divisao.ass'
+            subtitles.escrever_ass(arquivo, [[dict(start=t, end=t+.4, word='AÇÃO')] for t in (0, 1, 2)],
+                                   centro=posicao)
+            eventos = [l for l in arquivo.read_text(encoding='utf-8').splitlines() if l.startswith('Dialogue:')]
+        self.assertIn('\\pos(192,91.200)', eventos[0])
+        self.assertNotIn('\\pos', eventos[1])
+        self.assertNotIn('\\pos', eventos[2])
+        podcast = dict(modo_estudio_ativo=True, layout_estudio='podcast')
+        self.assertTrue(posicao_da_legenda(podcast, [(0, 1, 'dividido')], 'divisao'))
+        self.assertFalse(posicao_da_legenda(podcast, [(0, 1, 'centralizado')], 'divisao'))
+        self.assertFalse(posicao_da_legenda(podcast, [(0, 1, 'dividido')], 'embaixo'))
+        for layout in ({}, config, podcast):
+            self.assertEqual(posicao_da_legenda(layout, posicao='topo'), 'topo')
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_fontes_e_estilos_renderizam_com_acentos_sem_fallback(self):
+        for fonte, postscript in [('bangers', 'Bangers-Regular'), ('anton', 'Anton-Regular'), ('oswald', 'Oswald-SemiBold'),
+                                 ('spacegrotesk', 'SpaceGrotesk-Bold'), ('orbitron', 'Orbitron-SemiBold'),
+                                 ('audiowide', 'Audiowide-Regular'), ('freckleface', 'FreckleFace-Regular'),
+                                 ('permanentmarker', 'PermanentMarker-Regular'), ('schoolbell', 'Schoolbell-Regular')]:
+            for estilo in subtitles.ESTILOS:
+                with self.subTest(fonte=fonte, estilo=estilo), tempfile.TemporaryDirectory() as pasta:
+                    arquivo = Path(pasta) / 'nova.ass'
+                    subtitles.escrever_legenda(arquivo, [dict(start=0, end=1, word='AÇÃO, você!')], estilo)
+                    filtro = subtitles.filtro_legenda(arquivo, dict(fonte_legenda=fonte, cor_legenda='rosa', tamanho_legenda=120))
+                    resultado = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'lavfi', '-i',
+                        'color=size=1080x1920:duration=1:rate=1', '-vf', filtro.lstrip(','),
+                        '-frames:v', '1', '-f', 'null', '-'], capture_output=True, text=True, errors='replace', timeout=30)
+                    self.assertEqual(resultado.returncode, 0, resultado.stderr)
+                    self.assertIn('-> ' + postscript, resultado.stderr)
+                    self.assertNotIn('failed to find any fallback', resultado.stderr.lower())
+                    self.assertIn('PrimaryColour=&HB469FF&', filtro)
+                    self.assertIn('FontSize=28.8', filtro)
+
     def test_grupos_equilibrados_preservam_palavras_e_pausas(self):
         palavras = [dict(start=i*.3, end=i*.3+.2, word=str(i)) for i in range(6)]
         palavras.append(dict(start=5, end=5.2, word='fim.'))
@@ -119,3 +184,9 @@ class FonteTests(TestCase):
         self.assertLess(topo, 960)
         self.assertGreater(base, 960)
         self.assertGreater(linhas_amarelas(False)[0], 1600)  # Padrão continua embaixo.
+        topo, base = linhas_amarelas(608 / 1920)
+        self.assertLess(topo, 608)
+        self.assertGreater(base, 608)
+        topo, base = linhas_amarelas('topo')
+        self.assertGreater(topo, 0)
+        self.assertLess(base, 300)

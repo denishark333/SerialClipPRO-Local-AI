@@ -186,7 +186,7 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
                                 ('obter_stream_youtube', stream_youtube), ('preparar_origem_youtube', origem_youtube),
                                 ('escrever_legenda', legenda), ('compor_video', compor), ('filtro_marca', filtro_marca),
                                 ('segmentos_do_corte', segmentos_do_corte), ('atualizar_estado', atualizar),
-                                ('snapshot_marca', snapshot_marca), ('estilo_legenda', lambda: 'destaque')]:
+                                ('snapshot_marca', snapshot_marca), ('config_legenda', lambda: dict(estilo_legenda='destaque'))]:
                 pilha.enter_context(patch.object(pipeline, nome, valor))
             pilha.enter_context(patch.object(review, 'ROOT', raiz / 'cache_revisao'))
             # Sem relatório herdado de outro teste: o pipeline só atualiza o que a curadoria criou.

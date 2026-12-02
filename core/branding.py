@@ -25,6 +25,10 @@ class MarcaConfig(BaseModel):
     posicao: str = Field(default='divisao', pattern='^(divisao|manual|topo)$')
     # Fica com a marca porque também é identidade visual; vale mesmo com a logo desativada.
     estilo_legenda: Literal['destaque', 'classico'] = 'destaque'
+    fonte_legenda: Literal['bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell'] = 'bangers'
+    cor_legenda: Literal['amarelo', 'branco', 'ciano', 'lima', 'rosa', 'laranja', 'vermelho', 'azul', 'lilas', 'dourado'] = 'amarelo'
+    posicao_legenda: Literal['automatica', 'divisao', 'embaixo', 'topo'] = 'automatica'
+    tamanho_legenda: int = Field(default=100, ge=80, le=130)
 
 
 def carregar():
@@ -36,6 +40,11 @@ def carregar():
 
 def estilo_legenda():
     return carregar()['estilo_legenda']
+
+
+def config_legenda():
+    """Cópia das escolhas da legenda, mesmo com a marca desativada."""
+    return {k: v for k, v in carregar().items() if k.endswith('_legenda')}
 
 
 def salvar(config):

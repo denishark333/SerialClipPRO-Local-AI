@@ -72,13 +72,29 @@ def legenda_no_centro(config):
     return modo_podcast(config) and config.get('perfil_podcast') != 'centralizado'
 
 
-def posicao_da_legenda(config, segmentos=None):
-    """True/False para o corte inteiro, ou, com perfis por plano, uma função do instante (s)."""
+def posicao_da_legenda(config, segmentos=None, posicao='automatica'):
+    """Posição automática, embaixo, na divisão ou no topo; uma função quando varia por plano.
+
+    True centraliza, False alinha embaixo, 'topo' alinha em cima e uma fração indica a divisão.
+    Sem webcam (close ou só conteúdo), a opção Divisão volta para embaixo.
+    """
+    if posicao == 'topo':
+        return 'topo'
+    if posicao == 'embaixo':
+        return False
     if modo_podcast(config) and segmentos:
         if len(segmentos) == 1:
             return segmentos[0][2] == 'dividido'
         return lambda instante: next((s[2] for s in segmentos if instante < s[1]), segmentos[-1][2]) == 'dividido'
-    return legenda_no_centro(config)
+    if modo_podcast(config):
+        return legenda_no_centro(config)
+    if (posicao == 'divisao' and config.get('modo_estudio_ativo')
+            and (config.get('crop_webcam') or {}).get('w', 0) > 0):
+        divisao = ALTURA_WEBCAM / 1920
+        if segmentos:
+            return lambda instante: next((s[2] for s in segmentos if instante < s[1]), segmentos[-1][2]) == 'webcam' and divisao
+        return divisao
+    return False
 
 
 def area_lado(config, lado):

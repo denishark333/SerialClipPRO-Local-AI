@@ -36,6 +36,26 @@ SOFTWARE.
 
 - Licença: SIL Open Font License 1.1, em [assets/fonts/Bangers/OFL.txt](assets/fonts/Bangers/OFL.txt).
 
+## Fontes Anton e Oswald
+
+- Anton Regular: https://github.com/google/fonts/tree/main/ofl/anton. Arquivo original distribuído sem alterações.
+- Oswald SemiBold: https://github.com/googlefonts/OswaldFont/tree/main/fonts/ttf. Arquivo original distribuído sem alterações.
+- Licença: SIL Open Font License 1.1, incluída em [assets/fonts/Anton/OFL.txt](assets/fonts/Anton/OFL.txt) e [assets/fonts/Oswald/OFL.txt](assets/fonts/Oswald/OFL.txt).
+
+## Fontes Space Grotesk, Orbitron, Audiowide e Freckle Face
+
+- Space Grotesk Bold: https://github.com/floriankarsten/space-grotesk/tree/master/fonts/ttf/static.
+- Orbitron SemiBold: https://github.com/googlefonts/orbitron-vf/tree/master/fonts/ttf.
+- Audiowide Regular: https://github.com/google/fonts/tree/main/ofl/audiowide.
+- Freckle Face Regular: https://github.com/google/fonts/tree/main/ofl/freckleface.
+- Arquivos originais distribuídos sem alterações, sob a SIL Open Font License 1.1. Créditos e licenças incluídos em [assets/fonts/SpaceGrotesk/OFL.txt](assets/fonts/SpaceGrotesk/OFL.txt), [assets/fonts/Orbitron/OFL.txt](assets/fonts/Orbitron/OFL.txt), [assets/fonts/Audiowide/OFL.txt](assets/fonts/Audiowide/OFL.txt) e [assets/fonts/FreckleFace/OFL.txt](assets/fonts/FreckleFace/OFL.txt).
+
+## Fontes Permanent Marker e Schoolbell
+
+- Projetos: https://github.com/google/fonts/tree/main/apache/permanentmarker e https://github.com/google/fonts/tree/main/apache/schoolbell.
+- Copyright (c) 2010 by Font Diner, Inc. All rights reserved.
+- Arquivos originais distribuídos sem alterações, sob a Apache License 2.0. Licenças completas incluídas em [assets/fonts/PermanentMarker/LICENSE.txt](assets/fonts/PermanentMarker/LICENSE.txt) e [assets/fonts/Schoolbell/LICENSE.txt](assets/fonts/Schoolbell/LICENSE.txt).
+
 ## YuNet (detecção de rostos)
 
 - Projeto: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet

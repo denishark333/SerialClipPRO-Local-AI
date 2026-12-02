@@ -15,7 +15,7 @@ from core.transcription import salvar_json
 from core.subtitles import grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda
 from core.composition import compor_video, posicao_da_legenda, modo_podcast
 from core.planos import segmentos_do_corte
-from core.branding import filtro_marca, estilo_legenda
+from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando
 from core.encoders import renderizar, medir_volume, args_audio
 from core.erros import ErroFFmpeg
@@ -201,6 +201,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None):
     """
     from core.pipeline import validar_video
     dados = carregar(identificador)
+    opcoes_legenda = config_legenda()
     config = {**enquadramento, 'enquadramento_feito': True} if enquadramento else dados['config']
     if dados['revisao'] != revisao:
         raise ValueError(tr('revisao.legenda_mudou'))
@@ -219,10 +220,10 @@ def aplicar(identificador, legendas, revisao, enquadramento=None):
             lambda comando, binario=False: executar_comando(comando, stdout=subprocess.PIPE,
                                                             stderr=subprocess.PIPE, text=not binario),
             dados['largura'], dados['altura'])
-        escrever_ass(legenda, [g['palavras'] for g in legendas], estilo_legenda(),
-                     centro=posicao_da_legenda(config, segmentos))
+        escrever_ass(legenda, [g['palavras'] for g in legendas], opcoes_legenda['estilo_legenda'],
+                     centro=posicao_da_legenda(config, segmentos, opcoes_legenda['posicao_legenda']))
         filtro, altura = compor_video(config, dados['largura'], dados['altura'],
-                                      filtro_legenda(legenda) if legendas else '', segmentos)
+                                      filtro_legenda(legenda, opcoes_legenda) if legendas else '', segmentos)
         entradas = ['ffmpeg', '-y', '-i', str(base/'original.mp4')]
         saida = '[v_final]'
         if dados['marca']:

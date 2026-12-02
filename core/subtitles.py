@@ -1,4 +1,4 @@
-"""Legendas queimadas no corte, com a fonte Bangers distribuída com o aplicativo.
+"""Legendas queimadas no corte, com fontes distribuídas com o aplicativo.
 
 As legendas são gravadas em ASS. No estilo "destaque", a frase inteira aparece
 e a palavra que está sendo falada fica maior; no "clássico", a frase aparece
@@ -14,6 +14,21 @@ ESTILOS = ("destaque", "classico")
 PADRAO = "destaque"
 #: Tamanho da palavra falada no estilo destaque, em % do tamanho normal.
 ESCALA_DESTAQUE = 122
+
+FONTES = {
+    'bangers': ('Bangers', 'Bangers/Bangers-Regular.ttf'),
+    'anton': ('Anton', 'Anton/Anton-Regular.ttf'),
+    'oswald': ('Oswald SemiBold', 'Oswald/Oswald-SemiBold.ttf'),
+    'spacegrotesk': ('Space Grotesk', 'SpaceGrotesk/SpaceGrotesk-Bold.ttf'),
+    'orbitron': ('Orbitron SemiBold', 'Orbitron/Orbitron-SemiBold.ttf'),
+    'audiowide': ('Audiowide', 'Audiowide/Audiowide-Regular.ttf'),
+    'freckleface': ('Freckle Face', 'FreckleFace/FreckleFace-Regular.ttf'),
+    'permanentmarker': ('Permanent Marker', 'PermanentMarker/PermanentMarker-Regular.ttf'),
+    'schoolbell': ('Schoolbell', 'Schoolbell/Schoolbell-Regular.ttf'),
+}
+CORES = {'amarelo': 'FFFF00', 'branco': 'FFFFFF', 'ciano': '00FFFF',
+         'lima': 'B3FF33', 'rosa': 'FF69B4', 'laranja': 'FF9500', 'vermelho': 'FF4D4D',
+         'azul': '60A5FA', 'lilas': 'C4B5FD', 'dourado': 'FFD166'}
 
 # Mesma área de referência que o FFmpeg usa ao converter SRT: o tamanho da fonte
 # e do contorno continua idêntico ao das legendas antigas.
@@ -148,7 +163,13 @@ def escrever_ass(caminho, grupos, estilo=PADRAO, centro=False):
         if not grupo:
             continue
         # \an5: no meio da tela, só nesta frase (o estilo continua embaixo).
-        prefixo = '{\\an5}' if por_frase and centro(grupo[0]['start']) else ''
+        posicao = centro(grupo[0]['start']) if por_frase else centro
+        if posicao == 'topo':
+            prefixo = '{\\an8}'
+        elif isinstance(posicao, float):
+            prefixo = f'{{\\an5\\pos(192,{288 * posicao:.3f})}}'
+        else:
+            prefixo = '{\\an5}' if por_frase and posicao else ''
         linhas += [f'Dialogue: 0,{_tempo(a)},{_tempo(b)},Default,,0,0,0,,{prefixo}{texto}\n'
                    for a, b, texto in eventos(grupo, estilo)]
     Path(caminho).write_text(cabecalho + ''.join(linhas), encoding='utf-8')
@@ -158,11 +179,16 @@ def escrever_legenda(caminho, palavras, estilo=PADRAO, centro=False):
     escrever_ass(caminho, agrupar_palavras(palavras), estilo, centro)
 
 
-def filtro_legenda(caminho):
-    fontes = BASE_DIR / 'assets' / 'fonts' / 'Bangers'
-    if not (fontes / 'Bangers-Regular.ttf').is_file():
+def filtro_legenda(caminho, opcoes=None):
+    opcoes = opcoes or {}
+    nome, arquivo = FONTES[opcoes.get('fonte_legenda', 'bangers')]
+    fontes = BASE_DIR / 'assets' / 'fonts' / Path(arquivo).parent
+    if not (BASE_DIR / 'assets' / 'fonts' / arquivo).is_file():
         raise FileNotFoundError(tr('pipeline.fonte_ausente'))
+    rgb = CORES[opcoes.get('cor_legenda', 'amarelo')]
+    cor_ass = rgb[4:6] + rgb[2:4] + rgb[0:2]
+    tamanho = 24 * opcoes.get('tamanho_legenda', 100) / 100
     def escapar(valor):
         return str(valor).replace('\\', '/').replace(':', '\\:').replace("'", "'\\\\\\''")
     return (f",subtitles=filename='{escapar(caminho)}':fontsdir='{escapar(fontes)}':"
-            "force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'")
+            f"force_style='FontName={nome},FontSize={tamanho:g},PrimaryColour=&H{cor_ass}&,Outline=2.5,Shadow=1'")
