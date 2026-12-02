@@ -4,9 +4,11 @@ import io
 import logging
 import shutil
 import struct
+import sys
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -88,6 +90,32 @@ class ExecutarVigiadoTests(unittest.TestCase):
         with patch.object(execution, 'executar_comando', side_effect=executar):
             self.vigiado(monitor_extra=chamadas.append)
         self.assertEqual(chamadas, [1])
+
+
+class ArvoreDeProcessosTests(unittest.TestCase):
+    """O FFmpeg do Chocolatey é um atalho que abre o FFmpeg verdadeiro como filho: parar só o atalho deixava
+    o filho segurando a saída, e o vigia e o cancelamento esperavam até ele terminar sozinho."""
+
+    # Atalho: abre um filho que herda a saída e fica 30 s parado, e espera por ele.
+    ATALHO = [sys.executable, '-c', 'import subprocess, sys; subprocess.run([sys.executable, "-c", '
+                                    '"import time; print(1, flush=True); time.sleep(30)"])']
+
+    def test_vigia_encerra_o_filho_do_atalho(self):
+        def vigia(_decorrido):
+            raise SemAvanco('parado')
+        inicio = time.monotonic()
+        with self.assertRaises(SemAvanco):
+            execution.executar_comando(self.ATALHO, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                       monitor=vigia, intervalo_monitor=.5)
+        self.assertLess(time.monotonic() - inicio, 8)
+
+    def test_cancelar_encerra_o_filho_do_atalho(self):
+        execucao = Execucao()
+        threading.Timer(.5, execucao.cancelamento.set).start()
+        inicio = time.monotonic()
+        with self.assertRaises(execution.PipelineCancelado):
+            execution.executar_comando(self.ATALHO, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertLess(time.monotonic() - inicio, 8)
 
 
 def wav_cabecalho(segundos_declarados, taxa=16000):

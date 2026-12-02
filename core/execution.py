@@ -86,6 +86,27 @@ def finalizar_execucao(execucao):
             _ativa = None
 
 
+#: Depois de encerrar um processo, quanto tempo (s) esperar a saída dele fechar antes de seguir sem ela.
+ESPERA_APOS_ENCERRAR = 10
+
+
+def encerrar_arvore(processo):
+    """Encerra o processo e os que ele abriu.
+
+    O FFmpeg instalado pelo Chocolatey (e outros gerenciadores) é um atalho: um executável pequeno que
+    abre o FFmpeg verdadeiro como filho. Encerrar só o atalho deixava o FFmpeg vivo, segurando a saída;
+    o vigia de travamento e o cancelamento ficavam esperando por ele.
+    """
+    if os.name == 'nt' and processo.poll() is None:
+        try:
+            subprocess.run(['taskkill', '/PID', str(processo.pid), '/T', '/F'], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW)
+        except (OSError, subprocess.SubprocessError):
+            pass  # sem o taskkill, ao menos o processo principal é encerrado abaixo
+    if processo.poll() is None:
+        processo.kill()
+
+
 def executar_comando(comando, execucao=None, timeout=None, check=False, monitor=None, intervalo_monitor=15, **kwargs):
     """Drena pipes enquanto aguarda e encerra somente o subprocesso desta operação."""
     if execucao:
@@ -113,8 +134,11 @@ def executar_comando(comando, execucao=None, timeout=None, check=False, monitor=
                         proximo_monitor = agora + intervalo_monitor
                     continue
         except BaseException:
-            processo.kill()
-            processo.communicate()
+            encerrar_arvore(processo)
+            try:
+                processo.communicate(timeout=ESPERA_APOS_ENCERRAR)
+            except subprocess.TimeoutExpired:
+                pass  # um processo que sobrou ainda segura a saída: segue sem ela, em vez de esperar
             raise
         if execucao:
             execucao.verificar()
