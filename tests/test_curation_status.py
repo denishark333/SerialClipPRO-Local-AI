@@ -18,7 +18,8 @@ class DiagnosticoTests(unittest.TestCase):
     def analisar(self, resposta=None, erro=None, duracao_segmento=20):
         segmentos = [dict(id=f's{i}', start=i*100., end=i*100.+duracao_segmento, text='Uma conversa com o chat.')
                      for i in range(8)]
-        with patch.object(curation.ollama, 'Client') as cliente, contextlib.redirect_stdout(io.StringIO()):
+        with patch.object(curation.ollama, 'Client') as cliente, contextlib.redirect_stdout(io.StringIO()), \
+                patch.object(curation, 'ESPERAS_NOVA_TENTATIVA', (0, 0)):
             if erro:
                 cliente.return_value.chat.side_effect = erro
             else:
@@ -29,7 +30,9 @@ class DiagnosticoTests(unittest.TestCase):
     def test_offline_nao_vira_rejeicao_e_suspensos_nao_contam_como_tentativas(self):
         rel, chamadas = self.analisar(erro=ConnectionError('offline'))
         resumo = rel['resumo_curadoria']
-        self.assertEqual(chamadas, 3)
+        # Cada bloco tenta de novo nas falhas passageiras antes de contar a falha; depois de três
+        # blocos perdidos seguidos, o resto é suspenso sem chamar o Ollama.
+        self.assertEqual(chamadas, 3 * (len(curation.ESPERAS_NOVA_TENTATIVA) + 1))
         self.assertEqual(resumo['analisadas'], 0)
         self.assertEqual(resumo['situacao'], 'nao_avaliada')
         self.assertEqual(resumo['falhas_tentadas'], 3)

@@ -15,6 +15,66 @@ from core import registro as registro_log
 from core.idiomas import nome as nome_idioma
 
 OPCOES_LLM = {"temperature": 0.1, "num_predict": 2048, "num_ctx": 8192}
+#: Espera (s) antes de cada nova tentativa de um bloco que falhou por um motivo passageiro do Ollama
+#: (o modelo carregando, a memória de vídeo apertada, o servidor reiniciando).
+ESPERAS_NOVA_TENTATIVA = (3, 10)
+#: De quanto em quanto tempo (s) o cancelamento é conferido enquanto o Ollama responde.
+INTERVALO_CANCELAMENTO = 0.5
+
+
+def falha_passageira(erro):
+    """Erros do Ollama que costumam passar numa nova tentativa.
+
+    Resposta inválida do modelo não entra: com temperatura baixa, ele tende a repetir o mesmo erro.
+    """
+    import httpx
+    if isinstance(erro, ollama.ResponseError):
+        return getattr(erro, 'status_code', -1) in (500, 502, 503, 504)
+    return isinstance(erro, (ConnectionError, httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError))
+
+
+def _aguardar(funcao, execucao):
+    """Roda ``funcao`` à parte e confere o cancelamento enquanto ela não termina.
+
+    Uma resposta do Ollama pode levar minutos; o cancelamento vale na hora, e a resposta que ainda
+    chegar daquele bloco é descartada.
+    """
+    import threading
+    resultado = {}
+
+    def rodar():
+        try:
+            resultado['valor'] = funcao()
+        except BaseException as erro:  # noqa: BLE001 - devolvida para quem esperava
+            resultado['erro'] = erro
+    tarefa = threading.Thread(target=rodar, name='curadoria-ollama', daemon=True)
+    tarefa.start()
+    while tarefa.is_alive():
+        execucao.verificar()
+        tarefa.join(INTERVALO_CANCELAMENTO)
+    if 'erro' in resultado:
+        raise resultado['erro']
+    return resultado['valor']
+
+
+def conversar(cliente, execucao, rotulo, **pedido):
+    """``cliente.chat(**pedido)`` com cancelamento imediato e novas tentativas nas falhas passageiras.
+
+    Cada falha passageira vai para o errors.log (responsabilidade ia); a última sobe para quem chamou.
+    """
+    for tentativa, espera in enumerate((*ESPERAS_NOVA_TENTATIVA, None), 1):
+        try:
+            return _aguardar(lambda: cliente.chat(**pedido), execucao)
+        except PipelineCancelado:
+            raise
+        except Exception as erro:
+            if espera is None or not falha_passageira(erro):
+                raise
+            registro_log.aviso('ia', f"{rotulo} falhou ({erro}); nova tentativa em {espera} s "
+                                     f"({tentativa}/{len(ESPERAS_NOVA_TENTATIVA)}).")
+            # A espera também atende o cancelamento na hora.
+            execucao.cancelamento.wait(espera)
+            execucao.verificar()
 # As chamadas usam think=False: modelos com modo de raciocínio (Qwen 3) ficariam bem mais
 # lentos e podem atrapalhar o JSON; nos demais modelos o parâmetro não muda nada.
 
@@ -364,10 +424,11 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
                     if salvar_progresso:
                         salvar_progresso(relatorio)
                     continue
-                resposta = cliente.chat(model=modelo_llm, format=Resposta.model_json_schema(),
-                                        messages=[{"role": "system", "content": PROMPT},
-                                                  {"role": "user", "content": mensagem}],
-                                        options=OPCOES_LLM, think=False)
+                resposta = conversar(cliente, execucao, f"Curadoria: bloco {indice+1}/{len(janelas)}",
+                                     model=modelo_llm, format=Resposta.model_json_schema(),
+                                     messages=[{"role": "system", "content": PROMPT},
+                                               {"role": "user", "content": mensagem}],
+                                     options=OPCOES_LLM, think=False)
                 execucao.verificar()
                 conteudo = resposta["message"]["content"]
             avaliacao = Resposta.model_validate_json(conteudo)
