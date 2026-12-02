@@ -44,9 +44,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Os três servem vídeo ao player: MediaFiles não guarda cópia no cache do WebView (no-store) e não
+# deixa o arquivo aberto com o player pausado, o que no Windows impedia apagar ou mover o vídeo
+# (o Limpar cache com um preview na tela, um exportado movido no Explorer).
 app.mount("/videos", MediaFiles(directory=PASTA_DESTINO), name="videos")
-app.mount("/temp_clip_cache", StaticFiles(directory=PASTA_TEMP), name="temp_clip_cache")
-app.mount("/exportados", StaticFiles(directory=PASTA_EXPORTADOS), name="exportados")
+app.mount("/temp_clip_cache", MediaFiles(directory=PASTA_TEMP), name="temp_clip_cache")
+app.mount("/exportados", MediaFiles(directory=PASTA_EXPORTADOS), name="exportados")
 
 app.include_router(router, prefix="/api")
 app.include_router(branding_router, prefix="/api")
