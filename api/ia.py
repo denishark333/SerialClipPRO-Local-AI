@@ -25,6 +25,21 @@ def obter():
             'modelo_instalado': correspondente is not None}
 
 
+@router.get('/estado')
+def estado():
+    """Se a curadoria tem como rodar: o Ollama responde e o modelo escolhido está instalado.
+
+    Consulta leve (só a lista de modelos, sem medir a GPU), para a interface repetir de tempos em tempos.
+    """
+    atual = ia.carregar().modelo
+    try:
+        instalados = ia.modelos_instalados(timeout=2)
+    except (httpx.HTTPError, ValueError):
+        return {'ollama_online': False, 'modelo_instalado': False, 'modelo': atual}
+    return {'ollama_online': True, 'modelo': atual,
+            'modelo_instalado': any(ia.mesmo_modelo(m['nome'], atual) for m in instalados)}
+
+
 @router.put('')
 def salvar(config: ia.ConfigIA):
     try:

@@ -10,6 +10,7 @@ import { SeletorIdioma } from './components/layout/SeletorIdioma';
 import { Footer } from './components/layout/Footer';
 import { Tabs } from './components/layout/Tabs';
 import { tamanho } from './tamanho';
+import { useEstadoOllama } from './useEstadoOllama';
 import { PipelineTab } from './components/tabs/PipelineTab';
 import { StepsTab } from './components/tabs/StepsTab';
 import { SocialTab } from './components/tabs/SocialTab';
@@ -33,6 +34,7 @@ function App() {
   const { notify, ask } = useDialog();
   const { t } = useI18n();
   const tAtual = useTAtual();
+  const estadoOllama = useEstadoOllama();
   // Remove só o que nenhum corte usa; o preview do vídeo aberto no estúdio fica.
   async function limparCache() {
     const consulta = consultaCache(entrada);
@@ -267,7 +269,7 @@ function App() {
     <div className="min-h-screen bg-[#05070b] text-slate-100 p-3 sm:p-5 font-sans selection:bg-[#9333ea] selection:text-white flex flex-col justify-between">
       
       <div>
-        <Header />
+        <Header estadoOllama={estadoOllama} />
         <div className="mb-4 flex justify-start"><SeletorIdioma /></div>
 
         <div className="w-full mx-auto flex flex-col gap-6">
@@ -289,7 +291,7 @@ function App() {
                 ordenarPorNota={ordenarPorNota} setOrdenarPorNota={setOrdenarPorNota}
                 idioma={idioma} setIdioma={setIdioma} foco={foco} setFoco={setFoco}
                 carregando={carregando} iniciarGeracao={iniciarGeracao}
-                statusInfo={statusInfo}
+                statusInfo={statusInfo} estadoOllama={estadoOllama}
                 selecionados={selecionados} toggleCheckbox={toggleCheckbox} marcarVarios={marcarVarios} 
                 selecionarTodos={selecionarTodos} limparSelecao={limparSelecao}
                 exportarSelecionados={exportarSelecionados}

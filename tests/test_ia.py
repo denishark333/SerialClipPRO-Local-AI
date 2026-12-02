@@ -80,6 +80,19 @@ class ConfigIATests(unittest.TestCase):
         self.assertFalse(dados['ollama_online'])
         self.assertEqual(dados['modelo'], 'llama3.1')
 
+    def test_estado_leve_para_o_cabecalho_e_o_painel(self):
+        # Sem medir a GPU: a interface repete esta consulta a cada 15 s.
+        with patch.object(ia, 'memoria_gpu_gb', side_effect=AssertionError('não mede a GPU')):
+            with patch.object(ia, 'modelos_instalados', return_value=INSTALADOS) as modelos:
+                self.assertEqual(self.client.get('/api/ia/estado').json(),
+                                 {'ollama_online': True, 'modelo': 'llama3.1', 'modelo_instalado': True})
+            self.assertEqual(modelos.call_args.kwargs, {'timeout': 2})
+            with patch.object(ia, 'modelos_instalados', return_value=[m for m in INSTALADOS if 'llama' not in m['nome']]):
+                self.assertFalse(self.client.get('/api/ia/estado').json()['modelo_instalado'])
+            with patch.object(ia, 'modelos_instalados', side_effect=httpx.ConnectError('offline')):
+                self.assertEqual(self.client.get('/api/ia/estado').json(),
+                                 {'ollama_online': False, 'modelo_instalado': False, 'modelo': 'llama3.1'})
+
     def test_curadoria_usa_o_modelo_configurado_e_o_inclui_no_cache(self):
         ia.salvar(ia.ConfigIA(modelo='qwen:14b'))
         segmentos = [{'id': f's{i:06d}', 'start': i * 10.0, 'end': i * 10.0 + 9, 'text': f'fala {i}'} for i in range(4)]

@@ -5,9 +5,10 @@ import { version } from '../../../../version.json';
 import { useI18n } from '../../i18n/useI18n';
 import { AtualizacaoDialog } from './AtualizacaoDialog';
 
-export function Header() {
+export function Header({ estadoOllama = null }) {
   const { notify } = useDialog();
   const { t } = useI18n();
+  const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
   const [atualizacaoAberta, setAtualizacaoAberta] = useState(false);
   // Versão nova encontrada pela verificação silenciosa (null = nenhuma ou ainda não conferido).
   const [novaVersao, setNovaVersao] = useState(null);
@@ -58,9 +59,12 @@ export function Header() {
       </div>
 
       <div className="flex flex-col gap-3 items-end">
-      <div className="flex items-center gap-2 bg-[#0a0712] px-4 py-2 rounded-xl border border-[#1b1528] text-xs font-mono">
-        <span className="w-2.5 h-2.5 rounded-full bg-[#b3ff33] animate-pulse"></span>
-        <span className="text-slate-300">{t('cabecalho.motorAtivo')}</span>
+      {/* O mesmo estado do painel Hardware & Pastas: antes, o indicador ficava verde mesmo com o Ollama fechado. */}
+      <div role="status" className={`flex items-center gap-2 bg-[#0a0712] px-4 py-2 rounded-xl border text-xs font-mono ${indisponivel ? 'border-red-500/80' : 'border-[#1b1528]'}`}>
+        <span className={`w-2.5 h-2.5 rounded-full ${estadoOllama === 'ativo' ? 'bg-[#b3ff33] animate-pulse' : indisponivel ? 'bg-red-500' : 'bg-slate-500'}`}></span>
+        <span className={indisponivel ? 'text-red-300' : 'text-slate-300'}>
+          {t(estadoOllama === 'ativo' ? 'cabecalho.motorAtivo' : indisponivel ? 'cabecalho.motorIndisponivel' : 'cabecalho.motorVerificando')}
+        </span>
       </div>
       <div className="flex flex-wrap gap-2">
         {donations.map(([id, label, url]) => <a key={id} href={url} target="_blank" rel="noopener noreferrer"

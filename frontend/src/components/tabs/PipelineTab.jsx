@@ -15,7 +15,7 @@ export function PipelineTab({
   idioma, setIdioma, foco, setFoco,
   limiteAmostras, setLimiteAmostras,
   carregando, iniciarGeracao,
-  statusInfo,
+  statusInfo, estadoOllama,
   selecionados, toggleCheckbox, marcarVarios, exportarSelecionados,
   selecionarTodos, limparSelecao,
   deletarSelecionados
@@ -79,7 +79,7 @@ export function PipelineTab({
         <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} />
 
         {/* 3. HARDWARE & PASTAS */}
-        <PainelHardware statusInfo={statusInfo} abrirRevisao={abrirRevisao} />
+        <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} abrirRevisao={abrirRevisao} />
 
         <div className="min-w-0 flex flex-col gap-3">
         {/* 4. MODO ESTÚDIO COMPONENTIZADO */}

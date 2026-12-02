@@ -3,8 +3,9 @@ import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 
 // Painel 3: encoder e modelo de IA em uso, a pasta de exportação e o atalho para a Revisão de Legendas.
-export function PainelHardware({ statusInfo, abrirRevisao }) {
+export function PainelHardware({ statusInfo, estadoOllama, abrirRevisao }) {
   const { t } = useI18n();
+  const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
   // Modelo da curadoria em uso (escolhido em Primeiros Passos); a aba é remontada ao voltar para ela.
   const [modeloIA, setModeloIA] = React.useState('');
   useEffect(() => {
@@ -31,6 +32,14 @@ export function PainelHardware({ statusInfo, abrirRevisao }) {
           <div className="bg-[#0e0a1a] border border-[#1f1633] p-2.5 rounded-xl flex justify-between items-center">
             <span className="text-slate-400">{t('pipeline.iaEngine')}</span>
             <span className="text-cyan-400 font-bold text-right">{modeloIA || '—'}</span>
+          </div>
+          {/* Mesma aparência das outras linhas; sem o Ollama (ou sem o modelo), a borda fica vermelha. */}
+          <div title={indisponivel ? t(`pipeline.ollamaDica.${estadoOllama}`) : undefined}
+            className={`bg-[#0e0a1a] border p-2.5 rounded-xl flex justify-between items-center ${indisponivel ? 'border-red-500/80' : 'border-[#1f1633]'}`}>
+            <span className="text-slate-400">{t('pipeline.ollama')}</span>
+            <span role="status" className={`font-bold text-right ${indisponivel ? 'text-red-300' : 'text-cyan-400'}`}>
+              {estadoOllama ? t(`pipeline.ollamaEstado.${estadoOllama}`) : '—'}
+            </span>
           </div>
         </div>
       </div>
