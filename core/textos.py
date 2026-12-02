@@ -104,6 +104,13 @@ TEXTOS = {
     'ffmpeg.disco': ('não há espaço livre em disco.', 'there is no free disk space.'),
     'ffmpeg.sem_detalhe': ('o FFmpeg terminou sem detalhar o erro.', 'FFmpeg stopped without detailing the error.'),
     'ffmpeg.link_video': ('<link do vídeo>', '<video link>'),
+    'rede.travou': ('a conexão com o vídeo parou de responder durante {etapa} ({segundos} s sem dados, em {tentativas} tentativas). '
+                    'Verifique a internet (programas que bloqueiam a rede, como anticheats de jogos, também causam isso) e inicie de novo.',
+                    'the connection to the video stopped responding during {etapa} ({segundos} s without data, in {tentativas} attempts). '
+                    'Check your internet (programs that block the network, such as game anti-cheats, also cause this) and start again.'),
+    'rede.etapa_varredura': ('a análise do áudio', 'the audio analysis'),
+    'rede.etapa_amostra': ('a transcrição das amostras', 'the transcription of the samples'),
+    'rede.etapa_contexto': ('a preparação do áudio', 'the audio preparation'),
     'ffmpeg.analisar_audio': ('Falha ao analisar o áudio', 'Failed to analyze the audio'),
     'ffmpeg.extrair_trecho': ('Falha ao extrair o trecho do corte', 'Failed to extract the clip segment'),
     'ffmpeg.extrair_amostra': ('Falha ao extrair amostra de áudio', 'Failed to extract an audio sample'),

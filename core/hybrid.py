@@ -11,7 +11,7 @@ from core.whisper import MODELO, carregar_modelo, dispositivo
 from core.idiomas import para_whisper
 from core.audio import detectar_segmentos_narrativos, medir_duracao
 from core.config import atualizar_estado, formatar_tempo
-from core.execution import executar_comando
+from core.execution import executar_vigiado
 from core.erros import ErroFFmpeg
 
 
@@ -79,11 +79,14 @@ def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempo
     ``ao_progresso(segundos, duracao)`` acompanha uma amostra longa (o vídeo inteiro).
     """
     t = time.monotonic()
-    res = executar_comando([
+    # Lê da rede (na transcrição integral, até 1 h de áudio): com vigia, uma queda da CDN não trava a execução.
+    res = executar_vigiado([
         'ffmpeg', '-y', '-ss', str(janela['inicio']), '-i', fonte,
         '-t', str(janela['fim']-janela['inicio']), '-vn', '-map', '0:a:0',
         '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', str(arquivo),
-    ], execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    ], execucao=execucao, arquivo_progresso=Path(arquivo).with_suffix('.progresso.txt'),
+        rotulo=f"[Amostra {janela['inicio']:.0f}s–{janela['fim']:.0f}s]", etapa='rede.etapa_amostra',
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     tempos['extracao_audio_trechos'] += time.monotonic()-t
     if res.returncode:
         raise ErroFFmpeg(tr('ffmpeg.extrair_amostra'), res.stderr)

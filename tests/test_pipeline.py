@@ -18,7 +18,7 @@ from pydantic import ValidationError
 
 from api.models import PipelineRequest, CropBox
 from api.routes import iniciar_pipeline, obter_status, stop_pipeline
-from core import audio, encoders, pipeline, review
+from core import audio, encoders, execution, pipeline, review
 from core.config import estado_pipeline
 from core.execution import (
     Execucao, PipelineCancelado, executar_comando, reservar_execucao,
@@ -76,7 +76,7 @@ class ControleTests(unittest.TestCase):
 class AudioTests(unittest.TestCase):
     def analisar(self, tempos, ignorar=600):
         log = '\n'.join(f'frame:0 pts_time:{t}\nlavfi.astats.Overall.RMS_level=-20' for t in tempos)
-        with patch.object(audio, 'executar_comando', return_value=subprocess.CompletedProcess([], 0, '', log)):
+        with patch.object(execution, 'executar_comando', return_value=subprocess.CompletedProcess([], 0, '', log)):
             return audio.detectar_segmentos_narrativos('fonte', ignorar_inicio_segundos=ignorar)
 
     def test_video_curto_nao_e_descartado(self):
@@ -87,12 +87,12 @@ class AudioTests(unittest.TestCase):
         self.assertEqual(self.analisar([10, 650, 750], 0), [10, 650, 750])
 
     def test_erro_ffmpeg_nao_vira_lista_vazia(self):
-        with patch.object(audio, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'erro')):
+        with patch.object(execution, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'erro')):
             with self.assertRaises(RuntimeError):
                 audio.detectar_segmentos_narrativos('fonte')
 
     def test_audio_analise_usa_filter_levemente_mais_eficiente(self):
-        with patch.object(audio, 'executar_comando', return_value=subprocess.CompletedProcess([], 0, '', 'frame:0 pts_time:10.0\n')) as mock_exec:
+        with patch.object(execution, 'executar_comando', return_value=subprocess.CompletedProcess([], 0, '', 'frame:0 pts_time:10.0\n')) as mock_exec:
             audio.detectar_segmentos_narrativos('fonte', ignorar_inicio_segundos=0)
         cmd = mock_exec.call_args.args[0]
         self.assertIn('astats=metadata=1:reset=1', cmd[cmd.index('-af') + 1])

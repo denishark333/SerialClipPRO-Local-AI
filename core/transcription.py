@@ -13,7 +13,7 @@ import wave
 from core.whisper import carregar_modelo, dispositivo
 from core.idiomas import para_whisper
 from core.config import DATA_DIR, atualizar_estado
-from core.execution import executar_comando
+from core.execution import executar_vigiado
 from core.erros import ErroFFmpeg
 
 CACHE_DIR = DATA_DIR / "transcricoes"
@@ -94,11 +94,13 @@ def transcrever_completo(fonte, entrada, pasta_temp, execucao, termos="", idioma
     atualizar_estado(tr('status.preparando_audio'), 2, 15)
     pasta_audio = Path(pasta_temp) / "audio_contexto"
     pasta_audio.mkdir()
-    resultado = executar_comando([
+    # O áudio da fonte inteira, pela rede quando é um link: com vigia, uma queda da CDN não trava a execução.
+    resultado = executar_vigiado([
         "ffmpeg", "-y", "-i", fonte, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000",
         "-c:a", "pcm_s16le", "-f", "segment", "-segment_time", "600", "-reset_timestamps", "1",
         str(pasta_audio / "bloco_%05d.wav"),
-    ], execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    ], execucao=execucao, arquivo_progresso=Path(pasta_temp) / "progresso_audio_contexto.txt",
+        rotulo="[Áudio do Contexto]", etapa='rede.etapa_contexto', stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if resultado.returncode:
         raise ErroFFmpeg(tr('ffmpeg.preparar_audio'), resultado.stderr)
     blocos = sorted(pasta_audio.glob("bloco_*.wav"))

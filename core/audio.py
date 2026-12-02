@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from core.textos import tr
-from core.execution import executar_comando
+from core.execution import executar_comando, executar_vigiado
 from core.erros import ErroFFmpeg
 
 
@@ -50,22 +50,23 @@ def _detectar(url_cdn, execucao, ignorar_inicio_segundos, retornar_detalhes, dur
                     'astats=metadata=1:reset=1,'
                     'ametadata=print:key=lavfi.astats.Overall.RMS_level')
     cmd = [
-        "ffmpeg", "-hide_banner", "-nostats", "-i", url_cdn,
+        "ffmpeg", "-hide_banner", "-i", url_cdn,
         "-map", "0:a:0", "-vn", "-sn", "-dn",
         "-af", filtro_audio,
         "-f", "null", "-"
     ]
     monitor = None
     if duracao and ao_progresso:
-        cmd[-3:-3] = ["-progress", str(arquivo_progresso)]
-
         def monitor(_decorrido):
             lido = ler_progresso(arquivo_progresso)
             if lido is not None:
                 ao_progresso(min(lido, duracao), duracao)
 
-    resultado = executar_comando(cmd, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                 monitor=monitor, intervalo_monitor=3)
+    # A varredura lê o áudio da VOD inteira (horas) pela rede: uma queda da CDN a deixaria parada
+    # para sempre. O vigia encerra e tenta de novo; a barra continua andando pelo mesmo progresso.
+    resultado = executar_vigiado(cmd, execucao=execucao, arquivo_progresso=arquivo_progresso,
+                                 rotulo='[Varredura de áudio]', etapa='rede.etapa_varredura', monitor_extra=monitor,
+                                 intervalo_monitor=3, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if resultado.returncode != 0:
         raise ErroFFmpeg(tr('ffmpeg.analisar_audio'), resultado.stderr)
     linhas = resultado.stderr.split("\n")

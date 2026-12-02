@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from api.models import PipelineRequest
 from api.routes import router
-from core import curation, hybrid, transcription
+from core import curation, execution, hybrid, transcription
 from core.execution import Execucao, finalizar_execucao
 
 
@@ -62,7 +62,7 @@ class TranscricaoTests(unittest.TestCase):
             return SimpleNamespace(returncode=0, stderr=b'')
 
         with patch.object(transcription, 'CACHE_DIR', cache_dir), \
-                patch.object(hybrid, 'executar_comando', side_effect=extrair), \
+                patch.object(execution, 'executar_comando', side_effect=extrair), \
                 patch.object(hybrid, 'detectar_segmentos_narrativos', return_value={'picos': [100], 'duracao': 300}), \
                 patch.object(hybrid, 'carregar_modelo') as modelo, \
                 contextlib.redirect_stdout(io.StringIO()):

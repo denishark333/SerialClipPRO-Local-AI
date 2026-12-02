@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core import audio, hybrid
+from core import audio, execution, hybrid
 from core.execution import Execucao, executar_comando
 
 
@@ -43,7 +43,7 @@ class VarreduraComProgressoTests(unittest.TestCase):
             monitor(3)
             return subprocess.CompletedProcess(cmd, 0, '', saida_ffmpeg(30))
 
-        with patch.object(audio, 'executar_comando', side_effect=falso):
+        with patch.object(execution, 'executar_comando', side_effect=falso):
             mapa = audio.detectar_segmentos_narrativos('fonte', ignorar_inicio_segundos=0, retornar_detalhes=True,
                                                        duracao=3600, ao_progresso=lambda *a: avisos.append(a))
         self.assertEqual(avisos, [(1800.0, 3600)])
@@ -51,13 +51,14 @@ class VarreduraComProgressoTests(unittest.TestCase):
         self.assertEqual(comandos[0][-3:], ['-f', 'null', '-'])
         self.assertEqual(mapa['duracao'], 30)
 
-    def test_sem_duracao_nao_pede_progresso(self):
+    def test_sem_duracao_a_barra_nao_anda_mas_o_vigia_continua(self):
         def falso(cmd, monitor=None, **kwargs):
-            self.assertNotIn('-progress', cmd)
-            self.assertIsNone(monitor)
+            # O progresso existe para o vigia de travamento; sem duração, não vira barra.
+            self.assertIn('-progress', cmd)
+            monitor(3)
             return subprocess.CompletedProcess(cmd, 0, '', saida_ffmpeg(30))
 
-        with patch.object(audio, 'executar_comando', side_effect=falso):
+        with patch.object(execution, 'executar_comando', side_effect=falso):
             audio.detectar_segmentos_narrativos('fonte', ignorar_inicio_segundos=0, retornar_detalhes=True,
                                                 ao_progresso=lambda *a: self.fail('sem duração não há progresso'))
 
@@ -92,7 +93,7 @@ class VarreduraComProgressoTests(unittest.TestCase):
                 monitor(0)
                 return resultado
 
-            with patch.object(audio, 'executar_comando', side_effect=executar_e_ler):
+            with patch.object(execution, 'executar_comando', side_effect=executar_e_ler):
                 audio.detectar_segmentos_narrativos(str(fonte), ignorar_inicio_segundos=0, retornar_detalhes=True,
                                                     duracao=20, ao_progresso=lambda *a: avisos.append(a))
         self.assertEqual(len(avisos), 1)

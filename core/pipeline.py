@@ -33,7 +33,7 @@ from core.audio import medir_duracao
 
 from core.execution import (
     executar_comando, reservar_execucao, finalizar_execucao, PipelineCancelado, tem_trilha,
-    vigiar_avanco, SemAvanco,
+    vigiar_avanco, SemAvanco, ConexaoTravada,
 )
 
 def limpar_url_youtube(url: str) -> str:
@@ -382,7 +382,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
             estado_pipeline["tempo_total"] = formatar_tempo(time.time() - inicio if inicio > 0 else 0)
             pct = estado_pipeline["progresso_pct"]
         # Erros esperados (link privado, arquivo movido) já têm frase clara; o traceback só ajuda nos outros.
-        esperado = isinstance(e, (ErroFFmpeg, FileNotFoundError, ValueError)) or type(e).__module__.startswith('yt_dlp')
+        esperado = isinstance(e, (ErroFFmpeg, ConexaoTravada, FileNotFoundError, ValueError)) or type(e).__module__.startswith('yt_dlp')
         # Do FFmpeg, o fim da saída dele é o que explica a falha.
         detalhe = f"\n{e.detalhe[-1500:]}" if isinstance(e, ErroFFmpeg) and e.detalhe else ""
         registro.erro(registro.categoria_de(e), f"Execução interrompida: {e}{detalhe}", None if esperado else e)

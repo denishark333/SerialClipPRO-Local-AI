@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 import wave
 
-from core import curation, transcription, context_pipeline
+from core import curation, execution, transcription, context_pipeline
 from core.execution import Execucao, PipelineCancelado
 
 
@@ -105,7 +105,7 @@ class TranscricaoTests(unittest.TestCase):
             def transcrever(*args, **kwargs):
                 palavra = SimpleNamespace(start=0.5, end=1., word='stun')
                 return iter([SimpleNamespace(start=0., end=2., text='Tomei stun', words=[palavra])]), None
-            with patch.object(transcription, 'CACHE_DIR', root / 'cache'), patch.object(transcription, 'executar_comando', side_effect=extrair), patch.object(transcription, 'carregar_modelo') as modelo:
+            with patch.object(transcription, 'CACHE_DIR', root / 'cache'), patch.object(execution, 'executar_comando', side_effect=extrair), patch.object(transcription, 'carregar_modelo') as modelo:
                 modelo.return_value.transcribe.side_effect = transcrever
                 dados, cache = transcription.transcrever_completo('cdn', 'https://twitch.tv/videos/1', pasta, Execucao(), 'stun')
                 self.assertEqual(dados['duracao'], 4)

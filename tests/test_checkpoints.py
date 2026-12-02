@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from core import curation, hybrid, transcription
+from core import curation, execution, hybrid, transcription
 from core.execution import Execucao
 
 
@@ -90,7 +90,7 @@ class AmostraCheckpointTests(unittest.TestCase):
                                    words=[SimpleNamespace(start=1.0, end=1.5, word='Tomei'),
                                           SimpleNamespace(start=1.6, end=2.5, word='stun')])
         with patch.object(transcription, 'CACHE_DIR', cache_dir), \
-                patch.object(hybrid, 'executar_comando', side_effect=extrair), \
+                patch.object(execution, 'executar_comando', side_effect=extrair), \
                 patch.object(hybrid, 'detectar_segmentos_narrativos', return_value={'picos': [100], 'duracao': 300}), \
                 patch.object(hybrid, 'carregar_modelo') as modelo, \
                 contextlib.redirect_stdout(io.StringIO()):

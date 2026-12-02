@@ -59,8 +59,10 @@ def erro(categoria, mensagem, excecao=None):
 def categoria_de(excecao, padrao='pipeline'):
     """Responsabilidade de uma falha pelo tipo da exceção, sem importar as bibliotecas."""
     from core.erros import ErroFFmpeg
-    from core.execution import SemAvanco
+    from core.execution import ConexaoTravada, SemAvanco
     modulo = type(excecao).__module__ or ''
+    if isinstance(excecao, ConexaoTravada):
+        return 'fonte'
     if isinstance(excecao, (ErroFFmpeg, SemAvanco)):
         return 'ffmpeg'
     if modulo.startswith('yt_dlp'):

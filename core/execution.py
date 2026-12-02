@@ -128,12 +128,15 @@ class SemAvanco(Exception):
     """O FFmpeg ficou sem gravar progresso além do limite."""
 
 
-def vigiar_avanco(arquivo_progresso, limite, rotulo):
+def vigiar_avanco(arquivo_progresso, limite, rotulo, relatar_apos=0):
     """Monitor para ``executar_comando`` de um FFmpeg rodando com ``-progress arquivo_progresso``.
 
     Uma queda de conexão com a CDN (anti-cheat de jogo, troca de rede) deixa o FFmpeg esperando
     para sempre um dado que não vem, sem erro. Sem quadro nem tempo novos por ``limite`` segundos,
     levanta ``SemAvanco`` e ``executar_comando`` encerra o processo. Crie um por tentativa.
+
+    ``relatar_apos``: só escreve a linha de andamento depois de tantos segundos parado (etapas
+    longas com monitor frequente, como a varredura de horas de áudio, não enchem o log).
     """
     arquivo_progresso = Path(arquivo_progresso)
     ultimo = [None, time.monotonic()]
@@ -157,11 +160,69 @@ def vigiar_avanco(arquivo_progresso, limite, rotulo):
         sem_avanco = time.monotonic() - ultimo[1]
         detalhe = (f"vídeo processado {dados.get('out_time', '?')}; velocidade {dados.get('speed', '?')}"
                    if dados else 'aguardando o primeiro progresso do FFmpeg')
-        print(f"{rotulo} {decorrido:.0f}s decorridos; {detalhe}; "
-              f"{sem_avanco:.0f}s sem novo avanço observado.", flush=True)
+        if sem_avanco >= relatar_apos:
+            print(f"{rotulo} {decorrido:.0f}s decorridos; {detalhe}; "
+                  f"{sem_avanco:.0f}s sem novo avanço observado.", flush=True)
         if sem_avanco >= limite:
             raise SemAvanco(f"Sem avanço por {limite}s; FFmpeg encerrado")
     return monitorar
+
+
+#: Etapas que leem a fonte pela rede (varredura de áudio, amostras, áudio do Contexto): sem nenhum
+#: avanço por este tempo (s), a conexão é dada como travada. Igual ao do preview, que também abre a fonte.
+LIMITE_SEM_AVANCO_REDE = 90
+#: Tentativas de cada etapa de rede. A varredura recomeça do zero (pode ser uma VOD de horas):
+#: uma nova tentativa cobre uma queda passageira; travar de novo indica um problema que persiste.
+TENTATIVAS_REDE = 2
+ESPERA_NOVA_TENTATIVA_REDE = 3
+
+
+class ConexaoTravada(RuntimeError):
+    """A fonte parou de mandar dados em todas as tentativas; a mensagem é a frase para a tela."""
+
+
+INTERVALO_MONITOR_REDE = 5
+
+
+def executar_vigiado(comando, *, execucao, arquivo_progresso, rotulo, etapa, monitor_extra=None,
+                     intervalo_monitor=None, limite=None, tentativas=None, **kwargs):
+    """``executar_comando`` de um FFmpeg que lê da rede, com vigia de travamento e nova tentativa.
+
+    Acrescenta ``-nostats -progress`` ao comando. Sem avanço por ``limite`` segundos, o FFmpeg é
+    encerrado, o aviso vai para o errors.log e a etapa recomeça; travou em todas as tentativas,
+    levanta ``ConexaoTravada`` com uma frase clara (``etapa`` é a chave de texto do que travou).
+    ``monitor_extra(decorrido)`` roda junto com o vigia (a barra de progresso da varredura).
+    """
+    from core import registro
+    # Lidos na hora da chamada: os testes simulam uma queda com limites de poucos segundos.
+    limite = LIMITE_SEM_AVANCO_REDE if limite is None else limite
+    tentativas = TENTATIVAS_REDE if tentativas is None else tentativas
+    intervalo_monitor = min(INTERVALO_MONITOR_REDE if intervalo_monitor is None else intervalo_monitor, limite)
+    arquivo_progresso = Path(arquivo_progresso)
+    comando = [comando[0], '-nostats', '-progress', str(arquivo_progresso)] + list(comando[1:])
+    for tentativa in range(1, tentativas + 1):
+        arquivo_progresso.unlink(missing_ok=True)
+        vigia = vigiar_avanco(arquivo_progresso, limite, rotulo, relatar_apos=15)
+
+        def monitor(decorrido, vigia=vigia):
+            if monitor_extra:
+                monitor_extra(decorrido)
+            vigia(decorrido)
+        try:
+            return executar_comando(comando, execucao=execucao, monitor=monitor,
+                                    intervalo_monitor=intervalo_monitor, **kwargs)
+        except SemAvanco as parada:
+            registro.aviso('fonte', f'{rotulo} {parada} (tentativa {tentativa}/{tentativas}).')
+            if tentativa == tentativas:
+                raise ConexaoTravada(tr('rede.travou', etapa=tr(etapa), segundos=limite,
+                                        tentativas=tentativas)) from parada
+            if execucao:
+                execucao.verificar()
+            time.sleep(ESPERA_NOVA_TENTATIVA_REDE)
+            if execucao:
+                execucao.verificar()
+        finally:
+            arquivo_progresso.unlink(missing_ok=True)
 
 
 def tem_trilha(caminho, tipo, execucao=None):
