@@ -35,6 +35,18 @@ def resumir_ffmpeg(stderr):
     return " ".join(linhas[-3:])[:500] or tr('ffmpeg.sem_detalhe')
 
 
+class ErroEsperado(RuntimeError):
+    """Desfecho conhecido, com frase clara para a tela: vai para o errors.log como aviso, sem traceback.
+
+    Ex.: nenhum momento bom no vídeo, a plataforma recusou o link. ``categoria`` é a responsabilidade
+    no registro (core/registro.py).
+    """
+
+    def __init__(self, mensagem, categoria='pipeline'):
+        super().__init__(mensagem)
+        self.categoria = categoria
+
+
 class ErroFFmpeg(RuntimeError):
     """Falha do FFmpeg: mensagem curta na tela, saída técnica em ``detalhe``."""
 

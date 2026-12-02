@@ -23,8 +23,18 @@ router = APIRouter()
 
 preview_lock = threading.Lock()
 previews_ativos = set()
-# Motivo da última falha de cada preview, para o estúdio parar de esperar e avisar.
+# Motivo da última falha de cada preview, para o estúdio parar de esperar e avisar. Só os mais recentes:
+# o estúdio pergunta pelo vídeo aberto, e um app que fica dias aberto não acumula falhas antigas.
 previews_erros = {}
+MAXIMO_PREVIEWS_ERROS = 20
+
+
+def _registrar_falha_preview(nome_arquivo, motivo):
+    with preview_lock:
+        previews_erros.pop(nome_arquivo, None)
+        previews_erros[nome_arquivo] = motivo
+        while len(previews_erros) > MAXIMO_PREVIEWS_ERROS:
+            previews_erros.pop(next(iter(previews_erros)))
 
 
 def exigir_pedido_local(request: Request):
@@ -48,7 +58,7 @@ def selecionar_video(request: Request):
 def executar_preview(entrada, nome_arquivo):
     try:
         return gerar_preview_estudio(entrada, nome_arquivo,
-                                     ao_falhar=lambda motivo: previews_erros.__setitem__(nome_arquivo, motivo))
+                                     ao_falhar=lambda motivo: _registrar_falha_preview(nome_arquivo, motivo))
     finally:
         with preview_lock:
             previews_ativos.discard(nome_arquivo)
@@ -79,7 +89,7 @@ def obter_relatorio_curadoria(nome: str):
 
 @router.post("/gerar-preview")
 def disparar_geracao_preview(data: PipelineRequest, background_tasks: BackgroundTasks):
-    """Gera o preview do estúdio de forma isolada, aplicando Cache Hit/Miss inteligente."""
+    """Gera o preview do estúdio de forma isolada; reaproveita o preview já gerado do mesmo vídeo."""
     try:
         if not data.entrada:
             raise HTTPException(status_code=400, detail=tr('preview.entrada_invalida'))
@@ -289,7 +299,7 @@ def _planos_preview(pedido):
 
 @router.get("/studio/frame-base")
 def get_frame_base(entrada: str = Query(None)):
-    """Busca o ficheiro de vídeo real correspondente à VOD/link atual na pasta temp."""
+    """Busca o arquivo de vídeo real correspondente à VOD/link atual na pasta temp."""
     try:
         os.makedirs(PASTA_TEMP, exist_ok=True)
         

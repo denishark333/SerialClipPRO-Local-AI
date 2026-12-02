@@ -61,6 +61,9 @@ def categoria_de(excecao, padrao='pipeline'):
     from core.erros import ErroFFmpeg
     from core.execution import ConexaoTravada, SemAvanco
     modulo = type(excecao).__module__ or ''
+    # Erros que já dizem a própria responsabilidade (ErroEsperado).
+    if getattr(excecao, 'categoria', None) in CATEGORIAS:
+        return excecao.categoria
     if isinstance(excecao, ConexaoTravada):
         return 'fonte'
     if isinstance(excecao, (ErroFFmpeg, SemAvanco)):

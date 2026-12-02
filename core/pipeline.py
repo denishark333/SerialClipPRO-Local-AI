@@ -27,7 +27,7 @@ from core.review import guardar as guardar_base_revisao
 from core.curation_status import verificar_ollama, mensagem_conclusao
 from core.encoders import renderizar, medir_volume, args_audio
 from core.ia import modelo as modelo_ia
-from core.erros import ErroFFmpeg
+from core.erros import ErroEsperado, ErroFFmpeg
 from core import registro
 from core.audio import medir_duracao
 
@@ -149,7 +149,11 @@ def preparar_origem_youtube(entrada: str, pasta_temp: str, execucao=None):
     except Exception as e:
         if execucao:
             execucao.verificar()
-        raise Exception(tr('link.youtube_falhou', erro=str(e)))
+        # Falha da plataforma, da rede ou do disco: frase clara, sem traceback. Outra coisa (um bug)
+        # segue com a causa encadeada, para o traceback no errors.log apontar onde foi.
+        if type(e).__module__.startswith('yt_dlp') or isinstance(e, (OSError, ValueError)):
+            raise ErroEsperado(tr('link.youtube_falhou', erro=str(e)), categoria='fonte') from e
+        raise RuntimeError(tr('link.youtube_falhou', erro=str(e))) from e
 
 def obter_dimensoes_video(caminho_ou_url, execucao=None):
     """Obtém largura e altura reais do vídeo usando ffprobe."""
@@ -185,7 +189,7 @@ def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
     else:
         video_corte_fonte = arquivo_local(entrada)
         audio_analise_path = video_corte_fonte
-        print(f"Utilizando ficheiro local: {video_corte_fonte}")
+        print(f"Usando o arquivo local: {video_corte_fonte}")
         # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
         if not tem_audio(video_corte_fonte, execucao):
             raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
@@ -344,7 +348,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         print(f"Total de ganchos liberados para curadoria: {total_validos}")
 
         if total_validos == 0:
-            raise Exception(tr('pipeline.sem_gancho'))
+            raise ErroEsperado(tr('pipeline.sem_gancho'))
 
         # -------------------------------------------------------------
         # PASSO 3: Geração de Legendas SRT & Renderização Vertical
@@ -385,7 +389,11 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         esperado = isinstance(e, (ErroFFmpeg, ConexaoTravada, FileNotFoundError, ValueError)) or type(e).__module__.startswith('yt_dlp')
         # Do FFmpeg, o fim da saída dele é o que explica a falha.
         detalhe = f"\n{e.detalhe[-1500:]}" if isinstance(e, ErroFFmpeg) and e.detalhe else ""
-        registro.erro(registro.categoria_de(e), f"Execução interrompida: {e}{detalhe}", None if esperado else e)
+        if isinstance(e, ErroEsperado):
+            # Desfecho conhecido (nenhum momento bom, a plataforma recusou): aviso de uma linha.
+            registro.aviso(registro.categoria_de(e), f"Execução encerrada: {e}")
+        else:
+            registro.erro(registro.categoria_de(e), f"Execução interrompida: {e}{detalhe}", None if esperado else e)
         atualizar_estado(tr('status.erro', erro=str(e)), -1, pct)
         if isinstance(e, ErroFFmpeg):
             detalhe_erro = e.detalhe
@@ -422,7 +430,7 @@ def validar_video(caminho, execucao=None, exigir_audio=True):
 
 
 def obter_chave_unica(entrada: str) -> str:
-    """Extrai o ID da VOD da Twitch ou gera um hash único seguro para qualquer outra URL/ficheiro."""
+    """Extrai o ID da VOD da Twitch ou gera um hash único seguro para qualquer outro link ou arquivo."""
     # Igual à limpeza do pipeline: com ou sem aspas, o mesmo vídeo tem a mesma chave.
     entrada = (entrada or '').strip().strip('"').strip("'")
     if not entrada:
@@ -435,7 +443,7 @@ def obter_chave_unica(entrada: str) -> str:
         # O sufixo muda junto com os pontos e a duração do preview: previews antigos não são reaproveitados.
         return f"twitch_{identificador}_6trechos"
 
-    # Para outros links ou caminhos de ficheiro locais, cria um hash MD5 único
+    # Para outros links ou arquivos locais, cria um hash MD5 único
     return hashlib.md5(entrada.strip().encode('utf-8')).hexdigest() + "_6trechos"
 
 
