@@ -17,5 +17,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao empacotar desktop.' }
     $packageDir = Join-Path $outputRoot 'Serial ClipPRO'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bootstrap.ps1') -Destination $packageDir
+    & $pythonPath (Join-Path $PSScriptRoot 'coletar_licencas.py') --saida (Join-Path $packageDir 'THIRD_PARTY_NOTICES')
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao reunir os avisos de terceiros do pacote.' }
     Write-Host "Distribua a pasta inteira: $packageDir"
 } finally { Pop-Location }

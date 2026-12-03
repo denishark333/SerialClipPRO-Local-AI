@@ -1,0 +1,91 @@
+{
+  "retrieved_on": "2026-12-03",
+  "files": [
+    {
+      "path": "licenses/CTranslate2-4.8.2/LICENSE",
+      "source": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/v4.8.2/LICENSE",
+      "sha256": "54aa79d9fe3c09e67a16dcd95b9e88676405a6ec174efda31036983cf7672ecb"
+    },
+    {
+      "path": "licenses/flatbuffers-25.12.19/LICENSE",
+      "source": "https://raw.githubusercontent.com/google/flatbuffers/v25.12.19/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "licenses/tokenizers-0.23.3/LICENSE",
+      "source": "https://raw.githubusercontent.com/huggingface/tokenizers/v0.23.3/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "licenses/NVIDIA-cuDNN-9.10.2/eula.html",
+      "source": "https://docs.nvidia.com/deeplearning/cudnn/backend/v9.10.2/reference/eula.html",
+      "sha256": "f3763a5ae20aa135e6f0186ac64c22f61c049e5ef5b81122ea06dd4b9ce58707"
+    },
+    {
+      "path": "licenses/NVIDIA-cuBLAS-12.9.2.10/0-License.txt",
+      "source": "https://files.pythonhosted.org/packages/20/e2/fc9a0e985249d873150276d5afb02e39a66817fedbf1a385724393e505ed/nvidia_cublas_cu12-12.9.2.10-py3-none-win_amd64.whl",
+      "sha256": "ad6f5853fba0ca0d159d0f58d49ae49830c2f8c93f7a92648b9ce90adb4c6ccd",
+      "path_in_wheel": "nvidia_cublas_cu12-12.9.2.10.dist-info/licenses/License.txt",
+      "wheel_sha256_from_pypi": "623f43027d40d44ceadf0043f002bd25cf353e8f13ce90b9a87057019f560661",
+      "verification": "ZIP entry CRC and license SHA-256; whole wheel was not downloaded/hashed here"
+    },
+    {
+      "path": "model-licenses/gemma4-12b.txt",
+      "source": "https://registry.ollama.ai/v2/library/gemma4/blobs/sha256:0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "model_tag": "gemma4:12b",
+      "license_blob_sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "path": "model-licenses/llama3.1-latest.txt",
+      "source": "https://registry.ollama.ai/v2/library/llama3.1/blobs/sha256:0ba8f0e314b4264dfd19df045cde9d4c394a52474bf92ed6a3de22a4ca31a177",
+      "sha256": "0ba8f0e314b4264dfd19df045cde9d4c394a52474bf92ed6a3de22a4ca31a177",
+      "model_tag": "llama3.1:latest",
+      "license_blob_sha256": "0ba8f0e314b4264dfd19df045cde9d4c394a52474bf92ed6a3de22a4ca31a177"
+    },
+    {
+      "path": "model-licenses/qwen3-14b.txt",
+      "source": "https://registry.ollama.ai/v2/library/qwen3/blobs/sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+      "sha256": "d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+      "model_tag": "qwen3:14b",
+      "license_blob_sha256": "d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+    },
+    {
+      "path": "model-licenses/qwen3.5-9b.txt",
+      "source": "https://registry.ollama.ai/v2/library/qwen3.5/blobs/sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "sha256": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "model_tag": "qwen3.5:9b",
+      "license_blob_sha256": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+    },
+    {
+      "path": "licenses/FFmpeg-8.1.3/COPYING.LGPLv2.1",
+      "source": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1.3/COPYING.LGPLv2.1",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+      "note": "Upstream license text; inclusion does not determine the licensing route of every PyAV codec binary."
+    },
+    {
+      "path": "licenses/FFmpeg-8.1.3/COPYING.LGPLv3",
+      "source": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1.3/COPYING.LGPLv3",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "note": "Upstream license text; inclusion does not determine the licensing route of every PyAV codec binary."
+    },
+    {
+      "path": "licenses/FFmpeg-8.1.3/COPYING.GPLv2",
+      "source": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1.3/COPYING.GPLv2",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "note": "Upstream license text; inclusion does not determine the licensing route of every PyAV codec binary."
+    },
+    {
+      "path": "licenses/FFmpeg-8.1.3/COPYING.GPLv3",
+      "source": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1.3/COPYING.GPLv3",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "note": "Upstream license text; inclusion does not determine the licensing route of every PyAV codec binary."
+    },
+    {
+      "path": "licenses/FFmpeg-8.1.3/LICENSE.md",
+      "source": "https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.1.3/LICENSE.md",
+      "sha256": "2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af",
+      "note": "Upstream license text; inclusion does not determine the licensing route of every PyAV codec binary."
+    }
+  ]
+}

@@ -120,6 +120,7 @@ Name: "desktopicon"; Description: "{cm:TarefaAtalho}"; Flags: checkedonce
 Source: "{#PackageDir}\*"; DestDir: "{app}"; Excludes: "Instalar dependencias.bat,install_prereqs.ps1,LEIA-ME.txt"; Components: base\app; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Components: base\app; Flags: ignoreversion
 Source: "..\THIRD_PARTY_LICENSES.md"; DestDir: "{app}"; Components: base\app; Flags: ignoreversion
+Source: "..\THIRD_PARTY_COMPONENTS.md"; DestDir: "{app}"; Components: base\app; Flags: ignoreversion
 ; Cópia para o link da página de componentes, aberta antes da instalação.
 Source: "..\THIRD_PARTY_LICENSES.md"; Flags: dontcopy
 

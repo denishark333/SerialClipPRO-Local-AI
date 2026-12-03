@@ -2,6 +2,8 @@
 
 O Serial ClipPRO incorpora ou adapta código, fontes e modelos dos projetos abaixo. Cada um continua sob a própria licença; a licença MIT do aplicativo não substitui essas licenças.
 
+A composição das bibliotecas Python/nativas, do frontend e dos downloads da instalação é descrita em [THIRD_PARTY_COMPONENTS.md](THIRD_PARTY_COMPONENTS.md). Os novos builds incluem `THIRD_PARTY_NOTICES/`, com textos originais de licenças, fontes de obtenção e índice de hashes. Isso não altera retroativamente o instalador 3.2.4 já publicado.
+
 ## AutoClip
 
 - Projeto: https://github.com/artbyjazi/autoclip

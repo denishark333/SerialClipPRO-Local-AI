@@ -153,6 +153,17 @@ jobs:
           expected = Path(str(installer) + '.sha256').read_text(encoding='ascii').strip().lower()
           assert digest(installer) == expected, 'Installer hash mismatch'
           assert not Path(str(installer) + '.sig').exists(), 'Validation build must not have an Ed25519 signature'
+          notice_root = (package / 'THIRD_PARTY_NOTICES').resolve()
+          notice_index = json.loads((notice_root / 'index.json').read_text(encoding='utf-8'))
+          assert notice_index['files'], 'No third-party notices collected'
+          for item in notice_index['files']:
+              notice_file = (notice_root / item['path']).resolve()
+              assert notice_file.is_relative_to(notice_root), 'Invalid notice path'
+              assert digest(notice_file) == item['sha256'], f"Notice hash mismatch: {item['path']}"
+          for name in ['av', 'faster-whisper', 'onnxruntime', 'pywebview', 'pythonnet', 'pillow', 'certifi']:
+              entry = next(d for d in notice_index['python_distributions'] if d['name'].lower() == name)
+              assert entry['notices'], f'Missing dependency notices: {name}'
+          (evidence / 'third-party-notices-index.json').write_bytes((notice_root / 'index.json').read_bytes())
           files = [{'path': p.relative_to(package).as_posix(), 'bytes': p.stat().st_size, 'sha256': digest(p)}
                    for p in sorted(package.rglob('*')) if p.is_file()]
           dependencies = sorted([{'name': d.metadata['Name'], 'version': d.version,
@@ -165,7 +176,8 @@ jobs:
                     'runner_image': os.getenv('ImageVersion'), 'inno_setup': '6.7.0',
                     'installer': installer.name, 'sha256': expected,
                     'authenticode': False, 'ed25519': False, 'release_published': False,
-                    'dependencies': dependencies, 'package_files': files}
+                    'dependencies': dependencies, 'package_files': files,
+                    'third_party_notice_count': len(notice_index['files'])}
           (evidence / 'build.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
           (evidence / 'README.txt').write_text(
               'Validation build only. No Authenticode or official Ed25519 signature.\n'
