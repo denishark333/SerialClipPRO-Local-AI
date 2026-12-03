@@ -52,6 +52,7 @@ jobs:
           $dataDir = Join-Path $env:RUNNER_TEMP 'clippro-build-validation'
           "CLIPPRO_DATA_DIR=$dataDir" >> $env:GITHUB_ENV
           New-Item -ItemType Directory -Force build-tools/ci-evidence | Out-Null
+          New-Item -ItemType Directory -Force build | Out-Null
           New-Item -ItemType Directory -Force $dataDir | Out-Null
 
       - name: Python dependencies
@@ -99,6 +100,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Translation check failed.' }
           npm.cmd test
           if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed.' }
+          # API tests serve frontend/dist; it must exist before backend discovery.
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
 
       - name: Backend and installer tests
         run: |
