@@ -23,6 +23,8 @@ The manually dispatched [Installer validation workflow](workflows/build-installe
 
 Its artifacts include an **unsigned validation installer** and evidence identifying the source commit, run, dependencies, package files and hashes. They are not official updates and must not replace the published Release. Artifact retention is 14 days; the workflow must be run again if evidence expires before review.
 
+The [first successful installer validation run](https://github.com/denishark333/SerialClipPRO-Local-AI/actions/runs/47082778669) built commit `133a857576243220f5c23e462df404be84ff9a44`. Compilation, tests, packaged self-test and evidence upload completed successfully. This does not constitute SignPath approval or manual functional validation of that installer.
+
 After SignPath approval and configuration, the intended sequence is: build and validate; upload the unsigned artifact for origin verification; obtain manual approval and Authenticode signing; verify the returned artifact; calculate its final SHA-256 and generate the existing Ed25519 signature; manually publish the final files. Neither SignPath credentials nor automated release publication are enabled by this preparatory workflow.
 
 When signing is approved and in use, the download pages will include the required attribution: “Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).” This statement is not a claim of current sponsorship.
@@ -40,6 +42,8 @@ A versão 3.2.4 usa assinatura Ed25519 separada (`.exe.sig`), conferida pelo atu
 Denis Carvalho / SerialHealer ([`denishark333`](https://github.com/denishark333)) é autor, committer, revisor e aprovador das releases e assinaturas. Contribuições externas passam por revisão. Cada assinatura oficial exige aprovação manual do mantenedor, que utiliza MFA no GitHub. Novos integrantes com acesso de escrita ou assinatura devem utilizar MFA; o acesso à SignPath também deverá utilizá-lo quando configurado.
 
 O workflow manual de validação gera o pacote a partir de um commit da `main`, em runner Windows hospedado pelo GitHub, com dependências controladas, testes e self-test. Os artefatos são de validação, **sem Authenticode e sem assinatura Ed25519 oficial**, e expiram em 14 dias. Não substituem a Release publicada.
+
+A [primeira execução aprovada](https://github.com/denishark333/SerialClipPRO-Local-AI/actions/runs/47082778669) compilou o commit `133a857576243220f5c23e462df404be84ff9a44`, com testes, self-test e upload das evidências concluídos. Isso não equivale à aprovação da SignPath nem ao teste funcional manual desse instalador.
 
 Depois da aprovação e configuração da SignPath, a sequência prevista será validar o build, submeter o artefato para conferência de origem, aprovar e receber a assinatura Authenticode, verificar o resultado e somente então gerar o SHA-256 e o `.sig` Ed25519 finais. A publicação continuará exigindo decisão do mantenedor. O workflow preparatório não configura credenciais nem publica releases.
 
