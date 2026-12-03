@@ -1,6 +1,6 @@
 # Licenças de terceiros
 
-O Serial ClipPRO incorpora ou adapta código dos projetos abaixo. Cada um continua sob a própria licença.
+O Serial ClipPRO incorpora ou adapta código, fontes e modelos dos projetos abaixo. Cada um continua sob a própria licença; a licença MIT do aplicativo não substitui essas licenças.
 
 ## AutoClip
 
@@ -34,6 +34,7 @@ SOFTWARE.
 
 ## Fonte Bangers
 
+- Bangers Regular: https://github.com/google/fonts/tree/main/ofl/bangers. Arquivo original distribuído sem alterações.
 - Licença: SIL Open Font License 1.1, em [assets/fonts/Bangers/OFL.txt](assets/fonts/Bangers/OFL.txt).
 
 ## Fontes Anton e Oswald
@@ -52,6 +53,7 @@ SOFTWARE.
 
 ## Fontes Permanent Marker e Schoolbell
 
+- Famílias distribuídas: Permanent Marker Regular e Schoolbell Regular.
 - Projetos: https://github.com/google/fonts/tree/main/apache/permanentmarker e https://github.com/google/fonts/tree/main/apache/schoolbell.
 - Copyright (c) 2010 by Font Diner, Inc. All rights reserved.
 - Arquivos originais distribuídos sem alterações, sob a Apache License 2.0. Licenças completas incluídas em [assets/fonts/PermanentMarker/LICENSE.txt](assets/fonts/PermanentMarker/LICENSE.txt) e [assets/fonts/Schoolbell/LICENSE.txt](assets/fonts/Schoolbell/LICENSE.txt).

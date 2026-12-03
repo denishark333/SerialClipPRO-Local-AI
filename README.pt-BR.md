@@ -31,7 +31,7 @@ Este repositório reúne o código-fonte, os pacotes de instalação e as versõ
 
 ## Download
 
-Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.3-Setup-x64.exe` na versão 3.2.3). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
+Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.4-Setup-x64.exe` na versão 3.2.4). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
 
 > Baixe o instalador **Serial ClipPRO**. Os arquivos automáticos “Source code (zip)” e “Source code (tar.gz)” contêm o código-fonte, não o aplicativo pronto.
 
@@ -59,10 +59,22 @@ Cada corte pode levar a identidade do seu canal. Quando um corte é compartilhad
 
 - **A sua imagem, não a do app:** use sua logo, uma assinatura ou o endereço do canal em PNG. Com fundo transparente, ela fica sobre o vídeo sem um retângulo em volta. O Serial ClipPRO não coloca nenhuma marca própria.
 - **Configure uma vez:** na aba **Marca do Canal**, envie o PNG (até 5 MB e 4096 × 4096 pixels). O envio já ativa a marca d'água.
-- **Tamanho e posição:** ajuste a largura na simulação. Na posição **Divisão**, a marca acompanha a divisão entre webcam e conteúdo; em **Manual**, você escolhe a posição horizontal e vertical; **Topo** a deixa fixa em cima. No enquadramento **Podcast**, ela usa sempre o **Topo**, longe da legenda.
-- **Clique em Salvar marca:** vale para todas as novas execuções e para os cortes gerados de novo na **Revisão de Legendas**. Cortes já gerados não mudam.
+- **Tamanho e posição:** ajuste a largura na simulação. Na posição **Divisão**, a marca acompanha a divisão entre webcam e conteúdo; em **Manual**, você escolhe a posição horizontal e vertical; **Topo** a deixa fixa em cima. No enquadramento **Podcast**, ela usa sempre o **Topo**.
+- **Clique em Salvar marca:** vale para todas as novas execuções. A **Revisão de Legendas** mantém a marca salva com aquele corte. Cortes já gerados não mudam.
 
 Para desligar, desmarque **Aplicar marca aos cortes** e salve; a imagem continua guardada para depois.
+
+## Personalização das legendas
+
+Na aba **Marca do Canal**, escolha a aparência das legendas independentemente da marca d'água:
+
+- **Nove fontes:** Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide, Freckle Face, Permanent Marker e Schoolbell. Cada fonte se ramifica nos exemplos **Clássico** e **Destaque**, com o nome exibido na própria fonte.
+- **Dois estilos:** Clássico mostra a frase inteira de uma vez; Destaque deixa a palavra falada 22% maior. Ambos mantêm contorno e sombra para facilitar a leitura.
+- **Dez cores** e **tamanho de 80% a 130%**. Os cards de escolha mantêm um tamanho fixo de exemplo; a simulação à esquerda acompanha os ajustes.
+- **Embaixo, Divisão, Topo e Automática:** Embaixo e Topo mantêm a legenda na extremidade escolhida. Divisão usa a emenda entre webcam e conteúdo, voltando para baixo sem webcam ou no close. Automática mantém a legenda embaixo na Webcam + Conteúdo e no React. No Podcast, Divisão e Automática acompanham o plano: na emenda da tela dividida e embaixo no close.
+- **Salvamento automático:** as escolhas valem para novas execuções e ao aplicar a **Revisão de Legendas**, inclusive em cortes antigos. Funcionam com a marca desativada. Alterações durante uma execução valem para a próxima. A marca d'água continua sendo confirmada em **Salvar marca**.
+
+Bangers, amarelo, 100% e Automática continuam sendo os padrões. Escolher outra aparência só altera um vídeo existente quando ele é gerado novamente.
 
 ## Enquadramento
 
@@ -85,6 +97,15 @@ A montagem também acompanha cada cena: com a webcam na tela, webcam + conteúdo
 ![As três montagens por cena: webcam + conteúdo, close e só conteúdo](assets/readme/04_cenas_pt.webp)
 
 Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
+
+## Novidades da versão 3.2.4
+
+- **Mais opções de legenda:** nove fontes, Clássico e Destaque para cada uma, dez cores, tamanho ajustável e quatro posições, com grade de fluxogramas por fonte e simulação interativa na Marca do Canal.
+- **Revisão de Legendas mais clara:** o editor identifica sua prévia simplificada e mostra fonte, estilo, cor, tamanho e posição atuais antes de gerar novamente o corte. A marca e o enquadramento salvos com o corte são mantidos, salvo quando você altera seu enquadramento.
+- **Pipelines mais resistentes:** operações de áudio travadas são monitoradas, falhas passageiras da curadoria permitem nova tentativa, o cancelamento responde durante a curadoria e os processos filhos do FFmpeg também são encerrados. Falhas no detector de rostos usam o enquadramento configurado.
+- **Correções no preview e na reprodução:** o estúdio espera a geração do preview; players pausados deixam de prender os arquivos de mídia. O Whisper instalado carrega do disco e o `av` foi atualizado para 18.1.1.
+- **Estado da IA mais claro:** vermelho indica Ollama indisponível; amarelo indica Ollama disponível com o modelo selecionado ausente. A consulta verifica a lista de modelos instalados, sem garantir o sucesso de cada resposta.
+- **Cache e diagnóstico:** a limpeza inclui JSONs de transcrições/relatórios sem uso há mais de 30 dias, logs de atividade antigos e cache dos sites da aba Social, preservando os logins. Erros esperados têm mensagens mais claras e o self-test do pacote verifica o modelo de rostos YuNet.
 
 ## Novidades da versão 3.2.3
 
@@ -389,9 +410,9 @@ O **Podcast** (Modo Estúdio → Podcast) é para podcasts e entrevistas com vá
 - No padrão, cada metade dá zoom no rosto (área de cerca de 6 vezes a largura do rosto, entre 30% e 50% da imagem, com espaço acima da cabeça). Se você ajustar as duas áreas 9:8 no editor (**Ajustar áreas da tela dividida**), o app mantém o tamanho e a altura delas e só as desliza até o rosto, sempre dentro da sua metade do vídeo.
 - Planos sem rosto visível (pessoa de costas, só a mesa) e planos com menos de 1,5 s seguem o enquadramento anterior. Sem nenhum rosto no corte, ele sai inteiro em tela dividida.
 
-A marca d'água fica sempre no topo, longe da legenda nos dois enquadramentos. **Como Funciona**, no editor do Podcast, abre a seção do Podcast em **Como Usar**.
+A marca d'água fica sempre no topo. Se escolher Topo também para a legenda, confira sua posição em relação à logo. **Como Funciona**, no editor do Podcast, abre a seção do Podcast em **Como Usar**.
 
-As legendas usam Bangers em amarelo, em grupos de até 5 palavras, quebrando em pausas e finais de frase. No estilo **Destaque** (padrão), a palavra que está sendo falada fica 22% maior; no **Clássico**, a frase aparece inteira de uma vez. O estilo é escolhido na aba Marca e vale também para a revisão. Os tempos vêm da transcrição; essa apresentação não corrige erros de reconhecimento ou sincronização.
+As legendas aparecem em grupos de até 5 palavras, quebrando em pausas e finais de frase. Escolha fonte, estilo, cor, tamanho e posição em [Personalização das legendas](#personalização-das-legendas). As posições descritas acima para o Podcast valem para **Automática** e **Divisão**; **Topo** e **Embaixo** substituem esse comportamento. Os tempos vêm da transcrição; mudar a aparência não corrige erros de reconhecimento ou sincronização.
 
 ## Revisão opcional de legendas (teste)
 
@@ -403,11 +424,13 @@ A aba **Revisão de Legendas** e o card abaixo de **Hardware & Pastas** permitem
 
 **Enquadramento deste corte**, abaixo do player, abre o mesmo editor de enquadramento do Modo Estúdio sobre o original daquele corte: ligue ou desligue a webcam, mova ou redimensione o retângulo e mude a posição do conteúdo. A mudança vale só para aquele corte e fica salva na base de revisão dele depois de uma renderização válida; o padrão do Modo Estúdio não muda.
 
-**Aplicar e gerar corte corrigido** refaz somente a composição vertical, a marca e a legenda, usando as configurações salvas naquela execução (ou o novo enquadramento do corte). Após validação do vídeo, substitui o corte salvo. Cópias exportadas permanecem intactas: exporte novamente para atualizá-las. Em caso de erro de renderização, o vídeo anterior permanece disponível.
+A sobreposição no player é uma prévia simplificada de texto e sincronização: não representa a aparência nem a posição final da legenda. **Aparência da legenda ao reaplicar** resume as escolhas atuais da Marca do Canal, conferidas novamente antes da confirmação.
+
+**Aplicar e gerar corte corrigido** refaz somente a composição vertical, a marca e a legenda. Mantém a marca e o enquadramento salvos com o corte (ou o novo enquadramento escolhido) e aplica as **configurações atuais de legenda da Marca do Canal**, inclusive em cortes antigos. Após validação do vídeo, substitui o corte salvo. Cópias exportadas permanecem intactas: exporte novamente para atualizá-las. Em caso de erro de renderização, o vídeo anterior permanece disponível.
 
 As bases ficam em `cache_revisao/<id único>/`: original horizontal, marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes anteriores à mudança aparecem sem base de revisão.
 
-**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Legendas, Publicar). O botão **Como Funciona** no Pipeline, na galeria, na Marca do Canal, na Revisão de Legendas, na aba Social e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, as transcrições, os finais e as exportações. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
+**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Legendas, Publicar). O botão **Como Funciona** no Pipeline, na galeria, na Marca do Canal, na Revisão de Legendas, na aba Social e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, os finais e as exportações. A limpeza também remove JSONs de transcrições/relatórios sem uso há mais de 30 dias, logs de atividade antigos e cache dos sites da aba Social, preservando os logins e o errors.log. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
 
 Ao aplicar uma revisão, frases não editadas mantêm o tempo real de cada palavra; nas editadas e nas bases antigas, o tempo é estimado pelo tamanho de cada palavra.
 
@@ -443,12 +466,12 @@ Parâmetros do pipeline: `entrada`, `max_cortes`, `ignorar_inicio_segundos`, `mo
 
 ## Diagnóstico
 
-O executável aceita `--self-test`: verifica imports, frontend, runtime WebView2, o acesso à Kick (curl_cffi) e a verificação de assinatura do atualizador sem abrir janela nem baixar modelos; grava `self-test.json` na pasta de dados. Não valida a renderização da janela nem o pipeline completo.
+O executável aceita `--self-test`: verifica imports, frontend, runtime WebView2, o acesso à Kick (curl_cffi), a presença e o carregamento do YuNet incluído no pacote e a verificação de assinatura do atualizador sem abrir janela nem baixar modelos; grava `self-test.json` na pasta de dados. Não valida a renderização da janela nem o pipeline completo.
 
 ---
 
 ## Licença
 
-Código sob licença [MIT](LICENSE): uso, modificação e redistribuição livres, inclusive comercial, mantendo o aviso de copyright. Componentes de terceiros permanecem sujeitos às respectivas licenças; veja [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). A fonte Bangers está sob a [SIL Open Font License](assets/fonts/Bangers/OFL.txt).
+Código sob licença [MIT](LICENSE): uso, modificação e redistribuição livres, inclusive comercial, mantendo o aviso de copyright. Componentes de terceiros permanecem sujeitos às respectivas licenças; veja [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide e Freckle Face usam SIL Open Font License 1.1; Permanent Marker e Schoolbell usam Apache License 2.0. Créditos e licenças completas acompanham os arquivos em [assets/fonts](assets/fonts).
 
 Desenvolvido por **SerialHealer**.

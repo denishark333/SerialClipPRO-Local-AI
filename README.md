@@ -31,7 +31,7 @@ This repository holds the source code, the installer packages and the public rel
 
 ## Download
 
-Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.2.3-Setup-x64.exe` for version 3.2.3). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
+Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.2.4-Setup-x64.exe` for version 3.2.4). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
 
 > Download the **Serial ClipPRO** installer. The automatic "Source code (zip)" and "Source code (tar.gz)" files contain the source code, not the ready-to-use app.
 
@@ -59,10 +59,22 @@ Every clip can carry your channel's identity. When a clip is shared or reposted,
 
 - **Your image, not the app's:** use your logo, a signature or your channel address as a PNG. With a transparent background, it sits over the video without a box around it. Serial ClipPRO adds no mark of its own.
 - **Set it up once:** in the **Channel Branding** tab, upload the PNG (up to 5 MB and 4096 × 4096 pixels). Uploading turns the watermark on.
-- **Size and position:** adjust the width on the simulation. In the **Between** position, the watermark follows the split between webcam and content; in **Manual**, you choose the horizontal and vertical position; **Top** keeps it fixed at the top. With the **Podcast** framing, it always uses **Top**, clear of the subtitles.
-- **Click Save branding:** it applies to every new run and to clips regenerated in **Subtitle Review**. Clips already generated are not changed.
+- **Size and position:** adjust the width on the simulation. In the **Between** position, the watermark follows the split between webcam and content; in **Manual**, you choose the horizontal and vertical position; **Top** keeps it fixed at the top. With the **Podcast** framing, it always uses **Top**.
+- **Click Save branding:** it applies to every new run. **Subtitle Review** keeps the watermark saved with that clip. Clips already generated are not changed.
 
 To turn it off, uncheck **Apply branding to clips** and save; the image stays saved for later.
+
+## Subtitle customization
+
+In **Channel Branding**, choose the subtitle appearance independently of the watermark:
+
+- **Nine fonts:** Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide, Freckle Face, Permanent Marker and Schoolbell. Each font branches into **Classic** and **Highlight** examples, with its name displayed in its own font.
+- **Two styles:** Classic shows the whole phrase at once; Highlight makes the word being spoken 22% larger. Both keep the outline and shadow for readability.
+- **Ten colors** and **size from 80% to 130%**. The selection cards keep a fixed example size; the simulation on the left follows your adjustments.
+- **Bottom, Between, Top and Automatic:** Bottom and Top keep subtitles at the chosen edge. Between uses the webcam/content seam, falling back to the bottom without a webcam or in close-up shots. Automatic keeps subtitles at the bottom in Webcam + Content and React. In Podcast, both Between and Automatic follow the shot: at the seam in split screen and at the bottom in close-up.
+- **Automatically saved:** subtitle choices apply to new runs and when applying **Subtitle Review**, including older clips. They work with branding turned off. Changing them during a run affects the next run. Saving the watermark still uses **Save branding**.
+
+Bangers, yellow, 100% and Automatic remain the defaults. Choosing another appearance does not change an existing video until you regenerate it.
 
 ## Framing
 
@@ -85,6 +97,15 @@ The layout also follows each scene: webcam on screen gives webcam + content, the
 ![The three per-scene layouts: webcam + content, close-up and content only](assets/readme/04_cenas_en.webp)
 
 The technical details are in [Studio and branding](#studio-and-branding).
+
+## What's new in version 3.2.4
+
+- **More subtitle choices:** nine fonts, Classic and Highlight for each, ten colors, adjustable size and four positions, with a font diagram grid and an interactive simulation in Channel Branding.
+- **Clearer Subtitle Review:** the editor identifies its simplified preview and shows the current font, style, color, size and position before regenerating a clip. The clip's saved watermark and framing are retained unless you edit its framing.
+- **More resilient pipelines:** stalled audio operations are monitored, temporary curation failures can be retried, cancellation responds during curation and FFmpeg's child processes are stopped too. A face detector failure falls back to the configured framing.
+- **Preview and playback fixes:** the studio waits for preview generation; paused players no longer hold media files open. The installed Whisper model loads from disk, and `av` was updated to 18.1.1.
+- **Clearer AI status:** red means Ollama is unavailable; yellow means Ollama is available but the selected model is missing. This checks model availability in the installed list, not whether every inference will succeed.
+- **Cache and diagnostics:** cleanup includes unused transcript/report JSON files older than 30 days, old activity logs and Social website cache while keeping logins. Expected errors have clearer messages, and the package self-test checks the YuNet face model.
 
 ## What's new in version 3.2.3
 
@@ -390,9 +411,9 @@ In both layouts, two phones next to the zoom show the clip layouts (webcam + con
 - By default, each half zooms in on the face (an area about 6 times the face width, between 30% and 50% of the image, with room above the head). If you adjust the two 9:8 areas in the editor (**Adjust split-screen areas**), the app keeps their size and height and only slides them to the face, always within their half of the video.
 - Shots with no visible face (someone turned away, only the table) and shots shorter than 1.5 s keep the previous framing. With no face anywhere in the clip, the whole clip uses split screen.
 
-The watermark always goes at the top, clear of the subtitles in both framings. **How it Works**, in the Podcast editor, opens the Podcast section of **How to Use**.
+The watermark always goes at the top. If you also choose Top for subtitles, check their placement against the logo. **How it Works**, in the Podcast editor, opens the Podcast section of **How to Use**.
 
-Subtitles use Bangers in yellow, in groups of up to 5 words, breaking on pauses and sentence endings. In the **Highlight** style (default), the word being spoken is 22% larger; in **Classic**, the whole phrase appears at once. The style is chosen in the Channel Branding tab and also applies to the review. Timings come from the transcript; this presentation does not fix recognition or sync errors.
+Subtitles appear in groups of up to 5 words, breaking on pauses and sentence endings. Choose their font, style, color, size and position in [Subtitle customization](#subtitle-customization). The Podcast subtitle positions described above apply to **Automatic** and **Between**; **Top** and **Bottom** override them. Timings come from the transcript; changing the appearance does not fix recognition or sync errors.
 
 ## Optional subtitle review (beta)
 
@@ -404,11 +425,13 @@ The **Subtitle Review** tab and the card below **Hardware & Folders** let you op
 
 **Framing for this clip**, below the player, opens the same framing editor as Studio Mode over that clip's original: turn the webcam on or off, move or resize it, and change the content position. The change applies only to that clip and is saved in its review source after a successful render; the Studio Mode default does not change.
 
-**Apply and generate corrected clip** redoes only the vertical composition, branding and subtitles, using the settings saved for that run (or the clip's new framing). Once the video is validated, it replaces the saved clip. Exported copies are left untouched: export again to update them. If rendering fails, the previous video stays available.
+The player overlay is a simplified text/timing preview: it does not represent the final subtitle appearance or position. **Subtitle appearance when reapplying** summarizes the current choices from Channel Branding, which are checked again before confirmation.
+
+**Apply and generate corrected clip** redoes only the vertical composition, branding and subtitles. It keeps the watermark and framing saved with the clip (or your new framing), and applies the **current subtitle settings from Channel Branding**, including when editing older clips. Once the video is validated, it replaces the saved clip. Exported copies are left untouched: export again to update them. If rendering fails, the previous video stays available.
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original, the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before this change show up without a review source.
 
-**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Subtitle Review, Publish). The **How it Works** button in the Pipeline, the gallery, Channel Branding, Subtitle Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, transcripts, final clips and exports stay. The pipeline, applying a review and clearing the cache cannot run at the same time.
+**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Subtitle Review, Publish). The **How it Works** button in the Pipeline, the gallery, Channel Branding, Subtitle Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, final clips and exports stay. Cleanup also removes transcript/report JSON files unused for more than 30 days, old activity logs and Social website cache, keeping website logins and errors.log. The pipeline, applying a review and clearing the cache cannot run at the same time.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 
@@ -444,12 +467,12 @@ Pipeline parameters: `entrada`, `max_cortes`, `ignorar_inicio_segundos`, `modo_c
 
 ## Diagnostics
 
-The executable accepts `--self-test`: it checks imports, the frontend, the WebView2 runtime, access to Kick (curl_cffi) and the updater's signature check without opening a window or downloading models, and writes `self-test.json` to the data folder. It does not validate window rendering or the full pipeline.
+The executable accepts `--self-test`: it checks imports, the frontend, the WebView2 runtime, access to Kick (curl_cffi), the presence and loading of the packaged YuNet face model, and the updater's signature check without opening a window or downloading models, and writes `self-test.json` to the data folder. It does not validate window rendering or the full pipeline.
 
 ---
 
 ## License
 
-Code under the [MIT](LICENSE) license: free to use, modify and redistribute, including commercially, as long as the copyright notice is kept. Third-party components remain under their own licenses; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). The Bangers font is under the [SIL Open Font License](assets/fonts/Bangers/OFL.txt).
+Code under the [MIT](LICENSE) license: free to use, modify and redistribute, including commercially, as long as the copyright notice is kept. Third-party components remain under their own licenses; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide and Freckle Face use SIL Open Font License 1.1; Permanent Marker and Schoolbell use Apache License 2.0. Their credits and full licenses are included in [assets/fonts](assets/fonts).
 
 Developed by **SerialHealer**.
