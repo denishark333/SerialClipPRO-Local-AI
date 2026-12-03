@@ -405,6 +405,12 @@ The executable accepts `--self-test`: it checks imports, the frontend, the WebVi
 
 ---
 
+## Code signing policy
+
+Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.2.4 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
+
+The manual [Installer validation workflow](.github/workflows/build-installer.yml) produces an unsigned test installer and build evidence from a `main` commit. It does not publish Releases or use the maintainer's private signing key.
+
 ## License
 
 Code under the [MIT](LICENSE) license: free to use, modify and redistribute, including commercially, as long as the copyright notice is kept. Third-party components remain under their own licenses; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide and Freckle Face use SIL Open Font License 1.1; Permanent Marker and Schoolbell use Apache License 2.0. Their credits and full licenses are included in [assets/fonts](assets/fonts).
