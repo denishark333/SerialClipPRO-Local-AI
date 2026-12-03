@@ -14,6 +14,8 @@
 
   <p>
     <a href="https://alternativeto.net/software/serialclippro-local-ai/about/?utm_source=badge&amp;utm_medium=referral"><img alt="Serial ClipPRO | AlternativeTo" src="https://alternativeto.net/static/badges/badge-compact-dark.svg" /></a>
+    <br />
+    <a href="#star-history">Star History</a>
   </p>
 
   <p>
@@ -410,6 +412,16 @@ The executable accepts `--self-test`: it checks imports, the frontend, the WebVi
 Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.2.4 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
 
 The manual [Installer validation workflow](.github/workflows/build-installer.yml) produces an unsigned test installer and build evidence from a `main` commit. It does not publish Releases or use the maintainer's private signing key.
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=denishark333%2FSerialClipPRO-Local-AI&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=denishark333/SerialClipPRO-Local-AI&amp;type=date&amp;theme=dark&amp;legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=denishark333/SerialClipPRO-Local-AI&amp;type=date&amp;legend=top-left" />
+    <img alt="Serial ClipPRO star history chart" src="https://api.star-history.com/chart?repos=denishark333/SerialClipPRO-Local-AI&amp;type=date&amp;legend=top-left" />
+  </picture>
+</a>
 
 ## License
 
