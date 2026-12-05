@@ -150,7 +150,10 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 and (modo not in AMOSTRADOS or p.get("amostra") == candidato.get("amostra"))
             ]
             cortes.append({"inicio": inicio, "duracao": fim-inicio, "palavras": palavras,
-                           "trecho_path": trecho, "curadoria": {**candidato, "relatorio": report_id}})
+                           "trecho_path": trecho, "curadoria": {**candidato, "relatorio": report_id},
+                           "reserva_origem": dict(inicio=inicio, fim=fim, duracao=transcricao['duracao'],
+                                                  audio=fonte_audio, video=fonte_video, transcricao=transcricao,
+                                                  termos=termos, idioma=idioma)})
         registrar({"estado": "selecao_concluida", "tempo_extracao_video": time.monotonic()-inicio_extracao,
                    "observacao": "A renderização dos arquivos é uma etapa posterior."})
         if not cortes:

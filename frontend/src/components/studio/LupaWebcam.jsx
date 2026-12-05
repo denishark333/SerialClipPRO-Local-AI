@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { RecorteMidia } from './RecorteMidia';
+import { BrandRange } from '../tabs/BrandRange';
 
 // Lupa da webcam: o espaço 16:9 da webcam no corte, como vai sair. Fora do 16:9, a webcam entra
 // inteira e as sobras recebem a mesma webcam desfocada. Nas cenas sem webcam, fica apagada.
@@ -78,14 +79,13 @@ export function LupaWebcam({
         </p>
       )}
       <p className="mb-3 text-[11px] text-slate-400">{t('estudio.dicaPosicionarWebcam')}</p>
-      <label className="block text-xs text-slate-300">{t('estudio.larguraWebcam', { valor: webcamBox.width.toFixed(1) })}
-        <input type="range" min="5" max="80" step="0.1" value={webcamBox.width} disabled={!mediaReady}
-          onChange={e => {
+      <BrandRange label={t('estudio.larguraWebcam', { valor: webcamBox.width.toFixed(1) })} showValue={false}
+          min={5} max={80} step={0.1} value={webcamBox.width} disabled={!mediaReady}
+          onChange={value => {
             const razao = webcamBox.height / webcamBox.width;
-            const width = Math.min(Number(e.target.value), 100 - webcamBox.x, (100 - webcamBox.y) / razao);
+            const width = Math.min(value, 100 - webcamBox.x, (100 - webcamBox.y) / razao);
             atualizar({ webcam: { ...webcamBox, width, height: width * razao } });
-          }} className="mt-2 block w-full accent-cyan-400 disabled:opacity-40" />
-      </label>
+          }} />
     </>
   );
 }

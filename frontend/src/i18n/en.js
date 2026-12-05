@@ -50,7 +50,7 @@ export default {
     comoUsar: 'How to Use',
     social: 'Social • Publish',
     copyright: 'Copyrights & Channels',
-    revisao: 'Subtitle Review',
+    revisao: 'Clip Review',
     limparCache: 'Clear cache',
   },
   rodape: {
@@ -185,7 +185,7 @@ export default {
       modeloAusente: 'The chosen model is not installed in Ollama. Choose or install a model in First Steps.',
     },
     exportSeguro: 'Safe Export:',
-    revisaoTitulo: 'Subtitle Review',
+    revisaoTitulo: 'Clip Review',
     revisaoTexto: 'Adjust the text and timing of saved clips.',
     abrirRevisao: 'Open review',
     galeria: 'Finished Clips Gallery & Export Center',
@@ -315,7 +315,26 @@ export default {
     erroExcluir: 'Could not complete the deletion',
   },
   revisao: {
-    titulo: 'Subtitle Review',
+    limitesTitulo: 'Clip start and end',
+    inicioCorte: 'Clip start in seconds',
+    fimCorte: 'Clip end in seconds',
+    duracaoSelecao: 'Selected duration: {duracao} s',
+    margemDisponivel: 'Up to 15 extra seconds on each side. Available video: {duracao} s.',
+    semMargem: 'Older clip: adjust within the {duracao} s already saved.',
+    reproduzirSelecao: 'Play selection',
+    pausarSelecao: 'Pause preview',
+    base: 'Base',
+    previaApoio: 'Reference preview',
+    anteciparInicio: 'Start: back 0.1 s',
+    avancarInicio: 'Start: forward 0.1 s',
+    anteciparFim: 'End: back 0.1 s',
+    avancarFim: 'End: forward 0.1 s',
+    inicioExato: 'Exact start time in seconds',
+    fimExato: 'Exact end time in seconds',
+    restaurarLimites: 'Restore initial boundaries',
+    limitesInvalidos: 'Choose a start before the end, within the available video.',
+    intervaloResumo: 'Range: {inicio}–{fim} s · Duration: {duracao} s',
+    titulo: 'Clip Review',
     descricao: 'Optional: fix the text and timing, then reapply them to the original clip. Older videos without a review base remain available in the gallery.',
     reaplicando: 'Reapplying layout and subtitles. Wait before starting another pipeline.',
     concluida: 'Review complete. Check the updated video in the gallery. To update an export, export it again.',
@@ -336,14 +355,14 @@ export default {
     exibir: 'Show:',
     filtroSalvos: 'Saved — same order as the gallery',
     filtroExportados: 'Only in Exports',
-    revisarDe: 'Review subtitles of {nome}',
+    revisarDe: 'Review clip of {nome}',
     origens: {
       salvo: 'saved',
       exportado: 'exported',
     },
-    revisar: 'Review subtitles',
+    revisar: 'Review clip',
     semBase: 'Base unavailable',
-    editar: 'Edit subtitles',
+    editar: 'Edit clip',
     fechar: 'Close',
     dicaOriginal: 'Horizontal original to check speech and timing. The overlaid text is a simplified editing preview: it does not represent the appearance or position of subtitles in the final clip. Applying keeps the branding saved with this clip and, unless you change it below, the saved framing.',
     aparenciaTitulo: 'Subtitle appearance when reapplying',
@@ -368,7 +387,7 @@ export default {
     textoDe: 'Text of subtitle {numero}',
     novaLegenda: 'New subtitle',
     adicionar: 'Add subtitle at current time',
-    aplicar: 'Apply and generate corrected clip',
+    aplicar: 'Apply Corrections',
   },
   guia: {
     titulo: 'How to use Serial ClipPRO',
@@ -394,7 +413,7 @@ export default {
         },
         galeria: {
           titulo: '③ Gallery and export',
-          texto: 'Clips show up in the gallery with the AI\'s evaluation. Select them with the checkbox, Ctrl + click (one by one) or Shift + click (a range). Export Selected copies the files to the safe folder, and Open folder shows that folder in File Explorer. To fix a subtitle, use Subtitle Review.',
+          texto: 'Clips show up in the gallery with the AI\'s evaluation. Select them with the checkbox, Ctrl + click (one by one) or Shift + click (a range). Export Selected copies the files to the safe folder, and Open folder shows that folder in File Explorer. To fix a subtitle, use Clip Review.',
         },
       },
       duvidas: {
@@ -578,13 +597,13 @@ export default {
         },
         estilo: {
           titulo: '③ Subtitle style',
-          texto: 'Highlight enlarges the word being spoken; Classic shows the whole sentence with no animation. The choice is saved right away and applies to the next clips and to Subtitle Review.',
+          texto: 'Highlight enlarges the word being spoken; Classic shows the whole sentence with no animation. The choice is saved right away and applies to the next clips and to Clip Review.',
         },
       },
       duvidas: {
         jaGerados: {
           pergunta: 'I changed the branding. Do the clips I already made change?',
-          resposta: 'No. Branding applies to the next runs. Clips already generated stay as they are, and Subtitle Review reapplies the branding that clip already had.',
+          resposta: 'No. Branding applies to the next runs. Clips already generated stay as they are, and Clip Review reapplies the branding that clip already had.',
         },
         fundo: {
           pergunta: 'The logo shows up with a box around it.',
@@ -623,7 +642,7 @@ export default {
         },
         ordenar: {
           titulo: '③ Sort and pick',
-          texto: 'Sort by score puts the best first, and Subtitle Review follows the same order. Start with the high scores, review what you need and export.',
+          texto: 'Sort by score puts the best first, and Clip Review follows the same order. Start with the high scores, review what you need and export.',
         },
       },
       duvidas: {
@@ -654,13 +673,13 @@ export default {
       },
     },
     revisao: {
-      menu: 'Subtitle Review',
-      imagem: 'Three parts of Subtitle Review: on the left, a clip in the list with the Review subtitles button; on the right, the editor with the original video, the subtitle for the current line highlighted and the start, end and text fields; in the corner, the Apply review confirmation.',
-      resumo: 'To fix a misheard word, a name or a timing that is off after the clip is done. You adjust the subtitles on the original and the app renders the clip again, with the same branding and framing.',
+      menu: 'Clip Review',
+      imagem: 'Three parts of Clip Review: on the left, a clip in the list with the Review clip button; on the right, the editor with the original video, the subtitle for the current line highlighted and the start, end and text fields; in the corner, the Apply review confirmation.',
+      resumo: 'Adjust the start and end, correct subtitles and review framing for each clip. The app regenerates only the selected range, keeping the saved branding and using the current subtitle settings.',
       etapas: {
         corte: {
           titulo: '① Pick the clip',
-          texto: 'Open the Subtitle Review tab. Saved clips show up in the same order as the gallery; Show also lists the ones that are only in Exports. Click Review subtitles on the clip you want to fix.',
+          texto: 'Open the Clip Review tab. Saved clips show up in the same order as the gallery; Show also lists the ones that are only in Exports. Click Review clip on the clip you want to fix.',
         },
         corrigir: {
           titulo: '② Fix text and timing',
@@ -668,7 +687,7 @@ export default {
         },
         aplicar: {
           titulo: '③ Apply',
-          texto: 'Apply and generate corrected clip renders the clip again and replaces the saved video. Branding and framing stay the same. To update a copy you already exported, export it again from the gallery.',
+          texto: 'Choose boundaries in Clip start and end, or use the current video position. New clips save up to 15 extra seconds before and after; older clips are limited to their saved media. Play selection checks the range and Restore initial boundaries returns to the original choice. Apply and generate corrected clip replaces only the saved video; export again to update an exported copy. Subtitles follow the new timing and framing is recalculated for the selection.',
         },
       },
       duvidas: {
@@ -832,11 +851,11 @@ export default {
     podcast: 'In Podcast, branding always uses Top. For subtitles, Automatic and Between follow the shot: in the middle in split screen and at the bottom in close-ups. Bottom and Top keep subtitles in the chosen position.',
     explicacaoLegendasTitulo: 'Subtitles',
     legendasAutomaticas: 'Font, style, color and position are saved when selected. Size is saved when you release the slider or finish adjusting it with the keyboard. You do not need to click Save branding to configure subtitles.',
-    legendasAplicacao: 'Your choices apply to new runs and clips regenerated in Subtitle Review, even with branding turned off. Videos already rendered stay as they are.',
+    legendasAplicacao: 'Your choices apply to new runs and clips regenerated in Clip Review, even with branding turned off. Videos already rendered stay as they are.',
     explicacaoPosicoesTitulo: 'Positions and application',
     mudancas: 'Changes apply to new runs. Videos already generated and the branding stored in the review bases stay as they were.',
     estiloTitulo: 'Subtitle style',
-    estiloTexto: 'Choose the font, color and style. Applies to new runs and to Subtitle Review.',
+    estiloTexto: 'Choose the font, color and style. Applies to new runs and to Clip Review.',
     estiloSalvo: 'Subtitle settings saved for new runs and reviews.',
     corLegenda: 'Color',
     coresLegenda: { amarelo: 'Yellow', branco: 'White', ciano: 'Cyan', lima: 'Lime', rosa: 'Pink',

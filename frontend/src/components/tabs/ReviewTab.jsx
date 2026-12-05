@@ -9,6 +9,7 @@ import { configParaEnquadramento, enquadramentoParaConfig } from '../studio/enqu
 import { notaDoCorte, ordenarPelaNota } from '../../notaCorte';
 import { CirculoNota } from '../layout/CirculoNota';
 import { resumoLegenda } from '../../legendas';
+import { ReviewCutRange } from './ReviewCutRange';
 
 function TempoLegenda({ label, value, onChange }) {
   const [draft, setDraft] = useState(null);
@@ -22,7 +23,7 @@ function TempoLegenda({ label, value, onChange }) {
       }
     }}
     onBlur={() => setDraft(null)}
-    className="mt-1 block w-28 rounded-lg border border-purple-500/60 bg-[#090612] px-3 py-2 text-sm font-semibold text-cyan-200 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />;
+    className="block w-20 rounded-md border border-purple-500/60 bg-[#090612] px-2 py-1 text-sm font-semibold text-cyan-200 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />;
 }
 
 export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
@@ -40,6 +41,8 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   const [erroAparencia, setErroAparencia] = useState(false);
   const modal = useRef(null);
   const player = useRef(null);
+  const mediaBox = useRef(null);
+  const reproduzindoSelecao = useRef(false);
   const estavaExecutando = useRef(false);
   const { ask } = useDialog();
   const { t } = useI18n();
@@ -79,10 +82,11 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   async function abrir(id) {
     try {
       const dados = await (await apiFetch(`/revisao/clips/${id}`)).json();
-      setCorte(dados);
+      setCorte({ ...dados, inicio_corte: dados.inicio_corte ?? 0, fim_corte: dados.fim_corte ?? dados.duracao });
       setEnquadramento(configParaEnquadramento(dados.config));
       setEnquadramentoAlterado(false); setErroOriginal(false);
-      setTime(0); setMessage('');
+      reproduzindoSelecao.current = false;
+      setTime(dados.inicio_corte ?? 0); setMessage('');
       setAparencia(null); setErroAparencia(false);
       try { await lerAparencia(); }
       catch { setErroAparencia(true); }
@@ -90,8 +94,10 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   }
   async function fechar() {
     if (await ask(t('revisao.fecharPergunta'), t('revisao.titulo'))) {
-      player.current?.pause(); setCorte(null);
+      player.current?.pause(); modal.current?.close(); setCorte(null);
+      return true;
     }
+    return false;
   }
   function alterar(i, chave, valor) {
     setCorte(prev => ({ ...prev, legendas: prev.legendas.map((g, n) => n === i ? { ...g, [chave]: valor } : g) }));
@@ -101,13 +107,16 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   }
   async function aplicar() {
     try {
+      if (!(corte.inicio_corte >= 0 && corte.inicio_corte < corte.fim_corte && corte.fim_corte <= corte.duracao)) {
+        setMessage(t('revisao.limitesInvalidos')); return;
+      }
       // Reconsulta antes de confirmar: não usa um resumo que ficou antigo durante a edição.
       const atualizada = await lerAparencia();
       const pergunta = enquadramentoAlterado ? 'revisao.aplicarPerguntaEnquadramento' : 'revisao.aplicarPergunta';
-      if (!await ask(`${t(pergunta)}\n\n${resumoLegenda(atualizada, t)}`, t('revisao.aplicarTitulo'))) return;
+      if (!await ask(`${t(pergunta)}\n\n${t('revisao.intervaloResumo', { inicio: corte.inicio_corte.toFixed(2), fim: corte.fim_corte.toFixed(2), duracao: (corte.fim_corte-corte.inicio_corte).toFixed(2) })}\n\n${resumoLegenda(atualizada, t)}`, t('revisao.aplicarTitulo'))) return;
       player.current?.pause();
       await apiFetch(`/revisao/clips/${corte.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ revisao: corte.revisao, legendas: corte.legendas,
+        body: JSON.stringify({ revisao: corte.revisao, legendas: corte.legendas, inicio: corte.inicio_corte, fim: corte.fim_corte,
           ...(enquadramentoAlterado && { enquadramento: enquadramentoParaConfig(enquadramento) }) }) });
       setBusy(true); setCorte(null); setMessage(t('revisao.iniciada'));
     } catch (e) { setMessage(e.message); }
@@ -130,7 +139,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
       <option value="salvos">{t('revisao.filtroSalvos')}</option>
       <option value="exportados">{t('revisao.filtroExportados')}</option>
     </select></label>
-    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+    <div className="clip-gallery-grid">
       {(() => {
         // Salvos na mesma ordem da galeria: geração ou nota da IA, como estiver escolhido lá.
         const lista = clips.filter(c => origem === 'salvos' ? c.origens.includes('salvo') : !c.origens.includes('salvo'));
@@ -154,27 +163,74 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
     <dialog ref={modal} onCancel={e => { e.preventDefault(); fechar(); }} aria-labelledby="titulo-revisao"
       className="m-auto w-[97vw] max-w-[1440px] max-h-[95vh] overflow-y-auto rounded-2xl border border-purple-500 bg-[#0e0a1a] text-white p-4 sm:p-6 shadow-2xl shadow-purple-950/60 backdrop:bg-black/80">
       {corte && <>
-        <div className="flex items-center justify-between gap-3 mb-5 border-b border-purple-800/60 pb-4"><h3 id="titulo-revisao" className="text-xl font-bold">{t('revisao.editar')}</h3><button onClick={fechar} className="rounded-lg border border-purple-500/60 bg-purple-950 px-4 py-2 text-sm font-semibold hover:bg-purple-900 focus-visible:outline-2 focus-visible:outline-cyan-400">{t('revisao.fechar')}</button></div>
+        <div className="sticky -top-4 sm:-top-6 z-30 -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-4 sm:pt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-5 border-b border-purple-800/60 bg-[#0e0a1a] pb-4">
+          <h3 id="titulo-revisao" className="text-lg sm:text-xl font-bold">{t('revisao.editar')}</h3>
+          <button type="button" onClick={async () => { if (await fechar()) window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'revisao' })); }} className="rounded-full border border-cyan-400/50 px-2.5 py-1 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">? {t('estudio.comoFuncionaPodcast')}</button>
+          <div className="flex items-center justify-end gap-2">
+            <button disabled={busy} onClick={aplicar} className="rounded-lg border border-purple-400/60 bg-purple-600 hover:bg-purple-500 px-3 py-2 text-xs sm:text-sm font-bold focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-40">{t('revisao.aplicar')}</button>
+            <button onClick={fechar} title={t('revisao.fechar')} aria-label={t('revisao.fechar')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-500/60 bg-red-950/40 text-red-400 hover:bg-red-900/60 focus-visible:outline-2 focus-visible:outline-red-400"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+          </div>
+        </div>
         <p role="status" className="text-cyan-300">{message}</p>
-        <div className="grid lg:grid-cols-2 gap-6 items-start">
-          <div className="min-w-0"><div className="relative overflow-hidden rounded-xl border border-purple-800/60 bg-black">
-            <video ref={player} controls preload="metadata" className="w-full" src={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} onTimeUpdate={e => setTime(e.currentTarget.currentTime)} />
+        <div className="grid lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] gap-x-6 gap-y-2 items-start">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1"><span className="block mb-1 text-center text-[10px] text-slate-400">{t('revisao.base')}</span><div ref={mediaBox} className="relative overflow-hidden rounded-xl border border-purple-800/60 bg-black">
+            <video ref={player} controls preload="metadata" className="w-full" src={`${API_BASE_URL}/revisao/clips/${corte.id}/original`}
+              onLoadedMetadata={e => { e.currentTarget.currentTime = corte.inicio_corte; }}
+              onTimeUpdate={e => {
+                const video = e.currentTarget;
+                if (reproduzindoSelecao.current && video.currentTime >= corte.fim_corte) {
+                  video.pause(); reproduzindoSelecao.current = false;
+                  video.currentTime = corte.fim_corte;
+                }
+                setTime(video.currentTime);
+              }} />
             <p className="pointer-events-none absolute bottom-14 left-2 right-2 text-center text-yellow-300 font-bold text-xl" style={{ textShadow: '1px 1px 3px black' }}>{atual?.text}</p>
-          </div><p className="text-xs text-slate-400 mt-3">{t('revisao.dicaOriginal')}</p>
-            <div className="mt-3 rounded-xl border border-cyan-800/50 bg-cyan-950/20 p-3 space-y-2">
-              <h4 className="text-sm font-semibold text-cyan-200">{t('revisao.aparenciaTitulo')}</h4>
-              <p className="text-xs text-slate-200 leading-relaxed">{aparencia ? resumoLegenda(aparencia, t)
-                : t(erroAparencia ? 'revisao.aparenciaIndisponivel' : 'revisao.aparenciaCarregando')}</p>
-              <p className="text-xs text-slate-400 leading-relaxed">{t('revisao.aparenciaDica')}</p>
+          </div>
+            <p className="mt-2 text-center text-xs text-cyan-300">{t('revisao.posicaoAtual', { tempo: time.toFixed(2) })}</p>
+
+          </div>
+          <ReviewCutRange corte={corte} mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`}
+            mediaBox={mediaBox} sourcePlayer={player}
+            onChange={(inicio, fim) => { reproduzindoSelecao.current = false; setCorte(prev => ({ ...prev, inicio_corte: inicio, fim_corte: fim })); }} />
+          <div className="review-editor-panel min-w-0 lg:col-start-1 lg:row-start-2 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
+            <h4 className="mb-3 text-center text-base font-bold text-purple-200">{t('revisao.textoSincronizacao')}</h4>
+            <div className="min-h-0 flex-1 overflow-y-auto space-y-2 pr-2">
+            {corte.legendas.map((g,i) => <div key={i} className={`rounded-xl border p-2 ${atual === g ? 'border-cyan-400 bg-cyan-950/30' : 'border-purple-700/60 bg-[#151024]'}`}>
+              <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-200">
+                <p className="mr-auto font-bold uppercase tracking-wide text-cyan-300">{t('revisao.legenda', { numero: i + 1 })}</p>
+                <label className="flex items-center gap-1.5">{t('revisao.inicio')}<TempoLegenda label={t('revisao.inicioDe', { numero: i + 1 })} value={g.start} onChange={value => alterar(i,'start',value)} /></label>
+                <label className="flex items-center gap-1.5">{t('revisao.fim')}<TempoLegenda label={t('revisao.fimDe', { numero: i + 1 })} value={g.end} onChange={value => alterar(i,'end',value)} /></label>
+              </div>
+              <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-stretch gap-1.5">
+                <button className="rounded-lg border border-purple-400/60 bg-purple-900 px-2 py-1.5 text-xs font-semibold hover:bg-purple-700 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => alterar(i, 'start', Number(player.current.currentTime.toFixed(2)))}>{t('revisao.inicioAqui')}</button>
+                <button className="rounded-lg border border-purple-400/60 bg-purple-900 px-2 py-1.5 text-xs font-semibold hover:bg-purple-700 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => alterar(i, 'end', Number(player.current.currentTime.toFixed(2)))}>{t('revisao.fimAqui')}</button>
+                <button title={t('revisao.ouvir')} aria-label={t('revisao.ouvir')} className="flex min-w-8 items-center justify-center rounded-lg border border-cyan-400/60 bg-cyan-950 px-1.5 py-1.5 text-cyan-200 hover:bg-cyan-900 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => { player.current.currentTime = g.start; player.current.play().catch(() => {}); }}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                    <path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" />
+                  </svg>
+                </button>
+                <button className="ml-1 rounded-lg border border-rose-400/50 bg-rose-950/60 px-2 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900 focus-visible:outline-2 focus-visible:outline-rose-400" onClick={() => setCorte(prev => ({ ...prev, legendas: prev.legendas.filter((_,n) => n !== i) }))}>{t('revisao.excluir')}</button>
+              </div>
+              <label className="block text-xs font-semibold text-purple-200">{t('revisao.texto')}
+                <textarea rows={1} aria-label={t('revisao.textoDe', { numero: i + 1 })} maxLength={500} value={g.text} onChange={e => alterar(i,'text',e.target.value.replace(/[\r\n]+/g, ' '))} className="mt-1 w-full resize-y rounded-lg border border-purple-500/60 bg-[#090612] px-2 py-2 text-sm leading-5 text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
+              </label>
+            </div>)}
+            <button className="w-full rounded-lg border border-dashed border-cyan-400/70 bg-cyan-950/40 px-4 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-900/50 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => setCorte(prev => ({ ...prev, legendas: [...prev.legendas, { start: time, end: Math.min(prev.duracao,time+1), text: t('revisao.novaLegenda') }].sort((a,b) => a.start-b.start) }))}>+ {t('revisao.adicionar')}</button>
             </div>
-            <p className="text-sm text-cyan-300 mt-2">{t('revisao.posicaoAtual', { tempo: time.toFixed(2) })}</p>
-            <p className="text-xs text-slate-400 mt-2">{t('revisao.dicaTempos')}</p>
-            <details className="mt-4 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
-              <summary className="cursor-pointer text-base font-bold text-purple-200">
+            <details className="mt-3 shrink-0 text-xs text-slate-300">
+              <summary className="cursor-pointer text-cyan-200">{t('revisao.aparenciaTitulo')}</summary>
+              <p className="mt-2 leading-relaxed">{aparencia ? resumoLegenda(aparencia, t)
+                : t(erroAparencia ? 'revisao.aparenciaIndisponivel' : 'revisao.aparenciaCarregando')}</p>
+            </details>
+          </div>
+          <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+            <section className="review-editor-panel review-framing-panel rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
+              <h4 className="text-center text-base font-bold text-purple-200">
                 {t('revisao.enquadramento')}
                 {enquadramentoAlterado && <span className="ml-2 text-xs font-normal text-cyan-300">· {t('revisao.enquadramentoAlterado')}</span>}
-              </summary>
-              <div className="mt-3 flex flex-col gap-2 text-slate-200">
+              </h4>
+              <div className="review-framing-body mt-2 min-h-0 flex-1 flex flex-col gap-1.5 text-slate-200">
                 <p className="text-xs text-slate-300">{t('revisao.dicaEnquadramento')}</p>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="flex items-center gap-2 text-sm">
@@ -190,33 +246,9 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
                   mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} isVideo
                   hasMediaError={erroOriginal} onMediaError={() => setErroOriginal(true)} />
               </div>
-            </details>
-          </div>
-          <div className="min-w-0 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
-            <h4 className="mb-1 text-base font-bold text-purple-200">{t('revisao.textoSincronizacao')}</h4>
-            <p className="mb-4 text-xs text-slate-300">{t('revisao.dicaLegendas')}</p>
-            <div className="max-h-[62vh] overflow-y-auto space-y-4 pr-2">
-            {corte.legendas.map((g,i) => <div key={i} className={`rounded-xl border p-4 ${atual === g ? 'border-cyan-400 bg-cyan-950/30' : 'border-purple-700/60 bg-[#151024]'}`}>
-              <p className="mb-3 text-xs font-bold uppercase tracking-wide text-cyan-300">{t('revisao.legenda', { numero: i + 1 })}</p>
-              <div className="flex flex-wrap items-end gap-3 text-xs text-slate-200 mb-3">
-                <label>{t('revisao.inicio')}<TempoLegenda label={t('revisao.inicioDe', { numero: i + 1 })} value={g.start} onChange={value => alterar(i,'start',value)} /></label>
-                <label>{t('revisao.fim')}<TempoLegenda label={t('revisao.fimDe', { numero: i + 1 })} value={g.end} onChange={value => alterar(i,'end',value)} /></label>
-              </div>
-              <div className="flex flex-wrap gap-2 mb-4">
-                <button className="rounded-lg border border-purple-400/60 bg-purple-900 px-3 py-2 text-xs font-semibold hover:bg-purple-700 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => alterar(i, 'start', Number(player.current.currentTime.toFixed(2)))}>{t('revisao.inicioAqui')}</button>
-                <button className="rounded-lg border border-purple-400/60 bg-purple-900 px-3 py-2 text-xs font-semibold hover:bg-purple-700 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => alterar(i, 'end', Number(player.current.currentTime.toFixed(2)))}>{t('revisao.fimAqui')}</button>
-                <button className="rounded-lg border border-cyan-400/60 bg-cyan-950 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-900 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => { player.current.currentTime = g.start; player.current.play().catch(() => {}); }}>{t('revisao.ouvir')}</button>
-                <button className="rounded-lg border border-rose-400/50 bg-rose-950/60 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900 focus-visible:outline-2 focus-visible:outline-rose-400" onClick={() => setCorte(prev => ({ ...prev, legendas: prev.legendas.filter((_,n) => n !== i) }))}>{t('revisao.excluir')}</button>
-              </div>
-              <label className="block text-xs font-semibold text-purple-200">{t('revisao.texto')}
-                <textarea rows={2} aria-label={t('revisao.textoDe', { numero: i + 1 })} maxLength={500} value={g.text} onChange={e => alterar(i,'text',e.target.value.replace(/[\r\n]+/g, ' '))} className="mt-2 w-full resize-y rounded-lg border border-purple-500/60 bg-[#090612] p-3 text-base text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
-              </label>
-            </div>)}
-            <button className="w-full rounded-lg border border-dashed border-cyan-400/70 bg-cyan-950/40 px-4 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-900/50 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => setCorte(prev => ({ ...prev, legendas: [...prev.legendas, { start: time, end: Math.min(prev.duracao,time+1), text: t('revisao.novaLegenda') }].sort((a,b) => a.start-b.start) }))}>+ {t('revisao.adicionar')}</button>
-            </div>
+            </section>
           </div>
         </div>
-        <div className="mt-5 border-t border-purple-800/60 pt-4"><button disabled={busy} onClick={aplicar} className="w-full sm:w-auto bg-purple-600 hover:bg-purple-500 border border-purple-400/60 rounded-xl px-6 py-3 text-sm font-bold shadow-lg shadow-purple-950/50 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-40">{t('revisao.aplicar')}</button></div>
       </>}
     </dialog>
   </section>;

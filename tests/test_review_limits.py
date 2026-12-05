@@ -1,0 +1,101 @@
+"""Limites, reserva e sincronização na revisão de cortes."""
+import json
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from unittest import TestCase, skipUnless
+from unittest.mock import patch
+
+from core import review, review_margin
+from core.execution import Execucao
+
+
+class LimitesTests(TestCase):
+    def test_legado_usa_todo_o_material_e_limites_sao_validados(self):
+        self.assertEqual(review.limites({'duracao': 12}), (0, 12))
+        self.assertEqual(review.limites({'duracao': 42, 'inicio_corte': 15, 'fim_corte': 27}), (15, 27))
+        for inicio, fim in [(-1, 4), (3, 3), (5, 4), (0, 13), (float('nan'), 5), (0, float('inf'))]:
+            with self.subTest(inicio=inicio, fim=fim), self.assertRaises(ValueError):
+                review.limites({'duracao': 12}, inicio, fim)
+
+    def test_palavras_sao_filtradas_e_rebaseadas_sem_mudar_a_base(self):
+        grupos = [{'palavras': [{'start': 1, 'end': 2, 'word': 'fora'},
+                                {'start': 4, 'end': 6, 'word': 'inicio'},
+                                {'start': 8, 'end': 9, 'word': 'fim'}]}]
+        antes = json.dumps(grupos)
+        self.assertEqual(review.palavras_no_intervalo(grupos, 5, 8.5), [[
+            {'start': 0, 'end': 1, 'word': 'inicio'}, {'start': 3, 'end': 3.5, 'word': 'fim'}]])
+        self.assertEqual(json.dumps(grupos), antes)
+
+    def test_transcreve_apenas_lacunas_da_margem(self):
+        self.assertEqual(review_margin.lacunas(5, 55, [(20, 40)]), [(5, 20), (40, 55)])
+        self.assertEqual(review_margin.lacunas(0, 30, [(0, 20), (15, 30)]), [])
+        self.assertEqual(review_margin.lacunas(0, 20, [(40, 50)]), [(0, 20)])
+
+    def test_margens_fora_da_amostragem_recebem_palavras_em_tempo_da_base(self):
+        origem = dict(inicio=20., fim=40., duracao=100., audio='audio', video='video', termos='', idioma='pt',
+                      transcricao={'amostragem': [{'inicio': 20, 'fim': 40}],
+                                   'palavras': [dict(start=21, end=22, word='Centro.')]})
+        with tempfile.TemporaryDirectory() as pasta, \
+                patch.object(review_margin, 'executar_vigiado', return_value=subprocess.CompletedProcess([], 0)), \
+                patch.object(review_margin, 'executar_comando', return_value=subprocess.CompletedProcess([], 0, '50')), \
+                patch('core.whisper.carregar_modelo', return_value='modelo'), \
+                patch('core.hybrid._transcrever_amostra') as transcrever:
+            transcrever.return_value = {'segmentos': [{'palavras': [dict(start=0, end=1, word='Margem.')]}]}
+            dados = review_margin.preparar(origem, Path(pasta)/'reserva.mp4', Execucao())
+            self.assertEqual([c.args[2] for c in transcrever.call_args_list],
+                             [{'inicio': 0, 'fim': 15}, {'inicio': 35, 'fim': 50}])
+            self.assertEqual((dados['inicio_corte'], dados['fim_corte']), (15, 35))
+            palavras = [p for g in dados['legendas'] for p in g['palavras']]
+            self.assertEqual([p['start'] for p in palavras], [0, 16, 35])
+
+    def test_api_rejeita_limites_invalidos_antes_de_agendar_render(self):
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from api.review import router
+        app = FastAPI()
+        app.include_router(router)
+        with TestClient(app) as client, patch('api.review.dados', return_value={'duracao': 10}), \
+                patch('api.review.executar') as executar:
+            resposta = client.post('/revisao/clips/id', json={'revisao': 0, 'legendas': [], 'inicio': 8, 'fim': 12})
+            self.assertEqual(resposta.status_code, 422)
+            executar.assert_not_called()
+
+
+@skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+class RevisaoComMargemRealTests(TestCase):
+    def test_reserva_e_duas_edicoes_reais_preservam_midia_e_palavras(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            raiz = Path(pasta)
+            fonte = raiz/'fonte.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=blue:s=320x180:r=5:d=40',
+                            '-f', 'lavfi', '-i', 'sine=frequency=440:duration=40', '-c:v', 'libx264', '-preset', 'ultrafast',
+                            '-c:a', 'aac', '-shortest', str(fonte)], check=True, capture_output=True, timeout=30)
+            palavras = [dict(start=8, end=9, word='Antes.'), dict(start=10, end=11, word='Centro.'),
+                        dict(start=21, end=22, word='Depois.')]
+            origem = dict(inicio=10., fim=20., duracao=40., audio=str(fonte), video=str(fonte),
+                          transcricao={'palavras': palavras}, termos='', idioma='pt')
+            corte = dict(trecho_path=str(fonte), duracao=10., palavras=[], reserva_origem=origem)
+            finais = raiz/'finais'
+            finais.mkdir()
+            with patch.object(review, 'ROOT', raiz/'bases'), patch.object(review, 'PASTA_DESTINO', str(finais)), \
+                    patch.object(review, 'config_legenda', return_value=dict(estilo_legenda='classico', posicao_legenda='embaixo')):
+                identificador = review.guardar(corte, 'corte.mp4', {}, None, 320, 180, 'sessao', execucao=Execucao())
+                dados = review.carregar(identificador)
+                self.assertEqual((dados['inicio_corte'], dados['fim_corte']), (10, 20))
+                self.assertAlmostEqual(dados['duracao'], 35, delta=.1)
+                base = review.pasta(identificador)/'original.mp4'
+                original = base.read_bytes()
+                legendas = [{k: g[k] for k in ('start','end','text')} for g in dados['legendas']]
+                for revisao, inicio, fim in [(0, 9, 12), (1, 8, 13)]:
+                    review.aplicar(identificador, legendas, revisao, inicio=inicio, fim=fim)
+                    probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                                            '-of', 'default=noprint_wrappers=1:nokey=1', str(finais/'corte.mp4')],
+                                           capture_output=True, text=True, check=True, timeout=20)
+                    self.assertAlmostEqual(float(probe.stdout), fim-inicio, delta=.15)
+                    salvo = review.carregar(identificador)
+                    self.assertEqual((salvo['inicio_corte'], salvo['fim_corte']), (inicio, fim))
+                    self.assertEqual(salvo['inicio_inicial'], 10)
+                    self.assertEqual(len(salvo['legendas']), len(legendas))
+                    self.assertEqual(base.read_bytes(), original)

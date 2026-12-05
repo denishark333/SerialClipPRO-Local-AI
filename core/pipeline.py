@@ -273,7 +273,8 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
         raise ErroFFmpeg(tr('ffmpeg.renderizar', numero=idx+1), res_render.stderr)
     validar_video(output_video, execucao)
     execucao.verificar()
-    guardar_base_revisao(corte, os.path.basename(output_video), config_estudio, marca, orig_w, orig_h, timestamp_sessao)
+    guardar_base_revisao(corte, os.path.basename(output_video), config_estudio, marca, orig_w, orig_h, timestamp_sessao,
+                        execucao=execucao)
     os.replace(output_video, os.path.join(PASTA_DESTINO, os.path.basename(output_video)))
     if "curadoria" in corte:
         salvar_json(os.path.join(PASTA_DESTINO, os.path.basename(output_video) + ".json"), corte["curadoria"])

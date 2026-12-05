@@ -50,7 +50,7 @@ export default {
     comoUsar: 'Como Usar',
     social: 'Social • Publicar',
     copyright: 'Copyrights & Canais',
-    revisao: 'Revisão de Legendas',
+    revisao: 'Revisão de Cortes',
     limparCache: 'Limpar cache',
   },
   rodape: {
@@ -185,7 +185,7 @@ export default {
       modeloAusente: 'O modelo escolhido não está instalado no Ollama. Escolha ou instale um modelo em Primeiros Passos.',
     },
     exportSeguro: 'Export Seguro:',
-    revisaoTitulo: 'Revisão de Legendas',
+    revisaoTitulo: 'Revisão de Cortes',
     revisaoTexto: 'Ajuste textos e tempos dos cortes salvos.',
     abrirRevisao: 'Abrir revisão',
     galeria: 'Galeria de Cortes Prontos & Central de Exportação',
@@ -315,7 +315,26 @@ export default {
     erroExcluir: 'Não foi possível concluir a exclusão',
   },
   revisao: {
-    titulo: 'Revisão de Legendas',
+    limitesTitulo: 'Início e fim do corte',
+    inicioCorte: 'Início do corte em segundos',
+    fimCorte: 'Fim do corte em segundos',
+    duracaoSelecao: 'Duração selecionada: {duracao} s',
+    margemDisponivel: 'Até 15 s adicionais de cada lado. Vídeo disponível: {duracao} s.',
+    semMargem: 'Corte antigo: ajuste dentro dos {duracao} s já guardados.',
+    reproduzirSelecao: 'Reproduzir seleção',
+    pausarSelecao: 'Pausar prévia',
+    base: 'Base',
+    previaApoio: 'Prévia de apoio',
+    anteciparInicio: 'Início: voltar 0,1 s',
+    avancarInicio: 'Início: avançar 0,1 s',
+    anteciparFim: 'Fim: voltar 0,1 s',
+    avancarFim: 'Fim: avançar 0,1 s',
+    inicioExato: 'Tempo exato do início, em segundos',
+    fimExato: 'Tempo exato do fim, em segundos',
+    restaurarLimites: 'Restaurar limites iniciais',
+    limitesInvalidos: 'Escolha um início menor que o fim, dentro do vídeo disponível.',
+    intervaloResumo: 'Intervalo: {inicio}–{fim} s · Duração: {duracao} s',
+    titulo: 'Revisão de Cortes',
     descricao: 'Opcional: corrija o texto e os tempos, depois reaplique ao corte original. Vídeos antigos sem base de revisão continuam disponíveis na galeria.',
     reaplicando: 'Reaplicando composição e legendas. Aguarde para iniciar outro pipeline.',
     concluida: 'Revisão concluída. Confira o vídeo atualizado na galeria. Para atualizar uma exportação, exporte novamente.',
@@ -336,14 +355,14 @@ export default {
     exibir: 'Exibir:',
     filtroSalvos: 'Salvos — mesma ordem da galeria',
     filtroExportados: 'Somente em Exportados',
-    revisarDe: 'Revisar legendas de {nome}',
+    revisarDe: 'Revisar corte de {nome}',
     origens: {
       salvo: 'salvo',
       exportado: 'exportado',
     },
-    revisar: 'Revisar legendas',
+    revisar: 'Revisar corte',
     semBase: 'Base indisponível',
-    editar: 'Editar legendas',
+    editar: 'Editar corte',
     fechar: 'Fechar',
     dicaOriginal: 'Original horizontal para conferir a fala e a sincronização. O texto sobreposto é uma prévia simplificada de edição: não representa a aparência nem a posição da legenda no corte final. A aplicação mantém a marca salva com o corte e, se você não mudar abaixo, o enquadramento salvo.',
     aparenciaTitulo: 'Aparência da legenda ao reaplicar',
@@ -368,7 +387,7 @@ export default {
     textoDe: 'Texto da legenda {numero}',
     novaLegenda: 'Nova legenda',
     adicionar: 'Adicionar legenda no tempo atual',
-    aplicar: 'Aplicar e gerar corte corrigido',
+    aplicar: 'Aplicar Correções',
   },
   guia: {
     titulo: 'Como usar o Serial ClipPRO',
@@ -394,7 +413,7 @@ export default {
         },
         galeria: {
           titulo: '③ Galeria e exportação',
-          texto: 'Os cortes aparecem na galeria com a avaliação da IA. Marque pela caixinha, com Ctrl + clique (um a um) ou Shift + clique (um intervalo). Exportar Selecionados copia os arquivos para a pasta segura, e Abrir pasta mostra essa pasta no Explorador. Para corrigir uma legenda, use a Revisão de Legendas.',
+          texto: 'Os cortes aparecem na galeria com a avaliação da IA. Marque pela caixinha, com Ctrl + clique (um a um) ou Shift + clique (um intervalo). Exportar Selecionados copia os arquivos para a pasta segura, e Abrir pasta mostra essa pasta no Explorador. Para corrigir uma legenda, use a Revisão de Cortes.',
         },
       },
       duvidas: {
@@ -578,13 +597,13 @@ export default {
         },
         estilo: {
           titulo: '③ Estilo da legenda',
-          texto: 'Destaque aumenta a palavra que está sendo falada; Clássico mostra a frase inteira, sem animação. A escolha é salva na hora e vale para os próximos cortes e para a Revisão de Legendas.',
+          texto: 'Destaque aumenta a palavra que está sendo falada; Clássico mostra a frase inteira, sem animação. A escolha é salva na hora e vale para os próximos cortes e para a Revisão de Cortes.',
         },
       },
       duvidas: {
         jaGerados: {
           pergunta: 'Troquei a marca. Os cortes que já fiz mudam?',
-          resposta: 'Não. A marca vale para as próximas gerações. Os cortes já gerados ficam como estão, e a Revisão de Legendas reaplica a marca que aquele corte já tinha.',
+          resposta: 'Não. A marca vale para as próximas gerações. Os cortes já gerados ficam como estão, e a Revisão de Cortes reaplica a marca que aquele corte já tinha.',
         },
         fundo: {
           pergunta: 'A logo aparece com um retângulo em volta.',
@@ -623,7 +642,7 @@ export default {
         },
         ordenar: {
           titulo: '③ Ordene e escolha',
-          texto: 'Ordenar por nota põe os melhores primeiro, e a Revisão de Legendas segue a mesma ordem. Comece pelos de nota alta, revise o que precisar e exporte.',
+          texto: 'Ordenar por nota põe os melhores primeiro, e a Revisão de Cortes segue a mesma ordem. Comece pelos de nota alta, revise o que precisar e exporte.',
         },
       },
       duvidas: {
@@ -654,13 +673,13 @@ export default {
       },
     },
     revisao: {
-      menu: 'Revisão de Legendas',
-      imagem: 'Três partes da Revisão de Legendas: à esquerda, um corte na lista com o botão Revisar legendas; à direita, o editor com o vídeo original, a legenda da fala atual em destaque e os campos de início, fim e texto; no canto, a confirmação de Aplicar revisão.',
-      resumo: 'Para corrigir uma palavra errada, um nome ou um tempo fora da fala depois que o corte já está pronto. Você ajusta as legendas no original e o app gera o corte de novo, com a mesma marca e o mesmo enquadramento.',
+      menu: 'Revisão de Cortes',
+      imagem: 'Três partes da Revisão de Cortes: à esquerda, um corte na lista com o botão Revisar corte; à direita, o editor com o vídeo original, a legenda da fala atual em destaque e os campos de início, fim e texto; no canto, a confirmação de Aplicar revisão.',
+      resumo: 'Ajuste o início e o fim, corrija legendas e revise o enquadramento de cada corte. O app gera novamente apenas o intervalo selecionado, mantendo a marca salva e usando as escolhas atuais de legenda.',
       etapas: {
         corte: {
           titulo: '① Escolha o corte',
-          texto: 'Abra a aba Revisão de Legendas. Os cortes salvos aparecem na mesma ordem da galeria; em Exibir dá para ver também os que estão só em Exportados. Clique em Revisar legendas no corte que quer corrigir.',
+          texto: 'Abra a aba Revisão de Cortes. Os cortes salvos aparecem na mesma ordem da galeria; em Exibir dá para ver também os que estão só em Exportados. Clique em Revisar corte no corte que quer corrigir.',
         },
         corrigir: {
           titulo: '② Corrija texto e tempos',
@@ -668,7 +687,7 @@ export default {
         },
         aplicar: {
           titulo: '③ Aplique',
-          texto: 'Aplicar e gerar corte corrigido renderiza o corte de novo e substitui o vídeo salvo. A marca e o enquadramento continuam os mesmos. Para atualizar uma cópia que você já exportou, exporte de novo pela galeria.',
+          texto: 'No card Início e fim, escolha os limites ou use a posição atual do vídeo. Cortes novos guardam até 15 segundos antes e depois; os antigos ficam limitados ao material já salvo. Reproduzir seleção confere o intervalo e Restaurar limites iniciais volta à escolha original. Aplicar e gerar corte corrigido substitui apenas o vídeo salvo; exporte novamente para atualizar uma cópia exportada. As legendas acompanham os novos tempos e o enquadramento é recalculado para a seleção.',
         },
       },
       duvidas: {
@@ -832,11 +851,11 @@ export default {
     podcast: 'No Podcast, a marca fica sempre no Topo. Para as legendas, Automática e Divisão acompanham o plano: no meio da tela dividida e embaixo no close. Embaixo e Topo mantêm a legenda na posição escolhida.',
     explicacaoLegendasTitulo: 'Legendas',
     legendasAutomaticas: 'Fonte, estilo, cor e posição são salvos ao selecionar. O tamanho é salvo quando você solta a barra ou conclui o ajuste pelo teclado. Não é preciso clicar em Salvar marca para configurar as legendas.',
-    legendasAplicacao: 'As escolhas valem para novas execuções e para cortes refeitos na Revisão de Legendas, mesmo com a marca desativada. Vídeos já renderizados permanecem como estão.',
+    legendasAplicacao: 'As escolhas valem para novas execuções e para cortes refeitos na Revisão de Cortes, mesmo com a marca desativada. Vídeos já renderizados permanecem como estão.',
     explicacaoPosicoesTitulo: 'Posições e aplicação',
     mudancas: 'As mudanças valem para novas execuções. Vídeos já gerados e a marca guardada nas bases de revisão permanecem como estavam.',
     estiloTitulo: 'Estilo da legenda',
-    estiloTexto: 'Escolha a fonte, a cor e o estilo. Vale para novas execuções e para a Revisão de Legendas.',
+    estiloTexto: 'Escolha a fonte, a cor e o estilo. Vale para novas execuções e para a Revisão de Cortes.',
     estiloSalvo: 'Configuração da legenda salva para novas execuções e revisões.',
     corLegenda: 'Cor',
     coresLegenda: { amarelo: 'Amarelo', branco: 'Branco', ciano: 'Ciano', lima: 'Verde-lima', rosa: 'Rosa',

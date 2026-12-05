@@ -7,6 +7,7 @@ import { MontagensWebcam } from './MontagensWebcam';
 import { PreviaPodcast } from './PreviaPodcast';
 import { QuadrosNoVideo } from './QuadrosNoVideo';
 import { usePlanosPreview } from './usePlanosPreview';
+import { BrandRange } from '../tabs/BrandRange';
 
 // Editor controlado do enquadramento: retângulo da webcam, lupa PIP e posição do recorte
 // vertical do conteúdo, ou as duas pessoas do Modo Podcast. Não carrega nem salva nada;
@@ -185,16 +186,13 @@ export function EditorEnquadramento({ value, onChange, mediaUrl, isVideo, hasMed
       )}
 
       {mediaReady && !hasMediaError && !podcast && (
-        <label className="block text-xs text-slate-300">
-          <span className="flex items-center justify-between">
-            <span>{t('estudio.posicaoConteudo', { lado: t(Math.abs(foco - 50) < 2 ? 'estudio.centro' : foco < 50 ? 'estudio.esquerda' : 'estudio.direita'), valor: foco.toFixed(0) })}</span>
-            <button type="button" onClick={() => atualizar({ foco: 50 })} disabled={foco === 50}
-              className="text-[11px] text-cyan-300 hover:text-cyan-200 disabled:opacity-40 disabled:cursor-default">{t('estudio.centralizar')}</button>
-          </span>
-          <input type="range" min="0" max="100" step="0.5" value={foco} onChange={e => atualizar({ foco: Number(e.target.value) })}
-            className="mt-2 block w-full accent-cyan-400" />
+        <div>
+          <BrandRange label={t('estudio.posicaoConteudo', { lado: t(Math.abs(foco - 50) < 2 ? 'estudio.centro' : foco < 50 ? 'estudio.esquerda' : 'estudio.direita'), valor: foco.toFixed(0) })}
+            min={0} max={100} step={0.5} value={foco} showValue={false} onChange={value => atualizar({ foco: value })}
+            action={<button type="button" onClick={() => atualizar({ foco: 50 })} disabled={foco === 50}
+              className="text-[11px] text-cyan-300 hover:text-cyan-200 disabled:opacity-40 disabled:cursor-default">{t('estudio.centralizar')}</button>} />
           <span className="mt-1 block text-[11px] text-slate-500">{t('estudio.dicaMoldura')}</span>
-        </label>
+        </div>
       )}
 
       {/* Container 16:9 Principal */}

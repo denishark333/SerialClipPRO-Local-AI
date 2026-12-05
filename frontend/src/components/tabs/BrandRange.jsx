@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
 // Controle nativo por baixo do trilho: mantém teclado, toque e arraste do range.
-export function BrandRange({ label, min, max, step = 1, value, disabled = false, onChange, onCommit }) {
+export function BrandRange({ label, min, max, step = 1, value, disabled = false, onChange, onCommit, showValue = true, action }) {
   const id = useId();
   const progresso = Math.max(0, Math.min(100, (value - min) / (max - min) * 100));
   const intervalos = (max - min) % (4 * step) === 0 ? 4 : 5;
@@ -9,7 +9,8 @@ export function BrandRange({ label, min, max, step = 1, value, disabled = false,
   return <div className="brand-range" style={{ '--range-progress': `${progresso}%` }}>
     <div className="brand-range__header">
       <label htmlFor={id}>{label}</label>
-      <span className="brand-range__value" aria-hidden="true">{value}<span>%</span></span>
+      {showValue && <span className="brand-range__value" aria-hidden="true">{value}<span>%</span></span>}
+      {action}
     </div>
     <div className="brand-range__track">
       <div className="brand-range__fill" />

@@ -117,7 +117,7 @@ export function GaleriaCortes({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-start">
+      <div className="clip-gallery-grid">
         {videosExibidos.map(vidUrl => (
           <CartaoCorte key={vidUrl} vidUrl={vidUrl} detalhesClips={detalhesClips} selecionados={selecionados}
             cliqueNoCorte={cliqueNoCorte} semSelecionarTexto={semSelecionarTexto} marcarCorte={marcarCorte} />

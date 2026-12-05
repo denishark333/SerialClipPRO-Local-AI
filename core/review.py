@@ -1,5 +1,6 @@
 """Bases de revisão independentes dos temporários de cada pipeline."""
 import json
+import math
 import os
 import re
 import shutil
@@ -33,7 +34,7 @@ def pasta(identificador):
     return destino
 
 
-def guardar(corte, nome, config, marca, largura, altura, sessao):
+def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None):
     ROOT.mkdir(parents=True, exist_ok=True)
     tamanho = Path(corte['trecho_path']).stat().st_size
     if shutil.disk_usage(ROOT).free < tamanho + 64 * 1024 * 1024:
@@ -51,6 +52,19 @@ def guardar(corte, nome, config, marca, largura, altura, sessao):
         salvar_json(base / 'dados.json', dict(id=identificador, sessao=sessao, nome=nome,
             duracao=corte['duracao'], config=config, marca=marca_salva, largura=largura,
             altura=altura, legendas=grupos, revisao=0))
+        if corte.get('reserva_origem'):
+            from core.review_margin import preparar
+            from core.config import atualizar_estado, estado_pipeline, estado_lock
+            with estado_lock:
+                progresso = estado_pipeline['progresso_pct']
+            atualizar_estado(tr('status.reserva_revisao'), 3, progresso)
+            reserva = base / 'reserva.mp4'
+            adicionais = preparar(corte['reserva_origem'], reserva, execucao)
+            reserva.replace(base / 'original.mp4')
+            dados = json.loads((base / 'dados.json').read_text(encoding='utf-8'))
+            dados.update(adicionais)
+            salvar_json(base / 'dados.json', dados)
+            reserva.with_suffix('.progress.txt').unlink(missing_ok=True)
         # Publicação atômica: somente bases completas se tornam visíveis.
         destino = pasta(identificador)
         base.replace(destino)
@@ -193,7 +207,20 @@ def limpar(manter_preview=None, previews_ativos=()):
     return liberados
 
 
-def aplicar(identificador, legendas, revisao, enquadramento=None):
+def limites(dados, inicio=None, fim=None):
+    inicio = dados.get('inicio_corte', 0.) if inicio is None else inicio
+    fim = dados.get('fim_corte', dados['duracao']) if fim is None else fim
+    if not all(isinstance(t, (int, float)) and math.isfinite(t) for t in (inicio, fim)) or not 0 <= inicio < fim <= dados['duracao'] + .001:
+        raise ValueError(tr('revisao.limites_invalidos'))
+    return inicio, min(fim, dados['duracao'])
+
+
+def palavras_no_intervalo(grupos, inicio, fim):
+    return [[dict(start=max(0., p['start']-inicio), end=min(fim-inicio, p['end']-inicio), word=p['word'])
+             for p in g['palavras'] if p['end'] > inicio and p['start'] < fim] for g in grupos]
+
+
+def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, fim=None):
     """Refaz o corte com as legendas revisadas.
 
     ``enquadramento`` (mesmo formato do studio-config) vale só para este corte:
@@ -201,6 +228,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None):
     """
     from core.pipeline import validar_video
     dados = carregar(identificador)
+    inicio, fim = limites(dados, inicio, fim)
     opcoes_legenda = config_legenda()
     config = {**enquadramento, 'enquadramento_feito': True} if enquadramento else dados['config']
     if dados['revisao'] != revisao:
@@ -216,22 +244,31 @@ def aplicar(identificador, legendas, revisao, enquadramento=None):
         # Frases sem alteração mantêm o tempo real de cada palavra; as editadas são estimadas.
         legendas = [{**g, 'palavras': palavras_da_frase(g, dados['legendas'])} for g in legendas]
         legenda = tmp / 'legenda.ass'
-        segmentos = segmentos_do_corte(config, base/'original.mp4', dados['duracao'],
+        fonte = base/'original.mp4'
+        if inicio > 0 or fim < dados['duracao']:
+            fonte = tmp/'selecao.mp4'
+            recorte = executar_comando(['ffmpeg', '-y', '-ss', str(inicio), '-i', str(base/'original.mp4'),
+                                         '-t', str(fim-inicio), '-c:v', 'libx264', '-preset', 'ultrafast',
+                                         '-crf', '18', '-c:a', 'aac', '-b:a', '192k', str(fonte)],
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=300)
+            if recorte.returncode:
+                raise ErroFFmpeg(tr('ffmpeg.revisao'), recorte.stderr)
+        segmentos = segmentos_do_corte(config, fonte, fim-inicio,
             lambda comando, binario=False: executar_comando(comando, stdout=subprocess.PIPE,
                                                             stderr=subprocess.PIPE, text=not binario),
             dados['largura'], dados['altura'])
-        escrever_ass(legenda, [g['palavras'] for g in legendas], opcoes_legenda['estilo_legenda'],
+        escrever_ass(legenda, palavras_no_intervalo(legendas, inicio, fim), opcoes_legenda['estilo_legenda'],
                      centro=posicao_da_legenda(config, segmentos, opcoes_legenda['posicao_legenda']))
         filtro, altura = compor_video(config, dados['largura'], dados['altura'],
                                       filtro_legenda(legenda, opcoes_legenda) if legendas else '', segmentos)
-        entradas = ['ffmpeg', '-y', '-i', str(base/'original.mp4')]
+        entradas = ['ffmpeg', '-y', '-i', str(fonte)]
         saida = '[v_final]'
         if dados['marca']:
             entradas += ['-i', str(base/'marca.png')]
             filtro += ';' + filtro_marca(dados['marca'], altura, topo=modo_podcast(config))
             saida = '[v_marca]'
         video = tmp/'corrigido.mp4'
-        audio_final = args_audio(medir_volume(base/'original.mp4', lambda comando: executar_comando(
+        audio_final = args_audio(medir_volume(fonte, lambda comando: executar_comando(
             comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)))
         nome_encoder, resultado = renderizar(
             lambda codec: entradas + ['-filter_complex', filtro, '-map', saida, '-map', '0:a'] + codec
@@ -245,5 +282,6 @@ def aplicar(identificador, legendas, revisao, enquadramento=None):
         # Exportações anteriores nunca são sobrescritas.
         destino = Path(PASTA_DESTINO)/dados['nome']
         os.replace(video, destino)
-        dados.update(legendas=legendas, config=config, revisao=revisao+1)
+        dados.update(legendas=legendas, config=config, revisao=revisao+1,
+                     inicio_corte=inicio, fim_corte=fim)
         salvar_json(base/'dados.json', dados)

@@ -24,6 +24,8 @@ class Edicao(BaseModel):
     legendas: list[Grupo] = Field(max_length=1000)
     #: Enquadramento individual deste corte; ausente mantém o da execução.
     enquadramento: StudioConfigRequest | None = None
+    inicio: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    fim: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
 
 @router.get('/status')
@@ -87,7 +89,8 @@ def original(identificador: str):
 def executar(identificador, payload):
     try:
         review.aplicar(identificador, [g.model_dump() for g in payload.legendas], payload.revisao,
-                       payload.enquadramento.model_dump() if payload.enquadramento else None)
+                       payload.enquadramento.model_dump() if payload.enquadramento else None,
+                       inicio=payload.inicio, fim=payload.fim)
     except Exception as erro:
         if isinstance(erro, ErroFFmpeg):
             registro.erro('ffmpeg', f'Revisão: {erro}\n{erro.detalhe}')
@@ -101,7 +104,11 @@ def executar(identificador, payload):
 
 @router.post('/clips/{identificador}')
 def aplicar(identificador: str, payload: Edicao, tasks: BackgroundTasks):
-    dados(identificador)
+    base = dados(identificador)
+    try:
+        review.limites(base, payload.inicio, payload.fim)
+    except ValueError as erro:
+        raise HTTPException(422, str(erro)) from erro
     if not reservar_manutencao():
         raise HTTPException(409, tr('revisao.aguarde'))
     with lock:

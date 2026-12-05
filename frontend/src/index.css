@@ -1,5 +1,56 @@
 @import "tailwindcss";
 
+/* Rolagem da página, modais e painéis internos. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #654384 #0e0a1a;
+}
+
+*:hover {
+  scrollbar-color: #9362b8 #0e0a1a;
+}
+
+/* Compatibilidade com versões do WebView2 sem as propriedades padrão. */
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: #0e0a1a;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    min-height: 28px;
+    border: 2px solid #0e0a1a;
+    border-radius: 8px;
+    background: #654384;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #9362b8;
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background: #22b8cf;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  * {
+    scrollbar-color: auto;
+    scrollbar-width: auto;
+  }
+}
+
 @font-face {
   font-family: 'Clip Bangers';
   src: url('../../assets/fonts/Bangers/Bangers-Regular.ttf') format('truetype');
@@ -56,6 +107,59 @@ body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 }
 
+.review-cut-range {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 300px;
+  margin-top: 18px;
+}
+
+@media (min-width: 1024px) {
+  .review-cut-range {
+    height: var(--review-video-height, 280px);
+    margin-top: var(--review-video-offset, 0px);
+  }
+}
+
+.review-trim-timeline { position: relative; flex-shrink: 0; margin: 0 7px; }
+.review-trim-timeline__track { position: absolute; top: 9px; left: 0; right: 0; height: 4px; border-radius: 4px; background: #241831; }
+.review-trim-timeline__selection { position: absolute; left: var(--trim-start); width: var(--trim-width); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0891b2, #9333ea); }
+.review-trim-timeline__position { position: absolute; left: var(--trim-position); top: -3px; height: 14px; width: 2px; background: #f8fafc; pointer-events: none; }
+.review-trim-timeline__input { position: absolute; top: -3px; left: -7px; width: calc(100% + 14px); height: 28px; margin: 0; appearance: none; background: transparent; pointer-events: none; }
+.review-trim-timeline__input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+.review-trim-timeline__input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 2px solid #67e8f9; border-radius: 3px; box-shadow: 0 0 7px #00d9ed55; background: #0e0a1a; pointer-events: auto; cursor: ew-resize; }
+.review-trim-timeline__input--end::-webkit-slider-thumb { border-color: #c084fc; }
+.review-trim-timeline__input::-moz-range-track { height: 4px; background: transparent; }
+.review-trim-timeline__input::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #67e8f9; border-radius: 3px; box-shadow: 0 0 7px #00d9ed55; background: #0e0a1a; pointer-events: auto; cursor: ew-resize; }
+.review-trim-timeline__input--end::-moz-range-thumb { border-color: #c084fc; }
+.review-trim-timeline__input:focus-visible { outline: 1px solid #67e8f9; outline-offset: 2px; border-radius: 4px; }
+.review-trim-timeline__input:focus { z-index: 1; }
+
+.review-editor-panel {
+  display: flex;
+  flex-direction: column;
+  height: calc(62vh + 100px);
+  min-height: 0;
+}
+
+.review-editor-panel > h4 {
+  flex-shrink: 0;
+}
+
+.clip-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.clip-gallery-grid > :not(.col-span-full) {
+  width: 100%;
+  max-width: 240px;
+  min-width: 0;
+}
+
 .brand-range {
   position: relative;
   min-width: 0;
@@ -76,3 +180,36 @@ body {
 .brand-range__ticks { display: flex; justify-content: space-between; color: #64748b; font: 9px ui-monospace, monospace; }
 .brand-range:has(input:disabled) { opacity: .4; }
 .brand-range input:disabled { cursor: not-allowed; }
+
+/* Compact only the clip-review framing controls; Studio keeps its full-size editor. */
+.review-framing-body { font-size: 11px; }
+.review-framing-body > * { flex-shrink: 0; }
+.review-framing-body .text-sm { font-size: 12px; }
+.review-framing-body .text-xs { font-size: 11px; }
+.review-framing-body .w-24 { width: 56px; }
+.review-framing-body .w-28 { width: 60px; }
+.review-framing-body .w-36 { width: 96px; }
+/* The draggable preview uses the remaining panel height instead of a small fixed width. */
+.review-framing-body > .w-full.flex.items-center.justify-center.py-1 { flex: 1 1 0; min-height: 0; }
+.review-framing-body .max-w-\[560px\] { width: auto; height: 100%; max-height: 440px; max-width: 100%; flex-shrink: 1; }
+.review-reference-frame { container-type: size; }
+.review-reference-frame > p { font-size: clamp(8px, 8cqw, 12px); line-height: 1.25; }
+.review-framing-body .min-h-\[3\.25rem\] { min-height: 30px; padding: 4px; }
+.review-framing-body .mb-3 { margin-bottom: 3px; }
+.review-framing-body .mt-2 { margin-top: 4px; }
+.review-framing-body .gap-3 { gap: 6px; }
+.review-framing-body .py-1\.5 { padding-block: 4px; }
+.review-framing-body .tracking-wider { letter-spacing: 0; max-width: 120px; white-space: normal; text-align: center; }
+.review-framing-body .text-\[10px\] { font-size: 9px; }
+.review-framing-body .text-\[11px\] { font-size: 10px; line-height: 1.3; }
+
+@media (max-width: 639px) {
+  .review-editor-panel { height: max(calc(62vh + 100px), 760px); }
+}
+
+@media (max-width: 639px) {
+  dialog[aria-labelledby="titulo-revisao"] > .sticky { grid-template-columns: 1fr auto; }
+  dialog[aria-labelledby="titulo-revisao"] > .sticky > button { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+}
+
+.review-framing-body .brand-range { padding: 2px 0; }
