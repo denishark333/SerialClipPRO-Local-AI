@@ -105,45 +105,56 @@ def obter_stream_youtube(url_limpa, incluir_audio=False):
 def preparar_origem_youtube(entrada: str, pasta_temp: str, execucao=None):
     """Baixa apenas o áudio rapidamente para análise e obtém a URL de streaming do vídeo para cortes sob demanda."""
     url_limpa = limpar_url_youtube(entrada)
-    caminho_audio_local = os.path.join(pasta_temp, "origem.m4a")
+    caminho_audio_local = None
     
     print(f"Baixando apenas o áudio do YouTube para análise rápida: {url_limpa}")
     
-    # Sem restrições rígidas de formato para evitar o erro "Requested format is not available"
+    # Mantém o áudio no formato original: sem baixar vídeo nem recodificar para M4A.
     ydl_opts_audio = {
-        'outtmpl': caminho_audio_local.replace('.m4a', ''),
+        'outtmpl': os.path.join(pasta_temp, 'origem.%(ext)s'),
+        'format': 'bestaudio',
+        'noplaylist': True,
+        'socket_timeout': 15,
+        'retries': 2,
+        'fragment_retries': 2,
         'quiet': True,
         'no_warnings': True,
-        'postprocessors': [{
-            'key': 'FFmpegExtractAudio',
-            'preferredcodec': 'm4a',
-        }],
     }
+
+    def progresso(dados):
+        if execucao:
+            execucao.verificar()
+        total = dados.get('total_bytes') or dados.get('total_bytes_estimate')
+        pct = min(100, int(100 * dados.get('downloaded_bytes', 0) / total)) if total else 0
+        atualizar_estado(tr('status.baixando_audio_youtube', pct=pct), 1, 10)
+
+    ydl_opts_audio['progress_hooks'] = [progresso]
     
     if execucao:
         execucao.verificar()
-        ydl_opts_audio['progress_hooks'] = [execucao.progresso_download]
-        ydl_opts_audio['postprocessor_hooks'] = [execucao.progresso_download]
 
     try:
         # Antes do download: recusa lives, que nunca terminariam de baixar.
         video_streaming_url = obter_stream_youtube(url_limpa)
+        atualizar_estado(tr('status.baixando_audio_youtube', pct=0), 1, 10)
         with yt_dlp.YoutubeDL(ydl_opts_audio) as ydl:
             ydl.download([url_limpa])
 
         if execucao:
             execucao.verificar()
 
-        # Garante que o arquivo m4a existe com extensão correta
-        if not os.path.exists(caminho_audio_local):
-            for f in os.listdir(pasta_temp):
-                if f.startswith("origem") and f.endswith(".m4a"):
-                    caminho_audio_local = os.path.join(pasta_temp, f)
+        # A extensão é escolhida pelo yt-dlp; arquivos parciais não são aceitos.
+        for f in os.listdir(pasta_temp):
+            nome, extensao = os.path.splitext(f)
+            if nome == 'origem' and extensao in ('.webm', '.m4a', '.mp4', '.ogg', '.opus', '.mp3', '.aac'):
+                candidato = os.path.join(pasta_temp, f)
+                if os.path.isfile(candidato) and os.path.getsize(candidato) > 0:
+                    caminho_audio_local = candidato
                     break
 
         if execucao:
             execucao.verificar()
-        if not os.path.isfile(caminho_audio_local):
+        if caminho_audio_local is None:
             raise FileNotFoundError(tr('link.youtube_sem_audio'))
         return caminho_audio_local, video_streaming_url
     except Exception as e:
@@ -177,10 +188,7 @@ def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
     """(áudio da análise, vídeo dos cortes) pela origem: YouTube, Twitch/Kick ou arquivo local."""
     if entrada.startswith("http://") or entrada.startswith("https://"):
         if "youtube.com" in entrada or "youtu.be" in entrada:
-            if modo_curadoria in AMOSTRADOS:
-                audio_analise_path, video_corte_fonte = obter_stream_youtube(limpar_url_youtube(entrada), incluir_audio=True)
-            else:
-                audio_analise_path, video_corte_fonte = preparar_origem_youtube(entrada, pasta_temp, execucao)
+            audio_analise_path, video_corte_fonte = preparar_origem_youtube(entrada, pasta_temp, execucao)
             print("Fontes de áudio e vídeo do YouTube preparadas.")
         else:
             audio_analise_path, video_corte_fonte = obter_fontes_cdn(entrada)
@@ -201,7 +209,8 @@ def _resolvedor_de_links(entrada, modo_curadoria):
     if not entrada.startswith(("http://", "https://")):
         return None
     if "youtube.com" in entrada or "youtu.be" in entrada:
-        return lambda: obter_stream_youtube(limpar_url_youtube(entrada), incluir_audio=modo_curadoria in AMOSTRADOS)
+        # Renova só o vídeo: renovar_fontes preserva o áudio local já baixado.
+        return lambda: obter_stream_youtube(limpar_url_youtube(entrada))
     return lambda: obter_fontes_cdn(entrada)
 
 

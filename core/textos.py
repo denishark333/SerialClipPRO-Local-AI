@@ -14,6 +14,7 @@ TEXTOS = {
     'status.cancelado': ('Pipeline cancelado pelo usuário.', 'Pipeline cancelled by the user.'),
     'status.verificando_ollama': ('Verificando Ollama e modelo {modelo}...', 'Checking Ollama and model {modelo}...'),
     'status.passo1': ('Passo 1/3: Preparando fontes de mídia...', 'Step 1/3: Preparing media sources...'),
+    'status.baixando_audio_youtube': ('Baixando áudio do YouTube: {pct}%...', 'Downloading YouTube audio: {pct}%...'),
     'status.passo2': ('Passo 2/3: Analisando contexto de diálogos e reações...',
                       'Step 2/3: Analyzing dialogue and reaction context...'),
     'status.passo3': ('Passo 3/3: Renderizando corte {atual} de {total}...', 'Step 3/3: Rendering clip {atual} of {total}...'),

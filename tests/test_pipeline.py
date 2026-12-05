@@ -260,12 +260,14 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(self.chamadas[0]['modo'], 'picos')
         self.assertEqual(self.chamadas[0]['max_cortes'], 3)
 
-    def test_youtube_picos_le_por_streaming_sem_baixar_o_audio(self):
-        self.simular(youtube=True)
-        self.preparar_youtube.assert_not_called()
-        self.assertTrue(self.stream_youtube.call_args.kwargs['incluir_audio'])
-        self.assertEqual((self.chamadas[0]['fonte_audio'], self.chamadas[0]['fonte_video']),
-                         ('audio-stream', 'video-stream'))
+    def test_youtube_amostrados_usam_audio_local(self):
+        for modo in ('picos', 'hibrido'):
+            with self.subTest(modo=modo):
+                self.simular(youtube=True, modo=modo)
+                self.preparar_youtube.assert_called_once()
+                self.stream_youtube.assert_not_called()
+                self.assertEqual((self.chamadas[0]['fonte_audio'], self.chamadas[0]['fonte_video']),
+                                 ('audio.m4a', 'video-only'))
 
     def test_youtube_contexto_baixa_o_audio(self):
         self.simular(youtube=True, modo='contexto')

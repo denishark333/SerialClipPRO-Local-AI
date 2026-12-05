@@ -75,21 +75,20 @@ class DownloaderTests(unittest.TestCase):
             audio = MagicMock()
             video = MagicMock()
             def baixar(_):
-                (Path(pasta) / 'origem.m4a').write_bytes(b'audio')
+                (Path(pasta) / 'origem.webm').write_bytes(b'audio')
             audio.__enter__.return_value.download.side_effect = baixar
             video.__enter__.return_value.extract_info.return_value = {
                 'formats': [{'url': 'https://cdn.example/video', 'vcodec': 'h264', 'acodec': 'none'}]
             }
             with patch('core.pipeline.yt_dlp.YoutubeDL', side_effect=[video, audio]) as ydl:
                 local, remoto = preparar_origem_youtube('https://youtube.com/watch?v=123&list=abc', pasta)
-                self.assertEqual(local, str(Path(pasta) / 'origem.m4a'))
+                self.assertEqual(local, str(Path(pasta) / 'origem.webm'))
                 self.assertEqual(remoto, 'https://cdn.example/video')
                 # O link vem antes do download, para recusar lives sem baixar nada.
                 opcoes = ydl.call_args_list[1].args[0]
-                self.assertEqual(opcoes, {
-                    'outtmpl': str(Path(pasta) / 'origem'), 'quiet': True, 'no_warnings': True,
-                    'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'm4a'}],
-                })
+                self.assertEqual(opcoes['outtmpl'], str(Path(pasta) / 'origem.%(ext)s'))
+                self.assertEqual(opcoes['format'], 'bestaudio')
+                self.assertNotIn('postprocessors', opcoes)
                 self.assertEqual(ydl.call_args_list[0].args[0], {
                     'quiet': True, 'no_warnings': True, 'skip_download': True,
                 })

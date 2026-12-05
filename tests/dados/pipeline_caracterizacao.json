@@ -1360,20 +1360,19 @@
   ],
   "fontes": [
    [
-    "stream_youtube",
-    "https://www.youtube.com/watch?v=abc123",
-    true
+    "baixar_youtube",
+    "https://www.youtube.com/watch?v=abc123"
    ],
    [
     "stream_youtube",
     "https://www.youtube.com/watch?v=abc123",
-    true
+    false
    ]
   ],
   "curadoria": [
    {
     "entrada": "https://www.youtube.com/watch?v=abc123",
-    "fonte_audio": "yt-audio-stream",
+    "fonte_audio": "yt-audio.m4a",
     "fonte_video": "yt-video-stream",
     "max_cortes": 1,
     "ignorar": 120,
