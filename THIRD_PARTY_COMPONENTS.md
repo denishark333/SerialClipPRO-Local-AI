@@ -68,4 +68,4 @@ As tabelas acima descrevem bibliotecas incluídas e downloads da instalação. c
 
 O PyAV 18.1.1 aponta para o vendor `pyav-ffmpeg 8.1.3-1`. Sua licença BSD não descreve, sozinha, FFmpeg, codecs e runtimes incluídos no wheel. Os links acima documentam a origem e os termos discutidos pelo upstream; não representam uma licença comercial adquirida nem certificação de todas as obrigações de redistribuição. A documentação de fontes correspondentes e dos avisos nativos deve acompanhar a preparação da distribuição.
 
-Este trabalho apenas acrescenta documentos ao empacotamento. Não muda a GPU, os modelos ou o comportamento da instalação/uso; não altera retroativamente a Release 3.2.4. A inclusão dos avisos não implica aprovação da SignPath Foundation. O tratamento dos componentes com termos próprios será apresentado à Foundation na candidatura.
+Este trabalho apenas acrescenta documentos ao empacotamento. Não muda a GPU, os modelos ou o comportamento da instalação/uso; não altera retroativamente a Release 3.2.4. A inclusão dos avisos não implica aprovação da SignPath Foundation. O tratamento dos componentes com termos próprios será apresentado à Foundation na candidatur.
