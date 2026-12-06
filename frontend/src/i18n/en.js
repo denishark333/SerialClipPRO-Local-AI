@@ -678,7 +678,7 @@ export default {
     },
     revisao: {
       menu: 'Clip Review',
-      imagem: 'Three parts of Clip Review: on the left, a clip in the list with the Review clip button; on the right, the editor with the original video, the subtitle for the current line highlighted and the start, end and text fields; in the corner, the Apply review confirmation.',
+      imagem: 'Three parts of Clip Review: on the left, a clip in the list with the Review clip button; in the middle, the editor with the original video, the bar with the clip start and end in the Reference preview and the subtitle for the current line highlighted; in the corner, the Apply review confirmation with the chosen range.',
       resumo: 'Adjust the start and end, correct subtitles and review framing for each clip. The app regenerates only the selected range, keeping the saved branding and using the current subtitle settings.',
       etapas: {
         corte: {
@@ -686,12 +686,12 @@ export default {
           texto: 'Open the Clip Review tab. Saved clips show up in the same order as the gallery; Show also lists the ones that are only in Exports. Click Review clip on the clip you want to fix.',
         },
         corrigir: {
-          titulo: '② Fix text and timing',
-          texto: 'The editor shows the original video and the list of subtitles; the one for the current line is highlighted. Fix the text, pause on the line and use Start or End at current position to set the timing, and check it with Play segment. You can also delete and add subtitles.',
+          titulo: '② Adjust start and end, and fix the subtitles',
+          texto: 'In the Reference preview, drag the bar handles or type the times to change the start and end. New clips have up to 15 extra seconds on each side. In the list, the subtitle for the current line is highlighted: fix the text and set the timing with Start or End at current position.',
         },
         aplicar: {
           titulo: '③ Apply',
-          texto: 'Choose boundaries in Clip start and end, or use the current video position. New clips save up to 15 extra seconds before and after; older clips are limited to their saved media. Play selection checks the range and Restore initial boundaries returns to the original choice. Apply and generate corrected clip replaces only the saved video; export again to update an exported copy. Subtitles follow the new timing and framing is recalculated for the selection.',
+          texto: 'Click Apply Corrections. The confirmation shows the range and the subtitle appearance; once you confirm, the app renders only the chosen stretch again, with subtitles at the new timings and the framing recalculated. The saved video is replaced; export again to update an exported copy.',
         },
       },
       duvidas: {
@@ -706,6 +706,10 @@ export default {
         tempos: {
           pergunta: 'How do I set a subtitle\'s timing?',
           resposta: 'Press play, pause at the start of the line and click Start at current position; then pause at the end and click End at current position. Times are in hundredths of a second, and Play segment plays the subtitle so you can check it.',
+        },
+        limites: {
+          pergunta: 'Can I make the clip longer than the AI chose?',
+          resposta: 'Yes, up to 15 seconds before the start and 15 after the end: new clips already keep that extra stretch. Clips from earlier versions can only be adjusted within what was already saved. To shorten it, the only limit is that the start stays before the end.',
         },
         previa: {
           pergunta: 'The subtitle over the video in the editor doesn\'t look like the clip\'s.',

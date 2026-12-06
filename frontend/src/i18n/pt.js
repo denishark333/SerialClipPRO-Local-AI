@@ -678,7 +678,7 @@ export default {
     },
     revisao: {
       menu: 'Revisão de Cortes',
-      imagem: 'Três partes da Revisão de Cortes: à esquerda, um corte na lista com o botão Revisar corte; à direita, o editor com o vídeo original, a legenda da fala atual em destaque e os campos de início, fim e texto; no canto, a confirmação de Aplicar revisão.',
+      imagem: 'Três partes da Revisão de Cortes: à esquerda, um corte na lista com o botão Revisar corte; no centro, o editor com o vídeo original, a barra com o início e o fim do corte na Prévia de apoio e a legenda da fala atual em destaque; no canto, a confirmação de Aplicar revisão com o intervalo escolhido.',
       resumo: 'Ajuste o início e o fim, corrija legendas e revise o enquadramento de cada corte. O app gera novamente apenas o intervalo selecionado, mantendo a marca salva e usando as escolhas atuais de legenda.',
       etapas: {
         corte: {
@@ -686,12 +686,12 @@ export default {
           texto: 'Abra a aba Revisão de Cortes. Os cortes salvos aparecem na mesma ordem da galeria; em Exibir dá para ver também os que estão só em Exportados. Clique em Revisar corte no corte que quer corrigir.',
         },
         corrigir: {
-          titulo: '② Corrija texto e tempos',
-          texto: 'O editor mostra o vídeo original e a lista de legendas; a da fala atual fica em destaque. Corrija o texto, pause na fala e use Início ou Fim na posição atual para acertar o tempo, e confira com Ouvir trecho. Dá também para excluir e adicionar legendas.',
+          titulo: '② Ajuste início e fim e corrija as legendas',
+          texto: 'Na Prévia de apoio, arraste as alças da barra ou digite os tempos para mudar o início e o fim. Cortes novos têm até 15 s a mais de cada lado. Na lista, a legenda da fala atual fica em destaque: corrija o texto e acerte os tempos com Início ou Fim na posição atual.',
         },
         aplicar: {
           titulo: '③ Aplique',
-          texto: 'No card Início e fim, escolha os limites ou use a posição atual do vídeo. Cortes novos guardam até 15 segundos antes e depois; os antigos ficam limitados ao material já salvo. Reproduzir seleção confere o intervalo e Restaurar limites iniciais volta à escolha original. Aplicar e gerar corte corrigido substitui apenas o vídeo salvo; exporte novamente para atualizar uma cópia exportada. As legendas acompanham os novos tempos e o enquadramento é recalculado para a seleção.',
+          texto: 'Clique em Aplicar Correções. A confirmação mostra o intervalo e a aparência da legenda; ao confirmar, o app gera de novo só o trecho escolhido, com as legendas nos novos tempos e o enquadramento recalculado. O vídeo salvo é substituído; exporte de novo para atualizar uma cópia exportada.',
         },
       },
       duvidas: {
@@ -706,6 +706,10 @@ export default {
         tempos: {
           pergunta: 'Como acerto o tempo de uma legenda?',
           resposta: 'Dê play, pause no começo da fala e clique em Início na posição atual; depois pause no fim e clique em Fim na posição atual. Os tempos são em centésimos de segundo, e Ouvir trecho toca a legenda para conferir.',
+        },
+        limites: {
+          pergunta: 'Posso deixar o corte mais longo do que a IA escolheu?',
+          resposta: 'Pode, até 15 segundos antes do início e 15 depois do fim: os cortes novos já guardam esse trecho a mais. Cortes de versões anteriores só podem ser ajustados dentro do que já estava salvo. Para encurtar, não há limite além de o início ficar antes do fim.',
         },
         previa: {
           pergunta: 'A legenda sobre o vídeo no editor não tem o visual do corte.',
