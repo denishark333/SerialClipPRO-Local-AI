@@ -34,16 +34,20 @@ class LimitesTests(TestCase):
         self.assertEqual(review_margin.lacunas(0, 20, [(40, 50)]), [(0, 20)])
 
     def test_margens_fora_da_amostragem_recebem_palavras_em_tempo_da_base(self):
-        origem = dict(inicio=20., fim=40., duracao=100., audio='audio', video='video', termos='', idioma='pt',
-                      transcricao={'amostragem': [{'inicio': 20, 'fim': 40}],
-                                   'palavras': [dict(start=21, end=22, word='Centro.')]})
         with tempfile.TemporaryDirectory() as pasta, \
-                patch.object(review_margin, 'executar_vigiado', return_value=subprocess.CompletedProcess([], 0)), \
                 patch.object(review_margin, 'executar_comando', return_value=subprocess.CompletedProcess([], 0, '50')), \
                 patch('core.whisper.carregar_modelo', return_value='modelo'), \
                 patch('core.hybrid._transcrever_amostra') as transcrever:
+            ampliado = Path(pasta)/'ampliado.mp4'
+            ampliado.write_bytes(b'video com margem')
+            origem = dict(inicio=20., fim=40., a=5., b=55., ampliado=str(ampliado), duracao=100., termos='',
+                          idioma='pt', transcricao={'amostragem': [{'inicio': 20, 'fim': 40}],
+                                                    'palavras': [dict(start=21, end=22, word='Centro.')]})
             transcrever.return_value = {'segmentos': [{'palavras': [dict(start=0, end=1, word='Margem.')]}]}
             dados = review_margin.preparar(origem, Path(pasta)/'reserva.mp4', Execucao())
+            # Sem rede: o arquivo baixado na extração é só movido para a base.
+            self.assertEqual((Path(pasta)/'reserva.mp4').read_bytes(), b'video com margem')
+            self.assertFalse(ampliado.exists())
             self.assertEqual([c.args[2] for c in transcrever.call_args_list],
                              [{'inicio': 0, 'fim': 15}, {'inicio': 35, 'fim': 50}])
             self.assertEqual((dados['inicio_corte'], dados['fim_corte']), (15, 35))
@@ -69,8 +73,8 @@ class FalhaNaMargemTests(TestCase):
     def _guardar(self, raiz, falha):
         trecho = raiz/'trecho.mp4'
         trecho.write_bytes(b'corte renderizado')
-        origem = dict(inicio=10., fim=20., duracao=40., audio='a', video='v', transcricao={'palavras': []},
-                      termos='', idioma='pt')
+        origem = dict(inicio=10., fim=20., a=0., b=35., ampliado=str(raiz/'ampliado.mp4'), duracao=40.,
+                      transcricao={'palavras': []}, termos='', idioma='pt')
         corte = dict(trecho_path=str(trecho), duracao=10., palavras=[], reserva_origem=origem)
 
         def preparar(_origem, destino, _execucao):
@@ -117,7 +121,11 @@ class RevisaoComMargemRealTests(TestCase):
                             '-c:a', 'aac', '-shortest', str(fonte)], check=True, capture_output=True, timeout=30)
             palavras = [dict(start=8, end=9, word='Antes.'), dict(start=10, end=11, word='Centro.'),
                         dict(start=21, end=22, word='Depois.')]
-            origem = dict(inicio=10., fim=20., duracao=40., audio=str(fonte), video=str(fonte),
+            # O arquivo com a margem, como a extração o deixa: de 0 a 35 s da fonte (corte de 10 a 20 s).
+            ampliado = raiz/'ampliado.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(fonte), '-t', '35', '-c', 'copy', str(ampliado)],
+                           check=True, capture_output=True, timeout=30)
+            origem = dict(inicio=10., fim=20., a=0., b=35., ampliado=str(ampliado), duracao=40.,
                           transcricao={'palavras': palavras}, termos='', idioma='pt')
             corte = dict(trecho_path=str(fonte), duracao=10., palavras=[], reserva_origem=origem)
             finais = raiz/'finais'

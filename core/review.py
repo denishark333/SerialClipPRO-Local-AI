@@ -65,7 +65,7 @@ def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None):
             except PipelineCancelado:
                 raise
             except Exception as erro:  # noqa: BLE001 - a margem é opcional; o corte já está pronto
-                # Link vencido, rede caída ou trecho curto: o corte fica sem a margem de ajuste, como os
+                # Arquivo da margem ausente, curto ou ilegível: o corte fica sem a margem de ajuste, como os
                 # antigos, em vez de perder o vídeo já renderizado e parar a execução.
                 registro.aviso(registro.categoria_de(erro, 'fonte'),
                                f'Revisão: corte {nome} guardado sem a margem de ajuste ({erro}).')

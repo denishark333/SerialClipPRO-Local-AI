@@ -13,6 +13,7 @@ from core.hybrid import transcrever_hibrido, estender_bordas
 from core.curation_status import resumir_curadoria
 from core.erros import ErroFFmpeg
 from core import registro
+from core.review_margin import MARGEM as MARGEM_REVISAO
 
 REPORT_DIR = DATA_DIR / "relatorios_curadoria"
 #: Modos que transcrevem amostras da fonte em vez da fonte inteira.
@@ -27,6 +28,20 @@ TENTATIVAS_EXTRACAO = 3
 MARGEM_EXTRACAO = 10.0
 #: Pausa (s) antes de tentar de novo, para a rede se recompor.
 ESPERA_NOVA_TENTATIVA = 3
+
+
+def cortar_trecho_local(ampliado, trecho, deslocamento, duracao, execucao):
+    """Tira o trecho exato do arquivo já baixado com a margem, sem rede.
+
+    Decodifica e corta na saída (o -ss depois do -i), como a extração: áudio e vídeo saem na mesma
+    régua de tempo. Uma cópia sem recodificar (-c copy) cortaria o áudio por pacote e dependeria da
+    "edit list" do MP4, que cada player trata de um jeito: era o risco de dessincronia.
+    """
+    cmd = ["ffmpeg", "-y", "-nostats", "-i", ampliado, "-ss", f"{deslocamento:.3f}", "-t", str(duracao),
+           "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-c:a", "aac", "-b:a", "192k", trecho]
+    res = executar_comando(cmd, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if res.returncode:
+        raise ErroFFmpeg(tr('ffmpeg.extrair_trecho'), res.stderr)
 
 
 def renovar_fontes(resolver_video, fonte_audio, fonte_video):
@@ -87,6 +102,10 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
             execucao.verificar()
             inicio, fim = candidato["inicio"], candidato["fim"]
             trecho = str(Path(pasta_temp) / f"trecho_contexto_{indice+1}.mp4")
+            # Baixa uma vez só o corte com a margem da Revisão de cada lado; o trecho exato sai desse
+            # arquivo, localmente. Antes a margem era baixada de novo, pela rede, depois de cada render.
+            a, b = max(0., inicio - MARGEM_REVISAO), min(transcricao['duracao'], fim + MARGEM_REVISAO)
+            ampliado = str(Path(pasta_temp) / f"ampliado_contexto_{indice+1}.mp4")
             atualizar_estado(tr('status.corte_contexto', atual=indice+1, total=len(resultado['selecionados'])), 2, 49)
             identificacao = f"[Extração {indice+1}/{len(resultado['selecionados'])}]"
             print(f"{identificacao} Iniciando trecho {inicio:.2f}s–{fim:.2f}s (duração {fim-inicio:.2f}s).", flush=True)
@@ -96,13 +115,14 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 # de tempo. Com vídeo e áudio em listas HLS separadas (Twitch), o -ss na entrada cai em
                 # segmentos diferentes: o vídeo chegava a começar quase 2 s depois do áudio, e o corte saía
                 # dessincronizado.
-                margem = min(MARGEM_EXTRACAO, inicio)
-                antes = f"{inicio - margem:.3f}"
+                margem = min(MARGEM_EXTRACAO, a)
+                antes = f"{a - margem:.3f}"
                 cmd = ["ffmpeg", "-y", "-nostats", "-progress", str(progresso), "-ss", antes, "-i", fonte_video]
                 if fonte_audio != fonte_video:
                     cmd += ["-ss", antes, "-i", fonte_audio, "-map", "0:v:0", "-map", "1:a:0"]
-                return cmd + ["-ss", f"{margem:.3f}", "-t", str(fim-inicio), "-c:v", "libx264", "-preset", "ultrafast",
-                              "-c:a", "aac", "-b:a", "192k", trecho]
+                # crf 18: este arquivo vira a base da Revisão, que é renderizada de novo a cada ajuste.
+                return cmd + ["-ss", f"{margem:.3f}", "-t", str(b-a), "-c:v", "libx264", "-preset", "ultrafast",
+                              "-crf", "18", "-c:a", "aac", "-b:a", "192k", ampliado]
             cmd = montar_comando()
             marco_corte = time.monotonic()
             # Sem -rw_timeout de propósito: no HLS ele faz o FFmpeg pular o pedaço que não chegou e seguir,
@@ -141,8 +161,9 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                     execucao.verificar()
                 print(f"{identificacao} Baixando o trecho de novo.", flush=True)
             # Um trecho sem imagem (a fonte só liberou o áudio) quebraria só na renderização, com o erro do FFmpeg.
-            if not tem_trilha(trecho, 'v', execucao):
+            if not tem_trilha(ampliado, 'v', execucao):
                 raise ValueError(tr('link.so_audio'))
+            cortar_trecho_local(ampliado, trecho, inicio - a, fim - inicio, execucao)
             print(f"{identificacao} Extração concluída em {time.monotonic()-marco_corte:.1f}s.", flush=True)
             palavras = [
                 {"word": p["word"], "start": max(0, p["start"]-inicio), "end": min(fim, p["end"])-inicio}
@@ -151,8 +172,8 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
             ]
             cortes.append({"inicio": inicio, "duracao": fim-inicio, "palavras": palavras,
                            "trecho_path": trecho, "curadoria": {**candidato, "relatorio": report_id},
-                           "reserva_origem": dict(inicio=inicio, fim=fim, duracao=transcricao['duracao'],
-                                                  audio=fonte_audio, video=fonte_video, transcricao=transcricao,
+                           "reserva_origem": dict(inicio=inicio, fim=fim, a=a, b=b, ampliado=ampliado,
+                                                  duracao=transcricao['duracao'], transcricao=transcricao,
                                                   termos=termos, idioma=idioma)})
         registrar({"estado": "selecao_concluida", "tempo_extracao_video": time.monotonic()-inicio_extracao,
                    "observacao": "A renderização dos arquivos é uma etapa posterior."})

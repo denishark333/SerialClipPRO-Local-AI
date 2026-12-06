@@ -1,8 +1,8 @@
 """Mídia e palavras adicionais para editar os limites de cortes novos."""
+import shutil
 import subprocess
 
-from core.execution import executar_vigiado, executar_comando, Execucao
-from core.erros import ErroFFmpeg
+from core.execution import executar_comando, Execucao
 from core.subtitles import grupos_para_revisao
 from core.textos import tr
 
@@ -25,21 +25,14 @@ def lacunas(inicio, fim, cobertura):
 
 
 def preparar(origem, destino, execucao):
-    """Guarda até 15 s de cada lado, sem mudar a seleção inicial da IA."""
+    """Guarda até 15 s de cada lado, sem mudar a seleção inicial da IA.
+
+    O vídeo com a margem já foi baixado na extração (``origem['ampliado']``, de ``a`` a ``b`` da
+    fonte): aqui ele só é movido para a base, sem rede.
+    """
     execucao = execucao or Execucao()
-    inicio, fim = origem['inicio'], origem['fim']
-    a, b = max(0., inicio - MARGEM), min(origem['duracao'], fim + MARGEM)
-    margem = min(10., a)
-    cmd = ['ffmpeg', '-y', '-ss', str(a - margem), '-i', origem['video']]
-    if origem['audio'] != origem['video']:
-        cmd += ['-ss', str(a - margem), '-i', origem['audio'], '-map', '0:v:0', '-map', '1:a:0']
-    cmd += ['-ss', str(margem), '-t', str(b-a), '-c:v', 'libx264', '-preset', 'ultrafast',
-            '-crf', '18', '-c:a', 'aac', '-b:a', '192k', str(destino)]
-    res = executar_vigiado(cmd, execucao=execucao, arquivo_progresso=destino.with_suffix('.progress.txt'),
-                         rotulo='[Reserva de revisão]', etapa='rede.etapa_amostra',
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if res.returncode:
-        raise ErroFFmpeg(tr('ffmpeg.extrair_trecho'), res.stderr)
+    inicio, fim, a, b = origem['inicio'], origem['fim'], origem['a'], origem['b']
+    shutil.move(origem['ampliado'], destino)
     probe = executar_comando(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
                               '-of', 'default=noprint_wrappers=1:nokey=1', str(destino)],
                              execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)

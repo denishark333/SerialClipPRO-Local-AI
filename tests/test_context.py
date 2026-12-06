@@ -133,7 +133,7 @@ class ContextPipelineTests(unittest.TestCase):
         resultado = {'selecionados': [{'inicio': 20, 'fim': 40, 'avaliacao': 'revisar'}], 'janelas': []}
         with tempfile.TemporaryDirectory() as pasta, patch.object(context_pipeline, 'REPORT_DIR', Path(pasta) / 'relatorios'), patch.object(context_pipeline, 'transcrever_completo', return_value=(dados, 'cache.json')), patch.object(context_pipeline, 'analisar_contexto', return_value=resultado), patch.object(context_pipeline, 'executar_comando', return_value=SimpleNamespace(returncode=0)) as comando:
             context_pipeline.preparar_cortes_contextuais('twitch', 'cdn-antiga', 'cdn-antiga', pasta, 1, Execucao(), 0, '', resolver_video=lambda: 'cdn-nova')
-            cmd = comando.call_args.args[0]
+            cmd = comando.call_args_list[0].args[0]
             self.assertNotIn('cdn-antiga', cmd)
             self.assertEqual(cmd.count('-i'), 1)
             self.assertIn('cdn-nova', cmd)
@@ -148,7 +148,7 @@ class ContextPipelineTests(unittest.TestCase):
         resultado = {'selecionados': [{'inicio': 20, 'fim': 40, 'avaliacao': 'revisar'}], 'janelas': [{'estado': 'analisado'}]}
         with tempfile.TemporaryDirectory() as pasta, patch.object(context_pipeline, 'REPORT_DIR', Path(pasta) / 'relatorios'), patch.object(context_pipeline, 'transcrever_completo', return_value=(dados, 'cache.json')), patch.object(context_pipeline, 'analisar_contexto', return_value=resultado), patch.object(context_pipeline, 'executar_comando', return_value=SimpleNamespace(returncode=0)) as comando:
             cortes = context_pipeline.preparar_cortes_contextuais('entrada', 'audio', 'video', pasta, 1, Execucao(), 0, '')
-            self.assertIn('1:a:0', comando.call_args.args[0])
+            self.assertIn('1:a:0', comando.call_args_list[0].args[0])
             self.assertEqual([p['start'] for p in cortes[0]['palavras']], [0, 2, 19])
             self.assertEqual(cortes[0]['palavras'][-1]['end'], 20)
             report = next((Path(pasta) / 'relatorios').glob('*.json'))
@@ -160,12 +160,18 @@ class ExtracaoTravadaTests(unittest.TestCase):
     resultado = {'selecionados': [{'inicio': 20, 'fim': 40, 'avaliacao': 'revisar'}], 'janelas': []}
 
     def rodar(self, executar, resolver_video=None, fontes=('cdn', 'cdn')):
+        def so_downloads(cmd, monitor=None, **kwargs):
+            # O corte local do trecho exato (sem rede) não entra na contagem das tentativas.
+            if 'ampliado_contexto' in cmd[cmd.index('-i') + 1]:
+                return SimpleNamespace(returncode=0, stderr='')
+            return executar(cmd, monitor=monitor, **kwargs)
+
         with tempfile.TemporaryDirectory() as pasta, \
                 patch.object(context_pipeline, 'REPORT_DIR', Path(pasta) / 'relatorios'), \
                 patch.object(context_pipeline, 'transcrever_completo', return_value=(self.dados, 'cache.json')), \
                 patch.object(context_pipeline, 'analisar_contexto', return_value=self.resultado), \
                 patch.object(context_pipeline, 'ESPERA_NOVA_TENTATIVA', 0), \
-                patch.object(context_pipeline, 'executar_comando', side_effect=executar) as comando:
+                patch.object(context_pipeline, 'executar_comando', side_effect=so_downloads) as comando:
             return context_pipeline.preparar_cortes_contextuais('entrada', *fontes, pasta, 1, Execucao(), 0, '',
                                                                resolver_video=resolver_video), comando
 
@@ -248,7 +254,9 @@ class ExtracaoTravadaTests(unittest.TestCase):
             return SimpleNamespace(returncode=0, stderr='')
 
         _, comando = self.rodar(executar)
-        self.assertEqual(comando.call_count, 1)
+        # Um download só; a segunda chamada é o corte local do trecho exato.
+        self.assertEqual(comando.call_count, 2)
+        self.assertIn('ampliado_contexto', comando.call_args_list[1].args[0][4])
 
 
 class SugestaoTests(unittest.TestCase):
