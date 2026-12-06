@@ -71,7 +71,8 @@ def url_do_video(info):
     return max(ate_maximo, key=lambda f: (f.get('height') or 0, f.get('tbr') or 0))['url']
 
 
-def obter_stream_youtube(url_limpa, incluir_audio=False):
+def obter_stream_youtube(url_limpa):
+    """Link do vídeo do YouTube para os cortes; o áudio da análise é baixado à parte (preparar_origem_youtube)."""
     ydl_opts_url = {
         'quiet': True,
         'no_warnings': True,
@@ -86,19 +87,6 @@ def obter_stream_youtube(url_limpa, incluir_audio=False):
     video_streaming_url = url_do_video(info)
     if not video_streaming_url:
         raise ValueError(tr('link.so_audio'))
-    if incluir_audio:
-        formatos = list(info.get('formats') or []) + list(info.get('requested_formats') or [])
-        audio = next((f['url'] for f in reversed(formatos)
-                      if f.get('url') and f.get('acodec') not in (None, 'none') and f.get('vcodec') == 'none'), None)
-        if not audio:
-            audio = next((f['url'] for f in reversed(formatos)
-                          if f.get('url') and f.get('acodec') not in (None, 'none')), None)
-        if not audio and info.get('acodec') not in (None, 'none'):
-            audio = info.get('url')
-        if not audio:
-            raise ValueError(tr('link.sem_audio_hibrido'))
-        return audio, video_streaming_url
-        
     return video_streaming_url
 
 

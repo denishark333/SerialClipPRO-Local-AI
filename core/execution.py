@@ -21,9 +21,6 @@ class Execucao:
         if self.cancelamento.is_set():
             raise PipelineCancelado("Pipeline cancelado pelo usuário.")
 
-    def progresso_download(self, _):
-        self.verificar()
-
 
 _ativa = None
 _manutencao = False

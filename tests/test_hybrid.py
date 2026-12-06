@@ -53,14 +53,14 @@ class HybridTests(unittest.TestCase):
                 self.assertEqual(len({s['amostra'] for s in enviados}), 1)
         self.assertEqual({s['amostra'] for s in rel['selecionados']}, {0, 1})
 
-    def test_youtube_hibrido_obtem_fontes_sem_download(self):
+    def test_link_do_video_do_youtube_sem_download(self):
         with patch('core.pipeline.yt_dlp.YoutubeDL') as ydl:
             sessao = ydl.return_value.__enter__.return_value
             sessao.extract_info.return_value = {'formats': [
                 {'url': 'audio', 'vcodec': 'none', 'acodec': 'aac'},
                 {'url': 'video', 'vcodec': 'h264', 'acodec': 'none'},
             ]}
-            self.assertEqual(obter_stream_youtube('url', incluir_audio=True), ('audio', 'video'))
+            self.assertEqual(obter_stream_youtube('url'), 'video')
             sessao.download.assert_not_called()
             ydl.assert_called_once_with({'quiet': True, 'no_warnings': True, 'skip_download': True})
 

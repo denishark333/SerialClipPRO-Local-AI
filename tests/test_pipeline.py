@@ -330,5 +330,5 @@ class UrlDoVideoTests(unittest.TestCase):
         self.assertIsNone(pipeline.url_do_video(info))
         with patch.object(pipeline, 'extrair_info', return_value=info), patch.object(pipeline, 'recusar_live'):
             with self.assertRaises(ValueError) as erro:
-                pipeline.obter_stream_youtube('https://youtu.be/x', incluir_audio=True)
+                pipeline.obter_stream_youtube('https://youtu.be/x')
         self.assertIn('VPN', str(erro.exception))

@@ -131,8 +131,8 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
                 registro['fontes'].append(('cdn', url))
                 return 'cdn-audio', 'cdn-video'
 
-            def stream_youtube(url, incluir_audio=False):
-                registro['fontes'].append(('stream_youtube', url, incluir_audio))
+            def stream_youtube(url):
+                registro['fontes'].append(('stream_youtube', url))
                 return 'yt-audio-stream', 'yt-video-stream'
 
             def origem_youtube(url, pasta_temp, execucao=None):

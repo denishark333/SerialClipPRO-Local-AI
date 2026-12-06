@@ -149,7 +149,6 @@ TEXTOS = {
                       'com VPN, CGNAT ou muitos acessos seguidos. Tente outra rede ou mais tarde, ou baixe o vídeo e use a aba Arquivo.',
                       'The source only provided the audio of this video to your connection, without the picture. On YouTube this is '
                       'common with a VPN, CGNAT or many requests in a row. Try another network or later, or download the video and use the File tab.'),
-    'link.sem_audio_hibrido': ('Não foi possível obter uma fonte de áudio para o modo híbrido.', 'Could not get an audio source for hybrid mode.'),
     'link.youtube_sem_audio': ('O áudio do YouTube não foi gerado.', 'The YouTube audio was not generated.'),
     'link.youtube_falhou': ('Falha ao preparar YouTube: {erro}', 'Failed to prepare YouTube: {erro}'),
     'link.youtube_bloqueado': ('O YouTube bloqueou temporariamente esta rede (pediu para confirmar que não é um robô). '
