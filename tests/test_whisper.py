@@ -99,14 +99,16 @@ class DllsCudaTests(unittest.TestCase):
         whisper._dlls_registradas = False
         self.addCleanup(setattr, whisper, '_dlls_registradas', False)
 
-    def registrar(self, pasta_dados, com_cublas):
+    def registrar(self, pasta_dados, com_cublas, app_instalado=None):
         import tempfile
         from pathlib import Path
         cuda = Path(pasta_dados) / 'tools' / 'cuda'
         if com_cublas:
             cuda.mkdir(parents=True)
             (cuda / 'cublas64_12.dll').write_bytes(b'')
-        with patch.object(whisper, 'pasta_cuda_instalada', return_value=cuda),                 patch.object(whisper.sys, 'platform', 'win32'),                 patch.object(whisper.sys, 'path', [tempfile.gettempdir() + '/sem-nvidia']),                 patch.object(whisper.os, 'add_dll_directory', create=True) as registrar,                 patch.dict(whisper.os.environ, {'PATH': 'C:/sistema'}):
+        with patch.object(whisper, 'pasta_cuda_instalada', return_value=cuda), \
+                patch.object(whisper, 'pasta_cuda_do_app_instalado', return_value=app_instalado), \
+                patch.object(whisper.sys, 'platform', 'win32'),                 patch.object(whisper.sys, 'path', [tempfile.gettempdir() + '/sem-nvidia']),                 patch.object(whisper.os, 'add_dll_directory', create=True) as registrar,                 patch.dict(whisper.os.environ, {'PATH': 'C:/sistema'}):
             whisper._registrar_dlls_cuda()
             return [c.args[0] for c in registrar.call_args_list], whisper.os.environ['PATH'], cuda
 
@@ -116,6 +118,31 @@ class DllsCudaTests(unittest.TestCase):
             registradas, caminho, cuda = self.registrar(pasta, True)
             self.assertEqual(registradas, [str(cuda)])
             self.assertTrue(caminho.startswith(str(cuda)))
+
+    def test_dev_usa_o_cublas_do_app_instalado_na_maquina(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as pasta:
+            do_app = Path(pasta) / 'app' / 'tools' / 'cuda'
+            do_app.mkdir(parents=True)
+            (do_app / 'cublas64_12.dll').write_bytes(b'')
+            registradas, caminho, _ = self.registrar(Path(pasta) / 'repo', False, app_instalado=do_app)
+            self.assertEqual(registradas, [str(do_app)])
+            self.assertTrue(caminho.startswith(str(do_app)))
+
+    def test_pasta_de_dados_tem_prioridade_sobre_o_app_instalado(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as pasta:
+            do_app = Path(pasta) / 'app' / 'tools' / 'cuda'
+            do_app.mkdir(parents=True)
+            (do_app / 'cublas64_12.dll').write_bytes(b'')
+            registradas, _, cuda = self.registrar(Path(pasta) / 'repo', True, app_instalado=do_app)
+            self.assertEqual(registradas, [str(cuda)])
+
+    def test_app_compilado_nao_procura_fora_da_propria_pasta(self):
+        with patch.object(whisper.sys, 'frozen', True, create=True):
+            self.assertIsNone(whisper.pasta_cuda_do_app_instalado())
 
     def test_sem_aceleracao_instalada_nada_e_registrado(self):
         import tempfile

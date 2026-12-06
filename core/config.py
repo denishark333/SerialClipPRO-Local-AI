@@ -7,8 +7,9 @@ import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_DATA_DIR = (Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "Serial ClipPRO"
-                    if getattr(sys, "frozen", False) else BASE_DIR)
+#: Pasta de dados do app instalado. No desenvolvimento, os dados ficam na raiz do repositório.
+PASTA_APP_INSTALADO = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "Serial ClipPRO"
+DEFAULT_DATA_DIR = PASTA_APP_INSTALADO if getattr(sys, "frozen", False) else BASE_DIR
 DATA_DIR = Path(os.environ.get("CLIPPRO_DATA_DIR", str(DEFAULT_DATA_DIR))).resolve()
 # Instalacao por usuario: dispensa editar PATH ou reabrir o terminal.
 if os.name == 'nt':

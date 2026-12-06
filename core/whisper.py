@@ -114,6 +114,18 @@ def pasta_cuda_instalada():
     return DATA_DIR / "tools" / "cuda"
 
 
+def pasta_cuda_do_app_instalado():
+    """No desenvolvimento, o cuBLAS que o instalador do app já colocou nesta máquina, se houver.
+
+    Os dados do dev ficam na raiz do repositório e o build-env (montado pelo lock) não traz o
+    nvidia-cublas: sem isso, o Whisper do dev caía na CPU a menos que se mexesse no PATH.
+    """
+    if getattr(sys, "frozen", False):
+        return None
+    from core.config import PASTA_APP_INSTALADO
+    return PASTA_APP_INSTALADO / "tools" / "cuda"
+
+
 def _registrar_pasta(pasta):
     try:
         _diretorios_dll.append(os.add_dll_directory(str(pasta)))
@@ -138,6 +150,7 @@ def _registrar_dlls_cuda():
         for pasta in sorted(raiz.glob("*/bin")):
             _registrar_pasta(pasta)
         break
-    instalada = pasta_cuda_instalada()
-    if (instalada / "cublas64_12.dll").is_file():
-        _registrar_pasta(instalada)
+    for instalada in (pasta_cuda_instalada(), pasta_cuda_do_app_instalado()):
+        if instalada and (instalada / "cublas64_12.dll").is_file():
+            _registrar_pasta(instalada)
+            break
