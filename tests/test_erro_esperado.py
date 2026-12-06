@@ -43,7 +43,8 @@ class ErroEsperadoTests(unittest.TestCase):
         self.assertEqual(registro.categoria_de(ErroEsperado('x', categoria='fonte')), 'fonte')
         self.assertEqual(registro.categoria_de(ErroEsperado('x')), 'pipeline')
 
-    def test_nenhum_momento_bom_e_aviso_de_uma_linha_sem_traceback(self):
+    def rodar_pipeline(self, **cortes):
+        """Roda o pipeline com um arquivo local; ``cortes`` configura o mock da preparação dos cortes."""
         with ExitStack() as stack, tempfile.TemporaryDirectory() as pasta:
             raiz = Path(pasta)
             (raiz / 'finais').mkdir()
@@ -57,10 +58,23 @@ class ErroEsperadoTests(unittest.TestCase):
             stack.enter_context(patch.object(pipeline, 'tem_audio', return_value=True))
             stack.enter_context(patch.object(pipeline, 'obter_dimensoes_video', return_value=(1920, 1080)))
             stack.enter_context(patch.object(pipeline, 'carregar_config_estudio', return_value={}))
-            stack.enter_context(patch.object(pipeline, 'preparar_cortes_contextuais', return_value=[]))
+            stack.enter_context(patch.object(pipeline, 'preparar_cortes_contextuais', **cortes))
             stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
             pipeline.executar_pipeline_background(str(origem), 3)
-        avisos = [r for r in self.coletor.registros if r.getMessage().startswith('Execução')]
+        return [r for r in self.coletor.registros if r.getMessage().startswith('Execução')]
+
+    def test_bloqueio_do_youtube_em_qualquer_etapa_e_aviso_de_fonte(self):
+        # Em 06/12 o bloqueio veio numa consulta depois da curadoria e saiu como ERRO do pipeline.
+        from core.downloader import BloqueioYoutube
+        avisos = self.rodar_pipeline(side_effect=BloqueioYoutube())
+        self.assertEqual(len(avisos), 1)
+        self.assertEqual(avisos[0].levelno, logging.WARNING)
+        self.assertEqual(avisos[0].name, 'clippro.fonte')
+        self.assertIsNone(avisos[0].exc_info)
+        self.assertIn('Execução encerrada: O YouTube bloqueou temporariamente', avisos[0].getMessage())
+
+    def test_nenhum_momento_bom_e_aviso_de_uma_linha_sem_traceback(self):
+        avisos = self.rodar_pipeline(return_value=[])
         self.assertEqual(len(avisos), 1)
         self.assertEqual(avisos[0].levelno, logging.WARNING)
         self.assertEqual(avisos[0].name, 'clippro.pipeline')

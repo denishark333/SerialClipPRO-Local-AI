@@ -83,11 +83,9 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
         with estado_lock:
             estado_pipeline['resumo_curadoria'] = resumo
         registrar({**resultado, "estado": "extraindo", "tempo_curadoria": time.monotonic()-inicio_curadoria})
-        # A análise completa pode levar horas na CPU; renova URLs temporárias de CDN.
-        if resolver_video and resultado["selecionados"]:
-            execucao.verificar()
-            fonte_audio, fonte_video = renovar_fontes(resolver_video, fonte_audio, fonte_video)
-            execucao.verificar()
+        # Os links da CDN não são renovados por precaução: cada consulta à plataforma pode esbarrar num
+        # bloqueio (o "not a bot" do YouTube) mesmo com os links atuais ainda válidos, e a análise inteira
+        # se perdia. Um link vencido falha logo na extração (403), que pede links novos e tenta de novo.
         # Cortes que encostam na borda da amostra: transcreve além dela para fechar a frase.
         if modo in AMOSTRADOS and resultado["selecionados"]:
             reajustados = estender_bordas(resultado["selecionados"], transcricao, fonte_audio, pasta_temp,

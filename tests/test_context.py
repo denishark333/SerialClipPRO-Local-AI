@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 import wave
 
 from core import curation, execution, transcription, context_pipeline
@@ -128,15 +128,32 @@ class TranscricaoTests(unittest.TestCase):
 
 
 class ContextPipelineTests(unittest.TestCase):
-    def test_renova_video_e_audio_juntos_na_twitch(self):
+    def rodar_twitch(self, executar, resolver):
         dados = {'duracao': 100, 'palavras': []}
         resultado = {'selecionados': [{'inicio': 20, 'fim': 40, 'avaliacao': 'revisar'}], 'janelas': []}
-        with tempfile.TemporaryDirectory() as pasta, patch.object(context_pipeline, 'REPORT_DIR', Path(pasta) / 'relatorios'), patch.object(context_pipeline, 'transcrever_completo', return_value=(dados, 'cache.json')), patch.object(context_pipeline, 'analisar_contexto', return_value=resultado), patch.object(context_pipeline, 'executar_comando', return_value=SimpleNamespace(returncode=0)) as comando:
-            context_pipeline.preparar_cortes_contextuais('twitch', 'cdn-antiga', 'cdn-antiga', pasta, 1, Execucao(), 0, '', resolver_video=lambda: 'cdn-nova')
-            cmd = comando.call_args_list[0].args[0]
-            self.assertNotIn('cdn-antiga', cmd)
-            self.assertEqual(cmd.count('-i'), 1)
-            self.assertIn('cdn-nova', cmd)
+        with tempfile.TemporaryDirectory() as pasta, patch.object(context_pipeline, 'REPORT_DIR', Path(pasta) / 'relatorios'), patch.object(context_pipeline, 'transcrever_completo', return_value=(dados, 'cache.json')), patch.object(context_pipeline, 'analisar_contexto', return_value=resultado), patch.object(context_pipeline, 'ESPERA_NOVA_TENTATIVA', 0), patch.object(context_pipeline, 'executar_comando', side_effect=executar) as comando:
+            context_pipeline.preparar_cortes_contextuais('twitch', 'cdn-antiga', 'cdn-antiga', pasta, 1, Execucao(), 0, '', resolver_video=resolver)
+        # Só os downloads: o corte local do trecho exato não vai à plataforma.
+        return [c.args[0] for c in comando.call_args_list if 'ampliado_contexto' not in c.args[0][c.args[0].index('-i') + 1]]
+
+    def test_links_validos_nao_consultam_a_plataforma_de_novo(self):
+        # Cada consulta pode esbarrar num bloqueio (o "not a bot" do YouTube), mesmo com os links ainda válidos.
+        resolver = MagicMock(side_effect=AssertionError('consultou a plataforma sem precisar'))
+        downloads = self.rodar_twitch(lambda cmd, **_: SimpleNamespace(returncode=0, stderr=''), resolver)
+        resolver.assert_not_called()
+        self.assertEqual(len(downloads), 1)
+        self.assertIn('cdn-antiga', downloads[0])
+
+    def test_link_vencido_renova_video_e_audio_juntos_na_twitch(self):
+        def executar(cmd, **_):
+            vencido = 'cdn-antiga' in cmd
+            return SimpleNamespace(returncode=1 if vencido else 0, stderr='Server returned 403 Forbidden' if vencido else '')
+
+        downloads = self.rodar_twitch(executar, lambda: 'cdn-nova')
+        self.assertEqual(len(downloads), 2)
+        self.assertNotIn('cdn-antiga', downloads[1])
+        self.assertEqual(downloads[1].count('-i'), 1)
+        self.assertIn('cdn-nova', downloads[1])
 
     def test_audio_separado_legendas_relativas_e_relatorio(self):
         dados = {'duracao': 100, 'palavras': [
@@ -176,31 +193,28 @@ class ExtracaoTravadaTests(unittest.TestCase):
                                                                resolver_video=resolver_video), comando
 
     def test_link_recusado_pede_links_novos_antes_de_tentar_de_novo(self):
-        # YouTube: vídeo e áudio separados; o primeiro par é recusado (403) na extração.
-        links = iter([('audio-1', 'video-1'), ('audio-2', 'video-2')])
+        # Vídeo e áudio separados; o link do começo venceu e é recusado (403) na extração.
+        links = iter([('audio-2', 'video-2')])
         chamadas = []
 
         def executar(cmd, monitor=None, **kwargs):
             chamadas.append(list(cmd))
-            recusado = 'audio-1' in cmd
+            recusado = 'video-0' in cmd
             return SimpleNamespace(returncode=1 if recusado else 0, stderr='Server returned 403 Forbidden' if recusado else '')
 
         cortes, _ = self.rodar(executar, resolver_video=lambda: next(links), fontes=('audio-local', 'video-0'))
         self.assertEqual(len(chamadas), 2)
-        self.assertIn('audio-1', chamadas[0])
+        self.assertIn('video-0', chamadas[0])
         self.assertIn('video-2', chamadas[1])
         self.assertIn('audio-2', chamadas[1])
-        self.assertNotIn('audio-1', chamadas[1])
+        self.assertNotIn('video-0', chamadas[1])
         self.assertEqual(len(cortes), 1)
 
     def test_sem_links_novos_tenta_de_novo_com_os_atuais(self):
-        respostas = iter([('a', 'v')])
-
+        # Ex.: o YouTube bloqueou a rede ("not a bot"): sem links novos, tenta com os que já tem.
         def resolver():
-            try:
-                return next(respostas)
-            except StopIteration:
-                raise RuntimeError('plataforma fora do ar') from None
+            from core.downloader import BloqueioYoutube
+            raise BloqueioYoutube()
 
         chamadas = []
 

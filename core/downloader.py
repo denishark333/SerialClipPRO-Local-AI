@@ -4,6 +4,7 @@ from core.textos import tr
 import yt_dlp
 
 from core import kick
+from core.erros import ErroEsperado
 
 
 
@@ -13,11 +14,15 @@ from core import kick
 _BLOQUEIO_YOUTUBE = re.compile(r"confirm you.?re not a bot", re.I)
 
 
-class BloqueioYoutube(ValueError):
-    """O YouTube recusou esta rede. Tentar de novo na hora não adianta e pode prolongar o bloqueio."""
+class BloqueioYoutube(ErroEsperado, ValueError):
+    """O YouTube recusou esta rede. Tentar de novo na hora não adianta e pode prolongar o bloqueio.
+
+    Desfecho esperado (aviso de fonte no errors.log, sem traceback) em qualquer ponto do pipeline;
+    continua um ValueError para quem já tratava os links que não abrem.
+    """
 
     def __init__(self):
-        super().__init__(tr('link.youtube_bloqueado'))
+        super().__init__(tr('link.youtube_bloqueado'), categoria='fonte')
 
 
 def eh_bloqueio_youtube(erro) -> bool:
