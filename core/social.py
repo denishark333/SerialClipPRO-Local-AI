@@ -77,6 +77,12 @@ class DesktopSocial:
             raise ValueError(tr('social.metodo'))
         return webbrowser.open(links[metodo])
 
+    def abrir_github(self):
+        """Página do repositório no navegador do usuário (o aviso de apoio com uma estrela)."""
+        import webbrowser
+        from core.atualizacao import REPOSITORIO
+        return webbrowser.open(f'https://github.com/{REPOSITORIO}')
+
     def abrir_releases(self, url=''):
         """Página de Releases no navegador; só aceita páginas do próprio repositório."""
         import webbrowser

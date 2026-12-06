@@ -17,6 +17,13 @@ function PlatformSvg({ className, metallic, children, stroked = false }) {
   </svg>;
 }
 
+export function BellIcon({ className = 'w-5 h-5', metallic = false }) {
+  return <PlatformSvg className={className} metallic={metallic}>
+    <path d="M12 2a1.6 1.6 0 0 1 1.6 1.6v.5A6.5 6.5 0 0 1 18.5 10.5v3.8l1.8 2.6a1 1 0 0 1-.8 1.6H4.5a1 1 0 0 1-.8-1.6l1.8-2.6v-3.8A6.5 6.5 0 0 1 10.4 4.1v-.5A1.6 1.6 0 0 1 12 2Z" />
+    <path d="M9.2 19.6h5.6a2.8 2.8 0 0 1-5.6 0Z" />
+  </PlatformSvg>;
+}
+
 export function FolderIcon({ className = 'w-4 h-4', metallic = false }) {
   return <PlatformSvg className={className} metallic={metallic}>
     <path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v2H2V6Zm0 6h20v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7Z" />

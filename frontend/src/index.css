@@ -179,6 +179,11 @@ body {
 .brand-range input:focus-visible { outline: 1px solid #67e8f9; outline-offset: 3px; border-radius: 4px; }
 .brand-range__ticks { display: flex; justify-content: space-between; color: #64748b; font: 9px ui-monospace, monospace; }
 .brand-range:has(input:disabled) { opacity: .4; }
+/* Orçamento de cortes no Pipeline: a barra preenchida toda em azul-claro, sem o degradê roxo. */
+.brand-range--azul .brand-range__fill { background: #7dd3fc; box-shadow: 0 0 8px #7dd3fc55; }
+.brand-range--azul input::-webkit-slider-thumb { border-color: #7dd3fc; box-shadow: 0 0 7px #7dd3fc66; }
+.brand-range--azul input::-moz-range-thumb { border-color: #7dd3fc; box-shadow: 0 0 7px #7dd3fc66; }
+.brand-range--azul input:focus-visible { outline-color: #7dd3fc; }
 .brand-range input:disabled { cursor: not-allowed; }
 
 /* Compact only the clip-review framing controls; Studio keeps its full-size editor. */
@@ -233,4 +238,30 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .pipeline-source-panel { transition: none; transform: none; }
+}
+
+/* Aviso de Notificação: o painel sai do lado do sino e o sino balança quando ele abre sozinho;
+   o desenho do botão Star pulsa para chamar o olhar. */
+@keyframes notificacao-entrada {
+  0% { opacity: 0; transform: translateX(10px) scale(.92); }
+  60% { opacity: 1; transform: translateX(-2px) scale(1.02); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes notificacao-balanco {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(16deg); }
+  30% { transform: rotate(-14deg); }
+  45% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+.notificacao-painel { transform-origin: top right; animation: notificacao-entrada .35s ease-out both; }
+.notificacao-sino { display: inline-flex; transform-origin: top center; animation: notificacao-balanco .9s ease-in-out .1s 2; }
+@keyframes notificacao-destaque {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(250, 204, 21, .35); }
+}
+.notificacao-estrela { animation: notificacao-destaque 1.6s ease-in-out .4s 3; }
+@media (prefers-reduced-motion: reduce) {
+  .notificacao-painel, .notificacao-sino, .notificacao-estrela { animation: none; }
 }

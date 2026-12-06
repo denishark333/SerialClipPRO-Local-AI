@@ -8,8 +8,14 @@ export default {
     cancelar: 'Cancelar',
     entendi: 'Entendi',
   },
+  notificacao: {
+    titulo: 'Notificação',
+    texto: 'Apoie o projeto com 1 estrela no GitHub. É grátis.',
+    irGithub: 'Ir para o GitHub',
+    jaApoiei: 'Já apoiei',
+    dica: 'No GitHub, é este botão, no topo da página:',
+  },
   cabecalho: {
-    preferencias: 'Preferências',
     versao: 'Versão {versao}',
     subtitulo: 'Pipeline Profissional VOD • FastAPI + React • (NVENC)',
     motorAtivo: 'Local AI Engine Ativo',

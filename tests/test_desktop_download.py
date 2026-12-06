@@ -34,3 +34,8 @@ class DesktopDownloadTests(unittest.TestCase):
             open_url.assert_called_with('https://livepix.gg/serialhealer')
             with self.assertRaises(ValueError):
                 bridge.abrir_doacao('https://example.com')
+
+    def test_github_abre_o_repositorio_no_navegador(self):
+        with patch('webbrowser.open', return_value=True) as open_url:
+            self.assertTrue(DesktopSocial().abrir_github())
+            open_url.assert_called_once_with('https://github.com/denishark333/SerialClipPRO-Local-AI')
