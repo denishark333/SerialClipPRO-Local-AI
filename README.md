@@ -353,7 +353,7 @@ Subtitles appear in groups of up to 5 words, breaking on pauses and sentence end
 
 ## Clip review (beta)
 
-![Subtitle editor with timing and text for each group](assets/readme/06_legendas_en.webp)
+![Clip Review editor with the clip start and end bar and the subtitle for the current line](assets/readme/06_legendas_en.webp)
 
 The gallery and the review use the same ordering: most recent runs first, and the clip's original number in ascending order within each run. Edits do not change this order and deletions do not renumber the rest. The review opens on the list of saved clips; files that exist only in Exports are in a separate filter (**Only in Exports**). The cards show the run identifier to tell apart equal numbers from different sessions.
 

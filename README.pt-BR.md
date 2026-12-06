@@ -352,7 +352,7 @@ As legendas aparecem em grupos de até 5 palavras, quebrando em pausas e finais 
 
 ## Revisão de cortes (teste)
 
-![Editor de legendas com tempo e texto de cada grupo](assets/readme/06_legendas_pt.webp)
+![Editor da Revisão de Cortes com a barra de início e fim do corte e a legenda da fala atual](assets/readme/06_legendas_pt.webp)
 
 Galeria e revisão usam a mesma ordenação: execuções mais recentes primeiro e número original do corte em ordem crescente dentro de cada execução. Edições não alteram essa ordem e exclusões não renumeram os demais. A revisão abre na lista de salvos; arquivos que existem apenas em Exportados ficam em um filtro separado. Os cards mostram a identificação da execução para distinguir números iguais de sessões diferentes.
 
