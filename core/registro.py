@@ -153,6 +153,10 @@ def _registrar_excecoes():
     log = logging.getLogger(f'{RAIZ}.app')
 
     def no_app(tipo, valor, rastro):
+        # Ctrl+C no terminal (servidor de desenvolvimento) é encerramento normal, não falha do app.
+        if issubclass(tipo, KeyboardInterrupt):
+            log.info('Encerrado pelo Ctrl+C.')
+            return
         log.critical('Exceção não tratada', exc_info=(tipo, valor, rastro))
 
     def na_thread(args):

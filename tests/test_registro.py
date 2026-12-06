@@ -144,6 +144,25 @@ class RegistroTests(unittest.TestCase):
         self.assertIn('ERRO | app | Exceção não tratada na thread tarefa-teste', texto)
         self.assertIn('RuntimeError: quebrou na thread', texto)
 
+    def test_ctrl_c_e_encerramento_normal_e_nao_vai_para_o_errors_log(self):
+        self.configurar(redirecionar_saida=True)
+        try:
+            raise KeyboardInterrupt
+        except KeyboardInterrupt:
+            sys.excepthook(*sys.exc_info())
+        self.assertEqual(self.ler('errors.log'), '')
+        self.assertIn('INFO | app | Encerrado pelo Ctrl+C.', self.ler('desktop.log'))
+
+    def test_excecao_nao_tratada_no_app_continua_critica(self):
+        self.configurar()
+        try:
+            raise RuntimeError('quebrou no app')
+        except RuntimeError:
+            sys.excepthook(*sys.exc_info())
+        texto = self.ler('errors.log')
+        self.assertIn('CRITICO | app | Exceção não tratada', texto)
+        self.assertIn('RuntimeError: quebrou no app', texto)
+
     def test_categoria_pela_excecao(self):
         class DownloadError(Exception):
             pass
