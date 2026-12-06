@@ -33,7 +33,7 @@ Este repositório reúne o código-fonte, os pacotes de instalação e as versõ
 
 ## Download
 
-Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.4-Setup-x64.exe` na versão 3.2.4). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
+Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.5-Setup-x64.exe` na versão 3.2.5). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
 
 > Baixe o instalador **Serial ClipPRO**. Os arquivos automáticos “Source code (zip)” e “Source code (tar.gz)” contêm o código-fonte, não o aplicativo pronto.
 
@@ -100,13 +100,13 @@ A montagem também acompanha cada cena: com a webcam na tela, webcam + conteúdo
 
 Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
 
-## Novidades da versão 3.2.4
+## Novidades da versão 3.2.5
 
-- **Legendas personalizáveis:** nove fontes, dois estilos, dez cores, tamanho ajustável e quatro posições.
-- **Revisão mais clara:** resumo da aparência que será aplicada, preservando a marca e o enquadramento salvos com o corte.
-- **Mais estabilidade:** melhorias na curadoria, no cancelamento, nos previews, no carregamento dos modelos e na limpeza de cache.
+- **Revisão de Cortes:** ajuste o início e o fim de cada corte, com até 15 segundos de margem, e corrija as legendas no mesmo lugar.
+- **Cada corte baixado uma vez só:** a margem da revisão vem no mesmo download.
+- **YouTube mais estável:** o áudio baixado é reaproveitado, e uma mensagem clara aparece quando o YouTube bloqueia a rede.
 
-Veja as [notas completas da 3.2.4](CHANGELOG.pt-BR.md#324) ou o [histórico de todas as versões](CHANGELOG.pt-BR.md).
+Veja as [notas completas da 3.2.5](CHANGELOG.pt-BR.md#325) ou o [histórico de todas as versões](CHANGELOG.pt-BR.md).
 
 ## Instalação e primeiro uso
 
@@ -410,7 +410,7 @@ O executável aceita `--self-test`: verifica imports, frontend, runtime WebView2
 
 ## Code signing policy
 
-Os downloads oficiais são publicados nas Releases deste repositório e indicados em [serialclip.pro](https://www.serialclip.pro/). A versão 3.2.4 usa assinatura Ed25519 nas atualizações pelo app; não possui assinatura Authenticode do Windows. A assinatura pela SignPath Foundation está em preparação e ainda não foi aprovada. Consulte a [política de assinatura](.github/CODE_SIGNING.md#política-de-assinatura) e a [política de privacidade do aplicativo](PRIVACY.md#política-de-privacidade-do-serial-clippro).
+Os downloads oficiais são publicados nas Releases deste repositório e indicados em [serialclip.pro](https://www.serialclip.pro/). A versão 3.2.5 usa assinatura Ed25519 nas atualizações pelo app; não possui assinatura Authenticode do Windows. A assinatura pela SignPath Foundation está em preparação e ainda não foi aprovada. Consulte a [política de assinatura](.github/CODE_SIGNING.md#política-de-assinatura) e a [política de privacidade do aplicativo](PRIVACY.md#política-de-privacidade-do-serial-clippro).
 
 O [workflow manual de validação do instalador](.github/workflows/build-installer.yml) gera um instalador de teste sem assinatura e evidências do build a partir de um commit da `main`. Ele não publica Releases nem utiliza a chave privada do mantenedor.
 

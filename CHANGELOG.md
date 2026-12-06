@@ -4,7 +4,7 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
-## Unreleased
+## 3.2.5
 
 - **Clip Review:** the former Subtitle Review now also adjusts each clip's start and end. New clips keep up to 15 seconds before and after; **Play selection** checks the range and **Restore initial boundaries** goes back to the original choice. Subtitles follow the new timings. Older clips can be adjusted within the material already saved.
 - **Each clip downloaded only once:** the review margin comes in the same download as the clip, instead of a second download. If saving the margin fails, the clip is saved without it and the run continues.
@@ -12,6 +12,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Platform choice in the pipeline:** in Link mode, YouTube, Twitch and Kick buttons show an example link for each, and a pasted link picks the platform on its own.
 - **Third-party notices and licenses** ship with the installed package.
 - **More complete logs:** pipeline progress (source, transcription, faces, AI and FFmpeg) goes to desktop.log, with date and category.
+- **Notification:** the gear next to the language button becomes a bell. Its panel asks for a GitHub star, shows what the Star button looks like and opens the repository in your own browser. It opens by itself when the app starts until you check **I already did**.
 
 ## 3.2.4
 

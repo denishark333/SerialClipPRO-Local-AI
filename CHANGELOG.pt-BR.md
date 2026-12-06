@@ -4,7 +4,7 @@
 
 Notas das versões, da mais recente para a mais antiga. As entradas descrevem cada lançamento; para conhecer os recursos atuais e as instruções de uso, veja o [README em português](README.pt-BR.md).
 
-## Em desenvolvimento
+## 3.2.5
 
 - **Revisão de Cortes:** a antiga Revisão de Legendas agora ajusta também o início e o fim de cada corte. Cortes novos guardam até 15 segundos antes e depois; **Reproduzir seleção** confere o intervalo e **Restaurar limites iniciais** volta à escolha original. As legendas acompanham os novos tempos. Cortes antigos podem ser ajustados dentro do material já salvo.
 - **Cada corte baixado uma vez só:** a margem da revisão vem no mesmo download do corte, em vez de um segundo download. Se guardar a margem falhar, o corte fica salvo sem ela e a execução continua.
@@ -12,6 +12,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Escolha da plataforma no pipeline:** no modo Link, botões de YouTube, Twitch e Kick mostram um exemplo de link de cada uma, e um link colado escolhe a plataforma sozinho.
 - **Avisos e licenças de terceiros** vão junto no pacote instalado.
 - **Registro mais completo:** o andamento do pipeline (fonte, transcrição, rostos, IA e FFmpeg) vai para o desktop.log, com data e categoria.
+- **Notificação:** a engrenagem ao lado do idioma vira um sino. O painel pede uma estrela no GitHub, mostra como é o botão Star e abre o repositório no seu navegador. Ele abre sozinho ao iniciar o app até você marcar **Já apoiei**.
 
 ## 3.2.4
 
