@@ -17,9 +17,10 @@ from core.subtitles import grupos_para_revisao, palavras_da_frase, escrever_ass,
 from core.composition import compor_video, posicao_da_legenda, modo_podcast
 from core.planos import segmentos_do_corte
 from core.branding import filtro_marca, config_legenda
-from core.execution import executar_comando
+from core.execution import executar_comando, PipelineCancelado
 from core.encoders import renderizar, medir_volume, args_audio
 from core.erros import ErroFFmpeg
+from core import registro
 from core.registro import ARQUIVO_ATIVIDADE
 
 ROOT = DATA_DIR / 'cache_revisao'
@@ -59,12 +60,25 @@ def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None):
                 progresso = estado_pipeline['progresso_pct']
             atualizar_estado(tr('status.reserva_revisao'), 3, progresso)
             reserva = base / 'reserva.mp4'
-            adicionais = preparar(corte['reserva_origem'], reserva, execucao)
-            reserva.replace(base / 'original.mp4')
-            dados = json.loads((base / 'dados.json').read_text(encoding='utf-8'))
-            dados.update(adicionais)
-            salvar_json(base / 'dados.json', dados)
-            reserva.with_suffix('.progress.txt').unlink(missing_ok=True)
+            try:
+                adicionais = preparar(corte['reserva_origem'], reserva, execucao)
+            except PipelineCancelado:
+                raise
+            except Exception as erro:  # noqa: BLE001 - a margem é opcional; o corte já está pronto
+                # Link vencido, rede caída ou trecho curto: o corte fica sem a margem de ajuste, como os
+                # antigos, em vez de perder o vídeo já renderizado e parar a execução.
+                registro.aviso(registro.categoria_de(erro, 'fonte'),
+                               f'Revisão: corte {nome} guardado sem a margem de ajuste ({erro}).')
+                adicionais = None
+            finally:
+                reserva.with_suffix('.progress.txt').unlink(missing_ok=True)
+            if adicionais is None:
+                reserva.unlink(missing_ok=True)
+            else:
+                reserva.replace(base / 'original.mp4')
+                dados = json.loads((base / 'dados.json').read_text(encoding='utf-8'))
+                dados.update(adicionais)
+                salvar_json(base / 'dados.json', dados)
         # Publicação atômica: somente bases completas se tornam visíveis.
         destino = pasta(identificador)
         base.replace(destino)

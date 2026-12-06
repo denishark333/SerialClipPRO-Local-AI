@@ -63,6 +63,49 @@ class LimitesTests(TestCase):
             executar.assert_not_called()
 
 
+class FalhaNaMargemTests(TestCase):
+    """A margem é opcional: a falha dela não pode custar o corte já renderizado."""
+
+    def _guardar(self, raiz, falha):
+        trecho = raiz/'trecho.mp4'
+        trecho.write_bytes(b'corte renderizado')
+        origem = dict(inicio=10., fim=20., duracao=40., audio='a', video='v', transcricao={'palavras': []},
+                      termos='', idioma='pt')
+        corte = dict(trecho_path=str(trecho), duracao=10., palavras=[], reserva_origem=origem)
+
+        def preparar(_origem, destino, _execucao):
+            destino.write_bytes(b'parcial')
+            destino.with_suffix('.progress.txt').write_text('out_time_us=1')
+            raise falha
+
+        with patch('core.review_margin.preparar', side_effect=preparar):
+            return review.guardar(corte, 'corte.mp4', {}, None, 320, 180, 'sessao', execucao=Execucao())
+
+    def test_falha_da_margem_guarda_o_corte_sem_ela(self):
+        from core.erros import ErroFFmpeg
+        from core.execution import ConexaoTravada
+        for falha in (ErroFFmpeg('link recusado', 'HTTP error 403'), ConexaoTravada('travou'), ValueError('curto')):
+            with self.subTest(falha=type(falha).__name__), tempfile.TemporaryDirectory() as pasta, \
+                    patch.object(review, 'ROOT', Path(pasta)/'bases'), \
+                    self.assertLogs('clippro', level='WARNING') as avisos:
+                raiz = Path(pasta)
+                identificador = self._guardar(raiz, falha)
+                base = review.pasta(identificador)
+                self.assertEqual((base/'original.mp4').read_bytes(), b'corte renderizado')
+                self.assertEqual(sorted(f.name for f in base.iterdir()), ['dados.json', 'original.mp4'])
+                dados = review.carregar(identificador)
+                self.assertNotIn('inicio_corte', dados)
+                self.assertEqual(review.limites(dados), (0, 10))
+                self.assertIn('sem a margem', avisos.output[0])
+
+    def test_cancelamento_durante_a_margem_continua_interrompendo(self):
+        from core.execution import PipelineCancelado
+        with tempfile.TemporaryDirectory() as pasta, patch.object(review, 'ROOT', Path(pasta)/'bases'):
+            raiz = Path(pasta)
+            with self.assertRaises(PipelineCancelado):
+                self._guardar(raiz, PipelineCancelado())
+            self.assertEqual([f.name for f in (raiz/'bases').iterdir()], [])
+
 @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
 class RevisaoComMargemRealTests(TestCase):
     def test_reserva_e_duas_edicoes_reais_preservam_midia_e_palavras(self):
