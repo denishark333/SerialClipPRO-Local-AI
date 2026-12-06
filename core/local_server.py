@@ -4,6 +4,7 @@ import os
 import uvicorn
 
 from core.execution import solicitar_cancelamento
+from core import registro
 
 
 class LocalServer(uvicorn.Server):
@@ -17,7 +18,7 @@ class LocalServer(uvicorn.Server):
 
     def handle_exit(self, sig, frame):
         if not self.should_exit:
-            print('Encerrando ClipPRO; cancelando pipeline e aguardando tarefas pendentes...', flush=True)
+            registro.atividade('app', 'Encerrando ClipPRO; cancelando pipeline e aguardando tarefas pendentes...')
             solicitar_cancelamento()
         super().handle_exit(sig, frame)
 

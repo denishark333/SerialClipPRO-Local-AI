@@ -91,7 +91,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
             reajustados = estender_bordas(resultado["selecionados"], transcricao, fonte_audio, pasta_temp,
                                           execucao, termos, idioma, ignorar_inicio)
             if reajustados:
-                print(f"[Curadoria] {reajustados} corte(s) reajustado(s) com a fala além da amostra.", flush=True)
+                registro.atividade('transcricao', f"[Curadoria] {reajustados} corte(s) reajustado(s) com a fala além da amostra.")
                 registrar({"selecionados": resultado["selecionados"], "bordas_estendidas": reajustados})
             execucao.verificar()
         cortes = []
@@ -106,7 +106,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
             ampliado = str(Path(pasta_temp) / f"ampliado_contexto_{indice+1}.mp4")
             atualizar_estado(tr('status.corte_contexto', atual=indice+1, total=len(resultado['selecionados'])), 2, 49)
             identificacao = f"[Extração {indice+1}/{len(resultado['selecionados'])}]"
-            print(f"{identificacao} Iniciando trecho {inicio:.2f}s–{fim:.2f}s (duração {fim-inicio:.2f}s).", flush=True)
+            registro.atividade('fonte', f"{identificacao} Iniciando trecho {inicio:.2f}s–{fim:.2f}s (duração {fim-inicio:.2f}s).")
             progresso = Path(pasta_temp) / f"progresso_contexto_{indice+1}.txt"
             def montar_comando():
                 # Entra um pouco antes e corta exato na saída, já com os fluxos decodificados na mesma régua
@@ -133,7 +133,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                                            monitor=vigiar_avanco(progresso, LIMITE_SEM_AVANCO, identificacao))
                     falha = f"FFmpeg terminou com erro {res.returncode}" if res.returncode else None
                 except PipelineCancelado:
-                    print(f"{identificacao} Cancelado após {time.monotonic()-marco_corte:.1f}s.", flush=True)
+                    registro.atividade('fonte', f"{identificacao} Cancelado após {time.monotonic()-marco_corte:.1f}s.")
                     raise
                 except SemAvanco as parada:
                     res, falha = None, str(parada)
@@ -153,16 +153,16 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                     try:
                         fonte_audio, fonte_video = renovar_fontes(resolver_video, fonte_audio, fonte_video)
                         cmd = montar_comando()
-                        print(f"{identificacao} Links novos obtidos da plataforma.", flush=True)
+                        registro.atividade('fonte', f"{identificacao} Links novos obtidos da plataforma.")
                     except Exception as erro:  # noqa: BLE001 - sem links novos, tenta com os atuais
                         registro.aviso('fonte', f"{identificacao} Não foi possível renovar os links ({erro}); usando os atuais.")
                     execucao.verificar()
-                print(f"{identificacao} Baixando o trecho de novo.", flush=True)
+                registro.atividade('fonte', f"{identificacao} Baixando o trecho de novo.")
             # Um trecho sem imagem (a fonte só liberou o áudio) quebraria só na renderização, com o erro do FFmpeg.
             if not tem_trilha(ampliado, 'v', execucao):
                 raise ValueError(tr('link.so_audio'))
             cortar_trecho_local(ampliado, trecho, inicio - a, fim - inicio, execucao)
-            print(f"{identificacao} Extração concluída em {time.monotonic()-marco_corte:.1f}s.", flush=True)
+            registro.atividade('fonte', f"{identificacao} Extração concluída em {time.monotonic()-marco_corte:.1f}s.")
             palavras = [
                 {"word": p["word"], "start": max(0, p["start"]-inicio), "end": min(fim, p["end"])-inicio}
                 for p in transcricao["palavras"] if p["end"] > inicio and p["start"] < fim

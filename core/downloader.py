@@ -5,6 +5,7 @@ import yt_dlp
 
 from core import kick
 from core.erros import ErroEsperado
+from core import registro
 
 
 
@@ -90,7 +91,7 @@ def _fontes_kick(url_vod: str, erro: Exception) -> tuple[str, str]:
     """Caminho alternativo para VODs da Kick que a API do yt-dlp não encontra."""
     if not kick.eh_vod_kick(url_vod):
         raise erro
-    print("[Kick] A API não encontrou o VOD; buscando o link do vídeo na página.")
+    registro.atividade('fonte', "[Kick] A API não encontrou o VOD; buscando o link do vídeo na página.")
     return kick.fontes_pela_pagina(url_vod)
 
 

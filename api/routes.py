@@ -100,14 +100,14 @@ def disparar_geracao_preview(data: PipelineRequest, background_tasks: Background
         caminho_completo = os.path.join(PASTA_TEMP, nome_arquivo)
 
         if os.path.exists(caminho_completo) and os.path.getsize(caminho_completo) > 0:
-            print(f"[Estúdio] Preview já existe para a chave: {chave_vod}")
+            registro_log.atividade('pipeline', f"[Estúdio] Preview já existe para a chave: {chave_vod}")
             return {
                 "status": "sucesso",
                 "mensagem": tr('preview.cache'),
                 "preview_url": f"/temp_clip_cache/{nome_arquivo}"
             }
 
-        print(f"[Estúdio] Gerando o preview para a chave: {chave_vod}")
+        registro_log.atividade('pipeline', f"[Estúdio] Gerando o preview para a chave: {chave_vod}")
         with preview_lock:
             if nome_arquivo not in previews_ativos:
                 previews_erros.pop(nome_arquivo, None)

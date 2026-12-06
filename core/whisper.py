@@ -20,6 +20,7 @@ import os
 import sys
 import threading
 from pathlib import Path
+from core import registro
 
 MODELO = "small"
 _PRECISOES_GPU = ("float16", "int8_float16", "int8")
@@ -44,7 +45,7 @@ def carregar_modelo():
         if _escolha is None:
             modelo, escolha = _primeira_carga(WhisperModel)
             _escolha = escolha
-            print(f"[Whisper] {MODELO.capitalize()} em {escolha[0].upper()}/{escolha[1]}.", flush=True)
+            registro.atividade('transcricao', f"[Whisper] {MODELO.capitalize()} em {escolha[0].upper()}/{escolha[1]}.")
             return modelo
         device, precisao = _escolha
     return _abrir(WhisperModel, device=device, compute_type=precisao)
@@ -86,7 +87,6 @@ def _primeira_carga(WhisperModel):
             list(segmentos)
             return modelo, ("cuda", precisao)
         except Exception as erro:
-            from core import registro
             registro.aviso('transcricao', f"Whisper: GPU indisponível ({erro}). Usando CPU.")
     return _abrir(WhisperModel, device="cpu", compute_type="int8"), ("cpu", "int8")
 

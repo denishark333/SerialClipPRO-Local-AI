@@ -95,7 +95,7 @@ def preparar_origem_youtube(entrada: str, pasta_temp: str, execucao=None):
     url_limpa = limpar_url_youtube(entrada)
     caminho_audio_local = None
     
-    print(f"Baixando apenas o áudio do YouTube para análise rápida: {url_limpa}")
+    registro.atividade('fonte', f"Baixando apenas o áudio do YouTube para análise rápida: {url_limpa}")
     
     # Mantém o áudio no formato original: sem baixar vídeo nem recodificar para M4A. Sem um formato só
     # de áudio (conexões restritas oferecem só áudio e vídeo juntos), aceita o melhor formato completo.
@@ -185,15 +185,15 @@ def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
     if entrada.startswith("http://") or entrada.startswith("https://"):
         if "youtube.com" in entrada or "youtu.be" in entrada:
             audio_analise_path, video_corte_fonte = preparar_origem_youtube(entrada, pasta_temp, execucao)
-            print("Fontes de áudio e vídeo do YouTube preparadas.")
+            registro.atividade('fonte', "Fontes de áudio e vídeo do YouTube preparadas.")
         else:
             audio_analise_path, video_corte_fonte = obter_fontes_cdn(entrada)
-            print("Link CDN da Twitch/Kick obtido com sucesso."
+            registro.atividade('fonte', "Link CDN da Twitch/Kick obtido com sucesso."
                   + (" Análise usará só o áudio." if audio_analise_path != video_corte_fonte else ""))
     else:
         video_corte_fonte = arquivo_local(entrada)
         audio_analise_path = video_corte_fonte
-        print(f"Usando o arquivo local: {video_corte_fonte}")
+        registro.atividade('fonte', f"Usando o arquivo local: {video_corte_fonte}")
         # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
         if not tem_audio(video_corte_fonte, execucao):
             raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
@@ -224,12 +224,12 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
                                                         stderr=subprocess.PIPE, text=not binario),
         orig_w, orig_h)
     if segmentos and modo_podcast(config_estudio):
-        print(f"[Podcast] Corte {idx+1}: " + ', '.join(
-            f"{s[0]:.1f}-{s[1]:.1f}s {'aberto' if s[2] == 'dividido' else 'close'}" for s in segmentos), flush=True)
+        registro.atividade('rostos', f"[Podcast] Corte {idx+1}: " + ', '.join(
+            f"{s[0]:.1f}-{s[1]:.1f}s {'aberto' if s[2] == 'dividido' else 'close'}" for s in segmentos))
     elif segmentos:
-        print(f"[Webcam] Corte {idx+1}: " + ', '.join(
+        registro.atividade('rostos', f"[Webcam] Corte {idx+1}: " + ', '.join(
             f"{s[0]:.1f}-{s[1]:.1f}s " + {'webcam': 'webcam', 'close': 'close (tela cheia)', 'conteudo': 'só conteúdo'}[s[2]]
-            for s in segmentos), flush=True)
+            for s in segmentos))
     if corte['palavras'] and len(corte['palavras']) > 0:
         srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
         try:
@@ -315,14 +315,14 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         opcoes_legenda = config_legenda()  # fixadas no início: todos os cortes usam as mesmas escolhas
         estilo = opcoes_legenda['estilo_legenda']
         config_estudio = carregar_config_estudio()
-        print('[Marca] ' + ('Ativa nesta execução.' if marca else 'Desativada ou sem imagem nesta execução.'))
+        registro.atividade('pipeline', '[Marca] ' + ('Ativa nesta execução.' if marca else 'Desativada ou sem imagem nesta execução.'))
         entrada = entrada.strip().strip('"').strip("'")
         if not entrada or not 1 <= max_cortes <= 50:
             raise ValueError(tr('pipeline.entrada_invalida'))
         modelo_llm = modelo_ia()
         atualizar_estado(tr('status.verificando_ollama', modelo=modelo_llm), 1, 1)
         verificar_ollama(execucao, modelo_llm)
-        print(f'[Curadoria] Ollama respondeu e {modelo_llm} está instalado. Iniciando preparação da mídia.')
+        registro.atividade('ia', f'[Curadoria] Ollama respondeu e {modelo_llm} está instalado. Iniciando preparação da mídia.')
         # Rascunhos existentes permanecem disponíveis até exclusão explícita.
         # -------------------------------------------------------------
         # PASSO 1: Obtenção inteligente (Áudio leve para YT / CDN / Local)
@@ -331,7 +331,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         audio_analise_path, video_corte_fonte = _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao)
 
         orig_w, orig_h = obter_dimensoes_video(video_corte_fonte, execucao)
-        print(f"Resolução de origem detectada pelo pipeline: {orig_w}x{orig_h}")
+        registro.atividade('pipeline', f"Resolução de origem detectada pelo pipeline: {orig_w}x{orig_h}")
 
         # -------------------------------------------------------------
         # PASSO 2: Mapeamento Inteligente, Transcrição e Curadoria
@@ -353,7 +353,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         )
 
         total_validos = len(cortes_validados)
-        print(f"Total de ganchos liberados para curadoria: {total_validos}")
+        registro.atividade('ia', f"Total de ganchos liberados para curadoria: {total_validos}")
 
         if total_validos == 0:
             raise ErroEsperado(tr('pipeline.sem_gancho'))
@@ -516,7 +516,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
             video_corte_fonte = arquivo_local(entrada)
 
         trecho_preview_mp4 = os.path.join(pasta_temp, nome_arquivo)
-        print(f"[Preview Isolado] Extraindo {DURACAO_PREVIEW} segundos para: {nome_arquivo}...")
+        registro.atividade('ffmpeg', f"[Preview Isolado] Extraindo {DURACAO_PREVIEW} segundos para: {nome_arquivo}...")
 
         cmd_preview = [
             "ffmpeg", "-y", "-ss", "00:01:00", "-i", video_corte_fonte,
@@ -561,7 +561,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
                     raise
 
         if os.path.exists(trecho_preview_mp4) and os.path.getsize(trecho_preview_mp4) > 0:
-            print(f"[Preview Isolado] Gerado com sucesso: {nome_arquivo}")
+            registro.atividade('ffmpeg', f"[Preview Isolado] Gerado com sucesso: {nome_arquivo}")
             os.replace(trecho_preview_mp4, os.path.join(PASTA_TEMP, nome_arquivo))
             return True
             

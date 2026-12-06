@@ -18,8 +18,10 @@ def run():
     from core.config import DATA_DIR, BASE_DIR
     from core import registro
     from core.version import APP_VERSION
-    # Sem console (o app instalado), os print viram a atividade do desktop.log, com data e rotação.
-    registro.configurar(DATA_DIR / 'logs', APP_VERSION, redirecionar_saida=sys.stdout is None)
+    # Sem console (o app instalado), a atividade vai para o desktop.log, com data e rotação. Com console
+    # (desenvolvimento), ela aparece no terminal, também com data e categoria.
+    registro.configurar(DATA_DIR / 'logs', APP_VERSION, console=sys.stdout is not None,
+                        redirecionar_saida=sys.stdout is None)
     import webview
     import uvicorn
     from core.local_server import LocalServer

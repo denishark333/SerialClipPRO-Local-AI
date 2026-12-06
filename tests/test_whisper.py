@@ -35,14 +35,18 @@ class CarregarModeloTests(unittest.TestCase):
                 patch('ctranslate2.get_cuda_device_count', return_value=gpus), \
                 patch('ctranslate2.get_supported_compute_types', return_value=set(precisoes)), \
                 contextlib.redirect_stdout(io.StringIO()) as saida:
-            # Avisos (GPU recusada) saem pelo registro do app, não pelo print.
+            # Avisos (GPU recusada) e a escolha feita saem pelo registro do app, não pelo print.
             avisos = Coletor()
-            logging.getLogger('clippro.transcricao').addHandler(avisos)
+            logger = logging.getLogger('clippro.transcricao')
+            nivel = logger.level
+            logger.setLevel(logging.INFO)
+            logger.addHandler(avisos)
             try:
                 primeiro = whisper.carregar_modelo()
                 segundo = whisper.carregar_modelo()
             finally:
-                logging.getLogger('clippro.transcricao').removeHandler(avisos)
+                logger.removeHandler(avisos)
+                logger.setLevel(nivel)
         return primeiro, segundo, classe, saida.getvalue() + '\n'.join(avisos.linhas)
 
     def test_usa_gpu_testada_com_a_melhor_precisao(self):

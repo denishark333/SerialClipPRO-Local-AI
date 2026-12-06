@@ -25,7 +25,10 @@ class LocalServerTests(unittest.TestCase):
             probe.bind(('127.0.0.1', 0))
             port = probe.getsockname()[1]
         script = '''
+import logging
 import sys
+# A mensagem de encerramento sai pelo registro do app (INFO), como no desktop e no main.
+logging.basicConfig(level=logging.INFO)
 from fastapi import FastAPI
 from starlette.responses import StreamingResponse
 import asyncio

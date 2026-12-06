@@ -288,7 +288,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
             lambda codec: entradas + ['-filter_complex', filtro, '-map', saida, '-map', '0:a'] + codec
                           + audio_final + [str(video)],
             lambda comando: executar_comando(comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                monitor=lambda t: print(f'[Revisão] Renderizando {dados["nome"]}: {t:.0f}s', flush=True)),
+                monitor=lambda t: registro.atividade('ffmpeg', f'[Revisão] Renderizando {dados["nome"]}: {t:.0f}s')),
             '[Revisão]')
         if nome_encoder is None:
             raise ErroFFmpeg(tr('ffmpeg.revisao'), resultado.stderr)

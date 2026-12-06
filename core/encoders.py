@@ -8,6 +8,7 @@ comando (filtros, entrada) e nenhum encoder é marcado.
 import json
 import math
 import threading
+from core import registro
 
 ENCODERS = (
     ('NVIDIA NVENC', ['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', '20']),
@@ -85,18 +86,17 @@ def renderizar(montar, executar, rotulo, ao_tentar=None):
     for nome, codec in codecs_renderizacao():
         if ao_tentar:
             ao_tentar(nome)
-        print(f'{rotulo}: tentando {nome}...', flush=True)
+        registro.atividade('ffmpeg', f'{rotulo}: tentando {nome}...')
         resultado = executar(montar(codec))
         if resultado.returncode == 0:
             if falharam:
                 with _lock:
                     _indisponiveis.update(falharam)
-                print(f'{rotulo}: {", ".join(falharam)} indisponível nesta máquina; '
-                      'será pulado nos próximos cortes.', flush=True)
-            print(f'{rotulo}: codificado com {nome}.', flush=True)
+                registro.atividade('ffmpeg', f'{rotulo}: {", ".join(falharam)} indisponível nesta máquina; '
+                      'será pulado nos próximos cortes.')
+            registro.atividade('ffmpeg', f'{rotulo}: codificado com {nome}.')
             return nome, resultado
         falharam.append(nome)
-        from core import registro
         registro.aviso('ffmpeg', f'{rotulo}: {nome} falhou: {_texto(resultado.stderr)[-500:]}')
     return None, resultado
 

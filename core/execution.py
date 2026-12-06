@@ -7,6 +7,7 @@ from pathlib import Path
 from core.textos import tr
 
 from core.config import estado_pipeline, estado_lock, formatar_tempo
+from core import registro
 
 
 class PipelineCancelado(Exception):
@@ -182,8 +183,8 @@ def vigiar_avanco(arquivo_progresso, limite, rotulo, relatar_apos=0):
         detalhe = (f"vídeo processado {dados.get('out_time', '?')}; velocidade {dados.get('speed', '?')}"
                    if dados else 'aguardando o primeiro progresso do FFmpeg')
         if sem_avanco >= relatar_apos:
-            print(f"{rotulo} {decorrido:.0f}s decorridos; {detalhe}; "
-                  f"{sem_avanco:.0f}s sem novo avanço observado.", flush=True)
+            registro.atividade('ffmpeg', f"{rotulo} {decorrido:.0f}s decorridos; {detalhe}; "
+                  f"{sem_avanco:.0f}s sem novo avanço observado.")
         if sem_avanco >= limite:
             raise SemAvanco(f"Sem avanço por {limite}s; FFmpeg encerrado")
     return monitorar
@@ -214,7 +215,6 @@ def executar_vigiado(comando, *, execucao, arquivo_progresso, rotulo, etapa, mon
     levanta ``ConexaoTravada`` com uma frase clara (``etapa`` é a chave de texto do que travou).
     ``monitor_extra(decorrido)`` roda junto com o vigia (a barra de progresso da varredura).
     """
-    from core import registro
     # Lidos na hora da chamada: os testes simulam uma queda com limites de poucos segundos.
     limite = LIMITE_SEM_AVANCO_REDE if limite is None else limite
     tentativas = TENTATIVAS_REDE if tentativas is None else tentativas

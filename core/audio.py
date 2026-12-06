@@ -5,6 +5,7 @@ from pathlib import Path
 from core.textos import tr
 from core.execution import executar_comando, executar_vigiado
 from core.erros import ErroFFmpeg
+from core import registro
 
 
 def medir_duracao(fonte, execucao=None):
@@ -37,7 +38,7 @@ def detectar_segmentos_narrativos(url_cdn: str, chunk_size: float = 15.0, execuc
     Com ``duracao`` e ``ao_progresso``, informa ``ao_progresso(segundos_lidos, duracao)``
     durante a varredura, que em VODs longas leva vários minutos.
     """
-    print("Mapeando blocos narrativos e de interação...")
+    registro.atividade('pipeline', "Mapeando blocos narrativos e de interação...")
     with tempfile.TemporaryDirectory(prefix='clippro_mapa_') as temporario:
         return _detectar(url_cdn, execucao, ignorar_inicio_segundos, retornar_detalhes, duracao, ao_progresso,
                          Path(temporario) / 'progresso.txt')
@@ -118,7 +119,7 @@ def _detectar(url_cdn, execucao, ignorar_inicio_segundos, retornar_detalhes, dur
         if len(pontos_selecionados) >= 50:
             break
             
-    print(f"{len(pontos_selecionados)} blocos de interesse mapeados com sucesso.")
+    registro.atividade('pipeline', f"{len(pontos_selecionados)} blocos de interesse mapeados com sucesso.")
     if retornar_detalhes:
         return {"picos": sorted(pontos_selecionados), "duracao": tempo_atual+1 if linhas else 0}
     return sorted(pontos_selecionados)
