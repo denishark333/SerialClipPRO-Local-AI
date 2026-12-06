@@ -189,15 +189,16 @@ export function PainelConfiguracoes({
             <label htmlFor="limite-cortes" className="text-slate-400 font-medium text-sm">{t('pipeline.limiteCortes')}</label>
             <span className="font-mono text-[#b3ff33] font-bold whitespace-nowrap">{t('pipeline.ateCortes', { total: maxCortes })}</span>
           </div>
-          <input 
-            type="range" 
-            id="limite-cortes"
-            min="1" 
-            max="50" 
-            value={maxCortes} 
-            onChange={(e) => setMaxCortes(e.target.value)}
-            className="accent-[#b3ff33] cursor-pointer bg-[#0e0a1a]"
-          />
+          {/* Mesmo controle dos outros sliders (BrandRange), com a barra inteira em azul-claro. */}
+          <div className="brand-range brand-range--azul" style={{ '--range-progress': `${(Number(maxCortes) - 1) / 49 * 100}%` }}>
+            <div className="brand-range__track">
+              <div className="brand-range__fill" />
+              <input type="range" id="limite-cortes" min="1" max="50" value={maxCortes}
+                aria-valuetext={t('pipeline.ateCortes', { total: maxCortes })}
+                onChange={(e) => setMaxCortes(e.target.value)} />
+            </div>
+            <div className="brand-range__ticks" aria-hidden="true">{[1, 13, 25, 38, 50].map(n => <span key={n}>{n}</span>)}</div>
+          </div>
         </div>
       </div>
 
