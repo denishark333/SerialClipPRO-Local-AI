@@ -1,4 +1,5 @@
 import React from 'react';
+import { YouTubeIcon, TwitchIcon, KickIcon, FolderIcon, GlobeIcon, ClickCursorIcon } from '../icons/Icons';
 import { useDialog } from '../layout/useDialog';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
@@ -9,6 +10,26 @@ const IDIOMAS_LIVE = ['pt', 'en', 'es', 'fr', 'de', 'it', 'ja', 'ko', 'auto'];
 
 // Pontos de partida editáveis (pipeline.presets.*). A IA recebe o texto como prioridade, não como molde.
 const PRESETS = ['nenhum', 'mmorpg', 'fps', 'chatting', 'podcast'];
+
+const BORDAS_PLATAFORMA = { youtube: 'border-red-500/40 hover:border-red-400/70', twitch: 'border-purple-400/40 hover:border-purple-300/70', kick: 'border-[#53fc18]/35 hover:border-[#53fc18]/65' };
+
+const ICONES_PLATAFORMA = { youtube: YouTubeIcon, twitch: TwitchIcon, kick: KickIcon };
+
+const PLATAFORMAS = [
+  { id: 'youtube', nome: 'YouTube', exemplo: 'https://www.youtube.com/watch?v=...' },
+  { id: 'twitch', nome: 'Twitch', exemplo: 'https://www.twitch.tv/videos/...' },
+  { id: 'kick', nome: 'Kick', exemplo: 'https://kick.com/canal/videos/...' },
+];
+
+function plataformaDoLink(texto) {
+  try {
+    const host = new URL(texto.trim()).hostname.toLowerCase();
+    return PLATAFORMAS.find(({ id }) => {
+      const dominio = id === 'youtube' ? 'youtube.com' : `${id}.${id === 'twitch' ? 'tv' : 'com'}`;
+      return host === dominio || host.endsWith(`.${dominio}`) || (id === 'youtube' && host === 'youtu.be');
+    })?.id;
+  } catch { return undefined; }
+}
 
 // O foco fica salvo entre execuções e pode ter sido escrito no outro idioma da interface.
 function presetDoFoco(foco) {
@@ -37,6 +58,16 @@ export function PainelConfiguracoes({
   ].filter(Boolean).join(' · ');
   const [selecionandoArquivo, setSelecionandoArquivo] = React.useState(false);
   const entradas = React.useRef({ arquivo: '', url: '' });
+  const [plataformaEscolhida, setPlataformaEscolhida] = React.useState('youtube');
+  const links = React.useRef({ youtube: '', twitch: '', kick: '' });
+  const plataforma = (modoInput === 'url' && plataformaDoLink(entrada)) || plataformaEscolhida;
+  const origem = PLATAFORMAS.find(item => item.id === plataforma);
+  function trocarPlataforma(nova) {
+    if (nova === plataforma) return;
+    links.current[plataforma] = entrada;
+    setPlataformaEscolhida(nova);
+    setEntrada(links.current[nova]);
+  }
   function trocarModo(modo) {
     if (modo === modoInput) return;
     entradas.current[modoInput] = entrada;
@@ -84,21 +115,20 @@ export function PainelConfiguracoes({
               disabled={selecionandoArquivo} onClick={() => trocarModo('arquivo')}
               className={`px-2 py-1 rounded-md text-[12px] font-medium transition-all ${modoInput === 'arquivo' ? 'bg-[#9333ea] text-white font-bold' : 'text-slate-400 hover:text-white'}`}
             >
-              📁 {t('pipeline.arquivo')}
+              <span className="flex items-center justify-center gap-1.5"><FolderIcon metallic className="h-4 w-4 shrink-0" />{t('pipeline.arquivo')}</span>
             </button>
             <button 
               disabled={selecionandoArquivo} onClick={() => trocarModo('url')}
               className={`px-2 py-1 rounded-md text-[12px] font-medium transition-all ${modoInput === 'url' ? 'bg-[#9333ea] text-white font-bold' : 'text-slate-400 hover:text-white'}`}
             >
-              🌐 {t('pipeline.link')}
+              <span className="flex items-center justify-center gap-1.5"><GlobeIcon metallic className="h-4 w-4 shrink-0" />{t('pipeline.link')}</span>
             </button>
           </div>
         </div>
 
-        {modoInput === 'arquivo' ? (
-          <div className="flex flex-col gap-2 mb-4 relative">
-            <div className="flex justify-between items-center">
-              <label className="text-sm text-slate-400 font-medium">{t('pipeline.videoComputador')}</label>
+        <div className="grid min-w-0">
+          <div aria-hidden={modoInput !== 'arquivo'} inert={modoInput !== 'arquivo'} data-active={modoInput === 'arquivo'} className="pipeline-source-panel flex min-w-0 flex-col gap-2 mb-4 relative">
+            <div className="flex h-5 justify-end items-center">
               {entrada && (
                 <div className="flex items-center gap-1 bg-[#b3ff33]/10 border border-[#b3ff33]/30 px-2 py-0.5 rounded-full" title={t('pipeline.caminhoInformado')}>
                   <span className="w-3.5 h-3.5 rounded-full bg-[#b3ff33] flex items-center justify-center text-black text-[9px] font-bold">✓</span>
@@ -106,21 +136,29 @@ export function PainelConfiguracoes({
                 </div>
               )}
             </div>
+            <div className="flex items-center gap-3">
             <button type="button" onClick={selecionarArquivo} disabled={selecionandoArquivo}
               title={entrada || t('pipeline.selecionarNoComputador')}
-              className="w-full min-w-0 bg-[#0e0a1a] border border-purple-500/60 rounded-xl p-3 text-sm text-left text-white hover:bg-purple-950 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50">
-              <span className="block font-semibold text-cyan-200">📁 {selecionandoArquivo ? t('pipeline.aguardandoSelecao') : entrada ? t('pipeline.trocarVideo') : t('pipeline.selecionarVideo')}</span>
-              {entrada && <span className="mt-1 block truncate text-xs text-slate-300">{entrada}</span>}
+              className="w-fit min-w-0 bg-[#0e0a1a] border border-purple-500/60 rounded-xl px-3 py-2.5 text-sm text-left text-white hover:bg-purple-950 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50">
+              <span className="flex items-center gap-2 font-semibold text-cyan-200"><FolderIcon metallic className="h-4 w-4 shrink-0" />{selecionandoArquivo ? t('pipeline.aguardandoSelecao') : entrada ? t('pipeline.trocarVideo') : t('pipeline.selecionarVideo')}</span>
             </button>
+            <ClickCursorIcon metallic className="h-6 w-6 shrink-0" />
+            </div>
+            {entrada && <span title={entrada} className="block truncate text-xs text-slate-300">{entrada}</span>}
             <span className="text-sm text-slate-400">{t('pipeline.dicaArquivo')}</span>
           </div>
-        ) : (
-          <div className="flex flex-col gap-2 mb-4 relative">
-            <div className="flex justify-between items-center">
-              <label className="text-sm text-slate-400 font-medium flex items-center gap-1.5">
-                {t('pipeline.urlTransmissao')}
-                {carregandoPreview && <span className="text-[10px] font-mono text-amber-400 animate-pulse">({t('pipeline.carregandoPreview')})</span>}
-              </label>
+          <div aria-hidden={modoInput !== 'url'} inert={modoInput !== 'url'} data-active={modoInput === 'url'} className="pipeline-source-panel flex min-w-0 flex-col gap-2 mb-4 relative">
+            <div role="group" aria-label={t('pipeline.plataforma')} className="mb-1 flex gap-1 rounded-xl border border-purple-800/60 bg-[#05070b] p-1">
+              {PLATAFORMAS.map(item => <button key={item.id} type="button" aria-pressed={plataforma === item.id}
+                onClick={() => trocarPlataforma(item.id)}
+                className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border ${BORDAS_PLATAFORMA[item.id]} px-2 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${plataforma === item.id ? 'bg-gradient-to-r from-purple-800/60 to-cyan-800/60 text-white' : 'text-slate-400 hover:text-white'}`}>
+                {React.createElement(ICONES_PLATAFORMA[item.id], { metallic: true, className: 'h-4 w-4 shrink-0 drop-shadow-[0_1px_1px_#0009]' })}
+                {item.nome}
+              </button>)}
+            </div>
+            <div className="flex h-5 justify-end items-center gap-2">
+              <label htmlFor="url-pipeline" className="sr-only">{t('pipeline.urlPlataforma', { plataforma: origem.nome })}</label>
+              {carregandoPreview && <span className="text-[10px] font-mono text-amber-400 animate-pulse">({t('pipeline.carregandoPreview')})</span>}
               {entrada && !carregandoPreview && (
                 <div className="flex items-center gap-1 bg-[#b3ff33]/10 border border-[#b3ff33]/30 px-2 py-0.5 rounded-full" title={t('pipeline.urlInformada')}>
                   <span className="w-3.5 h-3.5 rounded-full bg-[#b3ff33] flex items-center justify-center text-black text-[9px] font-bold">✓</span>
@@ -129,15 +167,22 @@ export function PainelConfiguracoes({
               )}
             </div>
             <input 
+              id="url-pipeline"
               type="text" 
               value={entrada} 
-              onChange={(e) => setEntrada(e.target.value)}
-              placeholder="https://www.twitch.tv/videos/..."
+              onChange={e => {
+                const valor = e.target.value;
+                const reconhecida = plataformaDoLink(valor);
+                if (reconhecida) setPlataformaEscolhida(reconhecida);
+                links.current[reconhecida || plataforma] = valor;
+                setEntrada(valor);
+              }}
+              placeholder={origem.exemplo}
               className="w-full bg-[#0e0a1a] border border-[#1f1633] rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#9333ea]"
             />
-            <p className="text-xs text-slate-500 mt-1.5">{t('pipeline.dicaUrl')}</p>
+            <p className="text-xs text-slate-500 mt-1.5">{t('pipeline.dicaUrlPlataforma', { plataforma: origem.nome })}</p>
           </div>
-        )}
+        </div>
 
         <div className="flex flex-col gap-2 mb-4">
           <div className="flex flex-wrap justify-between items-center gap-2 text-xs">

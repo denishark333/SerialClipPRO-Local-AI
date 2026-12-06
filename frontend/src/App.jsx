@@ -7,6 +7,7 @@ import { useI18n, useTAtual } from './i18n/useI18n';
 import { GalleryDialog } from './components/layout/GalleryDialog';
 import { Header } from './components/layout/Header';
 import { SeletorIdioma } from './components/layout/SeletorIdioma';
+import { Preferencias } from './components/layout/Preferencias';
 import { Footer } from './components/layout/Footer';
 import { Tabs } from './components/layout/Tabs';
 import { tamanho } from './tamanho';
@@ -272,7 +273,7 @@ function App() {
       
       <div>
         <Header estadoOllama={estadoOllama} />
-        <div className="mb-4 flex justify-start"><SeletorIdioma /></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><SeletorIdioma /><Preferencias /></div>
 
         <div className="w-full mx-auto flex flex-col gap-6">
           

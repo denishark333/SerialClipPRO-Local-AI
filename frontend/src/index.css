@@ -213,3 +213,24 @@ body {
 }
 
 .review-framing-body .brand-range { padding: 2px 0; }
+
+/* Shared grid cell reserves space for either source without moving the controls below. */
+.pipeline-source-panel {
+  grid-area: 1 / 1;
+  align-self: start;
+  transition: opacity 180ms ease, transform 180ms ease, visibility 180ms;
+}
+.pipeline-source-panel[data-active="false"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+}
+.pipeline-source-panel[data-active="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-source-panel { transition: none; transform: none; }
+}

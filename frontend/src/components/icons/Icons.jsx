@@ -1,26 +1,64 @@
-import React from 'react';
+import React, { useId } from 'react';
 
-export function TwitchIcon({ className = "w-4 h-4" }) {
+function PlatformSvg({ className, metallic, children, stroked = false }) {
+  const id = useId();
+  const color = metallic ? `url(#${id})` : 'currentColor';
+  return <svg className={className} viewBox="0 0 24 24" style={{ '--icon-fill': color }} fill={stroked ? 'none' : color}
+    stroke={stroked ? color : undefined} strokeWidth={stroked ? 1.8 : undefined} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {metallic && <defs><linearGradient id={id} x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stopColor="#64748b" />
+      <stop offset="0.25" stopColor="#e2e8f0" />
+      <stop offset="0.46" stopColor="#ffffff" />
+      <stop offset="0.5" stopColor="#94a3b8" />
+      <stop offset="0.72" stopColor="#cbd5e1" />
+      <stop offset="1" stopColor="#64748b" />
+    </linearGradient></defs>}
+    {children}
+  </svg>;
+}
+
+export function FolderIcon({ className = 'w-4 h-4', metallic = false }) {
+  return <PlatformSvg className={className} metallic={metallic}>
+    <path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v2H2V6Zm0 6h20v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7Z" />
+  </PlatformSvg>;
+}
+
+export function ClickCursorIcon({ className = 'w-5 h-5', metallic = false }) {
+  return <PlatformSvg className={className} metallic={metallic}>
+    <path d="M8 7v15l4-4 3.2 5 3-1.8-3.2-5.1H21L8 7Z" />
+    <path d="M7 1v3M2 4l2.5 1.5M1 9h3M3 14l2-2M12 3l-2 2" fill="none" stroke="var(--icon-fill)" strokeWidth="1.8" />
+  </PlatformSvg>;
+}
+
+export function GlobeIcon({ className = 'w-4 h-4', metallic = false }) {
+  return <PlatformSvg className={className} metallic={metallic} stroked>
+    <circle cx="12" cy="12" r="9" />
+    <ellipse cx="12" cy="12" rx="4" ry="9" />
+    <path d="M3 12h18M5 6.5c4 2 10 2 14 0M5 17.5c4-2 10-2 14 0" />
+  </PlatformSvg>;
+}
+
+export function TwitchIcon({ className = "w-4 h-4", metallic = false }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+    <PlatformSvg className={className} metallic={metallic}>
       <path d="M11.571 4.714h1.714v5.143H11.571zm4.714 0h1.714v5.143H16.285zM6.857 1.714L3.429 5.143v13.714h4.286V22.286l3.428-3.429h3.429l5.143-5.143V1.714H6.857zm12 12l-3.428 3.429h-3.429l-3 3v-3H5.714V3.429h13.143v10.285z"/>
-    </svg>
+    </PlatformSvg>
   );
 }
 
-export function KickIcon({ className = "w-4 h-4" }) {
+export function KickIcon({ className = "w-4 h-4", metallic = false }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+    <PlatformSvg className={className} metallic={metallic}>
       <path d="M3 3h6v6h3V6h3V3h6v6h-3v3h-3v3h3v3h3v3h-6v-3h-3v-3H9v6H3z"/>
-    </svg>
+    </PlatformSvg>
   );
 }
 
-export function YouTubeIcon({ className = "w-4 h-4" }) {
+export function YouTubeIcon({ className = "w-4 h-4", metallic = false }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+    <PlatformSvg className={className} metallic={metallic}>
       <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-    </svg>
+    </PlatformSvg>
   );
 }
 

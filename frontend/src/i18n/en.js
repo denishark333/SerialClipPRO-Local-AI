@@ -9,6 +9,7 @@ export default {
     entendi: 'Got it',
   },
   cabecalho: {
+    preferencias: 'Preferences',
     versao: 'Version {versao}',
     subtitulo: 'Professional VOD Pipeline • FastAPI + React • (NVENC)',
     motorAtivo: 'Local AI Engine Active',
@@ -89,6 +90,9 @@ export default {
     selecionarVideo: 'Choose video',
     dicaArquivo: 'Click to pick the video in the file explorer.',
     urlTransmissao: 'Stream URL',
+    plataforma: 'Video platform',
+    urlPlataforma: 'Video link · {plataforma}',
+    dicaUrlPlataforma: '{plataforma} video or VOD. Live streams in progress are not supported.',
     carregandoPreview: 'Loading preview...',
     urlInformada: 'URL provided',
     informada: 'Provided',
