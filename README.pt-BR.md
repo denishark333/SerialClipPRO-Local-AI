@@ -62,7 +62,7 @@ Cada corte pode levar a identidade do seu canal. Quando um corte é compartilhad
 - **A sua imagem, não a do app:** use sua logo, uma assinatura ou o endereço do canal em PNG. Com fundo transparente, ela fica sobre o vídeo sem um retângulo em volta. O Serial ClipPRO não coloca nenhuma marca própria.
 - **Configure uma vez:** na aba **Marca do Canal**, envie o PNG (até 5 MB e 4096 × 4096 pixels). O envio já ativa a marca d'água.
 - **Tamanho e posição:** ajuste a largura na simulação. Na posição **Divisão**, a marca acompanha a divisão entre webcam e conteúdo; em **Manual**, você escolhe a posição horizontal e vertical; **Topo** a deixa fixa em cima. No enquadramento **Podcast**, ela usa sempre o **Topo**.
-- **Clique em Salvar marca:** vale para todas as novas execuções. A **Revisão de Legendas** mantém a marca salva com aquele corte. Cortes já gerados não mudam.
+- **Clique em Salvar marca:** vale para todas as novas execuções. A **Revisão de Cortes** mantém a marca salva com aquele corte. Cortes já gerados não mudam.
 
 Para desligar, desmarque **Aplicar marca aos cortes** e salve; a imagem continua guardada para depois.
 
@@ -74,7 +74,7 @@ Na aba **Marca do Canal**, escolha a aparência das legendas independentemente d
 - **Dois estilos:** Clássico mostra a frase inteira de uma vez; Destaque deixa a palavra falada 22% maior. Ambos mantêm contorno e sombra para facilitar a leitura.
 - **Dez cores** e **tamanho de 80% a 130%**. Os cards de escolha mantêm um tamanho fixo de exemplo; a simulação à esquerda acompanha os ajustes.
 - **Embaixo, Divisão, Topo e Automática:** Embaixo e Topo mantêm a legenda na extremidade escolhida. Divisão usa a emenda entre webcam e conteúdo, voltando para baixo sem webcam ou no close. Automática mantém a legenda embaixo na Webcam + Conteúdo e no React. No Podcast, Divisão e Automática acompanham o plano: na emenda da tela dividida e embaixo no close.
-- **Salvamento automático:** as escolhas valem para novas execuções e ao aplicar a **Revisão de Legendas**, inclusive em cortes antigos. Funcionam com a marca desativada. Alterações durante uma execução valem para a próxima. A marca d'água continua sendo confirmada em **Salvar marca**.
+- **Salvamento automático:** as escolhas valem para novas execuções e ao aplicar a **Revisão de Cortes**, inclusive em cortes antigos. Funcionam com a marca desativada. Alterações durante uma execução valem para a próxima. A marca d'água continua sendo confirmada em **Salvar marca**.
 
 Bangers, amarelo, 100% e Automática continuam sendo os padrões. Escolher outra aparência só altera um vídeo existente quando ele é gerado novamente.
 
@@ -187,7 +187,7 @@ Cole esse caminho na barra de endereços do Explorador de Arquivos.
 | `tools` | FFmpeg e, se instalada, a aceleração NVIDIA. |
 | `atualizacao` | Instalador baixado pelo atualizador do app; apagado sozinho depois da atualização. |
 
-Cada corte avaliado pela IA mostra uma nota de 0 a 10 num círculo (vermelho de 0 a 3, amarelo de 4 a 7, verde de 8 a 10), calculada a partir das notas de interesse, clareza e desfecho; **Ver avaliação** mostra essas notas e o motivo, e **Ordenar por nota** põe os melhores primeiro (a Revisão de Legendas segue a mesma ordem). Sugestões automáticas e cortes antigos ficam sem nota.
+Cada corte avaliado pela IA mostra uma nota de 0 a 10 num círculo (vermelho de 0 a 3, amarelo de 4 a 7, verde de 8 a 10), calculada a partir das notas de interesse, clareza e desfecho; **Ver avaliação** mostra essas notas e o motivo, e **Ordenar por nota** põe os melhores primeiro (a Revisão de Cortes segue a mesma ordem). Sugestões automáticas e cortes antigos ficam sem nota.
 
 Excluir um corte da galeria não apaga as cópias já exportadas. O botão **Descarregar** permite escolher onde salvar um vídeo individual.
 
@@ -350,23 +350,25 @@ A marca d'água fica sempre no topo. Se escolher Topo também para a legenda, co
 
 As legendas aparecem em grupos de até 5 palavras, quebrando em pausas e finais de frase. Escolha fonte, estilo, cor, tamanho e posição em [Personalização das legendas](#personalização-das-legendas). As posições descritas acima para o Podcast valem para **Automática** e **Divisão**; **Topo** e **Embaixo** substituem esse comportamento. Os tempos vêm da transcrição; mudar a aparência não corrige erros de reconhecimento ou sincronização.
 
-## Revisão opcional de legendas (teste)
+## Revisão de cortes (teste)
 
 ![Editor de legendas com tempo e texto de cada grupo](assets/readme/06_legendas_pt.webp)
 
 Galeria e revisão usam a mesma ordenação: execuções mais recentes primeiro e número original do corte em ordem crescente dentro de cada execução. Edições não alteram essa ordem e exclusões não renumeram os demais. A revisão abre na lista de salvos; arquivos que existem apenas em Exportados ficam em um filtro separado. Os cards mostram a identificação da execução para distinguir números iguais de sessões diferentes.
 
-A aba **Revisão de Legendas** e o card abaixo de **Hardware & Pastas** permitem abrir os cortes com base disponível. O modal mostra o original horizontal para ouvir a fala e editar os grupos por início/fim em segundos. É possível corrigir texto, adicionar ou excluir grupos; os tempos devem estar em ordem e sem sobreposição. A sobreposição no player é apenas uma prévia de edição.
+A aba **Revisão de Cortes** e o card abaixo de **Hardware & Pastas** permitem abrir os cortes com base disponível. O modal mostra o original horizontal para ouvir a fala e editar os grupos por início/fim em segundos. É possível corrigir texto, adicionar ou excluir grupos; os tempos devem estar em ordem e sem sobreposição. A sobreposição no player é apenas uma prévia de edição.
+
+**Início e fim do corte** muda os limites do corte: digite os tempos, ajuste de 0,1 em 0,1 s ou use a posição atual do vídeo. Cortes novos guardam até 15 segundos antes e depois do intervalo escolhido; cortes antigos ficam limitados ao material já guardado. **Reproduzir seleção** toca só o intervalo e **Restaurar limites iniciais** volta à escolha original. As legendas acompanham os novos tempos e o enquadramento é recalculado para a seleção.
 
 **Enquadramento deste corte**, abaixo do player, abre o mesmo editor de enquadramento do Modo Estúdio sobre o original daquele corte: ligue ou desligue a webcam, mova ou redimensione o retângulo e mude a posição do conteúdo. A mudança vale só para aquele corte e fica salva na base de revisão dele depois de uma renderização válida; o padrão do Modo Estúdio não muda.
 
 A sobreposição no player é uma prévia simplificada de texto e sincronização: não representa a aparência nem a posição final da legenda. **Aparência da legenda ao reaplicar** resume as escolhas atuais da Marca do Canal, conferidas novamente antes da confirmação.
 
-**Aplicar e gerar corte corrigido** refaz somente a composição vertical, a marca e a legenda. Mantém a marca e o enquadramento salvos com o corte (ou o novo enquadramento escolhido) e aplica as **configurações atuais de legenda da Marca do Canal**, inclusive em cortes antigos. Após validação do vídeo, substitui o corte salvo. Cópias exportadas permanecem intactas: exporte novamente para atualizá-las. Em caso de erro de renderização, o vídeo anterior permanece disponível.
+**Aplicar e gerar corte corrigido** refaz somente o intervalo escolhido, a composição vertical, a marca e a legenda. Mantém a marca e o enquadramento salvos com o corte (ou o novo enquadramento escolhido) e aplica as **configurações atuais de legenda da Marca do Canal**, inclusive em cortes antigos. Após validação do vídeo, substitui o corte salvo. Cópias exportadas permanecem intactas: exporte novamente para atualizá-las. Em caso de erro de renderização, o vídeo anterior permanece disponível.
 
-As bases ficam em `cache_revisao/<id único>/`: original horizontal, marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes anteriores à mudança aparecem sem base de revisão.
+As bases ficam em `cache_revisao/<id único>/`: original horizontal (nos cortes novos, com a margem de 15 s), marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes gerados antes de existir a base de revisão aparecem como **Base indisponível** e não podem ser revisados.
 
-**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Legendas, Publicar). O botão **Como Funciona** no Pipeline, na galeria, na Marca do Canal, na Revisão de Legendas, na aba Social e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, os finais e as exportações. A limpeza também remove JSONs de transcrições/relatórios sem uso há mais de 30 dias, logs de atividade antigos e cache dos sites da aba Social, preservando os logins e o errors.log. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
+**Primeiros Passos**, **Como Usar** e **Limpar cache** ficam no lado direito das abas. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (Curadoria, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Cortes, Publicar). O botão **Como Funciona** no Pipeline, na galeria, na Marca do Canal, na Revisão de Cortes, na aba Social e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, os finais e as exportações. A limpeza também remove JSONs de transcrições/relatórios sem uso há mais de 30 dias, logs de atividade antigos e cache dos sites da aba Social, preservando os logins e o errors.log. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
 
 Ao aplicar uma revisão, frases não editadas mantêm o tempo real de cada palavra; nas editadas e nas bases antigas, o tempo é estimado pelo tamanho de cada palavra.
 

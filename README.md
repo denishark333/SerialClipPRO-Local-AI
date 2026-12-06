@@ -62,7 +62,7 @@ Every clip can carry your channel's identity. When a clip is shared or reposted,
 - **Your image, not the app's:** use your logo, a signature or your channel address as a PNG. With a transparent background, it sits over the video without a box around it. Serial ClipPRO adds no mark of its own.
 - **Set it up once:** in the **Channel Branding** tab, upload the PNG (up to 5 MB and 4096 × 4096 pixels). Uploading turns the watermark on.
 - **Size and position:** adjust the width on the simulation. In the **Between** position, the watermark follows the split between webcam and content; in **Manual**, you choose the horizontal and vertical position; **Top** keeps it fixed at the top. With the **Podcast** framing, it always uses **Top**.
-- **Click Save branding:** it applies to every new run. **Subtitle Review** keeps the watermark saved with that clip. Clips already generated are not changed.
+- **Click Save branding:** it applies to every new run. **Clip Review** keeps the watermark saved with that clip. Clips already generated are not changed.
 
 To turn it off, uncheck **Apply branding to clips** and save; the image stays saved for later.
 
@@ -74,7 +74,7 @@ In **Channel Branding**, choose the subtitle appearance independently of the wat
 - **Two styles:** Classic shows the whole phrase at once; Highlight makes the word being spoken 22% larger. Both keep the outline and shadow for readability.
 - **Ten colors** and **size from 80% to 130%**. The selection cards keep a fixed example size; the simulation on the left follows your adjustments.
 - **Bottom, Between, Top and Automatic:** Bottom and Top keep subtitles at the chosen edge. Between uses the webcam/content seam, falling back to the bottom without a webcam or in close-up shots. Automatic keeps subtitles at the bottom in Webcam + Content and React. In Podcast, both Between and Automatic follow the shot: at the seam in split screen and at the bottom in close-up.
-- **Automatically saved:** subtitle choices apply to new runs and when applying **Subtitle Review**, including older clips. They work with branding turned off. Changing them during a run affects the next run. Saving the watermark still uses **Save branding**.
+- **Automatically saved:** subtitle choices apply to new runs and when applying **Clip Review**, including older clips. They work with branding turned off. Changing them during a run affects the next run. Saving the watermark still uses **Save branding**.
 
 Bangers, yellow, 100% and Automatic remain the defaults. Choosing another appearance does not change an existing video until you regenerate it.
 
@@ -187,7 +187,7 @@ Paste this path into the File Explorer address bar.
 | `tools` | FFmpeg and, if installed, NVIDIA acceleration. |
 | `atualizacao` | Installer downloaded by the in-app updater; deleted automatically after the update. |
 
-Every clip rated by the AI shows a 0 to 10 score in a circle (red from 0 to 3, yellow from 4 to 7, green from 8 to 10), calculated from the interest, clarity and payoff scores; **Show evaluation** shows those scores and the reason, and **Sort by score** puts the best first (Subtitle Review follows the same order). Automatic suggestions and older clips have no score.
+Every clip rated by the AI shows a 0 to 10 score in a circle (red from 0 to 3, yellow from 4 to 7, green from 8 to 10), calculated from the interest, clarity and payoff scores; **Show evaluation** shows those scores and the reason, and **Sort by score** puts the best first (Clip Review follows the same order). Automatic suggestions and older clips have no score.
 
 Deleting a clip from the gallery does not delete copies already exported. The **Download** button lets you choose where to save a single video.
 
@@ -351,23 +351,25 @@ The watermark always goes at the top. If you also choose Top for subtitles, chec
 
 Subtitles appear in groups of up to 5 words, breaking on pauses and sentence endings. Choose their font, style, color, size and position in [Subtitle customization](#subtitle-customization). The Podcast subtitle positions described above apply to **Automatic** and **Between**; **Top** and **Bottom** override them. Timings come from the transcript; changing the appearance does not fix recognition or sync errors.
 
-## Optional subtitle review (beta)
+## Clip review (beta)
 
 ![Subtitle editor with timing and text for each group](assets/readme/06_legendas_en.webp)
 
 The gallery and the review use the same ordering: most recent runs first, and the clip's original number in ascending order within each run. Edits do not change this order and deletions do not renumber the rest. The review opens on the list of saved clips; files that exist only in Exports are in a separate filter (**Only in Exports**). The cards show the run identifier to tell apart equal numbers from different sessions.
 
-The **Subtitle Review** tab and the card below **Hardware & Folders** let you open clips that have a review source available. The modal shows the horizontal original so you can hear the speech and edit the groups by start/end in seconds. You can fix text and add or delete groups; timings must be in order with no overlap. The overlay on the player is only an editing preview.
+The **Clip Review** tab and the card below **Hardware & Folders** let you open clips that have a review source available. The modal shows the horizontal original so you can hear the speech and edit the groups by start/end in seconds. You can fix text and add or delete groups; timings must be in order with no overlap. The overlay on the player is only an editing preview.
+
+**Clip start and end** changes the clip's boundaries: type the times, nudge them by 0.1 s or use the video's current position. New clips keep up to 15 seconds before and after the chosen range; older clips are limited to the material already saved. **Play selection** plays only the range and **Restore initial boundaries** goes back to the original choice. Subtitles follow the new timings and the framing is recalculated for the selection.
 
 **Framing for this clip**, below the player, opens the same framing editor as Studio Mode over that clip's original: turn the webcam on or off, move or resize it, and change the content position. The change applies only to that clip and is saved in its review source after a successful render; the Studio Mode default does not change.
 
 The player overlay is a simplified text/timing preview: it does not represent the final subtitle appearance or position. **Subtitle appearance when reapplying** summarizes the current choices from Channel Branding, which are checked again before confirmation.
 
-**Apply and generate corrected clip** redoes only the vertical composition, branding and subtitles. It keeps the watermark and framing saved with the clip (or your new framing), and applies the **current subtitle settings from Channel Branding**, including when editing older clips. Once the video is validated, it replaces the saved clip. Exported copies are left untouched: export again to update them. If rendering fails, the previous video stays available.
+**Apply and generate corrected clip** redoes only the chosen range, the vertical composition, branding and subtitles. It keeps the watermark and framing saved with the clip (or your new framing), and applies the **current subtitle settings from Channel Branding**, including when editing older clips. Once the video is validated, it replaces the saved clip. Exported copies are left untouched: export again to update them. If rendering fails, the previous video stays available.
 
-Review sources live in `cache_revisao/<unique id>/`: the horizontal original, the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before this change show up without a review source.
+Review sources live in `cache_revisao/<unique id>/`: the horizontal original (with the 15 s margin for new clips), the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before review sources existed show **Base unavailable** and cannot be reviewed.
 
-**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Subtitle Review, Publish). The **How it Works** button in the Pipeline, the gallery, Channel Branding, Subtitle Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, final clips and exports stay. Cleanup also removes transcript/report JSON files unused for more than 30 days, old activity logs and Social website cache, keeping website logins and errors.log. The pipeline, applying a review and clearing the cache cannot run at the same time.
+**First Steps**, **How to Use** and **Clear cache** sit on the right side of the tabs. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (Curation, Channel Branding), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Clip Review, Publish). The **How it Works** button in the Pipeline, the gallery, Channel Branding, Clip Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, final clips and exports stay. Cleanup also removes transcript/report JSON files unused for more than 30 days, old activity logs and Social website cache, keeping website logins and errors.log. The pipeline, applying a review and clearing the cache cannot run at the same time.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 

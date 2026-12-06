@@ -4,6 +4,15 @@
 
 Notas das versões, da mais recente para a mais antiga. As entradas descrevem cada lançamento; para conhecer os recursos atuais e as instruções de uso, veja o [README em português](README.pt-BR.md).
 
+## Em desenvolvimento
+
+- **Revisão de Cortes:** a antiga Revisão de Legendas agora ajusta também o início e o fim de cada corte. Cortes novos guardam até 15 segundos antes e depois; **Reproduzir seleção** confere o intervalo e **Restaurar limites iniciais** volta à escolha original. As legendas acompanham os novos tempos. Cortes antigos podem ser ajustados dentro do material já salvo.
+- **Cada corte baixado uma vez só:** a margem da revisão vem no mesmo download do corte, em vez de um segundo download. Se guardar a margem falhar, o corte fica salvo sem ela e a execução continua.
+- **YouTube mais estável:** o áudio baixado é reaproveitado no pipeline e na extração dos cortes, e os links só são consultados de novo quando falham, o que evita bloqueios por excesso de consultas. Quando o YouTube bloqueia a rede ("confirme que você não é um robô"), o app mostra uma frase clara em vez de um erro genérico.
+- **Escolha da plataforma no pipeline:** no modo Link, botões de YouTube, Twitch e Kick mostram um exemplo de link de cada uma, e um link colado escolhe a plataforma sozinho.
+- **Avisos e licenças de terceiros** vão junto no pacote instalado.
+- **Registro mais completo:** o andamento do pipeline (fonte, transcrição, rostos, IA e FFmpeg) vai para o desktop.log, com data e categoria.
+
 ## 3.2.4
 
 - **Mais opções de legenda:** nove fontes, Clássico e Destaque para cada uma, dez cores, tamanho ajustável e quatro posições, com grade de fluxogramas por fonte e simulação interativa na Marca do Canal.
