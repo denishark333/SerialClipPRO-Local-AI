@@ -10,6 +10,5 @@ cryptography>=42
 # O atualizador valida o certificado do GitHub pelo Windows (raízes baixadas na hora, antivírus).
 truststore>=0.10
 pydantic>=2
-torch
-
+# Marca d'água e prévias de imagem (core/branding.py, api/branding.py).
 Pillow
