@@ -152,6 +152,10 @@ TEXTOS = {
     'link.sem_audio_hibrido': ('Não foi possível obter uma fonte de áudio para o modo híbrido.', 'Could not get an audio source for hybrid mode.'),
     'link.youtube_sem_audio': ('O áudio do YouTube não foi gerado.', 'The YouTube audio was not generated.'),
     'link.youtube_falhou': ('Falha ao preparar YouTube: {erro}', 'Failed to prepare YouTube: {erro}'),
+    'link.youtube_bloqueado': ('O YouTube bloqueou temporariamente esta rede (pediu para confirmar que não é um robô). '
+                               'Não é um problema do vídeo: tente de novo mais tarde ou use outra rede.',
+                               'YouTube has temporarily blocked this network (it asked to confirm you are not a bot). '
+                               'This is not a problem with the video: try again later or use another network.'),
 
     # --- Pipeline ---
     'pipeline.em_andamento': ('Já existe uma execução em andamento.', 'A run is already in progress.'),

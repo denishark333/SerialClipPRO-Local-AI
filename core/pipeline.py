@@ -17,7 +17,7 @@ from core.config import (
     carregar_config_estudio, formatar_tempo
 )
 from core.branding import snapshot as snapshot_marca, filtro_marca, config_legenda
-from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live
+from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live, eh_bloqueio_youtube
 from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR, AMOSTRADOS
 from core.transcription import salvar_json
 from core.subtitles import filtro_legenda, escrever_legenda
@@ -109,16 +109,21 @@ def preparar_origem_youtube(entrada: str, pasta_temp: str, execucao=None):
     
     print(f"Baixando apenas o áudio do YouTube para análise rápida: {url_limpa}")
     
-    # Mantém o áudio no formato original: sem baixar vídeo nem recodificar para M4A.
+    # Mantém o áudio no formato original: sem baixar vídeo nem recodificar para M4A. Sem um formato só
+    # de áudio (conexões restritas oferecem só áudio e vídeo juntos), aceita o melhor formato completo.
+    # O áudio é pequeno (cerca de 1 MB por minuto em opus): o download leva segundos.
     ydl_opts_audio = {
         'outtmpl': os.path.join(pasta_temp, 'origem.%(ext)s'),
-        'format': 'bestaudio',
+        'format': 'bestaudio/best',
         'noplaylist': True,
         'socket_timeout': 15,
-        'retries': 2,
-        'fragment_retries': 2,
+        # Quedas de rede passageiras: o yt-dlp tenta de novo do ponto em que parou.
+        'retries': 5,
+        'fragment_retries': 5,
         'quiet': True,
         'no_warnings': True,
+        # A barra de progresso do yt-dlp iria para o desktop.log; a tela já recebe o progresso pelo hook.
+        'noprogress': True,
     }
 
     def progresso(dados):
@@ -160,6 +165,9 @@ def preparar_origem_youtube(entrada: str, pasta_temp: str, execucao=None):
     except Exception as e:
         if execucao:
             execucao.verificar()
+        # Bloqueio da rede pelo YouTube: a frase própria, sem o prefixo técnico e sem insistir.
+        if eh_bloqueio_youtube(e):
+            raise ErroEsperado(tr('link.youtube_bloqueado'), categoria='fonte') from e
         # Falha da plataforma, da rede ou do disco: frase clara, sem traceback. Outra coisa (um bug)
         # segue com a causa encadeada, para o traceback no errors.log apontar onde foi.
         if type(e).__module__.startswith('yt_dlp') or isinstance(e, (OSError, ValueError)):

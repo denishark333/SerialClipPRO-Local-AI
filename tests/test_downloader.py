@@ -87,7 +87,12 @@ class DownloaderTests(unittest.TestCase):
                 # O link vem antes do download, para recusar lives sem baixar nada.
                 opcoes = ydl.call_args_list[1].args[0]
                 self.assertEqual(opcoes['outtmpl'], str(Path(pasta) / 'origem.%(ext)s'))
-                self.assertEqual(opcoes['format'], 'bestaudio')
+                # Sem formato só de áudio (conexão restrita), aceita o completo em vez de falhar.
+                self.assertEqual(opcoes['format'], 'bestaudio/best')
+                self.assertEqual((opcoes['retries'], opcoes['fragment_retries']), (5, 5))
+                # A barra do yt-dlp não vai para o desktop.log; o progresso da tela vem do hook.
+                self.assertTrue(opcoes['noprogress'])
+                self.assertEqual(len(opcoes['progress_hooks']), 1)
                 self.assertNotIn('postprocessors', opcoes)
                 self.assertEqual(ydl.call_args_list[0].args[0], {
                     'quiet': True, 'no_warnings': True, 'skip_download': True,

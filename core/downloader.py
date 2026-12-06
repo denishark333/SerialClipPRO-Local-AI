@@ -8,6 +8,22 @@ from core import kick
 
 
 
+#: Verificação de robô do YouTube: bloqueio pela reputação do IP, não pelo vídeo. O texto do yt-dlp
+#: usa o apóstrofo reto ou o tipográfico ("you're" / "you’re").
+_BLOQUEIO_YOUTUBE = re.compile(r"confirm you.?re not a bot", re.I)
+
+
+class BloqueioYoutube(ValueError):
+    """O YouTube recusou esta rede. Tentar de novo na hora não adianta e pode prolongar o bloqueio."""
+
+    def __init__(self):
+        super().__init__(tr('link.youtube_bloqueado'))
+
+
+def eh_bloqueio_youtube(erro) -> bool:
+    return isinstance(erro, BloqueioYoutube) or bool(_BLOQUEIO_YOUTUBE.search(str(erro)))
+
+
 def recusar_live(info: dict) -> None:
     """Lives não têm começo fixo nem links duráveis: a varredura só ouviria os minutos
     seguintes e os trechos sumiriam da janela da transmissão antes do corte."""
@@ -27,7 +43,9 @@ def extrair_info(opcoes: dict, url: str) -> dict:
         if "kick.com" in url and re.search(r"HTTP Error (403|404)", texto):
             raise ValueError(tr('link.kick_api')) from erro
         # Os casos mais comuns numa frase clara, no idioma da interface; os outros seguem com o
-        # texto técnico. "Sign in to confirm you're not a bot" (YouTube) não é vídeo privado: fica de fora.
+        # texto técnico. "Sign in to confirm you're not a bot" (YouTube) não é vídeo privado: vem antes.
+        if eh_bloqueio_youtube(texto):
+            raise BloqueioYoutube() from erro
         if re.search(r"does not exist|has been removed|no longer available|video (is )?unavailable|"
                      r"HTTP Error 404|not found", texto, re.I):
             raise ValueError(tr('link.inexistente')) from erro

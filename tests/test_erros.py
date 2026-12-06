@@ -81,11 +81,16 @@ class LiveTests(unittest.TestCase):
             self.assertIn(esperado, str(contexto.exception))
             self.assertNotIn('does not exist', str(contexto.exception))
 
-    def test_verificacao_de_robo_do_youtube_nao_vira_video_privado(self):
-        erro = yt_dlp.utils.DownloadError("ERROR: [youtube] abc: Sign in to confirm you're not a bot")
-        with self.assertRaises(ValueError) as contexto:
-            self.extrair(erro=erro)
-        self.assertIn('Não foi possível abrir o link', str(contexto.exception))
+    def test_verificacao_de_robo_do_youtube_e_bloqueio_da_rede_e_nao_video_privado(self):
+        from core.downloader import BloqueioYoutube
+        # O log real de 05/12 trazia o apóstrofo tipográfico; o yt-dlp também usa o reto.
+        for apostrofo in ("'", "’"):
+            erro = yt_dlp.utils.DownloadError(f"\x1b[0;31mERROR:\x1b[0m [youtube] abc: Sign in to confirm you{apostrofo}re "
+                                              "not a bot. This helps protect our community.")
+            with self.subTest(apostrofo=apostrofo), self.assertRaises(BloqueioYoutube) as contexto:
+                self.extrair(erro=erro)
+            self.assertIn('bloqueou temporariamente esta rede', str(contexto.exception))
+            self.assertNotIn('privado', str(contexto.exception))
 
     def test_link_quebrado_sem_codigos_de_cor(self):
         erro = yt_dlp.utils.DownloadError('\x1b[0;31mERROR:\x1b[0m Unsupported URL: https://exemplo.com')

@@ -82,6 +82,24 @@ class ErroEsperadoTests(unittest.TestCase):
             self.assertNotIsInstance(bug.exception, ErroEsperado)
             self.assertIsInstance(bug.exception.__cause__, TypeError)
 
+    def test_bloqueio_do_youtube_tem_frase_propria_na_consulta_e_no_download(self):
+        from core.downloader import BloqueioYoutube
+        bloqueio_no_download = DownloadError("ERROR: [youtube] abc: Sign in to confirm you’re not a bot")
+        for onde, consulta, download in [('consulta', BloqueioYoutube(), None),
+                                          ('download', 'https://cdn/video', bloqueio_no_download)]:
+            with self.subTest(onde=onde), tempfile.TemporaryDirectory() as pasta, \
+                    patch.object(pipeline, 'obter_stream_youtube',
+                                 side_effect=consulta if isinstance(consulta, Exception) else None,
+                                 return_value=consulta), \
+                    patch.object(pipeline.yt_dlp, 'YoutubeDL') as ydl:
+                ydl.return_value.__enter__.return_value.download.side_effect = download
+                with self.assertRaises(ErroEsperado) as contexto:
+                    pipeline.preparar_origem_youtube('https://youtu.be/abc', pasta)
+                self.assertEqual(contexto.exception.categoria, 'fonte')
+                # Só a frase do bloqueio, sem o prefixo "Falha ao preparar YouTube" nem o texto do yt-dlp.
+                self.assertTrue(str(contexto.exception).startswith('O YouTube bloqueou temporariamente'))
+                self.assertNotIn('Sign in', str(contexto.exception))
+
 
 class FalhasDoPreviewTests(unittest.TestCase):
     def test_guarda_so_as_falhas_mais_recentes(self):
