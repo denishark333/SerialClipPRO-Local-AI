@@ -82,7 +82,10 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   async function abrir(id) {
     try {
       const dados = await (await apiFetch(`/revisao/clips/${id}`)).json();
-      setCorte({ ...dados, inicio_corte: dados.inicio_corte ?? 0, fim_corte: dados.fim_corte ?? dados.duracao });
+      // Bases salvas antes do arredondamento guardam resíduos da subtração (10.450000000000001).
+      const limite = (valor, padrao) => Math.min(dados.duracao, Math.round((valor ?? padrao) * 1000) / 1000);
+      setCorte({ ...dados, inicio_corte: limite(dados.inicio_corte, 0), fim_corte: limite(dados.fim_corte, dados.duracao),
+        inicio_inicial: limite(dados.inicio_inicial, 0), fim_inicial: limite(dados.fim_inicial, dados.duracao) });
       setEnquadramento(configParaEnquadramento(dados.config));
       setEnquadramentoAlterado(false); setErroOriginal(false);
       reproduzindoSelecao.current = false;

@@ -73,6 +73,8 @@ def preparar(origem, destino, execucao):
             palavra['start'] = max(palavra['start'], anterior['end'])
         if palavra['end'] > palavra['start']:
             unicas.append(palavra)
-    return dict(duracao=b-a, inicio_corte=inicio-a, fim_corte=fim-a,
-                inicio_inicial=inicio-a, fim_inicial=fim-a,
+    # Arredondados: a subtração deixa resíduos (10.450000000000001) que o campo do início mostrava crus.
+    inicio_base, fim_base = round(inicio - a, 3), round(fim - a, 3)
+    return dict(duracao=b-a, inicio_corte=inicio_base, fim_corte=fim_base,
+                inicio_inicial=inicio_base, fim_inicial=fim_base,
                 origem_inicio=a, legendas=grupos_para_revisao(unicas), versao_base=2)

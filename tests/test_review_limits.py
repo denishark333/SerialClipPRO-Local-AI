@@ -54,6 +54,21 @@ class LimitesTests(TestCase):
             palavras = [p for g in dados['legendas'] for p in g['palavras']]
             self.assertEqual([p['start'] for p in palavras], [0, 16, 35])
 
+    def test_limites_da_base_sao_arredondados(self):
+        # 25.3 - 14.85 dá 10.450000000000001: o campo do início mostrava o resíduo cru.
+        with tempfile.TemporaryDirectory() as pasta, \
+                patch.object(review_margin, 'executar_comando', return_value=subprocess.CompletedProcess([], 0, '50')), \
+                patch('core.whisper.carregar_modelo', return_value='modelo'), \
+                patch('core.hybrid._transcrever_amostra', return_value={'segmentos': []}):
+            ampliado = Path(pasta)/'ampliado.mp4'
+            ampliado.write_bytes(b'video')
+            origem = dict(inicio=25.3, fim=44.7, a=14.85, b=59.7, ampliado=str(ampliado), duracao=100., termos='',
+                          idioma='pt', transcricao={'amostragem': [{'inicio': 0, 'fim': 100}], 'palavras': []})
+            dados = review_margin.preparar(origem, Path(pasta)/'reserva.mp4', Execucao())
+        self.assertNotEqual(25.3 - 14.85, 10.45)
+        self.assertEqual((dados['inicio_corte'], dados['fim_corte']), (10.45, 29.85))
+        self.assertEqual((dados['inicio_inicial'], dados['fim_inicial']), (10.45, 29.85))
+
     def test_api_rejeita_limites_invalidos_antes_de_agendar_render(self):
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
