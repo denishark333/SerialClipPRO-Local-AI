@@ -12,6 +12,9 @@ const canais = [
   { nome: 'GitHub', url: 'https://github.com/denishark333/SerialClipPRO-Local-AI', Icon: GitHubIcon, cor: 'text-slate-200' },
 ];
 
+// Lido uma vez ao abrir o app: chamar Date durante o render não é puro.
+const ANO = new Date().getFullYear();
+
 export function Footer() {
   const { t } = useI18n();
   return (
@@ -35,7 +38,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="border-t border-white/5 pt-5 pb-2 text-xs text-gray-400">
-        <p>Powered by <strong className="text-gray-300">Serial Healer</strong> © {new Date().getFullYear()}</p>
+        <p>Powered by <strong className="text-gray-300">Serial Healer</strong> © {ANO}</p>
         <p className="mt-3">{t('rodape.desenvolvimento')}</p>
       </div>
     </footer>
