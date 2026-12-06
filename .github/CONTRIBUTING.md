@@ -39,7 +39,7 @@ Requirements: Windows, Python, Node, FFmpeg/ffprobe on the PATH and [Ollama](htt
 
 ```powershell
 python -m venv venv
-venv\Scripts\python.exe -m pip install -r requirements.txt
+venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
 cd frontend
 npm ci
 npm run build
@@ -57,15 +57,17 @@ You can build your own installer with `scripts/build_installer.ps1 -SemAssinatur
 2. Fork the repository and create a branch from `main`.
 3. **Keep each PR to one subject.** Small, focused PRs are reviewed faster.
 4. Test your change in the running app with real media.
-5. Before opening the PR, run in `frontend/`:
+5. Before opening the PR, run in the repository root and in `frontend/`:
    ```powershell
+   venv\Scripts\python.exe -m ruff check --select F .
+   cd frontend
    npm run lint
    npm run check:i18n
    npm run build
    ```
 6. Fill in the Pull Request template.
 
-The maintainer runs the project's internal test suite and tests the change in the app before merging. A PR may be accepted, sent back with requested changes, or declined with an explanation.
+The test suite and both linters run automatically on every PR (GitHub Actions). The maintainer also tests the change in the app before merging. A PR may be accepted, sent back with requested changes, or declined with an explanation.
 
 ## Project rules
 

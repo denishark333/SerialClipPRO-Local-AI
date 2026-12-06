@@ -39,7 +39,7 @@ Requisitos: Windows, Python, Node, FFmpeg/ffprobe no PATH e o [Ollama](https://o
 
 ```powershell
 python -m venv venv
-venv\Scripts\python.exe -m pip install -r requirements.txt
+venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
 cd frontend
 npm ci
 npm run build
@@ -57,15 +57,17 @@ Você pode gerar o seu próprio instalador com `scripts/build_installer.ps1 -Sem
 2. Faça um fork do repositório e crie uma branch a partir da `main`.
 3. **Um assunto por PR.** PRs pequenos e focados são revisados mais rápido.
 4. Teste a mudança no app rodando, com mídia real.
-5. Antes de abrir o PR, rode em `frontend/`:
+5. Antes de abrir o PR, rode na raiz do repositório e em `frontend/`:
    ```powershell
+   venv\Scripts\python.exe -m ruff check --select F .
+   cd frontend
    npm run lint
    npm run check:i18n
    npm run build
    ```
 6. Preencha o modelo de Pull Request.
 
-O mantenedor roda a suíte de testes interna do projeto e testa a mudança no app antes do merge. Um PR pode ser aceito, devolvido com pedidos de ajuste ou recusado com explicação.
+A suíte de testes e os dois lints rodam automaticamente em todo PR (GitHub Actions). O mantenedor também testa a mudança no app antes do merge. Um PR pode ser aceito, devolvido com pedidos de ajuste ou recusado com explicação.
 
 ## Regras do projeto
 

@@ -3,7 +3,7 @@ import re
 import unittest
 from unittest.mock import patch
 
-from core import interface, textos
+from core import interface
 from core.curation_status import mensagem_conclusao, resumir_curadoria
 from core.erros import resumir_ffmpeg
 from core.textos import TEXTOS, tr

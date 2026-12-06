@@ -18,7 +18,7 @@ from core.config import (
 )
 from core.branding import snapshot as snapshot_marca, filtro_marca, config_legenda
 from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live, eh_bloqueio_youtube
-from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR, AMOSTRADOS
+from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR
 from core.transcription import salvar_json
 from core.subtitles import filtro_legenda, escrever_legenda
 from core.composition import compor_video, posicao_da_legenda, modo_podcast

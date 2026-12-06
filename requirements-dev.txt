@@ -1,0 +1,2 @@
+# Ferramentas de desenvolvimento, fora do ambiente do instalador. A mesma versão roda na CI (testes.yml).
+ruff==0.17.6
