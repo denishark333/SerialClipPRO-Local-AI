@@ -4,6 +4,7 @@ from core.textos import tr
 import yt_dlp
 
 from core import kick
+from core.plataformas import plataforma
 from core.erros import ErroEsperado
 from core import registro
 
@@ -46,7 +47,7 @@ def extrair_info(opcoes: dict, url: str) -> dict:
         texto = re.sub(r"\x1b\[[0-9;]*m", "", str(erro)).replace("ERROR: ", "").strip()
         if re.search(r"is (currently )?offline|not (currently )?live", texto, re.I):
             raise ValueError(tr('link.offline')) from erro
-        if "kick.com" in url and re.search(r"HTTP Error (403|404)", texto):
+        if plataforma(url) == 'kick' and re.search(r"HTTP Error (403|404)", texto):
             raise ValueError(tr('link.kick_api')) from erro
         # Os casos mais comuns numa frase clara, no idioma da interface; os outros seguem com o
         # texto técnico. "Sign in to confirm you're not a bot" (YouTube) não é vídeo privado: vem antes.
@@ -67,7 +68,7 @@ def _extrair(url_vod: str) -> dict:
     }
 
     # Define o formato compatível para YouTube vs Twitch/Kick
-    if "youtube.com" in url_vod or "youtu.be" in url_vod:
+    if plataforma(url_vod) == 'youtube':
         ydl_opts['format'] = 'best[ext=mp4]/best'
     else:
         ydl_opts['format'] = 'best'

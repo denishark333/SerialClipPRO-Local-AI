@@ -96,11 +96,5 @@ class TwitchPreviewTests(unittest.TestCase):
             self.assertEqual(json.loads(routes.get_frame_base(entrada).body)['url'], resposta['preview_url'])
             self.assertEqual(routes.disparar_geracao_preview(PipelineRequest(entrada=entrada), BackgroundTasks())['status'], 'sucesso')
 
-    def test_identificacao_pelo_dominio(self):
-        self.assertTrue(pipeline.eh_url_twitch('https://m.twitch.tv/videos/123'))
-        self.assertFalse(pipeline.eh_url_twitch('https://youtube.com/watch?v=twitch.tv'))
-        self.assertFalse(pipeline.eh_url_twitch('https://twitch.tv.example/videos/123'))
-
-
 if __name__ == '__main__':
     unittest.main()

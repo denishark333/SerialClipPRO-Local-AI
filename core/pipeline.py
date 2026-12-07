@@ -10,6 +10,7 @@ import uuid
 import math
 from urllib.parse import urlsplit
 import yt_dlp
+from core.plataformas import limpar_entrada, plataforma
 
 from core.config import (
     PASTA_TEMP, PASTA_DESTINO,
@@ -42,7 +43,7 @@ def limpar_url_youtube(url: str) -> str:
     if not isinstance(url, str):
         return str(url or "")
     url = url.strip()
-    if not url or ("youtube.com" not in url and "youtu.be" not in url):
+    if not url or plataforma(url) != 'youtube':
         return url
     try:
         parsed = urlsplit(url)
@@ -183,8 +184,9 @@ def obter_dimensoes_video(caminho_ou_url, execucao=None):
 
 def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
     """(áudio da análise, vídeo dos cortes) pela origem: YouTube, Twitch/Kick ou arquivo local."""
-    if entrada.startswith("http://") or entrada.startswith("https://"):
-        if "youtube.com" in entrada or "youtu.be" in entrada:
+    origem = plataforma(entrada)
+    if origem != 'arquivo':
+        if origem == 'youtube':
             audio_analise_path, video_corte_fonte = preparar_origem_youtube(entrada, pasta_temp, execucao)
             registro.atividade('fonte', "Fontes de áudio e vídeo do YouTube preparadas.")
         else:
@@ -203,9 +205,10 @@ def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
 
 def _resolvedor_de_links(entrada, modo_curadoria):
     """Função que pede links novos à plataforma (os de CDN vencem durante análises longas); None se local."""
-    if not entrada.startswith(("http://", "https://")):
+    origem = plataforma(entrada)
+    if origem == 'arquivo':
         return None
-    if "youtube.com" in entrada or "youtu.be" in entrada:
+    if origem == 'youtube':
         # Renova só o vídeo: renovar_fontes preserva o áudio local já baixado.
         return lambda: obter_stream_youtube(limpar_url_youtube(entrada))
     return lambda: obter_fontes_cdn(entrada)
@@ -317,7 +320,7 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         estilo = opcoes_legenda['estilo_legenda']
         config_estudio = carregar_config_estudio()
         registro.atividade('pipeline', '[Marca] ' + ('Ativa nesta execução.' if marca else 'Desativada ou sem imagem nesta execução.'))
-        entrada = entrada.strip().strip('"').strip("'")
+        entrada = limpar_entrada(entrada)
         if not entrada or not 1 <= max_cortes <= 50:
             raise ValueError(tr('pipeline.entrada_invalida'))
         # Antes de baixar ou transcrever: sem espaço, a execução falharia no meio, depois de muito tempo.
@@ -447,13 +450,13 @@ def validar_video(caminho, execucao=None, exigir_audio=True):
 def obter_chave_unica(entrada: str) -> str:
     """Extrai o ID da VOD da Twitch ou gera um hash único seguro para qualquer outro link ou arquivo."""
     # Igual à limpeza do pipeline: com ou sem aspas, o mesmo vídeo tem a mesma chave.
-    entrada = (entrada or '').strip().strip('"').strip("'")
+    entrada = limpar_entrada(entrada)
     if not entrada:
         return "default"
     
     # Tenta extrair o ID numérico de uma VOD da Twitch (ex: twitch.tv/videos/123456789)
     twitch_match = re.search(r"videos/(\d+)", entrada)
-    if eh_url_twitch(entrada):
+    if plataforma(entrada) == 'twitch':
         identificador = twitch_match.group(1) if twitch_match else hashlib.md5(entrada.strip().encode('utf-8')).hexdigest()
         # O sufixo muda junto com os pontos e a duração do preview: previews antigos não são reaproveitados.
         return f"twitch_{identificador}_6trechos"
@@ -471,12 +474,6 @@ def arquivo_local(entrada: str) -> str:
     if not os.path.isfile(entrada):
         raise FileNotFoundError(tr('pipeline.arquivo_ausente', entrada=entrada))
     return os.path.abspath(entrada)
-
-
-def eh_url_twitch(entrada: str) -> bool:
-    url = urlsplit(entrada.strip())
-    host = (url.hostname or "").lower()
-    return url.scheme in ("http", "https") and (host == "twitch.tv" or host.endswith(".twitch.tv"))
 
 
 #: Preview do estúdio: trechos de pontos distantes do VOD (em fração da duração), juntados.
@@ -506,7 +503,7 @@ def _comando_preview_trechos(fonte, duracao, saida):
 def gerar_preview_estudio(entrada: str, nome_arquivo: str = "preview.mp4", ao_falhar=None):
     """Gera o preview do estúdio; ``ao_falhar`` recebe o motivo quando não dá certo."""
     with tempfile.TemporaryDirectory(prefix="preview_job_", dir=PASTA_TEMP) as pasta_temp:
-        return _gerar_preview(entrada, os.path.basename(nome_arquivo), pasta_temp, ao_falhar)
+        return _gerar_preview(limpar_entrada(entrada), os.path.basename(nome_arquivo), pasta_temp, ao_falhar)
 
 
 def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
@@ -514,8 +511,9 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
     try:
         os.makedirs(PASTA_TEMP, exist_ok=True)
         
-        if entrada.startswith("http://") or entrada.startswith("https://"):
-            if "youtube.com" in entrada or "youtu.be" in entrada:
+        origem = plataforma(entrada)
+        if origem != 'arquivo':
+            if origem == 'youtube':
                 video_corte_fonte = obter_stream_youtube(limpar_url_youtube(entrada))
             else:
                 video_corte_fonte = obter_url_direta_cdn(entrada)
@@ -534,7 +532,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
         # A metade do vídeo quase sempre mostra a live em andamento, com a webcam: a
         # abertura (Starting Soon) varia de canal para canal e nenhum ponto fixo serve.
         # Sem duração conhecida, valem os pontos antigos (30 min na Twitch, 1 min nos demais).
-        inicios = ("00:30:00",) if eh_url_twitch(entrada) else ("00:01:00", "0")
+        inicios = ("00:30:00",) if origem == 'twitch' else ("00:01:00", "0")
         duracao = medir_duracao(video_corte_fonte)
         if duracao and duracao > 20:
             inicios = (f"{duracao / 2:.3f}",) + inicios

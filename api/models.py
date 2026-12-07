@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, field_validator
 from typing import List, Literal
 from core.textos import tr
+from core.plataformas import limpar_entrada
 # O formato do enquadramento mora no core: o pipeline valida com ele o que lê do disco.
 from core.estudio import CropBox, StudioConfigRequest  # noqa: F401 - usados pelas rotas e testes
 
@@ -17,7 +18,7 @@ class PipelineRequest(BaseModel):
     @field_validator("entrada")
     @classmethod
     def limpar_entrada(cls, valor):
-        valor = valor.strip().strip('\"').strip("'")
+        valor = limpar_entrada(valor)
         if not valor:
             raise ValueError(tr('entrada.vazia'))
         return valor

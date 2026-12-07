@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { IDIOMAS as IDIOMAS_INTERFACE, traduzir } from '../../i18n/traduzir';
 import { usePreferencia, so } from '../../preferencias';
 // Idiomas que o Whisper reconhece na live (os nomes ficam em pipeline.idiomasLive.*) e plataformas de link.
-import { IDIOMAS_LIVE, PLATAFORMAS_LINK } from '../../opcoesPipeline';
+import { IDIOMAS_LIVE, PLATAFORMAS_LINK, plataformaDoLink } from '../../opcoesPipeline';
 
 // Pontos de partida editáveis (pipeline.presets.*). A IA recebe o texto como prioridade, não como molde.
 const PRESETS = ['nenhum', 'mmorpg', 'fps', 'chatting', 'podcast'];
@@ -20,16 +20,6 @@ const PLATAFORMAS = [
   { id: 'twitch', nome: 'Twitch', exemplo: 'https://www.twitch.tv/videos/...' },
   { id: 'kick', nome: 'Kick', exemplo: 'https://kick.com/canal/videos/...' },
 ];
-
-function plataformaDoLink(texto) {
-  try {
-    const host = new URL(texto.trim()).hostname.toLowerCase();
-    return PLATAFORMAS.find(({ id }) => {
-      const dominio = id === 'youtube' ? 'youtube.com' : `${id}.${id === 'twitch' ? 'tv' : 'com'}`;
-      return host === dominio || host.endsWith(`.${dominio}`) || (id === 'youtube' && host === 'youtu.be');
-    })?.id;
-  } catch { return undefined; }
-}
 
 // O foco fica salvo entre execuções e pode ter sido escrito no outro idioma da interface.
 function presetDoFoco(foco) {
