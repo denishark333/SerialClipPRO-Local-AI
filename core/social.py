@@ -15,6 +15,14 @@ PORTAIS = {
     'kick': ('Kick', 'https://dashboard.kick.com/'),
 }
 CONFIG_PATH = DATA_DIR / 'social_canais.json'
+
+#: Links de doação que o app abre. Os mesmos ficam no cabeçalho da interface, nos READMEs e no
+#: .github/FUNDING.yml; tests/test_doacoes.py confere que todos continuam iguais.
+DOACOES = {
+    'pix': 'https://livepix.gg/serialhealer',
+    'paypal': 'https://www.paypal.com/donate/?business=6KXEQHVYHLLQ8&no_recurring=0&item_name=Host%2FVPS&currency_code=BRL',
+    'kofi': 'https://ko-fi.com/serialhealer',
+}
 # Cookie que cada site grava só com conta logada (conferido no perfil do app e, na Kick, também numa visita
 # sem login, que não grava session_token). Indica sessão salva, não garante que o site ainda a aceite.
 COOKIES_DE_SESSAO = {
@@ -69,13 +77,9 @@ class DesktopSocial:
 
     def abrir_doacao(self, metodo):
         import webbrowser
-        links = {
-            'pix': 'https://livepix.gg/serialhealer',
-            'paypal': 'https://www.paypal.com/donate/?business=6KXEQHVYHLLQ8&no_recurring=0&item_name=Host%2FVPS&currency_code=BRL',
-        }
-        if metodo not in links:
+        if metodo not in DOACOES:
             raise ValueError(tr('social.metodo'))
-        return webbrowser.open(links[metodo])
+        return webbrowser.open(DOACOES[metodo])
 
     def abrir_github(self):
         """Página do repositório no navegador do usuário (o aviso de apoio com uma estrela)."""

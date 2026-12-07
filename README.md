@@ -241,6 +241,7 @@ If Serial ClipPRO helps your routine, you can support its development:
 
 - [Support via PayPal](https://www.paypal.com/donate/?business=6KXEQHVYHLLQ8&no_recurring=0&item_name=Host%2FVPS&currency_code=BRL)
 - [Support via Pix — LivePix](https://livepix.gg/serialhealer) (Brazil)
+- [Support via Ko-fi](https://ko-fi.com/serialhealer)
 
 <div align="center">
   <p><b><font size="6">Support is Voluntary</font></b></p>

@@ -5,6 +5,7 @@ grande é close (perfil 2, corte único centrado nele); dois ou mais, ou um pequ
 aberto (perfil 1, tela dividida com cada metade no rosto da pessoa). A decisão vale para o
 plano inteiro, nunca quadro a quadro, para a imagem não tremer.
 """
+from itertools import pairwise
 import os
 import re
 
@@ -135,7 +136,7 @@ def amostrar(video, duracao, executar, largura, altura, regiao=None, memo=None, 
             cortes.append(instante)
     memo = {} if memo is None else memo
     cenas = []
-    for inicio, fim in zip(cortes, cortes[1:] + [duracao]):
+    for inicio, fim in pairwise(cortes + [duracao]):
         amostras = []
         for fracao in AMOSTRAS:
             instante = round(inicio + (fim - inicio) * fracao, 2)

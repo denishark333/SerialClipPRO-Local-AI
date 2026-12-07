@@ -160,7 +160,7 @@ def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo='', enquad
     ordem = ('direita', 'esquerda') if config.get('podcast_direita_em_cima') else ('esquerda', 'direita')
     partes = [f'[{entrada}]split=2[{prefixo}p0][{prefixo}p1]']
     quadros = quadros_do_plano(config, 'dividido', enquadramento, largura, altura)
-    for indice, (lado, rotulo) in enumerate(zip(ordem, ('cima', 'baixo'))):
+    for indice, (lado, rotulo) in enumerate(zip(ordem, ('cima', 'baixo'), strict=True)):
         w, h, x, y = quadros[lado]
         partes.append(f'[{prefixo}p{indice}]crop={w}:{h}:{x}:{y},'
                       f'scale=1080:{ALTURA_PODCAST}:force_original_aspect_ratio=increase,'

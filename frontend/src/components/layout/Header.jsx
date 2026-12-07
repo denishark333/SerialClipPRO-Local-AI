@@ -29,6 +29,7 @@ export function Header({ estadoOllama = null }) {
   const donations = [
     ['pix', t('cabecalho.doarPix'), 'https://livepix.gg/serialhealer'],
     ['paypal', t('cabecalho.doarPaypal'), 'https://www.paypal.com/donate/?business=6KXEQHVYHLLQ8&no_recurring=0&item_name=Host%2FVPS&currency_code=BRL'],
+    ['kofi', t('cabecalho.doarKofi'), 'https://ko-fi.com/serialhealer'],
   ];
   return (
     <header className="mb-3 border-b border-[#1b1528] pb-4 flex flex-wrap gap-4 items-center justify-between w-full mx-auto">

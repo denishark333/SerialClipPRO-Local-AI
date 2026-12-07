@@ -59,7 +59,7 @@ You can build your own installer with `scripts/build_installer.ps1 -SemAssinatur
 4. Test your change in the running app with real media.
 5. Before opening the PR, run in the repository root and in `frontend/`:
    ```powershell
-   venv\Scripts\python.exe -m ruff check --select F .
+   venv\Scripts\python.exe -m ruff check .
    cd frontend
    npm run lint
    npm run check:i18n

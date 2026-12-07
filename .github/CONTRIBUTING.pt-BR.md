@@ -59,7 +59,7 @@ Você pode gerar o seu próprio instalador com `scripts/build_installer.ps1 -Sem
 4. Teste a mudança no app rodando, com mídia real.
 5. Antes de abrir o PR, rode na raiz do repositório e em `frontend/`:
    ```powershell
-   venv\Scripts\python.exe -m ruff check --select F .
+   venv\Scripts\python.exe -m ruff check .
    cd frontend
    npm run lint
    npm run check:i18n

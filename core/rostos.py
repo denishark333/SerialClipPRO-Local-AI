@@ -79,7 +79,7 @@ def detectar(imagem_bgr, confianca=CONFIANCA):
     alt_rede, larg_rede = -(-altura // 32) * 32, -(-largura // 32) * 32
     entrada = np.zeros((1, 3, alt_rede, larg_rede), np.float32)
     entrada[0, :, :altura, :largura] = imagem_bgr.transpose(2, 0, 1)
-    saidas = dict(zip((s.name for s in _sessao_onnx().get_outputs()), _sessao_onnx().run(None, {'input': entrada})))
+    saidas = dict(zip((s.name for s in _sessao_onnx().get_outputs()), _sessao_onnx().run(None, {'input': entrada}), strict=True))
 
     caixas, notas = [], []
     for passo in PASSOS:

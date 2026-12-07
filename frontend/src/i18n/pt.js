@@ -36,6 +36,7 @@ export default {
     motorVerificando: 'Local AI Engine: verificando...',
     doarPix: 'Donate via Pix',
     doarPaypal: 'Donate via PayPal',
+    doarKofi: 'Donate via Ko-fi',
     doacao: 'Doação',
     navegadorFalhou: 'Não foi possível abrir o navegador.',
     idiomaInterface: 'Idioma da interface',

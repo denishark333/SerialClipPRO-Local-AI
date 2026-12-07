@@ -97,7 +97,7 @@ def palavras_estimadas(grupo):
     inicio, fim = float(grupo['start']), float(grupo['end'])
     pesos = [len(t) + 1 for t in termos]
     total, acumulado, palavras = sum(pesos), 0, []
-    for termo, peso in zip(termos, pesos):
+    for termo, peso in zip(termos, pesos, strict=True):
         a = inicio + (fim - inicio) * acumulado / total
         acumulado += peso
         palavras.append({'start': a, 'end': inicio + (fim - inicio) * acumulado / total, 'word': termo})

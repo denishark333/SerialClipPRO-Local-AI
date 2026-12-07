@@ -16,6 +16,7 @@ mensurável perto da borda, usa-se uma folga fixa pequena.
 Adaptado de autoclip/pipeline/boundaries.py (AutoClip, MIT, Jad Ghazi). Veja
 THIRD_PARTY_LICENSES.md.
 """
+from itertools import pairwise
 import math
 import re
 
@@ -50,7 +51,7 @@ def termina_frase(palavra):
 
 def pausas(palavras):
     """Intervalos (início, fim) de silêncio entre palavras consecutivas."""
-    return [(a['end'], b['start']) for a, b in zip(palavras, palavras[1:])
+    return [(a['end'], b['start']) for a, b in pairwise(palavras)
             if b['start'] - a['end'] >= PAUSA_MINIMA]
 
 

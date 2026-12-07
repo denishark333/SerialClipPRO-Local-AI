@@ -1,3 +1,4 @@
+from itertools import pairwise
 import json
 from pathlib import Path
 import tempfile
@@ -30,7 +31,7 @@ class CuradoriaTests(unittest.TestCase):
         segs = segmentos(400)
         janelas = list(curation.criar_janelas(segs, limite_chars=1500))
         self.assertEqual({s['id'] for j in janelas for s in j}, {s['id'] for s in segs})
-        self.assertTrue(any(set(s['id'] for s in a) & set(s['id'] for s in b) for a, b in zip(janelas, janelas[1:])))
+        self.assertTrue(any(set(s['id'] for s in a) & set(s['id'] for s in b) for a, b in pairwise(janelas)))
 
     def test_avalia_fim_da_vod_antes_de_aplicar_limite(self):
         segs = segmentos(40)

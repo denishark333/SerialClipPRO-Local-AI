@@ -14,7 +14,7 @@ Closes #
 
 - [ ] This PR covers a single subject. / Este PR trata de um único assunto.
 - [ ] I tested the change in the running app. / Testei a mudança no app rodando.
-- [ ] `ruff check --select F .` passes in the repository root.
+- [ ] `ruff check .` passes in the repository root.
 - [ ] `npm run lint`, `npm run check:i18n` and `npm run build` pass in `frontend/`.
 - [ ] New interface text is in both `pt.js` and `en.js`. / Textos novos da interface estão em `pt.js` e `en.js`.
 - [ ] No real VOD links, channel names, transcripts, logs, secrets or local files. / Sem links de VOD reais, nomes de canais, transcrições, logs, segredos ou arquivos locais.

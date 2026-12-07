@@ -1,4 +1,5 @@
 """Curadoria textual com contexto sobreposto e decisões auditáveis."""
+from itertools import pairwise
 import json
 from core.textos import tr
 import re
@@ -324,7 +325,7 @@ def _sinais(seg, ritmo_tipico, termos, palavras_foco):
     if "?" in texto:
         nota += 0.5 * min(texto.count("?"), 2)
         encontrados.append("pergunta")
-    if any(a == b for a, b in zip(palavras, palavras[1:])) or any(
+    if any(a == b for a, b in pairwise(palavras)) or any(
             len(p) >= 4 and any(p[i] == p[i+1] == p[i+2] for i in range(len(p) - 2)) for p in palavras):
         nota += 1
         encontrados.append("repeticao")

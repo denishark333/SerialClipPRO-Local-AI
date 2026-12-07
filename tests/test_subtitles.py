@@ -1,3 +1,4 @@
+from itertools import pairwise
 import shutil
 import subprocess
 import tempfile
@@ -57,7 +58,7 @@ class RevisaoTests(TestCase):
         self.assertEqual((palavras[0]['start'], palavras[-1]['end']), (0.0, 2.0))
         # Palavras maiores ocupam mais tempo; não há sobreposição.
         self.assertGreater(palavras[3]['end'] - palavras[3]['start'], palavras[1]['end'] - palavras[1]['start'])
-        self.assertTrue(all(a['end'] <= b['start'] + 1e-9 for a, b in zip(palavras, palavras[1:])))
+        self.assertTrue(all(a['end'] <= b['start'] + 1e-9 for a, b in pairwise(palavras)))
 
     def test_base_antiga_sem_palavras_e_estimada(self):
         antigo = {'start': 1.0, 'end': 2.0, 'text': 'Ué.'}

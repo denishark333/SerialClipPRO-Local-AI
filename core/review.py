@@ -153,7 +153,8 @@ def descartaveis(manter_preview=None, previews_ativos=()):
             # Sobras de execuções interrompidas; o preview em andamento usa preview_job_.
             if nome.startswith('pipeline_') or (nome.startswith('preview_job_') and not previews_ativos):
                 temporarios.append(item)
-        elif nome.startswith('preview_') and nome.endswith('.mp4')                 and nome != manter_preview and nome not in previews_ativos:
+        elif (nome.startswith('preview_') and nome.endswith('.mp4')
+              and nome != manter_preview and nome not in previews_ativos):
             temporarios.append(item)
     logs = DATA_DIR / 'logs'
     copia_antiga = re.compile(re.escape(ARQUIVO_ATIVIDADE) + r'\.\d+')

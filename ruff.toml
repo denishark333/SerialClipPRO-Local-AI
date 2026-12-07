@@ -1,0 +1,8 @@
+# Regras do lint, iguais na CI e no computador: basta "python -m ruff check .".
+[lint]
+# F: erros reais (imports e variáveis sem uso, nomes indefinidos).
+# B: armadilhas comuns (zip sem strict=, exceção convertida sem "from", padrão mutável em argumento).
+select = ["F", "B"]
+# B023 acusa funções criadas dentro de laços que usam a variável do laço; aqui elas rodam na hora,
+# dentro da própria volta do laço (falsos positivos, conferidos em 06/12/2026).
+ignore = ["B023"]

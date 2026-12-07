@@ -455,14 +455,16 @@ def obter_chave_unica(entrada: str) -> str:
         return "default"
     
     # Tenta extrair o ID numérico de uma VOD da Twitch (ex: twitch.tv/videos/123456789)
-    twitch_match = re.search(r"videos/(\d+)", entrada)
+    # MD5 só como nome de arquivo do preview, não como proteção.
+    resumo = hashlib.md5(entrada.encode('utf-8'), usedforsecurity=False).hexdigest()
     if plataforma(entrada) == 'twitch':
-        identificador = twitch_match.group(1) if twitch_match else hashlib.md5(entrada.strip().encode('utf-8')).hexdigest()
+        twitch_match = re.search(r"videos/(\d+)", entrada)
+        identificador = twitch_match.group(1) if twitch_match else resumo
         # O sufixo muda junto com os pontos e a duração do preview: previews antigos não são reaproveitados.
         return f"twitch_{identificador}_6trechos"
 
-    # Para outros links ou arquivos locais, cria um hash MD5 único
-    return hashlib.md5(entrada.strip().encode('utf-8')).hexdigest() + "_6trechos"
+    # Para outros links ou arquivos locais, o resumo MD5 do texto
+    return resumo + "_6trechos"
 
 
 def arquivo_local(entrada: str) -> str:

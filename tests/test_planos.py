@@ -1,3 +1,4 @@
+from itertools import pairwise
 import shutil
 import subprocess
 import tempfile
@@ -87,7 +88,7 @@ class PlanosTests(TestCase):
     def test_cada_plano_recebe_o_perfil_pelos_rostos(self):
         segmentos = self.segmentos()
         self.assertEqual([s[2] for s in segmentos], ['dividido', 'centralizado', 'dividido'])
-        for anterior, seguinte in zip(segmentos, segmentos[1:]):
+        for anterior, seguinte in pairwise(segmentos):
             self.assertEqual(anterior[1], seguinte[0])
         self.assertAlmostEqual(segmentos[1][0], 2.0, delta=.15)
         self.assertAlmostEqual(segmentos[1][1], 4.0, delta=.15)
