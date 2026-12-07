@@ -40,7 +40,7 @@ def run():
     except OSError:
         instancia.close()
         from core.textos import tr
-        raise RuntimeError(tr('desktop.ja_aberto'))
+        raise RuntimeError(tr('desktop.ja_aberto')) from None
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         sock.listen(128)

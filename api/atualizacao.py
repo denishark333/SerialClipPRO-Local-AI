@@ -15,7 +15,7 @@ def verificar():
     try:
         return _sem_internos(atualizacao.verificar())
     except RuntimeError as erro:
-        raise HTTPException(502, str(erro))
+        raise HTTPException(502, str(erro)) from erro
 
 
 @router.get('/status')
@@ -28,9 +28,9 @@ def baixar():
     try:
         atualizacao.baixar()
     except RuntimeError as erro:
-        raise HTTPException(502, str(erro))
+        raise HTTPException(502, str(erro)) from erro
     except ValueError as erro:
-        raise HTTPException(409, str(erro))
+        raise HTTPException(409, str(erro)) from erro
     return atualizacao.estado()
 
 
@@ -49,5 +49,5 @@ def instalar():
     try:
         atualizacao.instalar()
     except ValueError as erro:
-        raise HTTPException(409, str(erro))
+        raise HTTPException(409, str(erro)) from erro
     return {'mensagem': tr('atualizacao.instalando')}

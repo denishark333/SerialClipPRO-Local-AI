@@ -19,7 +19,23 @@ from api.interface import router as interface_router
 from api.atualizacao import router as atualizacao_router
 from core.version import APP_VERSION
 
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from core.textos import tr
+
 app = FastAPI(title="Serial ClipPRO - Stream/Zero-Download Engine", version=APP_VERSION)
+
+@app.exception_handler(Exception)
+async def erro_inesperado(request: Request, erro: Exception):
+    """Falha não prevista numa rota: a tela recebe uma frase clara, nunca o texto técnico da exceção.
+
+    O traceback continua indo para o errors.log: depois desta resposta, o servidor registra a exceção.
+    As falhas previstas (HTTPException, validação) não passam por aqui e mantêm a frase própria.
+    """
+    from core.disco import eh_disco_cheio
+    chave = 'api.disco_cheio' if eh_disco_cheio(erro) else 'api.erro_inesperado'
+    return JSONResponse({'detail': tr(chave)}, status_code=500)
+
 
 allowed_origins = [
     origem.strip()

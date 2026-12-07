@@ -1,6 +1,5 @@
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
-from PIL import Image, UnidentifiedImageError
 from core import branding
 from core.textos import tr
 
@@ -26,7 +25,7 @@ async def upload(request: Request):
             raise HTTPException(413, tr('marca.limite'))
     try:
         return branding.upload(bytes(dados))
-    except (ValueError, UnidentifiedImageError, OSError, Image.DecompressionBombError) as erro:
+    except ValueError as erro:  # imagem fora do aceito: a frase do core diz o que enviar
         raise HTTPException(422, str(erro)) from erro
 
 

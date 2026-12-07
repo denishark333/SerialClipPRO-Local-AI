@@ -4,6 +4,7 @@ import shutil
 import time
 import threading
 import re
+import uuid
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, FileResponse
 from core.context_pipeline import REPORT_DIR
@@ -89,40 +90,38 @@ def obter_relatorio_curadoria(nome: str):
 
 @router.post("/gerar-preview")
 def disparar_geracao_preview(data: PipelineRequest, background_tasks: BackgroundTasks):
-    """Gera o preview do estúdio de forma isolada; reaproveita o preview já gerado do mesmo vídeo."""
-    try:
-        if not data.entrada:
-            raise HTTPException(status_code=400, detail=tr('preview.entrada_invalida'))
+    """Gera o preview do estúdio de forma isolada; reaproveita o preview já gerado do mesmo vídeo.
 
-        chave_vod = obter_chave_unica(data.entrada)
-        nome_arquivo = f"preview_{chave_vod}.mp4"
-        os.makedirs(PASTA_TEMP, exist_ok=True)
-        caminho_completo = os.path.join(PASTA_TEMP, nome_arquivo)
+    Erros inesperados seguem para o tratador do app (main.py): frase clara na tela, traceback no log.
+    """
+    if not data.entrada:
+        raise HTTPException(status_code=400, detail=tr('preview.entrada_invalida'))
 
-        if os.path.exists(caminho_completo) and os.path.getsize(caminho_completo) > 0:
-            registro_log.atividade('pipeline', f"[Estúdio] Preview já existe para a chave: {chave_vod}")
-            return {
-                "status": "sucesso",
-                "mensagem": tr('preview.cache'),
-                "preview_url": f"/temp_clip_cache/{nome_arquivo}"
-            }
+    chave_vod = obter_chave_unica(data.entrada)
+    nome_arquivo = f"preview_{chave_vod}.mp4"
+    os.makedirs(PASTA_TEMP, exist_ok=True)
+    caminho_completo = os.path.join(PASTA_TEMP, nome_arquivo)
 
-        registro_log.atividade('pipeline', f"[Estúdio] Gerando o preview para a chave: {chave_vod}")
-        with preview_lock:
-            if nome_arquivo not in previews_ativos:
-                previews_erros.pop(nome_arquivo, None)
-                previews_ativos.add(nome_arquivo)
-                background_tasks.add_task(executar_preview, data.entrada, nome_arquivo)
-
+    if os.path.exists(caminho_completo) and os.path.getsize(caminho_completo) > 0:
+        registro_log.atividade('pipeline', f"[Estúdio] Preview já existe para a chave: {chave_vod}")
         return {
-            "status": "processando",
-            "mensagem": tr('preview.iniciado'),
+            "status": "sucesso",
+            "mensagem": tr('preview.cache'),
             "preview_url": f"/temp_clip_cache/{nome_arquivo}"
         }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+
+    registro_log.atividade('pipeline', f"[Estúdio] Gerando o preview para a chave: {chave_vod}")
+    with preview_lock:
+        if nome_arquivo not in previews_ativos:
+            previews_erros.pop(nome_arquivo, None)
+            previews_ativos.add(nome_arquivo)
+            background_tasks.add_task(executar_preview, data.entrada, nome_arquivo)
+
+    return {
+        "status": "processando",
+        "mensagem": tr('preview.iniciado'),
+        "preview_url": f"/temp_clip_cache/{nome_arquivo}"
+    }
 
 @router.post("/stop-pipeline")
 def stop_pipeline():
@@ -143,17 +142,16 @@ def get_studio_config():
 
 @router.post("/studio-config")
 def save_studio_config(config: StudioConfigRequest):
+    novo_config = config.model_dump()
+    novo_config["enquadramento_feito"] = True
     try:
-        novo_config = config.model_dump()
-        novo_config["enquadramento_feito"] = True
-        
         salvar_config_estudio(novo_config)
-        with estado_lock:
-            estado_pipeline["enquadramento_feito"] = True
-
-        return {"mensagem": tr('estudio.salvo')}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except OSError as erro:
+        registro_log.aviso('arquivos', f"Enquadramento não salvo: {erro}")
+        raise HTTPException(status_code=500, detail=tr('estudio.nao_salvo', erro=erro.strerror or erro)) from erro
+    with estado_lock:
+        estado_pipeline["enquadramento_feito"] = True
+    return {"mensagem": tr('estudio.salvo')}
 
 def _midia_do_editor(url):
     """Arquivo local por trás da URL de mídia do editor; só aceita as duas origens conhecidas."""
@@ -340,50 +338,94 @@ def get_frame_base(entrada: str = Query(None)):
 
 @router.get("/clips")
 def listar_clips():
-    """Endpoint para o FrontEnd consultar e carregar os cortes salvos na pasta automaticamente."""
+    """Cortes salvos na pasta, com a curadoria de cada um (quando houver)."""
+    clips = []
+    if os.path.exists(PASTA_DESTINO):
+        for f in sorted(os.listdir(PASTA_DESTINO), key=chave_corte):
+            if f.endswith(".mp4"):
+                curadoria = None
+                try:
+                    with open(os.path.join(PASTA_DESTINO, f + ".json"), encoding="utf-8") as arquivo:
+                        curadoria = json.load(arquivo)
+                except (OSError, ValueError):
+                    pass
+                clips.append({
+                    "nome": f,
+                    "url": f"/videos/{f}",
+                    "curadoria": curadoria,
+                })
+    return {"clips": clips}
+
+
+def _nomes_de_cortes(videos):
+    """Nomes de arquivo dos cortes pedidos (sem repetição); 400 se algum não for um corte da galeria.
+
+    Exportar e excluir usam a mesma regra: só ``.mp4`` dentro da pasta de cortes, sem caminho.
+    """
+    nomes = list(dict.fromkeys(os.path.basename(p) for p in videos))
+    if any(not n.lower().endswith('.mp4') or ':' in n or n in ('.', '..') for n in nomes):
+        raise HTTPException(status_code=400, detail=tr('galeria.nome_invalido'))
+    return nomes
+
+
+def _copiar_sem_cortar(origem, destino):
+    """Copia para um arquivo temporário ao lado do destino e só então troca.
+
+    Uma falha no meio (disco cheio, cópia anterior aberta em outro programa) nunca deixa um vídeo
+    pela metade em Exportados, que é de onde o usuário envia para as redes.
+    """
+    temporario = f"{destino}.{uuid.uuid4().hex}.parcial"
     try:
-        clips = []
-        if os.path.exists(PASTA_DESTINO):
-            for f in sorted(os.listdir(PASTA_DESTINO), key=chave_corte):
-                if f.endswith(".mp4"):
-                    curadoria = None
-                    try:
-                        with open(os.path.join(PASTA_DESTINO, f + ".json"), encoding="utf-8") as arquivo:
-                            curadoria = json.load(arquivo)
-                    except (OSError, ValueError):
-                        pass
-                    clips.append({
-                        "nome": f,
-                        "url": f"/videos/{f}",
-                        "curadoria": curadoria,
-                    })
-        return {"clips": clips}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        shutil.copy2(origem, temporario)
+        os.replace(temporario, destino)
+    finally:
+        try:
+            os.unlink(temporario)
+        except FileNotFoundError:
+            pass
+        except OSError as erro:
+            registro_log.aviso('arquivos', f"Exportar: temporário não removido: {temporario} ({erro})")
+
 
 @router.post("/exportar-selecionados")
 def exportar_selecionados(payload: ExportRequest):
-    """Copia os clipes marcados por checkbox para a pasta segura de exportação definitiva."""
-    try:
-        exportados_com_sucesso = []
-        for caminho_relativo in payload.videos:
-            nome_arquivo = os.path.basename(caminho_relativo)
-            origem = os.path.join(PASTA_DESTINO, nome_arquivo)
-            destino = os.path.join(PASTA_EXPORTADOS, nome_arquivo)
-            
-            if os.path.exists(origem):
-                shutil.copy2(origem, destino)
-                exportados_com_sucesso.append(nome_arquivo)
-            else:
-                registro_log.aviso('arquivos', f"Corte não encontrado para exportar: {origem}")
-                
-        return {
-            "mensagem": tr('galeria.exportados', total=len(exportados_com_sucesso)),
-            "pasta_destino": PASTA_EXPORTADOS,
-            "arquivos": exportados_com_sucesso
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    """Copia os cortes marcados para Cortes_Exportados, um a um.
+
+    Exportar de novo substitui a cópia anterior: é assim que uma correção feita na Revisão chega aos
+    exportados. Cada corte tem o próprio resultado; uma falha não interrompe os outros.
+    """
+    nomes = _nomes_de_cortes(payload.videos)
+    exportados, atualizados, falhas = [], [], []
+    os.makedirs(PASTA_EXPORTADOS, exist_ok=True)
+    for nome in nomes:
+        origem = os.path.join(PASTA_DESTINO, nome)
+        destino = os.path.join(PASTA_EXPORTADOS, nome)
+        if not os.path.isfile(origem):
+            registro_log.aviso('arquivos', f"Corte não encontrado para exportar: {origem}")
+            falhas.append({"nome": nome, "motivo": tr('galeria.nao_encontrado')})
+            continue
+        ja_existia = os.path.exists(destino)
+        try:
+            _copiar_sem_cortar(origem, destino)
+        except PermissionError:
+            falhas.append({"nome": nome, "motivo": tr('galeria.exportar_em_uso')})
+            continue
+        except OSError as erro:
+            registro_log.aviso('arquivos', f"Falha ao exportar {nome}: {erro}")
+            falhas.append({"nome": nome, "motivo": tr('galeria.exportar_falhou', erro=erro.strerror or erro)})
+            continue
+        exportados.append(nome)
+        if ja_existia:
+            atualizados.append(nome)
+    return {
+        "mensagem": tr('galeria.exportados', total=len(exportados))
+                    + (tr('galeria.exportados_atualizados', atualizados=len(atualizados)) if atualizados else '')
+                    + (tr('galeria.exportados_falhas', falhas=len(falhas)) if falhas else ''),
+        "pasta_destino": PASTA_EXPORTADOS,
+        "arquivos": exportados,
+        "atualizados": atualizados,
+        "falhas": falhas,
+    }
 
 @router.post("/abrir-pasta-exportados")
 def abrir_pasta_exportados(request: Request):
@@ -401,9 +443,7 @@ def abrir_pasta_exportados(request: Request):
 @router.post("/deletar-selecionados")
 def deletar_selecionados(payload: ExportRequest):
     """Repete bloqueios por lote, com espera limitada para toda a requisicao."""
-    pendentes = list(dict.fromkeys(os.path.basename(p) for p in payload.videos))
-    if any(not n.lower().endswith('.mp4') or ':' in n or n in ('.', '..') for n in pendentes):
-        raise HTTPException(status_code=400, detail=tr('galeria.nome_invalido'))
+    pendentes = _nomes_de_cortes(payload.videos)
     apagados, ausentes, falhas, avisos = [], [], [], []
     for tentativa in range(5):
         bloqueados = []

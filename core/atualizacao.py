@@ -107,9 +107,9 @@ def verificar():
         with _abrir(URL_ULTIMA) as resposta:
             release = json.load(resposta)
     except OSError as erro:
-        raise RuntimeError(tr('atualizacao.sem_conexao', erro=getattr(erro, 'reason', erro)))
-    except ValueError:
-        raise RuntimeError(tr('atualizacao.resposta_invalida'))
+        raise RuntimeError(tr('atualizacao.sem_conexao', erro=getattr(erro, 'reason', erro))) from erro
+    except ValueError as erro:
+        raise RuntimeError(tr('atualizacao.resposta_invalida')) from erro
     versao = str(release.get('tag_name', '')).lstrip('v')
     if versao_tupla(versao) is None:
         raise RuntimeError(tr('atualizacao.resposta_invalida'))

@@ -38,19 +38,34 @@ estado_pipeline = {
 }
 estado_pipeline.update(executando=False, cancelando=False)
 
+#: Caminho e data de modificação da última config que não serviu: o aviso vai ao log uma vez por versão do arquivo.
+_config_recusada = None
+
+
 def carregar_config_estudio() -> dict:
-    if os.path.exists(CONFIG_LAYOUT_PATH):
+    """Enquadramento salvo, já validado; sem arquivo (ou com um que não serve), o padrão.
+
+    Um arquivo que não serve não é apagado nem sobrescrito: o padrão vale até a interface salvar de novo,
+    e o motivo fica no log para diagnóstico.
+    """
+    global _config_recusada
+    # Imports aqui dentro: core.estudio usa os textos, que dependem deste módulo.
+    from core import estudio
+    try:
+        with open(CONFIG_LAYOUT_PATH, "r", encoding="utf-8") as f:
+            return estudio.normalizar(json.load(f))
+    except FileNotFoundError:
+        return estudio.padrao()
+    except (OSError, ValueError) as erro:
         try:
-            with open(CONFIG_LAYOUT_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {
-        "modo_estudio_ativo": False,
-        "crop_jogo": {"w": 100, "h": 100, "x": 0, "y": 0},
-        "crop_webcam": {"w": 35, "h": 35, "x": 60, "y": 55},
-        "foco_conteudo": 50,
-    }
+            versao = (CONFIG_LAYOUT_PATH, os.stat(CONFIG_LAYOUT_PATH).st_mtime_ns)
+        except OSError:
+            versao = None
+        if versao != _config_recusada:
+            _config_recusada = versao
+            from core import registro
+            registro.aviso('arquivos', f"Enquadramento salvo ignorado; usando o padrão até salvar de novo no estúdio: {erro}")
+        return estudio.padrao()
 
 def salvar_config_estudio(config: dict):
     with config_lock:

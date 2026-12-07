@@ -1,6 +1,8 @@
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Literal
 from core.textos import tr
+# O formato do enquadramento mora no core: o pipeline valida com ele o que lê do disco.
+from core.estudio import CropBox, StudioConfigRequest  # noqa: F401 - usados pelas rotas e testes
 
 class PipelineRequest(BaseModel):
     entrada: str = Field(min_length=1)
@@ -19,43 +21,6 @@ class PipelineRequest(BaseModel):
         if not valor:
             raise ValueError(tr('entrada.vazia'))
         return valor
-
-class CropBox(BaseModel):
-    w: float = Field(gt=0, le=100, allow_inf_nan=False)
-    h: float = Field(gt=0, le=100, allow_inf_nan=False)
-    x: float = Field(ge=0, le=100, allow_inf_nan=False)
-    y: float = Field(ge=0, le=100, allow_inf_nan=False)
-
-    @model_validator(mode="after")
-    def validar_limites(self):
-        if self.x + self.w > 100.001 or self.y + self.h > 100.001:
-            raise ValueError(tr('estudio.fora_do_video'))
-        return self
-
-class StudioConfigRequest(BaseModel):
-    modo_estudio_ativo: bool
-    crop_jogo: CropBox
-    crop_webcam: CropBox
-    #: Posição horizontal do recorte vertical do conteúdo: 0 = esquerda, 50 = centro, 100 = direita.
-    foco_conteudo: float = Field(50, ge=0, le=100, allow_inf_nan=False)
-    #: "webcam": webcam em cima e conteúdo embaixo; "react": o mesmo, com o conteúdo seguindo o rosto
-    #: das pessoas do vídeo; "podcast": duas pessoas, metade do corte cada.
-    layout_estudio: Literal["webcam", "react", "podcast"] = "webcam"
-    #: Perfil do Podcast: "dividido" (duas pessoas), "centralizado" (um corte vertical único) ou
-    #: "automatico" (um ou outro em cada plano, pelos rostos que aparecem nele).
-    perfil_podcast: Literal["dividido", "centralizado", "automatico"] = "dividido"
-    #: Lados do plano aberto no Podcast: cada um preso à sua metade do vídeo.
-    crop_esquerda: CropBox | None = None
-    crop_direita: CropBox | None = None
-    #: No corte vertical, o lado esquerdo fica em cima, a menos que este campo seja verdadeiro.
-    podcast_direita_em_cima: bool = False
-
-    @model_validator(mode="after")
-    def validar_lados(self):
-        if (self.crop_esquerda and self.crop_esquerda.x + self.crop_esquerda.w > 50.001) or \
-                (self.crop_direita and self.crop_direita.x < 49.999):
-            raise ValueError(tr('estudio.fora_do_lado'))
-        return self
 
 class PlanosPreviewRequest(BaseModel):
     #: URL da mídia aberta no editor: o preview do estúdio ou o original de um corte da revisão.

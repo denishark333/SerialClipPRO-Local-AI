@@ -62,11 +62,16 @@ def salvar(config):
 def upload(conteudo):
     if not conteudo or len(conteudo) > 5 * 1024 * 1024:
         raise ValueError(tr('marca.png'))
-    with Image.open(io.BytesIO(conteudo)) as img:
-        if img.format != 'PNG' or max(img.size) > 4096 or min(img.size) < 1:
-            raise ValueError(tr('marca.dimensao'))
-        img.load()
-        rgba = img.convert('RGBA')
+    try:
+        with Image.open(io.BytesIO(conteudo)) as img:
+            if img.format != 'PNG' or max(img.size) > 4096 or min(img.size) < 1:
+                raise ValueError(tr('marca.dimensao'))
+            img.load()
+            rgba = img.convert('RGBA')
+    except (OSError, Image.DecompressionBombError) as erro:
+        # Não é imagem, está corrompida ou é gigante: a frase do que enviar, não o texto do Pillow.
+        # Erros de gravação (abaixo) seguem como estão: não são culpa da imagem.
+        raise ValueError(tr('marca.png')) from erro
     with lock:
         BRAND_DIR.mkdir(parents=True, exist_ok=True)
         temp = BRAND_DIR / (uuid.uuid4().hex + '.png')

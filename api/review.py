@@ -71,8 +71,8 @@ def limpar(entrada: str | None = Query(None, max_length=4096)):
 def dados(identificador):
     try:
         return review.carregar(identificador)
-    except (OSError, ValueError):
-        raise HTTPException(404, tr('revisao.sem_base'))
+    except (OSError, ValueError) as erro:
+        raise HTTPException(404, tr('revisao.sem_base')) from erro
 
 
 @router.get('/clips/{identificador}')

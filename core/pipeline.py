@@ -30,6 +30,7 @@ from core.ia import modelo as modelo_ia
 from core.erros import ErroEsperado, ErroFFmpeg
 from core import registro
 from core.audio import medir_duracao
+from core.disco import conferir_espaco, eh_disco_cheio
 
 from core.execution import (
     executar_comando, reservar_execucao, finalizar_execucao, PipelineCancelado, tem_trilha,
@@ -319,6 +320,8 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
         entrada = entrada.strip().strip('"').strip("'")
         if not entrada or not 1 <= max_cortes <= 50:
             raise ValueError(tr('pipeline.entrada_invalida'))
+        # Antes de baixar ou transcrever: sem espaço, a execução falharia no meio, depois de muito tempo.
+        conferir_espaco(PASTA_TEMP)
         modelo_llm = modelo_ia()
         atualizar_estado(tr('status.verificando_ollama', modelo=modelo_llm), 1, 1)
         verificar_ollama(execucao, modelo_llm)
@@ -389,6 +392,10 @@ def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, i
     except PipelineCancelado:
         pass
     except Exception as e:
+        # Disco cheio no meio (Python, yt-dlp ou FFmpeg): uma frase só, com o que fazer; a causa técnica vai ao log.
+        if not isinstance(e, ErroEsperado) and eh_disco_cheio(e):
+            registro.aviso('arquivos', f"Disco cheio durante a execução: {e}")
+            e = ErroEsperado(tr('disco.cheio'), categoria='arquivos')
         with estado_lock:
             inicio = estado_pipeline["tempo_inicio"]
             estado_pipeline["tempo_total"] = formatar_tempo(time.time() - inicio if inicio > 0 else 0)
