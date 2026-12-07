@@ -32,6 +32,7 @@ from core.erros import ErroEsperado, ErroFFmpeg
 from core import registro
 from core.audio import medir_duracao
 from core.disco import conferir_espaco, eh_disco_cheio
+from core.energia import manter_acordado
 
 from core.execution import (
     executar_comando, reservar_execucao, finalizar_execucao, PipelineCancelado, tem_trilha,
@@ -302,7 +303,14 @@ def _fechar_relatorio(tempos, execucao, detalhe_erro):
             registro.aviso('arquivos', f"Não foi possível atualizar os tempos do relatório: {erro_relatorio}")
 
 
-def executar_pipeline_background(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco=""):
+def executar_pipeline_background(*args, **kwargs):
+    # O pedido de "não suspender" vale só para a thread que o fez: por isso envolve a execução
+    # inteira aqui, na mesma thread, e é retirado ao terminar, falhar ou ser cancelada.
+    with manter_acordado():
+        return _executar_pipeline(*args, **kwargs)
+
+
+def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco=""):
     execucao = execucao or reservar_execucao()
     if execucao is None:
         raise RuntimeError(tr('pipeline.em_andamento'))
