@@ -28,6 +28,22 @@ export function traduzir(idioma, chave, variaveis) {
   return texto.replace(/\{(\w+)\}/g, (trecho, nome) => (nome in variaveis ? String(variaveis[nome]) : trecho));
 }
 
+/** Chave da cópia local do idioma: o I18nProvider grava a cada troca; quem está fora do React lê daqui. */
+export const CHAVE_IDIOMA_LOCAL = 'clippro_idioma_interface';
+
+/** Idioma guardado neste navegador, ou null. */
+export function idiomaLembrado() {
+  try {
+    const valor = window.localStorage.getItem(CHAVE_IDIOMA_LOCAL);
+    return valor in DICIONARIOS ? valor : null;
+  } catch { return null; }
+}
+
+/** Idioma para textos fora do React (api.js, tela de erro): o guardado ou, sem ele, o do navegador. */
+export function idiomaAtual() {
+  return idiomaLembrado() || idiomaDoNavegador();
+}
+
 /** Idioma provisório enquanto o backend não responde: o do navegador (no app, o do Windows). */
 export function idiomaDoNavegador() {
   const codigo = (typeof navigator !== 'undefined' && navigator.language) || '';

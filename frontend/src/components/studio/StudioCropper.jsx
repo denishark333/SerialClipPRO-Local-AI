@@ -1,14 +1,15 @@
 import { useDialog } from '../layout/useDialog';
 import React, { useState, useEffect, useCallback } from 'react';
 
-import { API_BASE_URL } from '../../api';
+import { API_BASE_URL, apiFetch } from '../../api';
 import { useI18n, useTAtual } from '../../i18n/useI18n';
 import { EditorEnquadramento } from './EditorEnquadramento';
 import { ENQUADRAMENTO_PADRAO, configParaEnquadramento, enquadramentoParaConfig } from './enquadramento';
 
 // Modo Estúdio: o preset global de enquadramento, salvo em /studio-config.
 // ``prepararRef`` recebe a função que o Iniciar geração chama antes de começar (ver ``prepararGeracao``).
-export function StudioCropper({ source, previewPronto, buscandoPreview = false, prepararRef }) {
+// ``erroPreview``: o pedido do preview nem chegou a começar; a frase aparece já, sem a espera da consulta.
+export function StudioCropper({ source, previewPronto, buscandoPreview = false, erroPreview = '', prepararRef }) {
   const { notify } = useDialog();
   const { t } = useI18n();
   const tAtual = useTAtual();
@@ -31,13 +32,12 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
   const saveConfigToBackend = async (valor) => {
     setIsSaving(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/studio-config`, {
+      // apiFetch traz a frase do backend (área fora do vídeo, pasta sem permissão), não só "erro ao salvar".
+      const response = await apiFetch('/studio-config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(enquadramentoParaConfig(valor)),
       });
-
-      if (!response.ok) throw new Error(t('estudio.erroSalvar'));
       const resultado = await response.json();
       setConfigSalva(JSON.stringify(enquadramentoParaConfig(valor)));
       return resultado;
@@ -77,6 +77,11 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         setHasFrameError(false);
         setIsMediaTypeVideo(false);
         setFrameUrl('/serial-healer.png');
+        if (source && erroPreview) {
+          setHasFrameError(true);
+          setError(`${tAtual.current('estudio.erroGerar')} ${erroPreview}`);
+          return;
+        }
       }
       try {
         const param = source ? `?entrada=${encodeURIComponent(source)}` : '';
@@ -114,7 +119,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
     };
     timer = setTimeout(consultar, 0);
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [source, previewPronto, frameRetry, tAtual]);
+  }, [source, previewPronto, frameRetry, erroPreview, tAtual]);
 
   const handleToggleChange = async (e) => {
     const anterior = enquadramento;
@@ -133,8 +138,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
       const result = await saveConfigToBackend(enquadramento);
       notify(`⚡ ${result.mensagem || t('estudio.salvo')}`);
     } catch (err) {
-      console.error("Erro ao salvar:", err);
-      notify(t('estudio.erroSalvar'));
+      notify(`${t('estudio.erroSalvar')}\n\n${err.message}`);
     }
   };
 
@@ -144,7 +148,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
       try {
         await saveConfigToBackend(enquadramento);
       } catch (err) {
-        notify(`${t('estudio.erroSalvar')} ${err.message || ''}`.trim());
+        notify(`${t('estudio.erroSalvar')}\n\n${err.message}`);
         return false;
       }
     }

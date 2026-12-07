@@ -1,19 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../api';
-import { DICIONARIOS, idiomaDoNavegador, traduzir } from './traduzir';
+import { CHAVE_IDIOMA_LOCAL, DICIONARIOS, idiomaAtual, traduzir } from './traduzir';
 import { I18nContext } from './useI18n';
 
-const CHAVE_LOCAL = 'clippro_idioma_interface';
-
-function lembrado() {
-  try {
-    const valor = window.localStorage.getItem(CHAVE_LOCAL);
-    return valor in DICIONARIOS ? valor : null;
-  } catch { return null; }
-}
-
 function lembrar(idioma) {
-  try { window.localStorage.setItem(CHAVE_LOCAL, idioma); } catch { /* armazenamento indisponível */ }
+  try { window.localStorage.setItem(CHAVE_IDIOMA_LOCAL, idioma); } catch { /* armazenamento indisponível */ }
 }
 
 /**
@@ -22,7 +13,7 @@ function lembrar(idioma) {
  * tela pisque no idioma errado enquanto o backend responde.
  */
 export function I18nProvider({ children }) {
-  const [idioma, setIdiomaLocal] = useState(() => lembrado() || idiomaDoNavegador());
+  const [idioma, setIdiomaLocal] = useState(idiomaAtual);
 
   useEffect(() => {
     let cancelado = false;

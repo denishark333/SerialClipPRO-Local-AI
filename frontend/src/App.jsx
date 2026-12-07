@@ -19,6 +19,7 @@ import { BrandTab } from './components/tabs/BrandTab';
 import { ReviewTab } from './components/tabs/ReviewTab';
 import { CopyrightTab } from './components/tabs/CopyrightTab';
 import { GuideTab } from './components/tabs/GuideTab';
+import { TelaDeErro } from './components/layout/TelaDeErro';
 
 function lerPreferencia(chave, padrao) {
   try { return window.localStorage.getItem(chave) ?? padrao; } catch { return padrao; }
@@ -156,7 +157,7 @@ function App() {
         setStatusInfo(prev => ({ ...data, videos: prev.videos }));
         if (terminou) await carregarClipsSalvos();
       } catch (e) {
-        if (!disposed) setStatusInfo(prev => ({ ...prev, status: tAtual.current('app.semComunicacao', { erro: e.message }), semComunicacao: true }));
+        if (!disposed) setStatusInfo(prev => ({ ...prev, status: e.message, semComunicacao: true }));
       } finally {
         if (!disposed) timer = setTimeout(consultar, 1000);
       }
@@ -218,7 +219,10 @@ function App() {
         body: JSON.stringify({ videos: listaParaExportar })
       });
       const data = await res.json();
-      notify(t('app.exportado', { mensagem: data.mensagem, pasta: data.pasta_destino }), t('app.exportacaoConcluida'));
+      const mensagem = t('app.exportado', { mensagem: data.mensagem, pasta: data.pasta_destino });
+      // Cada corte tem o próprio resultado: os que falharam aparecem com o motivo, sem esconder os que deram certo.
+      if (data.falhas?.length) setDialog({ title: t('app.exportacaoPendencias'), message: mensagem, details: data.falhas });
+      else notify(mensagem, t('app.exportacaoConcluida'));
     } catch (e) {
       notify(t('app.erroExportar', { erro: e.message }));
     }
@@ -280,6 +284,8 @@ function App() {
           <Tabs abaAtiva={abaAtiva} setAbaAtiva={setAbaAtiva} limparCache={limparCache} descartavel={descartavel} />
 
           <main className="flex flex-col gap-6">
+            {/* Uma aba que quebra mostra o aviso só nela; trocar de aba (key) começa do zero. */}
+            <TelaDeErro key={abaAtiva} onde={abaAtiva}>
             
             {abaAtiva === 'pipeline' && (
               <PipelineTab 
@@ -311,6 +317,7 @@ function App() {
 
             {abaAtiva === 'copyright' && <CopyrightTab />}
             {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} />}
+            </TelaDeErro>
 
           </main>
         </div>

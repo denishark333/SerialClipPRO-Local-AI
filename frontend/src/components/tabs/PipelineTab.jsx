@@ -28,6 +28,8 @@ export function PipelineTab({
   };
   const [carregandoPreview, setCarregandoPreview] = React.useState(false);
   const [previewPronto, setPreviewPronto] = React.useState(0);
+  // O pedido do preview falhou (app sem resposta, entrada recusada): o estúdio avisa na hora, sem esperar.
+  const [erroPreview, setErroPreview] = React.useState('');
 
   // 🚀 Disparador automático do Preview com sincronização de estado e cache-buster
   useEffect(() => {
@@ -37,20 +39,15 @@ export function PipelineTab({
       try {
         setCarregandoPreview(true);
         setPreviewPronto(0);
-        console.log("🎬 A solicitar preview antecipado para a URL:", entrada);
-        
-        const response = await apiFetch('/gerar-preview', {
+        setErroPreview('');
+        await apiFetch('/gerar-preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ entrada })
         });
-
-        if (response.ok) {
-          console.log("Preview solicitado; aguardando processamento.");
-          setPreviewPronto(Date.now());
-        }
+        setPreviewPronto(Date.now());
       } catch (err) {
-        console.error("Erro ao disparar o preview em background:", err);
+        setErroPreview(err.message);
       } finally {
         setCarregandoPreview(false);
       }
@@ -88,6 +85,7 @@ export function PipelineTab({
             source={entrada}
             previewPronto={previewPronto}
             buscandoPreview={carregandoPreview}
+            erroPreview={erroPreview}
             prepararRef={prepararEstudioRef}
           />
         </div>
