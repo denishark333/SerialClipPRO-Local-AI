@@ -57,6 +57,38 @@ Open http://127.0.0.1:8765. For hot reload, keep the backend running and run `np
 
 You can build your own installer with `scripts/build_installer.ps1 -SemAssinatura` (see the README's Development section). Official releases are signed by the maintainer, and the in-app updater only accepts installers with that signature.
 
+## Reading the code
+
+Most names and comments in the code are in Portuguese. You don't need to rename anything: this table covers the words you will meet most often.
+
+| Portuguese | English | Where it shows up |
+|---|---|---|
+| `corte`, `cortes` | clip, clips | everywhere; one vertical video cut from the VOD |
+| `entrada` | input | the link or local file the user pasted |
+| `fonte`, `origem` | source | the original video and where it came from |
+| `execucao`, `pipeline` | run | one analysis from start to finish (`core/pipeline.py`, `core/execution.py`) |
+| `cancelamento` | cancellation | stopping a run (`execucao.verificar()` checks it) |
+| `curadoria` | curation | the AI picking the best moments (`core/curation.py`) |
+| `modo` `picos` / `hibrido` / `contexto` | peaks / hybrid / full context | the three analysis modes |
+| `amostra`, `trecho` | sample, excerpt | parts of the VOD sent to the AI |
+| `gancho`, `nota` | hook, score | why a moment was chosen and how good it is |
+| `transcricao` | transcription | speech to text with Whisper (`core/transcription.py`, `core/whisper.py`) |
+| `legenda` | subtitle | the burned-in captions (`core/subtitles.py`, `frontend/src/legendas.js`) |
+| `estudio` | studio | the layout editor: webcam, podcast, content |
+| `enquadramento`, `plano` | framing, shot | how the vertical frame follows the action (`core/planos.py`) |
+| `rosto`, `rostos` | face, faces | face detection for framing (`core/rostos.py`) |
+| `divisao` | split | the split-screen layout and the subtitle position between the halves |
+| `foco` | focus | the part of the content kept in the frame |
+| `marca` | branding, watermark | the user's logo on the clips (`core/branding.py`) |
+| `revisao` | review | the screen where clips are checked before publishing (`core/review.py`) |
+| `relatorio` | report | the JSON summary of a run |
+| `registro`, `atividade`, `aviso`, `erro` | log, activity, warning, error | logging (`core/registro.py`) |
+| `textos`, `tr(...)` | texts, translate | user-facing backend messages in both languages (`core/textos.py`) |
+| `pasta`, `arquivo`, `caminho` | folder, file, path | file handling |
+| `inicio`, `fim`, `duracao` | start, end, duration | times in seconds |
+| `verificar`, `conferir` | check | validation before going on |
+| `salvar`, `carregar`, `limpar` | save, load, clean up | |
+
 ## Pull Requests
 
 1. **Open an Issue first** for anything bigger than a small fix, so we can agree on the approach before you spend time on it.

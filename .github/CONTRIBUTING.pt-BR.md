@@ -57,6 +57,38 @@ Abra http://127.0.0.1:8765. Para recarregar a interface automaticamente, deixe o
 
 Você pode gerar o seu próprio instalador com `scripts/build_installer.ps1 -SemAssinatura` (veja a seção Desenvolvimento do README). As versões oficiais são assinadas pelo mantenedor, e o atualizador do app só aceita instaladores com essa assinatura.
 
+## Lendo o código
+
+A maioria dos nomes e comentários do código está em português. A tabela abaixo traz as palavras que mais aparecem, com o equivalente em inglês. Ela existe para quem não lê português; os nomes não precisam ser trocados.
+
+| Português | Inglês | Onde aparece |
+|---|---|---|
+| `corte`, `cortes` | clip, clips | em todo lugar; um vídeo vertical tirado da VOD |
+| `entrada` | input | o link ou arquivo local que o usuário colou |
+| `fonte`, `origem` | source | o vídeo original e de onde ele veio |
+| `execucao`, `pipeline` | run | uma análise do começo ao fim (`core/pipeline.py`, `core/execution.py`) |
+| `cancelamento` | cancellation | parar uma execução (`execucao.verificar()` confere) |
+| `curadoria` | curation | a IA escolhendo os melhores momentos (`core/curation.py`) |
+| `modo` `picos` / `hibrido` / `contexto` | peaks / hybrid / full context | os três modos de análise |
+| `amostra`, `trecho` | sample, excerpt | partes da VOD enviadas à IA |
+| `gancho`, `nota` | hook, score | por que um momento foi escolhido e quão bom ele é |
+| `transcricao` | transcription | fala em texto com o Whisper (`core/transcription.py`, `core/whisper.py`) |
+| `legenda` | subtitle | as legendas no vídeo (`core/subtitles.py`, `frontend/src/legendas.js`) |
+| `estudio` | studio | o editor de layout: webcam, podcast, conteúdo |
+| `enquadramento`, `plano` | framing, shot | como o quadro vertical acompanha a ação (`core/planos.py`) |
+| `rosto`, `rostos` | face, faces | detecção de rosto para o enquadramento (`core/rostos.py`) |
+| `divisao` | split | o layout dividido e a posição da legenda entre as metades |
+| `foco` | focus | a parte do conteúdo mantida no quadro |
+| `marca` | branding, watermark | o logo do usuário nos cortes (`core/branding.py`) |
+| `revisao` | review | a tela onde os cortes são conferidos antes de publicar (`core/review.py`) |
+| `relatorio` | report | o resumo de uma execução em JSON |
+| `registro`, `atividade`, `aviso`, `erro` | log, activity, warning, error | os logs (`core/registro.py`) |
+| `textos`, `tr(...)` | texts, translate | mensagens do backend nos dois idiomas (`core/textos.py`) |
+| `pasta`, `arquivo`, `caminho` | folder, file, path | manipulação de arquivos |
+| `inicio`, `fim`, `duracao` | start, end, duration | tempos em segundos |
+| `verificar`, `conferir` | check | validação antes de seguir |
+| `salvar`, `carregar`, `limpar` | save, load, clean up | |
+
 ## Pull Requests
 
 1. **Abra uma Issue antes** para qualquer coisa maior que uma correção pequena, assim combinamos a abordagem antes de você investir tempo.
