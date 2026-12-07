@@ -11,6 +11,8 @@ import { Notificacao } from './components/layout/Notificacao';
 import { Footer } from './components/layout/Footer';
 import { Tabs } from './components/layout/Tabs';
 import { tamanho } from './tamanho';
+import { usePreferencia, so } from './preferencias';
+import { IDIOMAS_LIVE, LIMITE_AMOSTRAS, LIMITE_CORTES, MODOS_CURADORIA, ORIGENS, TAMANHO_TEXTO } from './opcoesPipeline';
 import { useEstadoOllama } from './useEstadoOllama';
 import { PipelineTab } from './components/tabs/PipelineTab';
 import { StepsTab } from './components/tabs/StepsTab';
@@ -20,14 +22,6 @@ import { ReviewTab } from './components/tabs/ReviewTab';
 import { CopyrightTab } from './components/tabs/CopyrightTab';
 import { GuideTab } from './components/tabs/GuideTab';
 import { TelaDeErro } from './components/layout/TelaDeErro';
-
-function lerPreferencia(chave, padrao) {
-  try { return window.localStorage.getItem(chave) ?? padrao; } catch { return padrao; }
-}
-
-function salvarPreferencia(chave, valor) {
-  try { window.localStorage.setItem(chave, valor); } catch { /* armazenamento indisponível */ }
-}
 
 // O preview do vídeo aberto no estúdio não entra na limpeza.
 const consultaCache = entrada => entrada.trim() ? `?entrada=${encodeURIComponent(entrada.trim())}` : '';
@@ -61,19 +55,19 @@ function App() {
     setRemedir(vez => vez + 1);
   }
   const [entrada, setEntrada] = useState('');
-  const [maxCortes, setMaxCortes] = useState(50);
-  const [ignorarInicio, setIgnorarInicio] = useState(0);
-  const [modoCuradoria, setModoCuradoria] = useState('hibrido');
-  const [limiteAmostras, setLimiteAmostras] = useState(40);
-  const [termosJogo, setTermosJogo] = useState('');
-  // Idioma e foco costumam se repetir entre lives; ficam lembrados neste navegador.
-  const [idioma, setIdioma] = useState(() => lerPreferencia('clippro_idioma', 'pt'));
-  const [foco, setFoco] = useState(() => lerPreferencia('clippro_foco', ''));
-  // Ordem da galeria e da Revisão de Legendas (geração ou nota da IA), lembrada neste navegador.
-  const [ordenarPorNota, setOrdenarPorNota] = useState(() => lerPreferencia('clippro_ordenar_nota', '') === '1');
-  useEffect(() => { salvarPreferencia('clippro_ordenar_nota', ordenarPorNota ? '1' : ''); }, [ordenarPorNota]);
-  useEffect(() => { salvarPreferencia('clippro_idioma', idioma); }, [idioma]);
-  useEffect(() => { salvarPreferencia('clippro_foco', foco); }, [foco]);
+  // As escolhas do pipeline costumam se repetir entre lives: ficam lembradas neste navegador, conferidas
+  // na leitura (um valor fora do limite volta ao padrão). O vídeo escolhido não: muda a cada execução.
+  const [maxCortes, setMaxCortes] = usePreferencia('clippro_pipeline_max_cortes', LIMITE_CORTES.padrao,
+    so.inteiro(LIMITE_CORTES.minimo, LIMITE_CORTES.maximo));
+  const [ignorarInicio, setIgnorarInicio] = usePreferencia('clippro_pipeline_ignorar_inicio', 0, so.numero(0));
+  const [modoCuradoria, setModoCuradoria] = usePreferencia('clippro_pipeline_modo', 'hibrido', so.opcao(MODOS_CURADORIA));
+  const [limiteAmostras, setLimiteAmostras] = usePreferencia('clippro_pipeline_amostras', LIMITE_AMOSTRAS.padrao,
+    so.inteiro(LIMITE_AMOSTRAS.minimo, LIMITE_AMOSTRAS.maximo));
+  const [termosJogo, setTermosJogo] = usePreferencia('clippro_pipeline_termos', '', so.texto(TAMANHO_TEXTO));
+  const [idioma, setIdioma] = usePreferencia('clippro_idioma', 'pt', so.opcao(IDIOMAS_LIVE));
+  const [foco, setFoco] = usePreferencia('clippro_foco', '', so.texto(TAMANHO_TEXTO));
+  // Ordem da galeria e da Revisão de Legendas (geração ou nota da IA).
+  const [ordenarPorNota, setOrdenarPorNota] = usePreferencia('clippro_ordenar_nota', false, so.booleano);
   const [detalhesClips, setDetalhesClips] = useState({});
   const executandoRef = useRef(false);
   const [statusInfo, setStatusInfo] = useState({ 
@@ -84,7 +78,7 @@ function App() {
     tempo_total: '00:00'
   });
   const [carregando, setCarregando] = useState(false);
-  const [modoInput, setModoInput] = useState('arquivo');
+  const [modoInput, setModoInput] = usePreferencia('clippro_pipeline_origem', 'arquivo', so.opcao(ORIGENS));
   const [abaAtiva, setAbaAtiva] = useState('pipeline');
   // Espaço que Limpar cache liberaria; medido a cada troca de aba, só para mostrar no botão.
   const [descartavel, setDescartavel] = useState(0);

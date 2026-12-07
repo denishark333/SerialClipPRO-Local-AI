@@ -4,9 +4,9 @@ import { useDialog } from '../layout/useDialog';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { IDIOMAS as IDIOMAS_INTERFACE, traduzir } from '../../i18n/traduzir';
-
-// Idiomas que o Whisper reconhece na live; os nomes ficam em pipeline.idiomasLive.*.
-const IDIOMAS_LIVE = ['pt', 'en', 'es', 'fr', 'de', 'it', 'ja', 'ko', 'auto'];
+import { usePreferencia, so } from '../../preferencias';
+// Idiomas que o Whisper reconhece na live (os nomes ficam em pipeline.idiomasLive.*) e plataformas de link.
+import { IDIOMAS_LIVE, PLATAFORMAS_LINK } from '../../opcoesPipeline';
 
 // Pontos de partida editáveis (pipeline.presets.*). A IA recebe o texto como prioridade, não como molde.
 const PRESETS = ['nenhum', 'mmorpg', 'fps', 'chatting', 'podcast'];
@@ -58,7 +58,9 @@ export function PainelConfiguracoes({
   ].filter(Boolean).join(' · ');
   const [selecionandoArquivo, setSelecionandoArquivo] = React.useState(false);
   const entradas = React.useRef({ arquivo: '', url: '' });
-  const [plataformaEscolhida, setPlataformaEscolhida] = React.useState('youtube');
+  // A plataforma do último link fica lembrada: quem faz live na Twitch não precisa trocar a cada vez.
+  const [plataformaEscolhida, setPlataformaEscolhida] = usePreferencia('clippro_pipeline_plataforma', 'youtube',
+    so.opcao(PLATAFORMAS_LINK));
   const links = React.useRef({ youtube: '', twitch: '', kick: '' });
   const plataforma = (modoInput === 'url' && plataformaDoLink(entrada)) || plataformaEscolhida;
   const origem = PLATAFORMAS.find(item => item.id === plataforma);
