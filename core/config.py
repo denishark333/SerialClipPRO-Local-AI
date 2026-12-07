@@ -69,7 +69,9 @@ def carregar_config_estudio() -> dict:
 
 def salvar_config_estudio(config: dict):
     with config_lock:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=DATA_DIR, suffix=".json", delete=False) as f:
+        # O temporário fica na pasta do próprio arquivo: os.replace só troca de forma segura no mesmo disco.
+        pasta = os.path.dirname(os.path.abspath(CONFIG_LAYOUT_PATH))
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=pasta, suffix=".json", delete=False) as f:
             temporario = f.name
             json.dump(config, f, indent=4)
         try:

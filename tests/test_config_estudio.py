@@ -73,6 +73,20 @@ class LeituraConfigEstudioTests(unittest.TestCase):
                 self.assertEqual(aviso.call_count, 1)
                 self.assertTrue(self.arquivo.exists())
 
+    def test_temporario_fica_na_pasta_do_arquivo_e_nao_na_de_dados(self):
+        # Na CI a pasta de dados fica em D: e a do arquivo em C:: os.replace não troca entre discos.
+        import tempfile as modulo_tempfile
+        real = modulo_tempfile.NamedTemporaryFile
+        pastas = []
+
+        def espiar(*args, **kwargs):
+            pastas.append(kwargs.get('dir'))
+            return real(*args, **kwargs)
+        with patch('core.config.tempfile.NamedTemporaryFile', side_effect=espiar):
+            config.salvar_config_estudio(estudio.padrao())
+        self.assertEqual([Path(p).resolve() for p in pastas], [self.arquivo.parent.resolve()])
+        self.assertEqual(sorted(p.name for p in self.arquivo.parent.iterdir()), ['config_layout.json'])
+
     def test_salvar_pela_interface_volta_a_valer(self):
         self.gravar('quebrado')
         self.assertFalse(config.carregar_config_estudio()['modo_estudio_ativo'])
