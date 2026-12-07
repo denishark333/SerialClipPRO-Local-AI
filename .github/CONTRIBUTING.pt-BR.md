@@ -8,6 +8,12 @@ Ao participar, você concorda em seguir o nosso [Código de Conduta](CODE_OF_CON
 
 Você pode escrever em **português ou inglês**. Os dois idiomas são bem-vindos em Issues, Pull Requests e revisões.
 
+## Por onde começar
+
+Chegou agora? Procure as Issues com o rótulo [`good first issue`](https://github.com/denishark333/SerialClipPRO-Local-AI/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22). Cada uma diz o que mudar, quais arquivos abrir e como testar, então você não precisa conhecer o app inteiro antes. As Issues com [`help wanted`](https://github.com/denishark333/SerialClipPRO-Local-AI/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) são maiores ou precisam de hardware ou de conteúdo que o mantenedor não tem.
+
+Antes de começar, comente na Issue, para ninguém fazer o mesmo trabalho duas vezes. Dúvidas também são bem-vindas lá.
+
 ## Como ajudar
 
 - **Relatar bugs** com detalhes suficientes para reproduzir (veja abaixo).
