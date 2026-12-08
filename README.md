@@ -81,6 +81,8 @@ In **Channel Branding**, choose the subtitle appearance independently of the wat
 
 Bangers, yellow, 100% and Automatic remain the defaults. Choosing another appearance does not change an existing video until you regenerate it.
 
+![Channel Branding: the simulation with the TikTok interface drawn and the subtitle dragged to the middle, clear of the buttons, next to Subtitle style with the Subtitles in clips switch](assets/readme/09_marca_en.webp)
+
 ## Framing
 
 Studio Mode sets how the horizontal stream becomes a vertical clip.
