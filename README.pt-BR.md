@@ -81,7 +81,7 @@ Na aba **Marca do Canal**, escolha a aparência das legendas independentemente d
 
 Bangers, amarelo, 100% e Automática continuam sendo os padrões. Escolher outra aparência só altera um vídeo existente quando ele é gerado novamente.
 
-![Marca do Canal: a simulação com a interface do TikTok desenhada e a legenda arrastada para o meio, livre dos botões, ao lado do Estilo da legenda com a chave Legenda nos cortes](assets/readme/09_marca_pt.webp)
+![Marca do Canal: o rascunho no app com os botões do TikTok desenhados como guia e o corte final com a legenda livre deles, num close de podcast](assets/readme/09_marca_pt.webp)
 
 ## Enquadramento
 
