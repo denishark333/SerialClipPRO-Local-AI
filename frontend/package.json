@@ -17,14 +17,26 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "6.3.0",
     "autoprefixer": "10.7.0",
+    "jsdom": "31.0.1",
     "oxlint": "1.94.0",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.5",
     "vite": "^8.3.0",
     "vitest": "5.1.1"
+  },
+  "overrides": {
+    "@babel/code-frame": "7.29.7",
+    "@babel/helper-validator-identifier": "7.29.7",
+    "@babel/runtime": "7.29.15",
+    "lru-cache": "11.5.3",
+    "tldts": "7.5.5",
+    "tldts-core": "7.5.5",
+    "undici": "8.13.1"
   }
 }

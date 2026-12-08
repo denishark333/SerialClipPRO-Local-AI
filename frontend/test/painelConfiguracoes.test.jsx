@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PainelConfiguracoes } from '../src/components/pipeline/PainelConfiguracoes';
+import { I18nContext } from '../src/i18n/useI18n';
+import { DialogContext } from '../src/components/layout/useDialog';
+import { traduzir } from '../src/i18n/traduzir';
+
+// Aba Pipeline, painel de Configurações: o que a pessoa faz antes de clicar em Iniciar.
+// Testado como ela usa: clicando nos botões e digitando, com o estado real do React.
+
+const t = (chave, variaveis) => traduzir('pt-BR', chave, variaveis);
+
+function Painel({ notify = vi.fn(), iniciar = vi.fn(), carregando = false, inicial = {} }) {
+  const [modoInput, setModoInput] = useState(inicial.modoInput ?? 'url');
+  const [entrada, setEntrada] = useState(inicial.entrada ?? '');
+  const [maxCortes, setMaxCortes] = useState(10);
+  const [ignorarInicio, setIgnorarInicio] = useState(inicial.ignorarInicio ?? 0);
+  const [modoCuradoria, setModoCuradoria] = useState(inicial.modoCuradoria ?? 'hibrido');
+  const [termosJogo, setTermosJogo] = useState('');
+  const [idioma, setIdioma] = useState('pt');
+  const [foco, setFoco] = useState('');
+  const [limiteAmostras, setLimiteAmostras] = useState(40);
+  return (
+    <I18nContext.Provider value={{ idioma: 'pt-BR', setIdioma: vi.fn(), t }}>
+      <DialogContext.Provider value={{ notify, ask: vi.fn() }}>
+        <PainelConfiguracoes
+          modoInput={modoInput} setModoInput={setModoInput} entrada={entrada} setEntrada={setEntrada}
+          carregandoPreview={false} maxCortes={maxCortes} setMaxCortes={setMaxCortes}
+          ignorarInicio={ignorarInicio} setIgnorarInicio={setIgnorarInicio}
+          modoCuradoria={modoCuradoria} setModoCuradoria={setModoCuradoria}
+          termosJogo={termosJogo} setTermosJogo={setTermosJogo} idioma={idioma} setIdioma={setIdioma}
+          foco={foco} setFoco={setFoco} limiteAmostras={limiteAmostras} setLimiteAmostras={setLimiteAmostras}
+          carregando={carregando} iniciar={iniciar} statusInfo={{ cancelando: false }}
+        />
+      </DialogContext.Provider>
+    </I18nContext.Provider>
+  );
+}
+
+const campoDoLink = () => screen.getByRole('textbox', { name: /Link do vídeo/ });
+const botaoPlataforma = (nome) => screen.getByRole('button', { name: nome });
+
+beforeEach(() => window.localStorage.clear());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  delete window.pywebview;
+});
+
+describe('Configurações do Pipeline: link e plataforma', () => {
+  it('colar um link troca a plataforma sozinho', () => {
+    render(<Painel />);
+    expect(botaoPlataforma('YouTube').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.change(campoDoLink(), { target: { value: 'https://www.twitch.tv/videos/123' } });
+    expect(botaoPlataforma('Twitch').getAttribute('aria-pressed')).toBe('true');
+    expect(botaoPlataforma('YouTube').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByText(/VOD do Twitch/)).toBeTruthy();
+    // E fica lembrada para a próxima vez que o app abrir.
+    expect(window.localStorage.getItem('clippro_pipeline_plataforma')).toBe('twitch');
+  });
+
+  it('cada plataforma guarda o próprio link ao trocar de botão', () => {
+    render(<Painel />);
+    fireEvent.change(campoDoLink(), { target: { value: 'https://www.youtube.com/watch?v=abc' } });
+    fireEvent.click(botaoPlataforma('Kick'));
+    expect(campoDoLink().value).toBe('');
+    expect(campoDoLink().getAttribute('placeholder')).toBe('https://kick.com/canal/videos/...');
+    fireEvent.click(botaoPlataforma('YouTube'));
+    expect(campoDoLink().value).toBe('https://www.youtube.com/watch?v=abc');
+  });
+
+  it('lembra a última plataforma usada', () => {
+    window.localStorage.setItem('clippro_pipeline_plataforma', 'kick');
+    render(<Painel />);
+    expect(botaoPlataforma('Kick').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('ignora uma plataforma lembrada que não existe mais', () => {
+    window.localStorage.setItem('clippro_pipeline_plataforma', 'vimeo');
+    render(<Painel />);
+    expect(botaoPlataforma('YouTube').getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('Configurações do Pipeline: arquivo do computador', () => {
+  it('Arquivo e Link guardam cada um a sua entrada', () => {
+    render(<Painel />);
+    fireEvent.change(campoDoLink(), { target: { value: 'https://kick.com/canal/videos/x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Arquivo' }));
+    expect(screen.getByRole('button', { name: /Selecionar vídeo/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }));
+    expect(campoDoLink().value).toBe('https://kick.com/canal/videos/x');
+  });
+
+  it('o vídeo escolhido no app desktop aparece no painel', async () => {
+    window.pywebview = { api: { selecionar_video: vi.fn(async () => ({ caminho: 'C:\\Videos\\live.mp4' })) } };
+    render(<Painel inicial={{ modoInput: 'arquivo' }} />);
+    fireEvent.click(screen.getByRole('button', { name: /Selecionar vídeo/ }));
+    expect(await screen.findByText('C:\\Videos\\live.mp4')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Trocar vídeo/ })).toBeTruthy();
+  });
+
+  it('se a seleção falhar, avisa com a frase do erro', async () => {
+    window.pywebview = { api: { selecionar_video: vi.fn(async () => { throw new Error('janela fechada'); }) } };
+    const notify = vi.fn();
+    render(<Painel notify={notify} inicial={{ modoInput: 'arquivo' }} />);
+    fireEvent.click(screen.getByRole('button', { name: /Selecionar vídeo/ }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Erro ao selecionar vídeo: janela fechada'));
+  });
+});
+
+describe('Configurações do Pipeline: modo de análise e avançadas', () => {
+  it('cada modo mostra só as opções dele', () => {
+    render(<Painel />);
+    expect(screen.getByText('Análise avançada')).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: /Seleção dos cortes|Seleção de cortes/i }), { target: { value: 'contexto' } });
+    expect(screen.queryByText('Análise avançada')).toBeNull();
+    expect(screen.getByText(/Analisa as falas de toda a VOD/)).toBeTruthy();
+  });
+
+  it('o título das avançadas resume o que está fora do padrão', () => {
+    render(<Painel inicial={{ ignorarInicio: 600 }} />);
+    expect(screen.getByText('· Português · abertura 600s')).toBeTruthy();
+  });
+
+  it('escolher um ponto de partida preenche o foco, que continua editável', () => {
+    render(<Painel />);
+    const [, pontoDePartida] = screen.getAllByRole('combobox').filter(el => el.closest('details'));
+    fireEvent.change(pontoDePartida, { target: { value: 'fps' } });
+    const foco = screen.getByPlaceholderText(t('pipeline.placeholderFoco'));
+    expect(foco.value).toBe(t('pipeline.presets.fps.texto'));
+    fireEvent.change(foco, { target: { value: 'só as jogadas de clutch' } });
+    expect(pontoDePartida.value).toBe('personalizado');
+  });
+});
+
+describe('Configurações do Pipeline: Iniciar e Parar', () => {
+  it('Iniciar chama a geração; Parar fica desativado enquanto nada roda', () => {
+    const iniciar = vi.fn();
+    render(<Painel iniciar={iniciar} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar Geração' }));
+    expect(iniciar).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /Parar Geração/ }).disabled).toBe(true);
+  });
+
+  it('durante a execução, Iniciar trava e Parar pede o cancelamento', async () => {
+    const fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetch);
+    render(<Painel carregando />);
+    expect(screen.getByRole('button', { name: 'Processando...' }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Parar Geração/ }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/stop-pipeline', { method: 'POST' }));
+  });
+
+  it('se o cancelamento falhar, avisa em vez de ficar calado', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const notify = vi.fn();
+    render(<Painel carregando notify={notify} />);
+    fireEvent.click(screen.getByRole('button', { name: /Parar Geração/ }));
+    await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+    expect(notify.mock.calls[0][0]).toMatch(/^Erro ao solicitar cancelamento: /);
+  });
+});

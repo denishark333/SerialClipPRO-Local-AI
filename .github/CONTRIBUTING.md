@@ -101,8 +101,10 @@ Most names and comments in the code are in Portuguese. You don't need to rename 
    cd frontend
    npm run lint
    npm run check:i18n
+   npm test
    npm run build
    ```
+   Screen tests click and type in a simulated browser: start the test file with `// @vitest-environment jsdom` and use Testing Library (example: `frontend/test/painelConfiguracoes.test.jsx`).
 6. Fill in the Pull Request template.
 
 The test suite and both linters run automatically on every PR (GitHub Actions). The maintainer also tests the change in the app before merging. A PR may be accepted, sent back with requested changes, or declined with an explanation.

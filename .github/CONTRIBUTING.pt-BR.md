@@ -101,8 +101,10 @@ A maioria dos nomes e comentários do código está em português. A tabela abai
    cd frontend
    npm run lint
    npm run check:i18n
+   npm test
    npm run build
    ```
+   Os testes de tela clicam e digitam num navegador simulado: comece o arquivo de teste com `// @vitest-environment jsdom` e use a Testing Library (exemplo: `frontend/test/painelConfiguracoes.test.jsx`).
 6. Preencha o modelo de Pull Request.
 
 A suíte de testes e os dois lints rodam automaticamente em todo PR (GitHub Actions). O mantenedor também testa a mudança no app antes do merge. Um PR pode ser aceito, devolvido com pedidos de ajuste ou recusado com explicação.
