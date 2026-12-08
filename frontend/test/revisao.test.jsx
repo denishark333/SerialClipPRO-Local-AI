@@ -1,0 +1,160 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { ReviewTab } from '../src/components/tabs/ReviewTab';
+import { renderizar, simularNavegador } from './telas';
+
+// Revisão de Cortes: abrir um corte, corrigir legendas, limites e enquadramento, e reaplicar.
+
+const CLIPS = [
+  { nome: 'corte_20261207_101500_ab12_1.mp4', id: 'c1', origens: ['salvo', 'exportado'] },
+  { nome: 'corte_20261207_101500_ab12_2.mp4', id: null, origens: ['salvo'] },
+  { nome: 'corte_20261201_090000_cd34_5.mp4', id: 'c5', origens: ['exportado'] },
+];
+const CORTE = {
+  id: 'c1', revisao: 3, duracao: 60, inicio_corte: 15, fim_corte: 45, inicio_inicial: 15, fim_inicial: 45,
+  config: { modo_estudio_ativo: false, layout_estudio: 'webcam', foco_conteudo: 50 },
+  legendas: [{ start: 15, end: 17.5, text: 'Olha isso' }, { start: 17.5, end: 20, text: 'que jogada' }],
+};
+const MARCA = { fonte_legenda: 'anton', estilo_legenda: 'destaque', cor_legenda: 'amarelo', tamanho_legenda: 110,
+  posicao_legenda: 'embaixo' };
+
+function backend({ status = { executando: false } } = {}) {
+  const aplicados = [];
+  const fetch = vi.fn(async (url, opcoes = {}) => {
+    const caminho = String(url).replace(/^\/api/, '').split('?')[0];
+    const responder = (corpo, ok = true) => ({ ok, status: ok ? 200 : 404, statusText: '', json: async () => corpo });
+    if (caminho === '/revisao/clips') return responder(CLIPS);
+    if (caminho === '/revisao/status') return responder(typeof status === 'function' ? status() : status);
+    if (caminho === '/revisao/clips/c1' && opcoes.method === 'POST') { aplicados.push(JSON.parse(opcoes.body)); return responder({}); }
+    if (caminho === '/revisao/clips/c1') return responder(structuredClone(CORTE));
+    if (caminho === '/marca') return responder(MARCA);
+    return responder({}, false);
+  });
+  vi.stubGlobal('fetch', fetch);
+  return { fetch, aplicados };
+}
+
+beforeEach(() => simularNavegador());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+async function abrirCorte1(opcoes) {
+  renderizar(<ReviewTab />, opcoes);
+  fireEvent.click(await screen.findByRole('button', { name: 'Revisar corte de corte_20261207_101500_ab12_1.mp4' }));
+  return screen.findByRole('dialog');
+}
+
+describe('Revisão de Cortes: lista', () => {
+  it('mostra os salvos e, no filtro, só os que estão apenas em Exportados', async () => {
+    backend();
+    renderizar(<ReviewTab />);
+    expect(await screen.findByText('Corte #1')).toBeTruthy();
+    expect(screen.getByText('Corte #2')).toBeTruthy();
+    expect(screen.queryByText('Corte #5')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'exportados' } });
+    expect(screen.getByText('Corte #5')).toBeTruthy();
+    expect(screen.queryByText('Corte #1')).toBeNull();
+  });
+
+  it('um corte sem base de revisão não pode ser aberto', async () => {
+    backend();
+    renderizar(<ReviewTab />);
+    const semBase = await screen.findByRole('button', { name: 'Base indisponível' });
+    expect(semBase.disabled).toBe(true);
+  });
+
+  it('enquanto uma revisão renderiza, avisa e trava os cortes', async () => {
+    backend({ status: { executando: true } });
+    renderizar(<ReviewTab />);
+    expect(await screen.findByText('Renderização da revisão em andamento…')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Revisar corte de corte_20261207_101500_ab12_1.mp4' }).disabled).toBe(true));
+  });
+});
+
+describe('Revisão de Cortes: edição', () => {
+  it('abre o corte com as legendas e a aparência atual da Marca', async () => {
+    backend();
+    const janela = await abrirCorte1();
+    expect(within(janela).getByRole('textbox', { name: 'Texto da legenda 1' }).value).toBe('Olha isso');
+    expect(within(janela).getByRole('textbox', { name: 'Texto da legenda 2' }).value).toBe('que jogada');
+    expect(await within(janela).findByText(/Fonte: Anton/)).toBeTruthy();
+  });
+
+  it('corrigir, excluir e adicionar legendas; Aplicar envia o que ficou', async () => {
+    const { aplicados } = backend();
+    const ask = vi.fn(async () => true);
+    const janela = await abrirCorte1({ ask });
+    fireEvent.change(within(janela).getByRole('textbox', { name: 'Texto da legenda 1' }), { target: { value: 'Olha\nisso aqui' } });
+    fireEvent.click(within(janela).getAllByRole('button', { name: 'Excluir' })[1]);
+    fireEvent.click(within(janela).getByRole('button', { name: /Adicionar legenda no tempo atual/ }));
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(ask.mock.calls[0][0]).toContain('Intervalo: 15.00–45.00 s · Duração: 30.00 s');
+    expect(ask.mock.calls[0][0]).toContain('Fonte: Anton');
+    // A quebra de linha vira espaço; a nova legenda entra no tempo atual, em ordem.
+    expect(aplicados[0].legendas.map(l => l.text)).toEqual(['Olha isso aqui', 'Nova legenda']);
+    expect(aplicados[0]).toMatchObject({ revisao: 3, inicio: 15, fim: 45 });
+    expect(aplicados[0].enquadramento).toBeUndefined();
+    expect(await screen.findByText(/Revisão iniciada/)).toBeTruthy();
+  });
+
+  it('desistir na confirmação não envia nada', async () => {
+    const { aplicados } = backend();
+    const janela = await abrirCorte1({ ask: vi.fn(async () => false) });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy());
+    expect(aplicados).toHaveLength(0);
+  });
+
+  it('os limites do corte mudam pelos campos exatos e voltam com Restaurar', async () => {
+    const { aplicados } = backend();
+    const janela = await abrirCorte1();
+    fireEvent.change(within(janela).getByRole('spinbutton', { name: 'Tempo exato do início, em segundos' }), { target: { value: '10.5' } });
+    fireEvent.change(within(janela).getByRole('spinbutton', { name: 'Tempo exato do fim, em segundos' }), { target: { value: '50' } });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0]).toMatchObject({ inicio: 10.5, fim: 50 });
+  });
+
+  it('Restaurar limites iniciais volta à escolha da IA', async () => {
+    backend();
+    const janela = await abrirCorte1();
+    const inicio = within(janela).getByRole('spinbutton', { name: 'Tempo exato do início, em segundos' });
+    fireEvent.change(inicio, { target: { value: '10' } });
+    expect(inicio.value).toBe('10');
+    fireEvent.click(within(janela).getByRole('button', { name: 'Restaurar limites iniciais' }));
+    expect(inicio.value).toBe('15');
+  });
+
+  it('o enquadramento só vai no pedido quando foi mudado, e Desfazer volta ao salvo', async () => {
+    const { aplicados } = backend();
+    const janela = await abrirCorte1();
+    const webcam = within(janela).getByRole('checkbox', { name: 'Webcam neste corte' });
+    const desfazer = within(janela).getByRole('button', { name: 'Desfazer ajustes' });
+    expect(desfazer.disabled).toBe(true);
+    fireEvent.click(webcam);
+    expect(within(janela).getByText('· alterado')).toBeTruthy();
+    fireEvent.click(desfazer);
+    expect(webcam.checked).toBe(false);
+    fireEvent.click(webcam);
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].enquadramento.modo_estudio_ativo).toBe(true);
+  });
+
+  it('fechar pergunta antes de descartar; dizer não mantém a edição aberta', async () => {
+    backend();
+    const ask = vi.fn(async () => false);
+    const janela = await abrirCorte1({ ask });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(ask).toHaveBeenCalledWith('Fechar a edição? Alterações não aplicadas serão descartadas.', 'Revisão de Cortes'));
+    expect(within(janela).getByRole('textbox', { name: 'Texto da legenda 1' })).toBeTruthy();
+    ask.mockResolvedValue(true);
+    fireEvent.click(within(janela).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Texto da legenda 1' })).toBeNull());
+  });
+});
