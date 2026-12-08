@@ -217,6 +217,28 @@ A verificação automática só consulta o GitHub para saber se há versão nova
 
 As atualizações substituem a versão anterior no mesmo lugar (uma instalação, um atalho) e preservam vídeos, configurações e modelos. Consulte as notas da Release para eventuais instruções específicas.
 
+## Problemas comuns
+
+**O Windows mostra "O Windows protegeu o computador" (SmartScreen).**
+O instalador ainda não tem um certificado pago de assinatura de código, então o Windows não reconhece o autor. Clique em **Mais informações** e depois em **Executar assim mesmo**. Baixe só pelas Releases deste repositório ou por [serialclip.pro](https://www.serialclip.pro/). Para ter certeza de que o arquivo é o original, compare o SHA256 dele com o das notas da versão (`Get-FileHash` no PowerShell).
+
+**O antivírus bloqueou ou removeu o app.**
+Apps empacotados com PyInstaller (Python) costumam ser acusados pela detecção heurística, um falso positivo. Se você baixou pelas fontes oficiais acima, restaure o arquivo da quarentena e adicione uma exceção para a pasta do Serial ClipPRO. Você também pode informar o falso positivo ao fabricante do antivírus.
+
+**O topo do app mostra "Local AI Engine Indisponível", ou o Ollama aparece como "Fechado".**
+O Ollama não está aberto. Abra o **Ollama** pelo menu Iniciar e aguarde alguns segundos. Se o Ollama aparecer como **Modelo ausente** (amarelo), o modelo escolhido em **Primeiros Passos** não está instalado: escolha outro lá ou instale com `ollama pull nome-do-modelo`.
+
+**O YouTube pede para confirmar que você não é um robô.**
+O YouTube bloqueou sua rede por um tempo, geralmente depois de muitos acessos seguidos ou com VPN. Não é um problema do vídeo: tente mais tarde ou em outra rede, ou baixe o vídeo e use a aba **Arquivo**.
+
+**"Pouco espaço livre" ou "o disco encheu".**
+O app confere o espaço livre antes de começar. Use **Limpar cache** no topo do app (as bases da Revisão costumam ser a maior parte) ou libere espaço no disco onde ficam os dados do app. Os cortes já prontos são mantidos.
+
+**Um link de live não é aceito.**
+O app trabalha com vídeos completos. Quando a live terminar, use o link do VOD, por exemplo `twitch.tv/videos/…` ou `kick.com/canal/videos/…`.
+
+Não achou seu problema aqui? Veja abaixo como relatar.
+
 ## Problemas e sugestões
 
 O projeto está em desenvolvimento. Para relatar um problema, abra uma **Issue** neste repositório e informe:
@@ -294,7 +316,7 @@ A distribuição usa um único `Serial-ClipPRO-X.Y.Z-Setup-x64.exe` (Inno Setup)
 
 O programa fica em `%LOCALAPPDATA%/Programs/Serial ClipPRO/`, separado dos dados em `%LOCALAPPDATA%/Serial ClipPRO/`. Atualizações e desinstalação preservam vídeos, configurações e modelos. Feche o aplicativo após terminar/cancelar as operações antes de atualizar.
 
-Para compilar, prepare um ambiente Python estável x64 chamado `build-env`, instale `requirements-build.lock.txt`, instale Inno Setup e execute `scripts/build_installer.ps1`. O resultado, seu SHA256 e sua assinatura (`.sig`) ficam em `dist/installer/`. O fluxo requer validação em Windows limpo antes de cada distribuição pública.
+Para compilar, prepare um ambiente Python estável x64 chamado `build-env`, instale `requirements-build.lock.txt` (`pip install --require-hashes -r requirements-build.lock.txt`: cada pacote é conferido pelo SHA-256; ao mudar uma versão, rode `scripts/travar_hashes.py`), instale Inno Setup e execute `scripts/build_installer.ps1`. O resultado, seu SHA256 e sua assinatura (`.sig`) ficam em `dist/installer/`. O fluxo requer validação em Windows limpo antes de cada distribuição pública.
 
 ### Atualização pelo app
 

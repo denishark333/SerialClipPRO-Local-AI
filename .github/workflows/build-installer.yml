@@ -59,7 +59,7 @@ jobs:
         run: |
           python -m venv build-env
           if ($LASTEXITCODE -ne 0) { throw 'Cannot create build environment.' }
-          & build-env/Scripts/python.exe -m pip install -r requirements-build.lock.txt
+          & build-env/Scripts/python.exe -m pip install --require-hashes -r requirements-build.lock.txt
           if ($LASTEXITCODE -ne 0) { throw 'Cannot install locked dependencies.' }
           & build-env/Scripts/python.exe -m pip check
           if ($LASTEXITCODE -ne 0) { throw 'Inconsistent Python dependencies.' }
