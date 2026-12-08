@@ -143,6 +143,22 @@ describe('Marca do Canal: a legenda', () => {
     fireEvent.pointerUp(tamanho);
     await waitFor(() => expect(salvo().tamanho_legenda).toBe(120));
   });
+
+  it('abaixo de 100%, a legenda da simulação encolhe também na largura', async () => {
+    backend({ ...CONFIG, posicao_legenda: 'manual', altura_legenda: 60 });
+    renderizar(<BrandTab />);
+    const tamanho = await screen.findByRole('slider', { name: 'Tamanho' });
+    expect(tamanho.min).toBe('50');
+    const legenda = screen.getByRole('slider', { name: 'Altura da legenda' });
+    expect(parseFloat(legenda.style.left)).toBeCloseTo(2.6, 1);
+    fireEvent.change(tamanho, { target: { value: '50' } });
+    expect(parseFloat(legenda.style.left)).toBeCloseTo(26.3, 1);
+    expect(legenda.style.left).toBe(legenda.style.right);
+    fireEvent.click(radio('Ver a interface de', 'TikTok'));
+    expect(screen.getByText('A legenda fica livre da interface do TikTok.')).toBeTruthy();
+    fireEvent.change(tamanho, { target: { value: '100' } });
+    expect(screen.getByText(/podem passar por baixo dos botões do TikTok/)).toBeTruthy();
+  });
 });
 
 describe('Marca do Canal: altura da legenda e interface das plataformas', () => {

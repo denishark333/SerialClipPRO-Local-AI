@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ZONAS_PLATAFORMAS, centroDaLegenda, conflitoDaLegenda } from '../src/zonasPlataformas';
+import { margemLateralPct } from '../src/legendas';
 
 describe('zonas das plataformas', () => {
   it('cada plataforma deixa uma faixa livre no meio do quadro', () => {
@@ -20,6 +21,15 @@ describe('zonas das plataformas', () => {
   it('no TikTok, uma frase a 60% passa pelos botões', () => {
     expect(conflitoDaLegenda(ZONAS_PLATAFORMAS.tiktok, 60)).toBe('coluna');
     expect(conflitoDaLegenda(ZONAS_PLATAFORMAS.tiktok, 36)).toBeNull();
+  });
+
+  it('a 70% a legenda inteira encolhe e deixa de alcançar os botões', () => {
+    for (const zona of Object.values(ZONAS_PLATAFORMAS)) {
+      expect(conflitoDaLegenda(zona, 60, { tamanho: 100, margem: margemLateralPct(100) })).toBe('coluna');
+      expect(conflitoDaLegenda(zona, 60, { tamanho: 70, margem: margemLateralPct(70) })).toBeNull();
+    }
+    expect(margemLateralPct(130)).toBeCloseTo(margemLateralPct(100));
+    expect(margemLateralPct(50)).toBeCloseTo(101 / 384 * 100);
     expect(conflitoDaLegenda(undefined, 92)).toBeNull();
   });
 

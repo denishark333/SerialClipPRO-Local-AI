@@ -918,7 +918,7 @@ export default {
       conflito: {
         topo: 'The subtitle sits under the {plataforma} controls. Drag it down.',
         base: 'The subtitle sits under the {plataforma} name and caption. Drag it up.',
-        coluna: 'Long sentences may go under the {plataforma} buttons. Moving it up a little avoids that.',
+        coluna: 'Long sentences may go under the {plataforma} buttons. A smaller size or moving it up avoids that.',
       },
     },
     tamanhoLegenda: 'Size',

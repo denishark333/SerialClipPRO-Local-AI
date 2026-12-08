@@ -179,6 +179,20 @@ def escrever_legenda(caminho, palavras, estilo=PADRAO, centro=False):
     escrever_ass(caminho, agrupar_palavras(palavras), estilo, centro)
 
 
+#: Largura útil da legenda no tamanho 100% (PlayResX 384 menos as margens de 10 do estilo).
+LARGURA_UTIL = 364
+
+
+def margem_lateral(escala):
+    """Margem de cada lado, em unidades do ASS, para a largura acompanhar o tamanho da letra.
+
+    Abaixo de 100%, a legenda encolhe por inteiro e continua centralizada: quebra a linha nos
+    mesmos pontos, só menor, deixando borda dos lados (longe da coluna de botões das plataformas).
+    Acima de 100%, a largura fica a da tela: só a letra cresce.
+    """
+    return round((384 - LARGURA_UTIL * min(1.0, escala)) / 2, 2)
+
+
 def filtro_legenda(caminho, opcoes=None):
     opcoes = opcoes or {}
     nome, arquivo = FONTES[opcoes.get('fonte_legenda', 'bangers')]
@@ -187,8 +201,12 @@ def filtro_legenda(caminho, opcoes=None):
         raise FileNotFoundError(tr('pipeline.fonte_ausente'))
     rgb = CORES[opcoes.get('cor_legenda', 'amarelo')]
     cor_ass = rgb[4:6] + rgb[2:4] + rgb[0:2]
-    tamanho = 24 * opcoes.get('tamanho_legenda', 100) / 100
+    escala = opcoes.get('tamanho_legenda', 100) / 100
+    tamanho = 24 * escala
+    # Em 100% ou mais a margem é a do próprio estilo (10): o comando fica igual ao de antes.
+    margens = f",MarginL={margem_lateral(escala):g},MarginR={margem_lateral(escala):g}" if escala < 1 else ''
     def escapar(valor):
         return str(valor).replace('\\', '/').replace(':', '\\:').replace("'", "'\\\\\\''")
     return (f",subtitles=filename='{escapar(caminho)}':fontsdir='{escapar(fontes)}':"
-            f"force_style='FontName={nome},FontSize={tamanho:g},PrimaryColour=&H{cor_ass}&,Outline=2.5,Shadow=1'")
+            f"force_style='FontName={nome},FontSize={tamanho:g},PrimaryColour=&H{cor_ass}&,Outline=2.5,Shadow=1"
+            f"{margens}'")

@@ -30,7 +30,8 @@ class MarcaConfig(BaseModel):
     # 'manual': arrastada na simulação; altura_legenda é o centro da frase, em % da altura do corte.
     posicao_legenda: Literal['automatica', 'divisao', 'embaixo', 'topo', 'manual'] = 'automatica'
     altura_legenda: float = Field(default=50, ge=5, le=95, allow_inf_nan=False)
-    tamanho_legenda: int = Field(default=100, ge=80, le=130)
+    # Abaixo de 100%, a legenda inteira encolhe: letra e largura máxima (ver filtro_legenda).
+    tamanho_legenda: int = Field(default=100, ge=50, le=130)
     # Desligada, os cortes saem sem legenda queimada; a transcrição continua (a curadoria depende dela).
     mostrar_legenda: bool = True
 

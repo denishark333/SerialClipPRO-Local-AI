@@ -15,7 +15,7 @@ export const ZONAS_PLATAFORMAS = {
 
 // Centro aproximado da frase nas posições fixas, em % da altura (a Automática fora do Podcast fica embaixo).
 const CENTRO_FIXO = { topo: 7, divisao: 31.6667, embaixo: 92, automatica: 92 };
-// Meia altura de uma frase de duas linhas no tamanho padrão.
+// Meia altura de uma frase de duas linhas no tamanho padrão (encolhe junto com o tamanho).
 const MEIA_FRASE = 4;
 
 export function centroDaLegenda(config) {
@@ -23,12 +23,17 @@ export function centroDaLegenda(config) {
   return posicao === 'manual' ? config.altura_legenda ?? 50 : CENTRO_FIXO[posicao] ?? CENTRO_FIXO.automatica;
 }
 
-/** Que parte da interface da plataforma cobre a legenda: 'topo', 'base', 'coluna' ou null. */
-export function conflitoDaLegenda(zona, centro) {
+/**
+ * Que parte da interface da plataforma cobre a legenda: 'topo', 'base', 'coluna' ou null.
+ * ``margem``: borda livre de cada lado da legenda, em % da largura (margemLateralPct).
+ */
+export function conflitoDaLegenda(zona, centro, { tamanho = 100, margem = 2.6 } = {}) {
   if (!zona) return null;
-  if (centro - MEIA_FRASE < zona.topo) return 'topo';
-  if (centro + MEIA_FRASE > 100 - zona.base) return 'base';
-  // A frase é centralizada, mas uma longa chega perto das bordas: pode passar por baixo dos botões.
-  if (centro + MEIA_FRASE > zona.coluna.inicio) return 'coluna';
+  const meia = MEIA_FRASE * Math.min(1, tamanho / 100);
+  if (centro - meia < zona.topo) return 'topo';
+  if (centro + meia > 100 - zona.base) return 'base';
+  // A frase é centralizada, mas uma longa vai até a margem: passa por baixo dos botões se a
+  // largura dela chegar à coluna.
+  if (centro + meia > zona.coluna.inicio && margem < zona.coluna.largura) return 'coluna';
   return null;
 }

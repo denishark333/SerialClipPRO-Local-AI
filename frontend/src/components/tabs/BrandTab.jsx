@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch, API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { BrandRange } from './BrandRange';
-import { FONTES_LEGENDA as FONTES } from '../../legendas';
+import { FONTES_LEGENDA as FONTES, margemLateralPct } from '../../legendas';
 import { ZONAS_PLATAFORMAS, centroDaLegenda, conflitoDaLegenda } from '../../zonasPlataformas';
 
 // Textos em marca.estilos.*; o exemplo é "antes / palavra falada / depois" para destacar a do meio.
@@ -140,7 +140,10 @@ export function BrandTab() {
   };
   const mostrarLegenda = config?.mostrar_legenda !== false;
   const zonaAtual = ZONAS_PLATAFORMAS[zona];
-  const conflito = zonaAtual && mostrarLegenda ? conflitoDaLegenda(zonaAtual, centroDaLegenda(config)) : null;
+  const tamanhoLegenda = config?.tamanho_legenda || 100;
+  const margemLegenda = margemLateralPct(tamanhoLegenda);
+  const conflito = zonaAtual && mostrarLegenda
+    ? conflitoDaLegenda(zonaAtual, centroDaLegenda(config), { tamanho: tamanhoLegenda, margem: margemLegenda }) : null;
   const posicaoExemplo = config?.posicao_legenda === 'manual' ? { top: `${config.altura_legenda}%`, transform: 'translateY(-50%)' }
     : config?.posicao_legenda === 'topo' ? { top: '3.4722%' }
       : config?.posicao_legenda === 'divisao' ? { top: '31.6667%', transform: 'translateY(-50%)' } : { bottom: '3.4722%' };
@@ -155,7 +158,8 @@ export function BrandTab() {
     </div>
     <p role="status" className="text-sm text-cyan-300">{message}</p>
     {config && <div className="grid gap-4 mt-6 items-start lg:grid-cols-2 xl:grid-cols-[minmax(230px,0.65fr)_minmax(180px,0.55fr)_minmax(0,2.37fr)]">
-      <fieldset disabled={busy} className="min-w-0 flex flex-col gap-5 rounded-xl border border-purple-800/60 bg-purple-950/20 p-4">
+      {/* xl:mt-3.5: a borda do card de legenda fica no meio do título dele; os três topos alinham. */}
+      <fieldset disabled={busy} className="min-w-0 xl:mt-3.5 flex flex-col gap-5 rounded-xl border border-purple-800/60 bg-purple-950/20 p-4">
         <label>{t('marca.imagem')}
           <input aria-label={t('marca.selecionarImagem')} type="file" accept="image/png" className="block w-full mt-3 text-sm text-slate-300 file:mr-3 file:rounded-lg file:border file:border-cyan-400/50 file:bg-purple-700 file:px-4 file:py-3 file:font-bold file:text-white hover:file:bg-purple-600 cursor-pointer" onChange={event => {
             const file = event.target.files[0];
@@ -188,9 +192,8 @@ export function BrandTab() {
         <button className="bg-gradient-to-r from-purple-600 to-cyan-600 rounded-xl p-3 font-bold hover:brightness-110" onClick={() => action(() => apiFetch('/marca', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) }), config.ativo ? t('marca.salvaAtiva') : t('marca.salvaInativa'))}>{t('marca.salvar')}</button>
         <button disabled={!config.tem_imagem} onClick={async () => { if (await ask(t('marca.removerPergunta'), t('marca.titulo'))) action(() => apiFetch('/marca', { method: 'DELETE' }), t('marca.removida')); }}>{t('marca.remover')}</button>
       </fieldset>
-      <div>
+      <div className="text-center xl:mt-3.5">
         <div role="radiogroup" aria-label={t('marca.zonas.titulo')} className="max-w-72 mx-auto mb-2">
-          <span className="block text-[11px] text-slate-400 mb-1 text-center">{t('marca.zonas.titulo')}</span>
           <div className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
             {['', ...Object.keys(ZONAS_PLATAFORMAS)].map(id => <button key={id || 'nenhuma'} type="button" role="radio"
               aria-checked={zona === id} onClick={() => escolherZona(id)}
@@ -216,8 +219,8 @@ export function BrandTab() {
           {mostrarLegenda && <span role="slider" tabIndex={0} aria-label={t('marca.alturaLegenda')}
             aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(centroDaLegenda(config))} aria-valuetext={`${Math.round(centroDaLegenda(config))}%`}
             title={t('marca.arrastarLegenda')} onPointerDown={arrastarLegenda} onKeyDown={alturaPeloTeclado} onKeyUp={salvarAlturaDoTeclado}
-            className={`absolute z-10 left-2 right-2 text-center leading-snug select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoLegenda ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
-            style={{ ...estiloExemplo(fonteAtual), fontSize: `${14.8148 * (config.tamanho_legenda || 100) / 100}cqw`, ...posicaoExemplo }}>
+            className={`absolute z-10 text-center leading-snug select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoLegenda ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
+            style={{ ...estiloExemplo(fonteAtual), fontSize: `${14.8148 * tamanhoLegenda / 100}cqw`, left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoExemplo }}>
             <ExemploLegenda id={config.estilo_legenda} t={t} />
           </span>}
           {config.tem_imagem && <img src={`${API_BASE_URL}/marca/imagem?t=${revision}`} alt={t('marca.altMarca')} onLoad={e => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} onPointerDown={arrastarMarca} draggable={false} title={t('marca.arrastar')}
@@ -230,7 +233,7 @@ export function BrandTab() {
         {zonaAtual && <p className="text-[11px] text-slate-500 max-w-72 mx-auto mt-1">{t('marca.zonas.aviso')}</p>}
         {mostrarLegenda && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t('marca.arrastarLegenda')}</p>}
         {config.tem_imagem && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t(config.posicao === 'manual' ? 'marca.arrastarManual' : 'marca.arrastarHorizontal')}</p>}
-        <p className="text-xs text-slate-400 max-w-56 mt-2">{t('marca.simulacao')}</p>
+        <p className="text-xs text-slate-400 max-w-72 mx-auto mt-2">{t('marca.simulacao')}</p>
       </div>
       <fieldset disabled={busy || !mostrarLegenda} className="min-w-0 self-stretch flex flex-col rounded-xl border border-purple-800/60 bg-purple-950/20 p-4 lg:col-span-2 xl:col-span-1">
         {/* A chave fica na legenda do fieldset: assim continua clicável com os controles desligados. */}
@@ -269,7 +272,7 @@ export function BrandTab() {
             style={{ backgroundColor: cor }} />)}
         </div>
         <div className="w-[202px] max-w-full ml-auto">
-          <BrandRange label={t('marca.tamanhoLegenda')} min={80} max={130} step={5} value={config.tamanho_legenda || 100}
+          <BrandRange label={t('marca.tamanhoLegenda')} min={50} max={130} step={5} value={config.tamanho_legenda || 100}
             onChange={value => setConfig(prev => ({ ...prev, tamanho_legenda: value }))}
             onCommit={value => salvarLegenda({ tamanho_legenda: value })} />
         </div>

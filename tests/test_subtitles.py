@@ -112,6 +112,40 @@ class FonteTests(TestCase):
         for layout in ({}, config, podcast):
             self.assertEqual(posicao_da_legenda(layout, posicao='topo'), 'topo')
 
+    def test_margem_lateral_acompanha_o_tamanho_so_abaixo_de_100(self):
+        self.assertEqual(subtitles.margem_lateral(1.0), 10)
+        self.assertEqual(subtitles.margem_lateral(1.3), 10)
+        self.assertEqual(subtitles.margem_lateral(.5), 101)
+        self.assertIn('MarginL=101,MarginR=101', subtitles.filtro_legenda('x.ass', dict(tamanho_legenda=50)))
+        self.assertNotIn('MarginL', subtitles.filtro_legenda('x.ass', dict(tamanho_legenda=100)))
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_legenda_menor_encolhe_por_inteiro_e_continua_centralizada(self):
+        import numpy as np
+        frase = [dict(start=0, end=1, word=w) for w in 'Mano eu vou morrer de rir com essa jogada absurda'.split()]
+
+        def caixa(tamanho, centro):
+            with tempfile.TemporaryDirectory() as pasta:
+                legenda = Path(pasta) / 'legenda.ass'
+                subtitles.escrever_ass(legenda, [frase], 'classico', centro=centro)
+                filtro = subtitles.filtro_legenda(legenda, dict(tamanho_legenda=tamanho)).lstrip(',')
+                resultado = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i',
+                    'color=size=1080x1920:duration=1:rate=1:color=black', '-vf', filtro,
+                    '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, timeout=60)
+                self.assertEqual(resultado.returncode, 0, resultado.stderr)
+            imagem = np.frombuffer(resultado.stdout, dtype=np.uint8).reshape(1920, 1080, 3).astype(int)
+            ys, xs = np.nonzero((imagem[..., 0] > 200) & (imagem[..., 1] > 200) & (imagem[..., 2] < 80))
+            return xs.min(), xs.max(), ys.max() - ys.min()
+
+        # Embaixo (estilo) e na altura arrastada (\pos): a 50%, metade da largura e da altura.
+        for centro in (False, .6):
+            with self.subTest(centro=centro):
+                x0, x1, altura = caixa(100, centro)
+                y0, y1, altura_menor = caixa(50, centro)
+                self.assertAlmostEqual((y1 - y0) / (x1 - x0), .5, delta=.04)
+                self.assertAlmostEqual(altura_menor / altura, .5, delta=.06)
+                self.assertLess(abs((y0 + y1) / 2 - 540), 12)  # continua no meio
+
     def test_altura_arrastada_vale_em_qualquer_montagem(self):
         from core.composition import posicao_da_legenda
         webcam = dict(modo_estudio_ativo=True, crop_webcam=dict(w=30))

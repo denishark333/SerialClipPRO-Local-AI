@@ -56,7 +56,7 @@ class EstiloLegendaTests(unittest.TestCase):
             cor_legenda='amarelo', posicao_legenda='automatica', altura_legenda=50, tamanho_legenda=100,
             mostrar_legenda=True))
         for campo, valor in [('fonte_legenda', 'Arial,FontSize=200'), ('cor_legenda', '#FFFFFF'),
-                             ('posicao_legenda', 'fora'), ('tamanho_legenda', 79), ('tamanho_legenda', 131),
+                             ('posicao_legenda', 'fora'), ('tamanho_legenda', 49), ('tamanho_legenda', 131),
                              ('altura_legenda', 4.9), ('altura_legenda', 95.1), ('altura_legenda', float('nan'))]:
             with self.subTest(campo=campo, valor=valor), self.assertRaises(ValidationError):
                 branding.MarcaConfig(**{campo: valor})

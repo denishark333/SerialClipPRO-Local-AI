@@ -918,7 +918,7 @@ export default {
       conflito: {
         topo: 'A legenda fica embaixo dos controles do {plataforma}. Arraste para baixo.',
         base: 'A legenda fica embaixo do nome e da descrição do {plataforma}. Arraste para cima.',
-        coluna: 'Frases longas podem passar por baixo dos botões do {plataforma}. Subir um pouco evita.',
+        coluna: 'Frases longas podem passar por baixo dos botões do {plataforma}. Diminuir o tamanho ou subir a legenda evita.',
       },
     },
     tamanhoLegenda: 'Tamanho',
