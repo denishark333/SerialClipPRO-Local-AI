@@ -4,6 +4,23 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
+## 3.3.0
+
+- **Draggable subtitles:** in the Channel Branding simulation, drag the subtitle up or down (or use the arrow keys). It becomes **Custom**, and its height, between 5% and 95%, applies to every layout, Podcast included. It is saved when you release it.
+- **Platform interface:** the **Shorts**, **Reels** and **TikTok** buttons above the simulation draw where each app shows its controls, captions and button column, and a message says whether the subtitle is clear or what covers it. It is only a guide: it does not change the clip. Reels covers Instagram and Facebook.
+- **No subtitles:** the **Subtitles in clips** switch turns off burned-in subtitles in new clips and in clips redone in Clip Review. Transcription still runs, because curation depends on it, and your subtitle choices stay saved.
+- **Smaller subtitles, as a whole:** size goes from 50% to 130%. Below 100%, letters and width shrink together: the subtitle stays centered with margins on the sides. Above 100%, only the letters grow.
+- **Windows no longer sleeps mid-run:** while the pipeline runs, the app asks Windows not to sleep, like a video player does. The screen can still turn off, and the power plan is not changed.
+- **The app remembers your last run:** curation mode, clip limit, samples, terms, skip-the-start, source and link platform. The chosen video is not remembered.
+- **Copy diagnostics:** in the Hardware & Folders panel, one click copies version, Windows, processor, RAM, graphics cards, AI model, free space and the last lines of errors.log, ready to paste into an Issue. The user folder and signed links are removed from the text.
+- **Disk space:** the pipeline checks free space before downloading or transcribing and, below 2 GB, stops with a sentence pointing to Clear cache. A full disk mid-run becomes a clear sentence, and finished clips are kept.
+- **Clearer errors:** a tab that fails to draw shows a screen with **Try again**, and the other tabs keep working. "Failed to fetch" becomes "ClipPRO did not respond", and unexpected errors appear as a translated sentence, with the details in errors.log.
+- **Links:** the platform is decided by the site address, and a link pasted without "https://" now works.
+- **Safer export and studio:** export copies to a temporary file first, so a failure midway never leaves a truncated video in Exports. The saved framing is checked when opened, and old pixel presets are converted.
+- **Updater backup key:** besides the key that signs releases, the app knows a backup key kept offline, so updates keep working if the main key is ever lost.
+- **Ko-fi** in the app header, next to Pix and PayPal.
+- **Verified packages:** the installer is built only from Python packages checked by SHA-256, and filelock was updated to 4.3.0.
+
 ## 3.2.5
 
 - **Clip Review:** the former Subtitle Review now also adjusts each clip's start and end. New clips keep up to 15 seconds before and after; **Play selection** checks the range and **Restore initial boundaries** goes back to the original choice. Subtitles follow the new timings. Older clips can be adjusted within the material already saved.

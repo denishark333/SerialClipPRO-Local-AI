@@ -33,7 +33,7 @@ This repository holds the source code, the installer packages and the public rel
 
 ## Download
 
-Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.2.5-Setup-x64.exe` for version 3.2.5). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
+Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.3.0-Setup-x64.exe` for version 3.3.0). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
 
 > Download the **Serial ClipPRO** installer. The automatic "Source code (zip)" and "Source code (tar.gz)" files contain the source code, not the ready-to-use app.
 
@@ -72,8 +72,11 @@ In **Channel Branding**, choose the subtitle appearance independently of the wat
 
 - **Nine fonts:** Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide, Freckle Face, Permanent Marker and Schoolbell. Each font branches into **Classic** and **Highlight** examples, with its name displayed in its own font.
 - **Two styles:** Classic shows the whole phrase at once; Highlight makes the word being spoken 22% larger. Both keep the outline and shadow for readability.
-- **Ten colors** and **size from 80% to 130%**. The selection cards keep a fixed example size; the simulation on the left follows your adjustments.
+- **Ten colors** and **size from 50% to 130%**. Below 100%, the whole subtitle shrinks, letters and width, and stays centered; above 100%, only the letters grow. The selection cards keep a fixed example size; the simulation follows your adjustments.
 - **Bottom, Between, Top and Automatic:** Bottom and Top keep subtitles at the chosen edge. Between uses the webcam/content seam, falling back to the bottom without a webcam or in close-up shots. Automatic keeps subtitles at the bottom in Webcam + Content and React. In Podcast, both Between and Automatic follow the shot: at the seam in split screen and at the bottom in close-up.
+- **Custom:** drag the subtitle up or down in the simulation (or use the arrow keys) to place it at any height, between 5% and 95%, in every layout, Podcast included. It is saved when you release it.
+- **Platform interface:** the **Shorts**, **Reels** and **TikTok** buttons above the simulation draw where each app shows its controls, captions and button column, and a message says whether the subtitle is clear. It is only a guide: it does not change the clip. Reels covers Instagram and Facebook.
+- **Subtitles in clips:** the switch next to the title turns burned-in subtitles off in new clips and in Clip Review. Transcription still runs, because curation depends on it, and your subtitle choices stay saved.
 - **Automatically saved:** subtitle choices apply to new runs and when applying **Clip Review**, including older clips. They work with branding turned off. Changing them during a run affects the next run. Saving the watermark still uses **Save branding**.
 
 Bangers, yellow, 100% and Automatic remain the defaults. Choosing another appearance does not change an existing video until you regenerate it.
@@ -100,13 +103,14 @@ The layout also follows each scene: webcam on screen gives webcam + content, the
 
 The technical details are in [Studio and branding](#studio-and-branding).
 
-## What's new in version 3.2.5
+## What's new in version 3.3.0
 
-- **Clip Review:** adjust each clip's start and end, with up to 15 seconds of margin, and fix the subtitles in the same place.
-- **Each clip downloaded only once:** the review margin comes in the same download.
-- **Steadier YouTube:** the downloaded audio is reused, and a clear message appears when YouTube blocks the network.
+- **Subtitles where you want them:** drag the subtitle up or down in the Channel Branding simulation, and see where YouTube Shorts, Reels and TikTok draw their buttons and captions.
+- **No subtitles:** one switch turns off burned-in subtitles in new clips and in Clip Review.
+- **Smaller subtitles:** from 50%, the whole subtitle shrinks and stays centered, away from the platforms' buttons.
+- **Long runs without interruption:** Windows no longer sleeps in the middle of a run, and the app remembers your last pipeline choices.
 
-See the [full 3.2.5 release notes](CHANGELOG.md#325) or the [complete version history](CHANGELOG.md).
+See the [full 3.3.0 release notes](CHANGELOG.md#330) or the [complete version history](CHANGELOG.md).
 
 ## Installation and first run
 
@@ -434,7 +438,7 @@ The executable accepts `--self-test`: it checks imports, the frontend, the WebVi
 
 ## Code signing policy
 
-Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.2.5 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
+Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.3.0 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
 
 The manual [Installer validation workflow](.github/workflows/build-installer.yml) produces an unsigned test installer and build evidence from a `main` commit. It does not publish Releases or use the maintainer's private signing key.
 

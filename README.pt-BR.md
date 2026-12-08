@@ -33,7 +33,7 @@ Este repositório reúne o código-fonte, os pacotes de instalação e as versõ
 
 ## Download
 
-Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.2.5-Setup-x64.exe` na versão 3.2.5). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
+Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.3.0-Setup-x64.exe` na versão 3.3.0). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
 
 > Baixe o instalador **Serial ClipPRO**. Os arquivos automáticos “Source code (zip)” e “Source code (tar.gz)” contêm o código-fonte, não o aplicativo pronto.
 
@@ -72,8 +72,11 @@ Na aba **Marca do Canal**, escolha a aparência das legendas independentemente d
 
 - **Nove fontes:** Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide, Freckle Face, Permanent Marker e Schoolbell. Cada fonte se ramifica nos exemplos **Clássico** e **Destaque**, com o nome exibido na própria fonte.
 - **Dois estilos:** Clássico mostra a frase inteira de uma vez; Destaque deixa a palavra falada 22% maior. Ambos mantêm contorno e sombra para facilitar a leitura.
-- **Dez cores** e **tamanho de 80% a 130%**. Os cards de escolha mantêm um tamanho fixo de exemplo; a simulação à esquerda acompanha os ajustes.
+- **Dez cores** e **tamanho de 50% a 130%**. Abaixo de 100%, a legenda inteira encolhe, letra e largura, e continua centralizada; acima de 100%, só a letra cresce. Os cards de escolha mantêm um tamanho fixo de exemplo; a simulação acompanha os ajustes.
 - **Embaixo, Divisão, Topo e Automática:** Embaixo e Topo mantêm a legenda na extremidade escolhida. Divisão usa a emenda entre webcam e conteúdo, voltando para baixo sem webcam ou no close. Automática mantém a legenda embaixo na Webcam + Conteúdo e no React. No Podcast, Divisão e Automática acompanham o plano: na emenda da tela dividida e embaixo no close.
+- **Personalizada:** arraste a legenda para cima ou para baixo na simulação (ou use as setas do teclado) para colocá-la em qualquer altura, entre 5% e 95%, em todas as montagens, inclusive no Podcast. Ela é salva ao soltar.
+- **Interface das plataformas:** os botões **Shorts**, **Reels** e **TikTok** acima da simulação desenham onde cada app mostra controles, textos e a coluna de botões, e uma mensagem diz se a legenda está livre. É só um guia: não muda o corte. Reels vale para Instagram e Facebook.
+- **Legenda nos cortes:** a chave ao lado do título desliga a legenda queimada nos cortes novos e na Revisão de Cortes. A transcrição continua, porque a curadoria depende dela, e as escolhas de legenda ficam guardadas.
 - **Salvamento automático:** as escolhas valem para novas execuções e ao aplicar a **Revisão de Cortes**, inclusive em cortes antigos. Funcionam com a marca desativada. Alterações durante uma execução valem para a próxima. A marca d'água continua sendo confirmada em **Salvar marca**.
 
 Bangers, amarelo, 100% e Automática continuam sendo os padrões. Escolher outra aparência só altera um vídeo existente quando ele é gerado novamente.
@@ -100,13 +103,14 @@ A montagem também acompanha cada cena: com a webcam na tela, webcam + conteúdo
 
 Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
 
-## Novidades da versão 3.2.5
+## Novidades da versão 3.3.0
 
-- **Revisão de Cortes:** ajuste o início e o fim de cada corte, com até 15 segundos de margem, e corrija as legendas no mesmo lugar.
-- **Cada corte baixado uma vez só:** a margem da revisão vem no mesmo download.
-- **YouTube mais estável:** o áudio baixado é reaproveitado, e uma mensagem clara aparece quando o YouTube bloqueia a rede.
+- **Legenda onde você quiser:** arraste a legenda para cima ou para baixo na simulação da Marca do Canal e veja onde o YouTube Shorts, o Reels e o TikTok desenham botões e textos.
+- **Sem legenda:** uma chave desliga a legenda queimada nos cortes novos e na Revisão de Cortes.
+- **Legenda menor:** a partir de 50%, a legenda inteira encolhe e continua centralizada, longe dos botões das plataformas.
+- **Execuções longas sem interrupção:** o Windows não suspende no meio de uma execução, e o app lembra as escolhas do último pipeline.
 
-Veja as [notas completas da 3.2.5](CHANGELOG.pt-BR.md#325) ou o [histórico de todas as versões](CHANGELOG.pt-BR.md).
+Veja as [notas completas da 3.3.0](CHANGELOG.pt-BR.md#330) ou o [histórico de todas as versões](CHANGELOG.pt-BR.md).
 
 ## Instalação e primeiro uso
 
@@ -433,7 +437,7 @@ O executável aceita `--self-test`: verifica imports, frontend, runtime WebView2
 
 ## Code signing policy
 
-Os downloads oficiais são publicados nas Releases deste repositório e indicados em [serialclip.pro](https://www.serialclip.pro/). A versão 3.2.5 usa assinatura Ed25519 nas atualizações pelo app; não possui assinatura Authenticode do Windows. A assinatura pela SignPath Foundation está em preparação e ainda não foi aprovada. Consulte a [política de assinatura](.github/CODE_SIGNING.md#política-de-assinatura) e a [política de privacidade do aplicativo](PRIVACY.md#política-de-privacidade-do-serial-clippro).
+Os downloads oficiais são publicados nas Releases deste repositório e indicados em [serialclip.pro](https://www.serialclip.pro/). A versão 3.3.0 usa assinatura Ed25519 nas atualizações pelo app; não possui assinatura Authenticode do Windows. A assinatura pela SignPath Foundation está em preparação e ainda não foi aprovada. Consulte a [política de assinatura](.github/CODE_SIGNING.md#política-de-assinatura) e a [política de privacidade do aplicativo](PRIVACY.md#política-de-privacidade-do-serial-clippro).
 
 O [workflow manual de validação do instalador](.github/workflows/build-installer.yml) gera um instalador de teste sem assinatura e evidências do build a partir de um commit da `main`. Ele não publica Releases nem utiliza a chave privada do mantenedor.
 

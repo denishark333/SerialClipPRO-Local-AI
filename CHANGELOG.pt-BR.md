@@ -4,6 +4,23 @@
 
 Notas das versões, da mais recente para a mais antiga. As entradas descrevem cada lançamento; para conhecer os recursos atuais e as instruções de uso, veja o [README em português](README.pt-BR.md).
 
+## 3.3.0
+
+- **Legenda arrastável:** na simulação da Marca do Canal, arraste a legenda para cima ou para baixo (ou use as setas do teclado). Ela vira **Personalizada** e a altura, entre 5% e 95%, vale em todas as montagens, inclusive no Podcast. É salva ao soltar.
+- **Interface das plataformas:** os botões **Shorts**, **Reels** e **TikTok** acima da simulação desenham onde cada app mostra controles, textos e a coluna de botões, e uma mensagem diz se a legenda está livre ou o que a cobre. É só um guia: não muda o corte. Reels vale para Instagram e Facebook.
+- **Sem legenda:** a chave **Legenda nos cortes** desliga a legenda queimada nos cortes novos e nos refeitos na Revisão de Cortes. A transcrição continua, porque a curadoria depende dela, e as escolhas de legenda ficam guardadas.
+- **Legenda menor por inteiro:** o tamanho vai de 50% a 130%. Abaixo de 100%, a letra e a largura encolhem juntas: a legenda continua centralizada e sobram bordas dos lados. Acima de 100%, só a letra cresce.
+- **O Windows não suspende no meio de uma execução:** enquanto o pipeline roda, o app pede ao Windows para não suspender, como um player de vídeo. A tela pode apagar, e o perfil de energia não muda.
+- **O app lembra as escolhas da última execução:** modo da curadoria, limite de cortes, amostras, termos, ignorar o início, origem e plataforma do link. O vídeo escolhido não é lembrado.
+- **Copiar diagnóstico:** no painel Hardware & Pastas, um clique copia versão, Windows, processador, RAM, placas de vídeo, modelo de IA, espaço livre e as últimas linhas do errors.log, prontos para colar numa Issue. A pasta do usuário e os links assinados saem do texto.
+- **Espaço em disco:** o pipeline confere o espaço antes de baixar ou transcrever e, abaixo de 2 GB, para com uma frase que indica o Limpar cache. Disco cheio no meio da execução vira uma frase clara, e os cortes prontos ficam.
+- **Erros mais claros:** uma falha ao desenhar uma aba mostra uma tela com **Tentar de novo**, e as outras abas continuam funcionando. "Failed to fetch" vira "O ClipPRO não respondeu", e os erros inesperados aparecem numa frase traduzida, com o detalhe no errors.log.
+- **Links:** a plataforma é decidida pelo endereço do site, e um link colado sem o "https://" passa a funcionar.
+- **Exportação e estúdio mais seguros:** a exportação copia primeiro para um temporário, e uma falha no meio nunca deixa um vídeo cortado em Exportados. O enquadramento salvo é conferido ao abrir, e presets antigos em pixels são convertidos.
+- **Atualizador com chave reserva:** além da chave que assina as versões, o app conhece uma reserva guardada fora do PC, para as atualizações continuarem se a principal se perder.
+- **Ko-fi** no cabeçalho do app, ao lado do Pix e do PayPal.
+- **Pacotes conferidos:** o instalador é montado só com pacotes do Python conferidos pelo SHA-256, e o filelock foi atualizado para a 4.3.0.
+
 ## 3.2.5
 
 - **Revisão de Cortes:** a antiga Revisão de Legendas agora ajusta também o início e o fim de cada corte. Cortes novos guardam até 15 segundos antes e depois; **Reproduzir seleção** confere o intervalo e **Restaurar limites iniciais** volta à escolha original. As legendas acompanham os novos tempos. Cortes antigos podem ser ajustados dentro do material já salvo.
