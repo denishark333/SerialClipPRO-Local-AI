@@ -27,8 +27,12 @@ class MarcaConfig(BaseModel):
     estilo_legenda: Literal['destaque', 'classico'] = 'destaque'
     fonte_legenda: Literal['bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell'] = 'bangers'
     cor_legenda: Literal['amarelo', 'branco', 'ciano', 'lima', 'rosa', 'laranja', 'vermelho', 'azul', 'lilas', 'dourado'] = 'amarelo'
-    posicao_legenda: Literal['automatica', 'divisao', 'embaixo', 'topo'] = 'automatica'
+    # 'manual': arrastada na simulação; altura_legenda é o centro da frase, em % da altura do corte.
+    posicao_legenda: Literal['automatica', 'divisao', 'embaixo', 'topo', 'manual'] = 'automatica'
+    altura_legenda: float = Field(default=50, ge=5, le=95, allow_inf_nan=False)
     tamanho_legenda: int = Field(default=100, ge=80, le=130)
+    # Desligada, os cortes saem sem legenda queimada; a transcrição continua (a curadoria depende dela).
+    mostrar_legenda: bool = True
 
 
 def carregar():

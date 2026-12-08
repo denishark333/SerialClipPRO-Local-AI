@@ -332,3 +332,38 @@ class UrlDoVideoTests(unittest.TestCase):
             with self.assertRaises(ValueError) as erro:
                 pipeline.obter_stream_youtube('https://youtu.be/x')
         self.assertIn('VPN', str(erro.exception))
+
+
+class LegendaDoCorteTests(unittest.TestCase):
+    """Escolhas da legenda na Marca do Canal chegando ao render de cada corte."""
+
+    def renderizar(self, opcoes):
+        usados = []
+
+        class Parar(Exception):
+            pass
+
+        def compor(config, w, h, filtro, segmentos):
+            usados.append(filtro)
+            raise Parar
+        corte = dict(trecho_path='trecho.mp4', duracao=2, palavras=[dict(start=0, end=.5, word='Mano')])
+        with tempfile.TemporaryDirectory() as pasta, \
+                patch.object(pipeline, 'segmentos_do_corte', return_value=[]), \
+                patch.object(pipeline, 'filtro_legenda', return_value=',legenda'), \
+                patch.object(pipeline, 'escrever_legenda') as escrever, \
+                patch.object(pipeline, 'compor_video', side_effect=compor):
+            with self.assertRaises(Parar):
+                pipeline._renderizar_corte(0, corte, pasta_temp=pasta, timestamp_sessao='t', config_estudio={},
+                                           marca=None, estilo='destaque', opcoes_legenda=opcoes,
+                                           orig_w=1920, orig_h=1080, execucao=None)
+        return usados[0], escrever
+
+    def test_altura_arrastada_chega_ao_arquivo_da_legenda(self):
+        filtro, escrever = self.renderizar(dict(posicao_legenda='manual', altura_legenda=70, mostrar_legenda=True))
+        self.assertEqual(filtro, ',legenda')
+        self.assertAlmostEqual(escrever.call_args.kwargs['centro'], .7)
+
+    def test_sem_legenda_o_corte_sai_sem_legenda_queimada(self):
+        filtro, escrever = self.renderizar(dict(posicao_legenda='manual', altura_legenda=70, mostrar_legenda=False))
+        self.assertEqual(filtro, '')
+        escrever.assert_not_called()

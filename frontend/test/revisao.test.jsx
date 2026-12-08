@@ -19,7 +19,7 @@ const CORTE = {
 const MARCA = { fonte_legenda: 'anton', estilo_legenda: 'destaque', cor_legenda: 'amarelo', tamanho_legenda: 110,
   posicao_legenda: 'embaixo' };
 
-function backend({ status = { executando: false } } = {}) {
+function backend({ status = { executando: false }, marca = MARCA } = {}) {
   const aplicados = [];
   const fetch = vi.fn(async (url, opcoes = {}) => {
     const caminho = String(url).replace(/^\/api/, '').split('?')[0];
@@ -28,7 +28,7 @@ function backend({ status = { executando: false } } = {}) {
     if (caminho === '/revisao/status') return responder(typeof status === 'function' ? status() : status);
     if (caminho === '/revisao/clips/c1' && opcoes.method === 'POST') { aplicados.push(JSON.parse(opcoes.body)); return responder({}); }
     if (caminho === '/revisao/clips/c1') return responder(structuredClone(CORTE));
-    if (caminho === '/marca') return responder(MARCA);
+    if (caminho === '/marca') return responder(marca);
     return responder({}, false);
   });
   vi.stubGlobal('fetch', fetch);
@@ -82,6 +82,13 @@ describe('Revisão de Cortes: edição', () => {
     expect(within(janela).getByRole('textbox', { name: 'Texto da legenda 1' }).value).toBe('Olha isso');
     expect(within(janela).getByRole('textbox', { name: 'Texto da legenda 2' }).value).toBe('que jogada');
     expect(await within(janela).findByText(/Fonte: Anton/)).toBeTruthy();
+  });
+
+  it('com a legenda desligada na Marca, avisa que o corte refeito sai sem legenda', async () => {
+    backend({ marca: { ...MARCA, mostrar_legenda: false } });
+    const janela = await abrirCorte1();
+    expect(await within(janela).findByText('Legenda desligada na Marca do Canal: o corte refeito sai sem legenda.')).toBeTruthy();
+    expect(within(janela).queryByText(/Fonte: Anton/)).toBeNull();
   });
 
   it('corrigir, excluir e adicionar legendas; Aplicar envia o que ficou', async () => {

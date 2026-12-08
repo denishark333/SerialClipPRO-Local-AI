@@ -72,12 +72,15 @@ def legenda_no_centro(config):
     return modo_podcast(config) and config.get('perfil_podcast') != 'centralizado'
 
 
-def posicao_da_legenda(config, segmentos=None, posicao='automatica'):
-    """Posição automática, embaixo, na divisão ou no topo; uma função quando varia por plano.
+def posicao_da_legenda(config, segmentos=None, posicao='automatica', altura=50):
+    """Posição automática, embaixo, na divisão, no topo ou manual; uma função quando varia por plano.
 
-    True centraliza, False alinha embaixo, 'topo' alinha em cima e uma fração indica a divisão.
-    Sem webcam (close ou só conteúdo), a opção Divisão volta para embaixo.
+    True centraliza, False alinha embaixo, 'topo' alinha em cima e uma fração indica a altura do
+    centro da frase (a divisão ou a altura arrastada, ``altura`` em %). Sem webcam (close ou só
+    conteúdo), a opção Divisão volta para embaixo. A manual vale igual em qualquer montagem.
     """
+    if posicao == 'manual':
+        return min(95.0, max(5.0, float(altura))) / 100
     if posicao == 'topo':
         return 'topo'
     if posicao == 'embaixo':

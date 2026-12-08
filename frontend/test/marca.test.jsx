@@ -8,7 +8,7 @@ import { renderizar, simularNavegador } from './telas';
 
 const CONFIG = { ativo: true, tem_imagem: true, posicao: 'divisao', largura_pct: 35, x_pct: 90, y_pct: 5,
   fonte_legenda: 'bangers', estilo_legenda: 'destaque', cor_legenda: 'amarelo', tamanho_legenda: 100,
-  posicao_legenda: 'automatica' };
+  posicao_legenda: 'automatica', altura_legenda: 50, mostrar_legenda: true };
 
 /** Backend falso da Marca, com estado: cada PUT muda o que o próximo GET devolve. */
 function backend(inicial = CONFIG) {
@@ -34,6 +34,7 @@ const radio = (grupo, nome) => screen.getByRole('radiogroup', { name: grupo }).q
 beforeEach(() => simularNavegador());
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -141,5 +142,86 @@ describe('Marca do Canal: a legenda', () => {
     expect(pedidos).toHaveLength(0);
     fireEvent.pointerUp(tamanho);
     await waitFor(() => expect(salvo().tamanho_legenda).toBe(120));
+  });
+});
+
+describe('Marca do Canal: altura da legenda e interface das plataformas', () => {
+  /** Simulação com 400 px de altura, para o arraste virar porcentagem. */
+  async function legendaNaSimulacao() {
+    const legenda = await screen.findByRole('slider', { name: 'Altura da legenda' });
+    const simulacao = legenda.parentElement;
+    simulacao.getBoundingClientRect = () => ({ top: 0, left: 0, width: 225, height: 400, right: 225, bottom: 400 });
+    return legenda;
+  }
+
+  it('arrastar a legenda vira Personalizada e salva a altura ao soltar, sem mexer na chave', async () => {
+    const { pedidos, salvo } = backend();
+    renderizar(<BrandTab />);
+    const legenda = await legendaNaSimulacao();
+    expect(legenda.getAttribute('aria-valuenow')).toBe('92');  // Automática: embaixo.
+    fireEvent.pointerDown(legenda, { clientY: 368, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientY: 200 });
+    expect(legenda.getAttribute('aria-valuenow')).toBe('50');
+    expect(radio('Legenda', 'Personalizada').getAttribute('aria-checked')).toBe('true');
+    expect(pedidos).toHaveLength(0);
+    fireEvent.pointerUp(window);
+    await waitFor(() => expect(salvo()).toMatchObject({ posicao_legenda: 'manual', altura_legenda: 50, mostrar_legenda: true }));
+    expect(screen.getByRole('switch', { name: 'Legenda nos cortes' }).getAttribute('aria-checked')).toBe('true');
+    // Arrastar para fora do quadro para no limite seguro.
+    fireEvent.pointerDown(legenda, { clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientY: -500 });
+    fireEvent.pointerUp(window);
+    await waitFor(() => expect(salvo().altura_legenda).toBe(5));
+  });
+
+  it('pelo teclado, as setas mudam a altura e salvam ao soltar a tecla', async () => {
+    const { salvo } = backend({ ...CONFIG, posicao_legenda: 'manual', altura_legenda: 60 });
+    renderizar(<BrandTab />);
+    const legenda = await legendaNaSimulacao();
+    fireEvent.keyDown(legenda, { key: 'ArrowUp' });
+    fireEvent.keyDown(legenda, { key: 'ArrowUp', shiftKey: true });
+    expect(legenda.getAttribute('aria-valuenow')).toBe('54');
+    fireEvent.keyUp(legenda, { key: 'ArrowUp' });
+    await waitFor(() => expect(salvo().altura_legenda).toBe(54));
+  });
+
+  it('a plataforma escolhida desenha a interface, avisa se a legenda fica coberta e é lembrada', async () => {
+    backend();
+    renderizar(<BrandTab />);
+    await legendaNaSimulacao();
+    expect(screen.queryByTestId('zonas-plataforma')).toBeNull();
+    fireEvent.click(radio('Ver a interface de', 'TikTok'));
+    const zonas = screen.getByTestId('zonas-plataforma');
+    expect([...zonas.querySelectorAll('[data-zona]')].map(z => z.dataset.zona)).toEqual(['topo', 'base', 'coluna']);
+    expect(zonas.querySelector('[data-zona="base"]').style.height).toBe('19%');
+    expect(screen.getByText('A legenda fica embaixo do nome e da descrição do TikTok. Arraste para cima.')).toBeTruthy();
+    expect(localStorage.getItem('clippro.zonaPlataforma')).toBe('tiktok');
+    fireEvent.click(radio('Legenda', 'Divisão'));
+    expect(await screen.findByText('A legenda fica livre da interface do TikTok.')).toBeTruthy();
+    // Só para conferir: escolher a plataforma não salva nada no backend.
+    cleanup();
+    renderizar(<BrandTab />);
+    await legendaNaSimulacao();
+    expect(radio('Ver a interface de', 'TikTok').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(radio('Ver a interface de', 'Nenhuma'));
+    expect(screen.queryByTestId('zonas-plataforma')).toBeNull();
+    expect(localStorage.getItem('clippro.zonaPlataforma')).toBeNull();
+  });
+
+  it('a chave Legenda nos cortes desliga e religa sem perder as escolhas', async () => {
+    const { salvo } = backend({ ...CONFIG, cor_legenda: 'rosa' });
+    renderizar(<BrandTab />);
+    await legendaNaSimulacao();
+    const chave = screen.getByRole('switch', { name: 'Legenda nos cortes' });
+    fireEvent.click(chave);
+    await waitFor(() => expect(salvo().mostrar_legenda).toBe(false));
+    expect(salvo().cor_legenda).toBe('rosa');
+    expect(screen.queryByRole('slider', { name: 'Altura da legenda' })).toBeNull();
+    expect(screen.getByText(/Legenda desligada: os cortes novos/)).toBeTruthy();
+    expect(radio('Legenda', 'Topo').closest('fieldset').disabled).toBe(true);
+    expect(chave.disabled).toBe(false);
+    fireEvent.click(chave);
+    await waitFor(() => expect(salvo().mostrar_legenda).toBe(true));
+    expect(await screen.findByRole('slider', { name: 'Altura da legenda' })).toBeTruthy();
   });
 });

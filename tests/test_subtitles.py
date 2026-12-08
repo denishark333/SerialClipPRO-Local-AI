@@ -112,6 +112,24 @@ class FonteTests(TestCase):
         for layout in ({}, config, podcast):
             self.assertEqual(posicao_da_legenda(layout, posicao='topo'), 'topo')
 
+    def test_altura_arrastada_vale_em_qualquer_montagem(self):
+        from core.composition import posicao_da_legenda
+        webcam = dict(modo_estudio_ativo=True, crop_webcam=dict(w=30))
+        podcast = dict(modo_estudio_ativo=True, layout_estudio='podcast')
+        segmentos = [(0, 1, 'dividido', {}), (1, 2, 'centralizado', {})]
+        for layout, planos in (({}, None), (webcam, None), (podcast, segmentos)):
+            with self.subTest(layout=layout):
+                self.assertAlmostEqual(posicao_da_legenda(layout, planos, 'manual', 70), .7)
+        # Fora da faixa segura do quadro (valor antigo ou editado à mão): fica no limite.
+        self.assertAlmostEqual(posicao_da_legenda({}, posicao='manual', altura=2), .05)
+        self.assertAlmostEqual(posicao_da_legenda({}, posicao='manual', altura=99), .95)
+        with tempfile.TemporaryDirectory() as pasta:
+            arquivo = Path(pasta) / 'manual.ass'
+            subtitles.escrever_ass(arquivo, [[dict(start=0, end=.4, word='AÇÃO')]],
+                                   centro=posicao_da_legenda({}, posicao='manual', altura=62.5))
+            eventos = [l for l in arquivo.read_text(encoding='utf-8').splitlines() if l.startswith('Dialogue:')]
+        self.assertIn(',{\\an5\\pos(192,180.000)}', eventos[0])
+
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
     def test_fontes_e_estilos_renderizam_com_acentos_sem_fallback(self):
         for fonte, postscript in [('bangers', 'Bangers-Regular'), ('anton', 'Anton-Regular'), ('oswald', 'Oswald-SemiBold'),

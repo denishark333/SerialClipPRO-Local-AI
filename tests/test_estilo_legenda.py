@@ -40,7 +40,8 @@ class EstiloLegendaTests(unittest.TestCase):
 
     def test_personalizacao_sobrevive_a_upload_e_remocao_sem_ativar_marca(self):
         escolhas = dict(estilo_legenda='classico', fonte_legenda='oswald', cor_legenda='rosa',
-                        posicao_legenda='divisao', tamanho_legenda=120)
+                        posicao_legenda='manual', altura_legenda=62.5, tamanho_legenda=120,
+                        mostrar_legenda=False)
         branding.salvar(branding.MarcaConfig(**escolhas))
         self.assertFalse(branding.carregar()['ativo'])
         self.assertEqual(branding.config_legenda(), escolhas)
@@ -52,9 +53,11 @@ class EstiloLegendaTests(unittest.TestCase):
 
     def test_config_antiga_preserva_visual_e_opcoes_invalidas_sao_recusadas(self):
         self.assertEqual(branding.config_legenda(), dict(estilo_legenda='destaque', fonte_legenda='bangers',
-            cor_legenda='amarelo', posicao_legenda='automatica', tamanho_legenda=100))
+            cor_legenda='amarelo', posicao_legenda='automatica', altura_legenda=50, tamanho_legenda=100,
+            mostrar_legenda=True))
         for campo, valor in [('fonte_legenda', 'Arial,FontSize=200'), ('cor_legenda', '#FFFFFF'),
-                             ('posicao_legenda', 'fora'), ('tamanho_legenda', 79), ('tamanho_legenda', 131)]:
+                             ('posicao_legenda', 'fora'), ('tamanho_legenda', 79), ('tamanho_legenda', 131),
+                             ('altura_legenda', 4.9), ('altura_legenda', 95.1), ('altura_legenda', float('nan'))]:
             with self.subTest(campo=campo, valor=valor), self.assertRaises(ValidationError):
                 branding.MarcaConfig(**{campo: valor})
 

@@ -4,13 +4,17 @@ import { apiFetch, API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { BrandRange } from './BrandRange';
 import { FONTES_LEGENDA as FONTES } from '../../legendas';
+import { ZONAS_PLATAFORMAS, centroDaLegenda, conflitoDaLegenda } from '../../zonasPlataformas';
 
 // Textos em marca.estilos.*; o exemplo é "antes / palavra falada / depois" para destacar a do meio.
 const ESTILOS_LEGENDA = ['destaque', 'classico'];
 const POSICOES = ['divisao', 'manual', 'topo'];
 const CORES = { amarelo: '#ffff00', branco: '#ffffff', ciano: '#00ffff', lima: '#b3ff33', rosa: '#ff69b4',
   laranja: '#ff9500', vermelho: '#ff4d4d', azul: '#60a5fa', lilas: '#c4b5fd', dourado: '#ffd166' };
-const POSICOES_LEGENDA = ['embaixo', 'divisao', 'topo', 'automatica'];
+const POSICOES_LEGENDA = ['embaixo', 'divisao', 'topo', 'automatica', 'manual'];
+// A plataforma vista na simulação fica neste navegador: é só para conferir, não vai para o corte.
+const CHAVE_ZONA = 'clippro.zonaPlataforma';
+const limitarAltura = valor => Math.round(Math.max(5, Math.min(95, valor)) * 10) / 10;
 // Margem do topo no corte de 1920 px (MARGEM_TOPO_PODCAST no backend), em % da altura.
 const TOPO_PCT = 48 / 1920 * 100;
 
@@ -30,6 +34,14 @@ export function BrandTab() {
   const [aspect, setAspect] = useState(1);
   const simulacaoRef = useRef(null);
   const [arrastando, setArrastando] = useState(false);
+  const [arrastandoLegenda, setArrastandoLegenda] = useState(false);
+  const [zona, setZona] = useState(() => {
+    try { const salva = localStorage.getItem(CHAVE_ZONA); return ZONAS_PLATAFORMAS[salva] ? salva : ''; } catch { return ''; }
+  });
+  const escolherZona = id => {
+    setZona(id);
+    try { if (id) localStorage.setItem(CHAVE_ZONA, id); else localStorage.removeItem(CHAVE_ZONA); } catch { /* sem armazenamento: só não lembra */ }
+  };
   useEffect(() => {
     let active = true;
     apiFetch('/marca').then(r => r.json()).then(data => { if (active) setConfig(data); })
@@ -91,6 +103,47 @@ export function BrandTab() {
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', soltar);
   };
+  // Arrastar a legenda: só na vertical (ela é sempre centralizada). Vira "Personalizada" e salva ao soltar.
+  const arrastarLegenda = (evento) => {
+    const caixa = simulacaoRef.current?.getBoundingClientRect();
+    if (!caixa?.height || busy) return;
+    evento.preventDefault();
+    evento.currentTarget.setPointerCapture?.(evento.pointerId);
+    setArrastandoLegenda(true);
+    const inicio = { y: evento.clientY, centro: centroDaLegenda(config) };
+    let altura = inicio.centro;
+    const mover = (e) => {
+      altura = limitarAltura(inicio.centro + (e.clientY - inicio.y) / caixa.height * 100);
+      setConfig(atual => ({ ...atual, posicao_legenda: 'manual', altura_legenda: altura }));
+    };
+    const soltar = () => {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', soltar);
+      setArrastandoLegenda(false);
+      salvarLegenda({ posicao_legenda: 'manual', altura_legenda: altura });
+    };
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+  };
+  // Pelo teclado: setas mudam 1% (com Shift, 5%) e salvam ao soltar a tecla.
+  const alturaPeloTeclado = (evento) => {
+    const passo = { ArrowUp: -1, ArrowDown: 1 }[evento.key];
+    if (!passo || busy) return;
+    evento.preventDefault();
+    const altura = limitarAltura(centroDaLegenda(config) + passo * (evento.shiftKey ? 5 : 1));
+    setConfig(atual => ({ ...atual, posicao_legenda: 'manual', altura_legenda: altura }));
+  };
+  const salvarAlturaDoTeclado = (evento) => {
+    if (evento.key === 'ArrowUp' || evento.key === 'ArrowDown') {
+      salvarLegenda({ posicao_legenda: 'manual', altura_legenda: config.altura_legenda });
+    }
+  };
+  const mostrarLegenda = config?.mostrar_legenda !== false;
+  const zonaAtual = ZONAS_PLATAFORMAS[zona];
+  const conflito = zonaAtual && mostrarLegenda ? conflitoDaLegenda(zonaAtual, centroDaLegenda(config)) : null;
+  const posicaoExemplo = config?.posicao_legenda === 'manual' ? { top: `${config.altura_legenda}%`, transform: 'translateY(-50%)' }
+    : config?.posicao_legenda === 'topo' ? { top: '3.4722%' }
+      : config?.posicao_legenda === 'divisao' ? { top: '31.6667%', transform: 'translateY(-50%)' } : { bottom: '3.4722%' };
   return <section className="w-full lg:w-[94%] mx-auto bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl">
     <h2 className="text-lg font-bold text-center">{t('marca.titulo')}</h2>
     <p className="text-sm text-slate-400 mt-3 mb-2 text-center">{t('marca.descricao')}</p>
@@ -136,26 +189,66 @@ export function BrandTab() {
         <button disabled={!config.tem_imagem} onClick={async () => { if (await ask(t('marca.removerPergunta'), t('marca.titulo'))) action(() => apiFetch('/marca', { method: 'DELETE' }), t('marca.removida')); }}>{t('marca.remover')}</button>
       </fieldset>
       <div>
+        <div role="radiogroup" aria-label={t('marca.zonas.titulo')} className="max-w-72 mx-auto mb-2">
+          <span className="block text-[11px] text-slate-400 mb-1 text-center">{t('marca.zonas.titulo')}</span>
+          <div className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
+            {['', ...Object.keys(ZONAS_PLATAFORMAS)].map(id => <button key={id || 'nenhuma'} type="button" role="radio"
+              aria-checked={zona === id} onClick={() => escolherZona(id)}
+              className={`whitespace-nowrap rounded-lg px-1 py-1 text-[10px] font-bold leading-tight transition ${zona === id
+                ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
+                : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+              {id ? ZONAS_PLATAFORMAS[id].rotulo : t('marca.zonas.nenhuma')}
+            </button>)}
+          </div>
+        </div>
         <div ref={simulacaoRef} style={{ containerType: 'inline-size' }} className="relative w-full max-w-72 mx-auto aspect-[9/16] bg-slate-900 overflow-hidden rounded-xl border border-purple-500/40 touch-none">
           {config.posicao === 'divisao' && <div className="absolute top-0 w-full aspect-video bg-slate-700 flex items-center justify-center text-xs">{t('marca.webcamIlustrativa')}</div>}
           <span className="absolute bottom-1/3 w-full text-center text-slate-500 text-xs">{t('marca.conteudoCorte')}</span>
-          <span aria-hidden="true" className="absolute z-10 left-2 right-2 text-center pointer-events-none leading-snug"
-            style={{ ...estiloExemplo(fonteAtual), fontSize: `${14.8148 * (config.tamanho_legenda || 100) / 100}cqw`,
-              ...(config.posicao_legenda === 'topo' ? { top: '3.4722%' }
-                : config.posicao_legenda === 'divisao' ? { top: '31.6667%', transform: 'translateY(-50%)' } : { bottom: '3.4722%' }) }}>
+          {zonaAtual && <div data-testid="zonas-plataforma" aria-hidden="true" className="absolute inset-0 z-[5] pointer-events-none text-[9px] font-bold text-white/90">
+            {[['topo', { top: 0, left: 0, right: 0, height: `${zonaAtual.topo}%` }],
+              ['base', { bottom: 0, left: 0, right: 0, height: `${zonaAtual.base}%` }],
+              ['coluna', { right: 0, top: `${zonaAtual.coluna.inicio}%`, bottom: `${zonaAtual.base}%`, width: `${zonaAtual.coluna.largura}%` }]]
+              .map(([parte, estilo]) => <div key={parte} data-zona={parte} style={estilo}
+                className={`absolute flex justify-center overflow-hidden border border-dashed border-rose-300/80 bg-rose-500/25 p-0.5 text-center leading-tight ${{ topo: 'items-start', base: 'items-end', coluna: 'items-center' }[parte]}`}>
+                <span className={parte === 'coluna' ? '[writing-mode:vertical-rl]' : ''}>{t(`marca.zonas.${parte}`)}</span>
+              </div>)}
+          </div>}
+          {mostrarLegenda && <span role="slider" tabIndex={0} aria-label={t('marca.alturaLegenda')}
+            aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(centroDaLegenda(config))} aria-valuetext={`${Math.round(centroDaLegenda(config))}%`}
+            title={t('marca.arrastarLegenda')} onPointerDown={arrastarLegenda} onKeyDown={alturaPeloTeclado} onKeyUp={salvarAlturaDoTeclado}
+            className={`absolute z-10 left-2 right-2 text-center leading-snug select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoLegenda ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
+            style={{ ...estiloExemplo(fonteAtual), fontSize: `${14.8148 * (config.tamanho_legenda || 100) / 100}cqw`, ...posicaoExemplo }}>
             <ExemploLegenda id={config.estilo_legenda} t={t} />
-          </span>
+          </span>}
           {config.tem_imagem && <img src={`${API_BASE_URL}/marca/imagem?t=${revision}`} alt={t('marca.altMarca')} onLoad={e => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} onPointerDown={arrastarMarca} draggable={false} title={t('marca.arrastar')}
             className={`absolute select-none outline-dashed outline-1 ${arrastando ? 'cursor-grabbing outline-cyan-300' : 'cursor-grab outline-transparent hover:outline-cyan-300/70'}`}
             style={{ width: `${effectiveWidth}%`, height: `${height}%`, left: `${left}%`, top: `${top}%`, opacity: config.ativo ? 1 : 0.35 }} />}
         </div>
+        {zonaAtual && <p role="status" className={`text-xs max-w-72 mx-auto mt-2 font-semibold ${conflito ? 'text-amber-300' : 'text-emerald-300'}`}>
+          {!mostrarLegenda ? null : conflito ? t(`marca.zonas.conflito.${conflito}`, { plataforma: zonaAtual.nome }) : t('marca.zonas.livre', { plataforma: zonaAtual.nome })}
+        </p>}
+        {zonaAtual && <p className="text-[11px] text-slate-500 max-w-72 mx-auto mt-1">{t('marca.zonas.aviso')}</p>}
+        {mostrarLegenda && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t('marca.arrastarLegenda')}</p>}
         {config.tem_imagem && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t(config.posicao === 'manual' ? 'marca.arrastarManual' : 'marca.arrastarHorizontal')}</p>}
         <p className="text-xs text-slate-400 max-w-56 mt-2">{t('marca.simulacao')}</p>
       </div>
-      <fieldset disabled={busy} className="min-w-0 self-stretch flex flex-col rounded-xl border border-purple-800/60 bg-purple-950/20 p-4 lg:col-span-2 xl:col-span-1">
-        <legend className="px-2 text-lg font-bold">{t('marca.estiloTitulo')}</legend>
+      <fieldset disabled={busy || !mostrarLegenda} className="min-w-0 self-stretch flex flex-col rounded-xl border border-purple-800/60 bg-purple-950/20 p-4 lg:col-span-2 xl:col-span-1">
+        {/* A chave fica na legenda do fieldset: assim continua clicável com os controles desligados. */}
+        <legend className="px-2 text-lg font-bold flex flex-wrap items-center gap-x-4 gap-y-1">
+          {t('marca.estiloTitulo')}
+          <button type="button" role="switch" aria-checked={mostrarLegenda} disabled={busy}
+            onClick={() => salvarLegenda({ mostrar_legenda: !mostrarLegenda })}
+            className="flex items-center gap-2 text-xs font-semibold text-slate-300 whitespace-nowrap disabled:opacity-60">
+            <span aria-hidden="true" className={`relative inline-block h-5 w-9 rounded-full border transition ${mostrarLegenda ? 'border-cyan-400 bg-cyan-500/40' : 'border-slate-600 bg-slate-800'}`}>
+              <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${mostrarLegenda ? 'left-[18px]' : 'left-0.5'}`} />
+            </span>
+            {t('marca.mostrarLegenda')}
+          </button>
+        </legend>
+        {!mostrarLegenda && <p role="status" className="text-xs text-amber-300 mb-3 font-semibold">{t('marca.semLegendaAviso')}</p>}
+        <div className={`flex flex-col flex-1 ${mostrarLegenda ? '' : 'opacity-40'}`}>
         <p className="text-xs text-slate-400 mb-3">{t('marca.estiloTexto')}</p>
-        <div role="radiogroup" aria-label={t('marca.posicaoLegenda')} className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1 mb-4">
+        <div role="radiogroup" aria-label={t('marca.posicaoLegenda')} className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1 mb-4">
           {POSICOES_LEGENDA.map(id => <button key={id} type="button" role="radio"
             aria-checked={(config.posicao_legenda || 'automatica') === id}
             onClick={() => salvarLegenda({ posicao_legenda: id })}
@@ -211,6 +304,7 @@ export function BrandTab() {
           {ESTILOS_LEGENDA.map(id => <p key={id}><span className="font-semibold">{t(`marca.estilos.${id}.nome`)}:</span> {t(`marca.estilos.${id}.descricao`)}</p>)}
         </div>
         <p className="text-xs text-slate-400 leading-relaxed text-center mt-auto pt-4">{t(`marca.dicasLegenda.${config.posicao_legenda || 'automatica'}`)}</p>
+        </div>
       </fieldset>
     </div>}
     {config && <aside className="mt-6 rounded-xl border border-cyan-800/50 bg-gradient-to-br from-purple-950/40 to-cyan-950/20 p-5 text-sm text-slate-300 leading-relaxed">

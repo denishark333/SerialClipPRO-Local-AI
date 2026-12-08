@@ -235,11 +235,14 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
         registro.atividade('rostos', f"[Webcam] Corte {idx+1}: " + ', '.join(
             f"{s[0]:.1f}-{s[1]:.1f}s " + {'webcam': 'webcam', 'close': 'close (tela cheia)', 'conteudo': 'só conteúdo'}[s[2]]
             for s in segmentos))
-    if corte['palavras'] and len(corte['palavras']) > 0:
+    opcoes_legenda = opcoes_legenda or {}
+    # "Sem legenda" na Marca do Canal: o corte sai sem legenda queimada.
+    if corte['palavras'] and opcoes_legenda.get('mostrar_legenda', True):
         srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
         try:
             escrever_legenda(srt_path, corte['palavras'], estilo, centro=posicao_da_legenda(
-                config_estudio, segmentos, (opcoes_legenda or {}).get('posicao_legenda', 'automatica')))
+                config_estudio, segmentos, opcoes_legenda.get('posicao_legenda', 'automatica'),
+                opcoes_legenda.get('altura_legenda', 50)))
 
             srt_param = filtro_legenda(srt_path, opcoes_legenda)
         except Exception as e:

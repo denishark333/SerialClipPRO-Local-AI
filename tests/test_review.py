@@ -211,6 +211,23 @@ class ReviewTests(TestCase):
         self.assertEqual(grupos[0], guardado[0]['palavras'])
         self.assertEqual([p['word'] for p in grupos[1]], ['Socorro,', 'gente!'])
 
+    def test_sem_legenda_refaz_o_corte_sem_legenda_queimada(self):
+        identificador = self.guardar()
+        guardado = review.carregar(identificador)['legendas']
+        frases = [{k: g[k] for k in ('start', 'end', 'text')} for g in guardado]
+        for mostrar, esperado in ((True, ',legenda'), (False, '')):
+            with self.subTest(mostrar=mostrar):
+                filtros = []
+                opcoes = dict(estilo_legenda='destaque', posicao_legenda='manual', altura_legenda=60,
+                              mostrar_legenda=mostrar)
+                with patch.object(review, 'config_legenda', return_value=opcoes), \
+                        patch.object(review, 'filtro_legenda', return_value=',legenda'), \
+                        patch.object(review, 'compor_video', side_effect=lambda c, w, h, filtro, s: filtros.append(filtro) or ('', 0)), \
+                        patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
+                    with self.assertRaises(RuntimeError):
+                        review.aplicar(identificador, frases, 0)
+                self.assertEqual(filtros, [esperado])
+
     ENQUADRAMENTO = dict(modo_estudio_ativo=True, foco_conteudo=20,
                          crop_jogo=dict(x=0, y=0, w=100, h=100), crop_webcam=dict(x=70, y=60, w=25, h=25))
 

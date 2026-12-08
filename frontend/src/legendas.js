@@ -12,6 +12,7 @@ export const FONTES_LEGENDA = [
 ];
 
 export function resumoLegenda(config, t) {
+  if (config.mostrar_legenda === false) return t('revisao.semLegendaResumo');
   return t('revisao.aparenciaResumo', {
     fonte: FONTES_LEGENDA.find(f => f.id === config.fonte_legenda)?.nome || 'Bangers',
     estilo: t(`marca.estilos.${config.estilo_legenda || 'destaque'}.nome`),

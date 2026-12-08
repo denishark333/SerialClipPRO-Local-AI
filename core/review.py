@@ -273,9 +273,11 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
                                                             stderr=subprocess.PIPE, text=not binario),
             dados['largura'], dados['altura'])
         escrever_ass(legenda, palavras_no_intervalo(legendas, inicio, fim), opcoes_legenda['estilo_legenda'],
-                     centro=posicao_da_legenda(config, segmentos, opcoes_legenda['posicao_legenda']))
+                     centro=posicao_da_legenda(config, segmentos, opcoes_legenda['posicao_legenda'],
+                                               opcoes_legenda.get('altura_legenda', 50)))
         filtro, altura = compor_video(config, dados['largura'], dados['altura'],
-                                      filtro_legenda(legenda, opcoes_legenda) if legendas else '', segmentos)
+                                      filtro_legenda(legenda, opcoes_legenda)
+                                      if legendas and opcoes_legenda.get('mostrar_legenda', True) else '', segmentos)
         entradas = ['ffmpeg', '-y', '-i', str(fonte)]
         saida = '[v_final]'
         if dados['marca']:
