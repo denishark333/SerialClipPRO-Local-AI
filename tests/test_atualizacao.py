@@ -230,6 +230,13 @@ class InstalarTests(Base):
         self.assertFalse(self.pasta.exists())
 
 
+class LancamentoEmEtapasTests(unittest.TestCase):
+    def test_consulta_so_a_ultima_versao_oficial(self):
+        # O GitHub não devolve pré-lançamentos nem rascunhos em /releases/latest. É isso que permite
+        # publicar uma versão como "Pre-release" sem que o atualizador a ofereça a todos.
+        self.assertTrue(atualizacao.URL_ULTIMA.endswith(f'/repos/{atualizacao.REPOSITORIO}/releases/latest'))
+
+
 class ConexaoTests(unittest.TestCase):
     """O GitHub é validado pelo Windows (truststore); sem ele, ou se recusar, vale a validação padrão."""
 

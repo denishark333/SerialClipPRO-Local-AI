@@ -28,7 +28,9 @@ from core.textos import tr
 from core.version import APP_VERSION
 
 REPOSITORIO = 'denishark333/SerialClipPRO-Local-AI'
-URL_ULTIMA = f'https://api.github.com/repos/{REPOSITORIO}/releases/latest'
+# /releases/latest ignora pré-lançamentos e rascunhos: uma versão publicada como "Pre-release"
+# fica só para quem baixar de propósito, até ser marcada como Latest (lançamento em etapas).
+URL_ULTIMA =f'https://api.github.com/repos/{REPOSITORIO}/releases/latest'
 URL_RELEASES = f'https://github.com/{REPOSITORIO}/releases'
 # Chave pública que confere os instaladores. A privada correspondente nunca entra no repositório.
 CHAVE_PUBLICA = 'P6fvi1HXy+r1zngekJ//QnuykBCJNg4ex0Kjdj8mCs8='
