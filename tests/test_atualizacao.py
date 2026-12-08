@@ -19,9 +19,16 @@ from fastapi.testclient import TestClient
 from core import atualizacao
 from api.atualizacao import router
 
+def publica(chave):
+    return base64.b64encode(chave.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
+
+
+# As chaves de verdade, lidas antes de qualquer teste trocá-las pelas de teste.
+CHAVES_DO_APP = atualizacao.CHAVES_PUBLICAS
 CHAVE = Ed25519PrivateKey.generate()
-PUBLICA = base64.b64encode(CHAVE.public_key().public_bytes(
-    serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
+RESERVA = Ed25519PrivateKey.generate()
+CHAVES = (publica(CHAVE), publica(RESERVA))
 CONTEUDO = b'MZ' + b'instalador falso ' * 50000
 
 
@@ -54,7 +61,7 @@ def release(versao='3.1.0', com_sig=True):
 class Base(unittest.TestCase):
     def setUp(self):
         self.pasta = Path(tempfile.mkdtemp()) / 'atualizacao'
-        for nome, valor in [('PASTA', self.pasta), ('CHAVE_PUBLICA', PUBLICA), ('APP_VERSION', '3.0.0')]:
+        for nome, valor in [('PASTA', self.pasta), ('CHAVES_PUBLICAS', CHAVES), ('APP_VERSION', '3.0.0')]:
             patcher = patch.object(atualizacao, nome, valor)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -100,9 +107,30 @@ class VersaoEAssinaturaTests(Base):
         self.assertFalse(atualizacao.assinatura_valida('3.1.0', nome, sha, assinar('3.1.0', nome, CONTEUDO, outra)))
         self.assertFalse(atualizacao.assinatura_valida('3.1.0', nome, sha, 'não é base64'))
 
-    def test_chave_publica_do_app_e_valida(self):
-        with patch.object(atualizacao, 'CHAVE_PUBLICA', atualizacao.CHAVE_PUBLICA):
-            self.assertEqual(len(base64.b64decode(atualizacao.CHAVE_PUBLICA)), 32)
+    def test_reserva_tambem_vale_e_chave_fora_da_lista_nao(self):
+        nome = atualizacao.nome_instalador('3.1.0')
+        sha = hashlib.sha256(CONTEUDO).hexdigest()
+        pela_reserva = assinar('3.1.0', nome, CONTEUDO, RESERVA)
+        self.assertTrue(atualizacao.assinatura_valida('3.1.0', nome, sha, pela_reserva))
+        # Depois de uma troca, a chave que saiu da lista deixa de valer.
+        with patch.object(atualizacao, 'CHAVES_PUBLICAS', (publica(RESERVA),)):
+            self.assertFalse(atualizacao.assinatura_valida('3.1.0', nome, sha, assinar('3.1.0', nome, CONTEUDO)))
+            self.assertTrue(atualizacao.assinatura_valida('3.1.0', nome, sha, pela_reserva))
+
+    def test_download_assinado_pela_reserva_fica_pronto(self):
+        rel = release('3.1.0')
+        assinatura = assinar('3.1.0', atualizacao.nome_instalador('3.1.0'), CONTEUDO, RESERVA)
+        with self.servir(rel, assinatura):
+            atualizacao.baixar()
+            self.assertEqual(self.esperar_fim_download()['fase'], 'pronto')
+
+    def test_chaves_do_app_sao_validas_e_diferentes(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        chaves = CHAVES_DO_APP
+        self.assertEqual(len(chaves), 2, 'o app precisa da chave principal e da reserva')
+        self.assertEqual(len(set(chaves)), 2)
+        for chave in chaves:
+            Ed25519PublicKey.from_public_bytes(base64.b64decode(chave))
 
 
 class VerificarTests(Base):
@@ -289,3 +317,48 @@ class ApiTests(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ScriptDeAssinaturaTests(unittest.TestCase):
+    """scripts/chave_atualizacao.py assina com qualquer chave do app e recusa as outras."""
+
+    def setUp(self):
+        import importlib.util
+        caminho = Path(__file__).resolve().parent.parent / 'scripts' / 'chave_atualizacao.py'
+        spec = importlib.util.spec_from_file_location('chave_atualizacao', caminho)
+        self.script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.script)
+        self.pasta = Path(tempfile.mkdtemp())
+        self.instalador = self.pasta / atualizacao.nome_instalador('3.1.0')
+        self.instalador.write_bytes(CONTEUDO)
+        patcher = patch.object(atualizacao, 'CHAVES_PUBLICAS', CHAVES)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def usar(self, chave):
+        pem = self.pasta / 'chave.pem'
+        pem.write_bytes(chave.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                            serialization.NoEncryption()))
+        return patch.dict('os.environ', {'CLIPPRO_CHAVE_ATUALIZACAO': str(pem)})
+
+    def test_assina_com_a_principal_e_com_a_reserva(self):
+        sha = hashlib.sha256(CONTEUDO).hexdigest()
+        for chave in (CHAVE, RESERVA):
+            with self.usar(chave), patch('builtins.print'):
+                self.script.assinar(self.instalador, '3.1.0')
+            assinatura = (self.pasta / (self.instalador.name + '.sig')).read_text(encoding='ascii')
+            self.assertTrue(atualizacao.assinatura_valida('3.1.0', self.instalador.name, sha, assinatura))
+
+    def test_recusa_chave_que_o_app_nao_conhece(self):
+        with self.usar(Ed25519PrivateKey.generate()), self.assertRaises(SystemExit):
+            self.script.assinar(self.instalador, '3.1.0')
+        self.assertFalse((self.pasta / (self.instalador.name + '.sig')).exists())
+
+    def test_gerar_nao_sobrescreve(self):
+        destino = self.pasta / 'reserva.pem'
+        with patch('builtins.print'):
+            self.script.gerar(destino, 'reserva')
+        primeira = destino.read_bytes()
+        with self.assertRaises(SystemExit):
+            self.script.gerar(destino, 'reserva')
+        self.assertEqual(destino.read_bytes(), primeira)

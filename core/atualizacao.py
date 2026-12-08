@@ -8,6 +8,10 @@ A assinatura cobre a versão, o nome do arquivo e o SHA-256 do instalador, com a
 chave privada que fica só com o mantenedor (scripts/chave_atualizacao.py). Sem
 ela, quem trocasse os arquivos da Release não conseguiria fazer o app executar
 outro instalador, nem servir um instalador antigo assinado como se fosse novo.
+
+O app conhece duas chaves: a principal, que assina as versões, e uma reserva
+guardada fora do PC. Se a principal se perder ou vazar, a versão seguinte sai
+assinada pela reserva e as instalações continuam recebendo atualizações.
 """
 import base64
 import hashlib
@@ -32,8 +36,12 @@ REPOSITORIO = 'denishark333/SerialClipPRO-Local-AI'
 # fica só para quem baixar de propósito, até ser marcada como Latest (lançamento em etapas).
 URL_ULTIMA =f'https://api.github.com/repos/{REPOSITORIO}/releases/latest'
 URL_RELEASES = f'https://github.com/{REPOSITORIO}/releases'
-# Chave pública que confere os instaladores. A privada correspondente nunca entra no repositório.
-CHAVE_PUBLICA = 'P6fvi1HXy+r1zngekJ//QnuykBCJNg4ex0Kjdj8mCs8='
+# Chaves públicas que conferem os instaladores: a principal e a reserva. As privadas nunca entram
+# no repositório. Troca de chave: roteiro em scripts/chave_atualizacao.py.
+CHAVES_PUBLICAS = (
+    'P6fvi1HXy+r1zngekJ//QnuykBCJNg4ex0Kjdj8mCs8=',  # principal
+    'Ao2c2i9WX28+5A2isNOSsEhzyJL6zt8XAfpVdhHB3Qk=',  # reserva (só fora do PC)
+)
 PASTA = DATA_DIR / 'atualizacao'
 TIMEOUT = 20
 
@@ -58,15 +66,22 @@ def mensagem_assinada(versao, nome, sha256):
     return f'SerialClipPRO-instalador-v1\n{versao}\n{nome}\n{sha256.lower()}\n'.encode('utf-8')
 
 
-def assinatura_valida(versao, nome, sha256, assinatura_b64, chave_publica=None):
+def assinatura_valida(versao, nome, sha256, assinatura_b64):
+    """True se alguma das chaves do app (principal ou reserva) confere a assinatura."""
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     try:
-        chave = Ed25519PublicKey.from_public_bytes(base64.b64decode(chave_publica or CHAVE_PUBLICA))
-        chave.verify(base64.b64decode(assinatura_b64.strip(), validate=True), mensagem_assinada(versao, nome, sha256))
-        return True
-    except (InvalidSignature, ValueError):
+        assinatura = base64.b64decode(assinatura_b64.strip(), validate=True)
+    except ValueError:
         return False
+    mensagem = mensagem_assinada(versao, nome, sha256)
+    for publica in CHAVES_PUBLICAS:
+        try:
+            Ed25519PublicKey.from_public_bytes(base64.b64decode(publica)).verify(assinatura, mensagem)
+            return True
+        except (InvalidSignature, ValueError):
+            continue
+    return False
 
 
 def pode_instalar():
