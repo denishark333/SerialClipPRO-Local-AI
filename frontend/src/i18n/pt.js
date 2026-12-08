@@ -614,7 +614,7 @@ export default {
     },
     marca: {
       menu: 'Marca do Canal',
-      imagem: 'Três partes da aba Marca do Canal: à esquerda, o envio do PNG, a opção Aplicar marca aos cortes, a posição e os controles de tamanho; no meio, a simulação com a logo "@seucanal" na divisão entre webcam e conteúdo; à direita, os estilos de legenda Destaque e Clássico.',
+      imagem: 'Três partes da aba Marca do Canal: à esquerda, o envio do PNG, a opção Aplicar marca aos cortes, a posição e os controles de tamanho; no meio, a simulação com a interface do TikTok desenhada, a logo "@seucanal" na divisão entre webcam e conteúdo e a legenda arrastada para o meio, livre dos botões; à direita, o Estilo da legenda com a chave Legenda nos cortes, as posições, as cores, o tamanho em 70% e as fontes.',
       resumo: 'Sua logo ou o endereço do canal em todos os cortes, e o estilo da legenda. Configure antes de iniciar a geração: tudo vale para os próximos cortes. É opcional; sem marca, os cortes saem sem logo.',
       etapas: {
         logo: {
@@ -622,12 +622,12 @@ export default {
           texto: 'Na aba Marca do Canal, escolha um PNG de até 5 MB, de preferência com fundo transparente. O envio já salva a imagem e liga Aplicar marca aos cortes.',
         },
         posicao: {
-          titulo: '② Posicione e salve',
-          texto: 'Escolha a posição: Divisão acompanha a linha entre webcam e conteúdo, Manual deixa você decidir a altura, e Topo fixa em cima. Ajuste a largura e arraste a logo na simulação. Depois, clique em Salvar marca.',
+          titulo: '② Posicione',
+          texto: 'Marca: escolha Divisão, Manual ou Topo, ajuste a largura, arraste a logo na simulação e clique em Salvar marca. Legenda: arraste-a para cima ou para baixo na simulação; ela é salva ao soltar. Os botões Shorts, Reels e TikTok mostram o que cada app cobre.',
         },
         estilo: {
           titulo: '③ Estilo da legenda',
-          texto: 'Destaque aumenta a palavra que está sendo falada; Clássico mostra a frase inteira, sem animação. A escolha é salva na hora e vale para os próximos cortes e para a Revisão de Cortes.',
+          texto: 'Escolha a fonte, Clássico ou Destaque (a palavra falada fica maior), a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
         },
       },
       duvidas: {
@@ -651,9 +651,13 @@ export default {
           pergunta: 'Quero gerar alguns cortes sem a marca.',
           resposta: 'Desmarque Aplicar marca aos cortes e clique em Salvar marca. A imagem continua guardada; para voltar a usar, marque de novo e salve.',
         },
-        trocar: {
-          pergunta: 'Como troco a logo?',
-          resposta: 'Basta enviar o novo PNG: ele substitui o anterior. Remover imagem apaga a marca salva.',
+        coberta: {
+          pergunta: 'A legenda fica embaixo dos botões ou do nome do canal na plataforma.',
+          resposta: 'Escolha a plataforma acima da simulação (Shorts, Reels ou TikTok) e arraste a legenda até a mensagem ficar verde. Se o aviso for a coluna de botões, diminuir o tamanho também resolve: abaixo de 100%, a legenda inteira fica mais estreita.',
+        },
+        semLegenda: {
+          pergunta: 'Quero cortes sem legenda.',
+          resposta: 'Desligue a chave Legenda nos cortes, ao lado do título Estilo da legenda. Vale para os próximos cortes e para os refeitos na Revisão de Cortes; suas escolhas de legenda ficam guardadas para quando ligar de novo.',
         },
       },
     },

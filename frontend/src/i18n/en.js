@@ -614,7 +614,7 @@ export default {
     },
     marca: {
       menu: 'Channel Branding',
-      imagem: 'Three parts of the Channel Branding tab: on the left, the PNG upload, the Apply branding to clips option, the position and the size controls; in the middle, the simulation with the "@seucanal" logo on the split between webcam and content; on the right, the Highlight and Classic subtitle styles.',
+      imagem: 'Three parts of the Channel Branding tab: on the left, the PNG upload, the Apply branding to clips option, the position and the size controls; in the middle, the simulation with the TikTok interface drawn, the "@seucanal" logo on the split between webcam and content and the subtitle dragged to the middle, clear of the buttons; on the right, Subtitle style with the Subtitles in clips switch, the positions, colors, size at 70% and the fonts.',
       resumo: 'Your logo or channel handle on every clip, plus the subtitle style. Set it up before you start generating: everything applies to the next clips. It is optional; without branding, clips come out without a logo.',
       etapas: {
         logo: {
@@ -622,12 +622,12 @@ export default {
           texto: 'In the Channel Branding tab, choose a PNG up to 5 MB, ideally with a transparent background. Uploading already saves the image and turns on Apply branding to clips.',
         },
         posicao: {
-          titulo: '② Position and save',
-          texto: 'Pick the position: Between follows the line between webcam and content, Manual lets you choose the height, and Top pins it up top. Adjust the width and drag the logo in the simulation. Then click Save branding.',
+          titulo: '② Position',
+          texto: 'Logo: pick Between, Manual or Top, adjust the width, drag the logo in the simulation and click Save branding. Subtitle: drag it up or down in the simulation; it is saved when you let go. The Shorts, Reels and TikTok buttons show what each app covers.',
         },
         estilo: {
           titulo: '③ Subtitle style',
-          texto: 'Highlight enlarges the word being spoken; Classic shows the whole sentence with no animation. The choice is saved right away and applies to the next clips and to Clip Review.',
+          texto: 'Pick the font, Classic or Highlight (the spoken word gets bigger), the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. Everything is saved right away and applies to the next clips and to Clip Review.',
         },
       },
       duvidas: {
@@ -651,9 +651,13 @@ export default {
           pergunta: 'I want to make some clips without the branding.',
           resposta: 'Uncheck Apply branding to clips and click Save branding. The image stays saved; to use it again, check the box and save.',
         },
-        trocar: {
-          pergunta: 'How do I change the logo?',
-          resposta: 'Just upload the new PNG: it replaces the previous one. Remove image deletes the saved branding.',
+        coberta: {
+          pergunta: 'The subtitle ends up under the platform buttons or channel name.',
+          resposta: 'Pick the platform above the simulation (Shorts, Reels or TikTok) and drag the subtitle until the message turns green. If the warning is about the button column, a smaller size also fixes it: below 100%, the whole subtitle gets narrower.',
+        },
+        semLegenda: {
+          pergunta: 'I want clips without subtitles.',
+          resposta: 'Turn off the Subtitles in clips switch, next to the Subtitle style title. It applies to the next clips and to clips redone in Clip Review; your subtitle choices stay saved for when you turn it back on.',
         },
       },
     },
