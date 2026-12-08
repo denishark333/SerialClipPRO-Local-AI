@@ -7,6 +7,7 @@ from core.version import APP_VERSION
 from core.execution import executar_comando
 from core import ia
 from core.textos import tr
+from core.diagnostico import gerar as gerar_diagnostico
 
 router = APIRouter()
 
@@ -34,3 +35,9 @@ def ambiente():
         checks[tr('ambiente.modelo', modelo=modelo)] = tr('ambiente.nao_verificado')
     return {'versao': APP_VERSION, 'dependencias': checks, 'pasta_dados': str(DATA_DIR),
             'observacao': tr('ambiente.observacao')}
+
+
+@router.get('/diagnostico')
+def diagnostico():
+    """Resumo técnico para colar numa Issue (botão Copiar diagnóstico)."""
+    return {'texto': gerar_diagnostico()}

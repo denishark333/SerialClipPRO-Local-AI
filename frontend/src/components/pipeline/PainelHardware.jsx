@@ -1,6 +1,43 @@
 import React, { useEffect } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
+import { copiarTexto } from '../../copiarTexto';
+
+// Versão, Windows, hardware, IA e os últimos erros num clique, prontos para colar numa Issue.
+function CopiarDiagnostico() {
+  const { t } = useI18n();
+  const [estado, setEstado] = React.useState('pronto');
+  useEffect(() => {
+    if (estado !== 'copiado' && estado !== 'falhou') return undefined;
+    const espera = setTimeout(() => setEstado('pronto'), 4000);
+    return () => clearTimeout(espera);
+  }, [estado]);
+  const copiar = async () => {
+    setEstado('copiando');
+    try {
+      const { texto } = await (await apiFetch('/diagnostico')).json();
+      setEstado(await copiarTexto(texto) ? 'copiado' : 'falhou');
+    } catch {
+      setEstado('falhou');
+    }
+  };
+  const rotulo = {
+    pronto: t('pipeline.copiarDiagnostico'), copiando: t('pipeline.diagnosticoCopiando'),
+    copiado: t('pipeline.diagnosticoCopiado'), falhou: t('pipeline.diagnosticoFalhou'),
+  }[estado];
+  return (
+    <div className="mt-3 flex items-center justify-between gap-3">
+      <p className="text-[11px] leading-snug text-slate-500">{t('pipeline.diagnosticoDica')}</p>
+      <button type="button" onClick={copiar} disabled={estado === 'copiando'} aria-live="polite"
+        className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors disabled:opacity-60 ${
+          estado === 'copiado' ? 'border-[#b3ff33]/70 text-[#b3ff33] bg-[#b3ff33]/10'
+            : estado === 'falhou' ? 'border-red-500/70 text-red-300 bg-red-500/10'
+              : 'border-cyan-500/50 text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20'}`}>
+        {rotulo}
+      </button>
+    </div>
+  );
+}
 
 // Painel 3: encoder e modelo de IA em uso, a pasta de exportação e o atalho para a Revisão de Legendas.
 export function PainelHardware({ statusInfo, estadoOllama, abrirRevisao }) {
@@ -49,6 +86,7 @@ export function PainelHardware({ statusInfo, estadoOllama, abrirRevisao }) {
         <span className="text-xs font-mono text-slate-400">{t('pipeline.exportSeguro')}</span>
         <span className="text-xs font-mono font-bold text-cyan-400">Cortes_Exportados</span>
       </div>
+      <CopiarDiagnostico />
     </div>
     <div className="bg-gradient-to-br from-purple-950/70 via-[#0a0712] to-cyan-950/40 border border-purple-500/60 p-4 rounded-2xl flex flex-col gap-2">
       <h2 className="text-center font-bold">{t('pipeline.revisaoTitulo')}</h2>
