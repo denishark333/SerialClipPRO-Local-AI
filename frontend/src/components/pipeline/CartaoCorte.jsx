@@ -40,6 +40,7 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
             type="checkbox" 
             checked={!!selecionados[vidUrl]} 
             onChange={() => marcarCorte(vidUrl)}
+            aria-label={t('pipeline.selecionarCorte', { corte: `${clipIdentity(vidUrl, t).titulo} · ${clipIdentity(vidUrl, t).sessao}` })}
             className="w-5 h-5 accent-[#b3ff33] cursor-pointer rounded shadow"
           />
         </div>

@@ -9,7 +9,13 @@ import { ENQUADRAMENTO_PADRAO, configParaEnquadramento, enquadramentoParaConfig 
 // Modo Estúdio: o preset global de enquadramento, salvo em /studio-config.
 // ``prepararRef`` recebe a função que o Iniciar geração chama antes de começar (ver ``prepararGeracao``).
 // ``erroPreview``: o pedido do preview nem chegou a começar; a frase aparece já, sem a espera da consulta.
-export function StudioCropper({ source, previewPronto, buscandoPreview = false, erroPreview = '', prepararRef }) {
+// Padding (p-4) e borda do card, somados à largura do editor no modo horizontal.
+const MOLDURA_CARD = 34;
+
+// `horizontal` (modo Compacto): vídeo e celulares lado a lado, na largura que o editor calcula,
+// até `larguraMaxima`, e na altura da linha do Pipeline.
+export function StudioCropper({ source, previewPronto, buscandoPreview = false, erroPreview = '', prepararRef, horizontal = false, larguraMaxima = Infinity }) {
+  const [larguraEditor, setLarguraEditor] = useState(560);
   const { notify } = useDialog();
   const { t } = useI18n();
   const tAtual = useTAtual();
@@ -160,6 +166,79 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
     return () => { prepararRef.current = null; };
   });
 
+  const editor = (
+    <EditorEnquadramento
+      value={enquadramento}
+      onChange={setEnquadramento}
+      mediaUrl={frameUrl}
+      isVideo={isMediaTypeVideo}
+      hasMediaError={hasFrameError}
+      onMediaError={marcarErroMidia}
+      onReadyChange={setMediaReady}
+      horizontal={horizontal}
+      larguraMaxima={larguraMaxima - MOLDURA_CARD}
+      onLargura={setLarguraEditor}
+    />
+  );
+
+  if (horizontal) {
+    // A chave, o aviso do preview e o título numa linha só: a altura fica para o vídeo e os celulares.
+    return (
+      // O card não aumenta a linha além do mínimo confortável (470 px): ocupa a altura que ela tem
+      // (posição absoluta), e o editor ajusta o vídeo para caber nela.
+      <div className="relative h-full min-h-[470px] shrink-0" style={{ width: larguraEditor + MOLDURA_CARD }}>
+        <div className="absolute inset-0 bg-[#0a0712] border border-[#1b1528] p-4 rounded-2xl shadow-2xl flex flex-col gap-2 overflow-hidden text-slate-200">
+          <div className="flex items-center gap-3">
+            <h3 className="text-sm font-bold" title={t('estudio.instrucao')}>{t('estudio.titulo')}</h3>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <span className="relative inline-flex items-center shrink-0">
+                <input type="checkbox" checked={enquadramento.ativo} onChange={handleToggleChange} className="sr-only peer" />
+                <span className="w-9 h-5 bg-[#1b1528] rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-[#b3ff33] peer-checked:to-[#00ffcc]"></span>
+              </span>
+              <span className="text-[11px] font-mono text-slate-300">{enquadramento.ativo ? t('estudio.ativo') : t('estudio.desativado')}</span>
+            </label>
+            <div className="ml-auto">
+              {/* Badge Preview Pronto */}
+              <div role="status" className={`flex items-center gap-2 border px-3 py-1 rounded-full text-xs font-bold ${hasFrameError ? 'border-rose-500/50 bg-rose-950/40 text-rose-300' : source && (!mediaReady || buscandoPreview) ? 'border-amber-400/60 bg-amber-950/40 text-amber-300' : mediaReady ? 'border-lime-400/50 bg-lime-950/30 text-lime-300' : 'border-slate-600 text-slate-300'}`}>
+                {source && (!mediaReady || buscandoPreview) && !hasFrameError && <span className="h-3 w-3 animate-spin rounded-full border-2 border-amber-300 border-t-transparent" />}
+                <span>{hasFrameError ? t('estudio.previewIndisponivel') : source && (!mediaReady || buscandoPreview) ? t('estudio.buscandoPreview') : mediaReady ? t('estudio.previewPronto') : t('estudio.aguardandoFonte')}</span>
+              </div>
+            </div>
+          </div>
+          {isLoadingConfig && (
+            <div className="text-center text-xs text-amber-400 mb-2 font-mono p-2 bg-amber-950/30 rounded-lg animate-pulse border border-amber-500/20">
+              {t('estudio.gerandoPreview')}
+            </div>
+          )}
+          {error && (
+            <div className="text-center text-xs text-red-400 mb-2 font-mono p-2 bg-red-950/30 rounded-lg border border-red-500/20">
+              {error}
+            </div>
+          )}
+          {editor}
+          {hasFrameError && <button onClick={loadConfigAndFrame} className="text-xs text-amber-400">{t('estudio.atualizarPreview')}</button>}
+          {/* 🟢 BOTÃO DE SALVAR */}
+          {/* Salvar: o botão fica sempre na metade direita; a esquerda é do aviso de "não salvo".
+              Aparecer ou sumir o aviso não muda o tamanho nem o lugar do botão. */}
+          <div className="grid h-11 shrink-0 grid-cols-2 gap-3">
+            {naoSalvo && !isSaving ? (
+              <p role="status" className="flex items-center justify-center text-center text-[11px] leading-tight text-amber-300 px-2 bg-amber-950/30 rounded-lg border border-amber-500/20">
+                {t('estudio.naoSalvo')}
+              </p>
+            ) : <span />}
+            <button
+              onClick={handleSave}
+              disabled={isLoadingConfig || isSaving}
+              className={`rounded-xl text-xs font-mono font-bold bg-gradient-to-r from-[#b3ff33] via-[#8ce619] to-[#00ffcc] text-black hover:brightness-110 active:scale-[0.99] transition-all duration-200 shadow-[0_0_20px_rgba(179,255,51,0.25)] hover:shadow-[0_0_30px_rgba(0,255,204,0.4)] flex items-center justify-center gap-2 cursor-pointer ${(isLoadingConfig || isSaving) ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              {isSaving ? `⚡ ${t('estudio.salvando')}` : isLoadingConfig ? t('estudio.carregando') : t('estudio.salvar')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-[#0a0712] border border-[#1b1528] p-4 rounded-2xl shadow-2xl w-full flex flex-col gap-2 text-slate-200">
 
@@ -211,15 +290,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         </div>
       </div>
 
-      <EditorEnquadramento
-        value={enquadramento}
-        onChange={setEnquadramento}
-        mediaUrl={frameUrl}
-        isVideo={isMediaTypeVideo}
-        hasMediaError={hasFrameError}
-        onMediaError={marcarErroMidia}
-        onReadyChange={setMediaReady}
-      />
+      {editor}
 
       {hasFrameError && <button onClick={loadConfigAndFrame} className="text-xs text-amber-400">{t('estudio.atualizarPreview')}</button>}
       {/* 🟢 BOTÃO DE SALVAR */}

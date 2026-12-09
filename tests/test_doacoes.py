@@ -23,8 +23,9 @@ class DoacoesTests(unittest.TestCase):
                 DesktopSocial().abrir_doacao('https://example.com')
 
     def test_o_cabecalho_tem_os_mesmos_botoes_e_links(self):
-        cabecalho = ler('frontend/src/components/layout/Header.jsx')
-        botoes = dict(re.findall(r"\['(\w+)', t\('cabecalho\.doar\w+'\), '([^']+)'\]", cabecalho))
+        # Fonte única dos dois layouts (cabeçalho normal e barra lateral do Compacto).
+        cabecalho = ler('frontend/src/components/layout/useCabecalho.js')
+        botoes = dict(re.findall(r"\['(\w+)', 'cabecalho\.doar\w+', '([^']+)'\]", cabecalho))
         self.assertEqual(botoes, DOACOES)
 
     def test_os_readmes_tem_todos_os_links(self):

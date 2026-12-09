@@ -53,7 +53,7 @@ export function GaleriaCortes({
   };
 
   return (
-    <div className="md:col-span-2 xl:col-span-4 min-w-0 mx-1 sm:mx-3 bg-[#0a0712] border border-[#1b1528] p-4 sm:p-5 rounded-2xl shadow-xl flex flex-col gap-4">
+    <div className="md:col-span-full min-w-0 mx-1 sm:mx-3 bg-[#0a0712] border border-[#1b1528] p-4 sm:p-5 rounded-2xl shadow-xl flex flex-col gap-4">
       <div className="flex justify-between items-center border-b border-[#1b1528] pb-3 flex-wrap gap-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
           <span></span> {t('pipeline.galeria')}

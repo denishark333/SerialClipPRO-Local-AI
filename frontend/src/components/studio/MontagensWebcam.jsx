@@ -31,7 +31,7 @@ function WebcamNoEspaco({ box, preenche, proporcao, mediaUrl, videoRefs, onMedia
 // A montagem da cena atual fica acesa e marcada "Este plano".
 export function MontagensWebcam({
   mostrarMidia, mediaUrl, onMediaError, videoRefs, webcamBox, webcamPreenche, proporcaoWebcam,
-  conteudoBox, semWebcamBox, perfilSemWebcam, planoAtual,
+  conteudoBox, semWebcamBox, perfilSemWebcam, planoAtual, larguraCelular,
 }) {
   const { t } = useI18n();
   const [webcamFrente, webcamFundo, conteudo, semWebcam] = videoRefs;
@@ -46,8 +46,8 @@ export function MontagensWebcam({
       {celulares.map(({ chave, rotulo, ativa }) => (
         <div key={chave} className={`flex flex-col items-center gap-1 transition-opacity ${ativa ? '' : 'opacity-40'}`}>
           <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider whitespace-nowrap">{rotulo}</span>
-          <div className={`relative w-24 overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
-            style={{ aspectRatio: 9 / 16 }}>
+          <div className={`relative ${larguraCelular ? '' : 'w-24 '}overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
+            style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
             {chave === 'webcam' ? (
               <>
                 <div className="absolute inset-x-0 top-0 overflow-hidden ring-1 ring-inset ring-pink-400/70" style={{ height: `${FRACAO_WEBCAM * 100}%` }}>

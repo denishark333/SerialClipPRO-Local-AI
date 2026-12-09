@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { apiFetch } from '../../api';
 import { StudioCropper } from '../studio/StudioCropper';
 import { PainelConfiguracoes } from '../pipeline/PainelConfiguracoes';
@@ -18,10 +18,33 @@ export function PipelineTab({
   statusInfo, estadoOllama,
   selecionados, toggleCheckbox, marcarVarios, exportarSelecionados,
   selecionarTodos, limparSelecao,
-  deletarSelecionados
+  deletarSelecionados,
+  semHardware = false,
 }) {
   // O Modo Estúdio salva o enquadramento pendente (e confere as referências) antes de gerar.
   const prepararEstudioRef = useRef(null);
+  // Compacto em tela larga (xl): Estúdio na horizontal, com até metade da largura da grade.
+  const gradeRef = useRef(null);
+  const [larguraGrade, setLarguraGrade] = React.useState(0);
+  const [telaLarga, setTelaLarga] = React.useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(min-width: 1280px)').matches));
+  const estudioHorizontal = semHardware && telaLarga;
+  useEffect(() => {
+    const consulta = window.matchMedia?.('(min-width: 1280px)');
+    if (!consulta) return undefined;
+    const mudar = () => setTelaLarga(consulta.matches);
+    consulta.addEventListener('change', mudar);
+    return () => consulta.removeEventListener('change', mudar);
+  }, []);
+  // Medido antes da tela ser pintada: o Estúdio já aparece no tamanho certo, sem pular (CLS).
+  useLayoutEffect(() => {
+    const grade = gradeRef.current;
+    if (!estudioHorizontal || !grade || typeof ResizeObserver === 'undefined') return undefined;
+    const medir = () => setLarguraGrade(grade.clientWidth);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(grade);
+    return () => observador.disconnect();
+  }, [estudioHorizontal]);
   const iniciar = async () => {
     if (prepararEstudioRef.current && !await prepararEstudioRef.current()) return;
     iniciarGeracao();
@@ -58,7 +81,11 @@ export function PipelineTab({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 items-start">
+      {/* No modo Compacto, Hardware & Pastas é página própria na barra lateral: aqui ficam 3 colunas. */}
+      <div ref={gradeRef} className={`grid grid-cols-1 md:grid-cols-2 gap-3 items-start ${estudioHorizontal
+        ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'
+        : semHardware ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1.6fr)]'
+          : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1fr)_minmax(0,1.2fr)]'}`}>
         
         {/* 1. CONFIGURAÇÕES */}
         <PainelConfiguracoes
@@ -68,7 +95,7 @@ export function PipelineTab({
           modoCuradoria={modoCuradoria} setModoCuradoria={setModoCuradoria} termosJogo={termosJogo} setTermosJogo={setTermosJogo}
           idioma={idioma} setIdioma={setIdioma} foco={foco} setFoco={setFoco}
           limiteAmostras={limiteAmostras} setLimiteAmostras={setLimiteAmostras}
-          carregando={carregando} iniciar={iniciar} statusInfo={statusInfo}
+          carregando={carregando} iniciar={iniciar} statusInfo={statusInfo} compacto={semHardware}
         />
 
 
@@ -76,17 +103,19 @@ export function PipelineTab({
         <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} />
 
         {/* 3. HARDWARE & PASTAS */}
-        <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} abrirRevisao={abrirRevisao} />
+        {!semHardware && <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} abrirRevisao={abrirRevisao} />}
 
-        <div className="min-w-0 flex flex-col gap-3">
-        {/* 4. MODO ESTÚDIO COMPONENTIZADO */}
-        <div className="flex flex-col">
+        <div className={`min-w-0 flex flex-col gap-3 ${estudioHorizontal ? 'self-stretch' : ''}`}>
+        {/* 4. MODO ESTÚDIO COMPONENTIZADO (no Compacto, na horizontal: altura da linha, até metade da largura) */}
+        <div className={`flex flex-col ${estudioHorizontal ? 'h-full' : ''}`}>
           <StudioCropper 
             source={entrada}
             previewPronto={previewPronto}
             buscandoPreview={carregandoPreview}
             erroPreview={erroPreview}
             prepararRef={prepararEstudioRef}
+            horizontal={estudioHorizontal}
+            larguraMaxima={larguraGrade ? larguraGrade / 2 : 800}
           />
         </div>
 

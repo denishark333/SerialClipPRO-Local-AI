@@ -265,3 +265,18 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .notificacao-painel, .notificacao-sino, .notificacao-estrela { animation: none; }
 }
+
+/* Preenchimento automático do navegador (link já digitado antes, por exemplo): o Chromium pinta o
+   campo de azul-claro por cima do tema e o texto branco some. Vale para todos os campos do app:
+   o fundo continua escuro e o texto, claro. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  -webkit-box-shadow: 0 0 0 1000px #0e0a1a inset;
+  box-shadow: 0 0 0 1000px #0e0a1a inset;
+  transition: background-color 9999s ease-out 0s;
+}

@@ -1,36 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { apiFetch } from '../../api';
-import { useDialog } from './useDialog';
+import React, { useState } from 'react';
 import { version } from '../../../../version.json';
 import { useI18n } from '../../i18n/useI18n';
 import { AtualizacaoDialog } from './AtualizacaoDialog';
+import { useDoacoes, useNovaVersao } from './useCabecalho';
 
 export function Header({ estadoOllama = null }) {
-  const { notify } = useDialog();
   const { t } = useI18n();
   const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
   const modeloAusente = estadoOllama === 'modeloAusente';
   const [atualizacaoAberta, setAtualizacaoAberta] = useState(false);
-  // Versão nova encontrada pela verificação silenciosa (null = nenhuma ou ainda não conferido).
-  const [novaVersao, setNovaVersao] = useState(null);
-  useEffect(() => {
-    let ativo = true;
-    const conferir = async () => {
-      try {
-        const info = await (await apiFetch('/atualizacao/verificar')).json();
-        if (ativo) setNovaVersao(info.disponivel ? info.ultima : null);
-      } catch { /* Sem internet ou GitHub fora: o botão só fica no estado normal. */ }
-    };
-    // Ao abrir o app e depois a cada 6 horas, sem avisos: só o botão muda quando há versão nova.
-    const primeira = setTimeout(conferir, 5000);
-    const repetir = setInterval(conferir, 6 * 60 * 60 * 1000);
-    return () => { ativo = false; clearTimeout(primeira); clearInterval(repetir); };
-  }, []);
-  const donations = [
-    ['pix', t('cabecalho.doarPix'), 'https://livepix.gg/serialhealer'],
-    ['paypal', t('cabecalho.doarPaypal'), 'https://www.paypal.com/donate/?business=6KXEQHVYHLLQ8&no_recurring=0&item_name=Host%2FVPS&currency_code=BRL'],
-    ['kofi', t('cabecalho.doarKofi'), 'https://ko-fi.com/serialhealer'],
-  ];
+  const novaVersao = useNovaVersao();
+  const doacoes = useDoacoes();
   return (
     <header className="mb-3 border-b border-[#1b1528] pb-4 flex flex-wrap gap-4 items-center justify-between w-full mx-auto">
       <div className="flex items-center gap-4">
@@ -69,16 +49,10 @@ export function Header({ estadoOllama = null }) {
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
-        {donations.map(([id, label, url]) => <a key={id} href={url} target="_blank" rel="noopener noreferrer"
-          onClick={async event => {
-            if (!window.pywebview?.api?.abrir_doacao) return;
-            event.preventDefault();
-            try {
-              if (!await window.pywebview.api.abrir_doacao(id)) notify(t('cabecalho.navegadorFalhou'), t('cabecalho.doacao'));
-            } catch (error) { notify(error.message, t('cabecalho.doacao')); }
-          }}
+        {doacoes.map(({ id, rotulo, url, onClick }) => <a key={id} href={url} target="_blank" rel="noopener noreferrer"
+          onClick={onClick}
           className="rounded-xl p-[1px] bg-gradient-to-r from-[#b3ff33] via-[#9333ea] to-[#00ffff] shadow-[0_0_12px_rgba(147,51,234,0.35)] hover:shadow-[0_0_20px_rgba(0,255,255,0.35)] transition-shadow focus-visible:outline focus-visible:outline-cyan-300">
-          <span className="block rounded-xl bg-[#0a0712] px-4 py-2 text-xs font-bold text-slate-100">{label}</span>
+          <span className="block rounded-xl bg-[#0a0712] px-4 py-2 text-xs font-bold text-slate-100">{rotulo}</span>
         </a>)}
       </div>
       </div>

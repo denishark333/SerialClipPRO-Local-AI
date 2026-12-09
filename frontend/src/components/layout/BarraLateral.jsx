@@ -1,0 +1,91 @@
+import React, { useState } from 'react';
+import { useI18n } from '../../i18n/useI18n';
+import { NavIcon } from '../icons/Icons';
+import { tamanho } from '../../tamanho';
+import { usePreferencia, so } from '../../preferencias';
+import { useDoacoes } from './useCabecalho';
+
+// Barra lateral do modo Compacto. Lugares fixos: trabalho em cima, ajuda no meio, manutenção embaixo.
+// Recolhida, mostra só os ícones e eles navegam direto; o botão do topo abre e recolhe (sem hover).
+const TRABALHO = ['pipeline', 'revisao', 'marca', 'social', 'copyright'];
+const AJUDA = ['passos', 'comoUsar'];
+
+export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0 }) {
+  const { t } = useI18n();
+  // Aberta no padrão: quem chega pela primeira vez vê o nome de cada lugar.
+  const [aberta, setAberta] = usePreferencia('clippro_barra_aberta', true, so.booleano);
+  const [doacoesAbertas, setDoacoesAbertas] = useState(false);
+  const doacoes = useDoacoes();
+
+  const item = (id, rotulo, icone = id, extra = null, props = {}) => {
+    const ativa = abaAtiva === id;
+    return (
+      <button key={id} type="button" title={aberta ? undefined : rotulo} aria-label={aberta ? undefined : rotulo}
+        aria-current={ativa ? 'page' : undefined} onClick={() => setAbaAtiva(id)} {...props}
+        className={`relative flex w-full items-center gap-2.5 rounded-lg px-[9px] py-[7px] text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${ativa
+          ? 'bg-gradient-to-r from-[#9333ea]/25 to-[#00ffff]/[.07] text-white shadow-[inset_2px_0_0_#9333ea]'
+          : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+        <span className={ativa ? '' : 'opacity-85'}><NavIcon nome={icone} /></span>
+        <Rotulo aberta={aberta}>{rotulo}</Rotulo>
+        {extra}
+      </button>
+    );
+  };
+  const grupo = chave => aberta
+    ? <p className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[.08em] text-slate-500">{t(chave)}</p>
+    : <hr className="mx-1.5 my-2 border-[#1b1528]" />;
+  // Abaixo de 100 MB o tamanho não chama atenção (mesma regra do botão das abas).
+  const cache = descartavel >= 100 * 1024 ** 2 &&
+    <span className={`ml-auto text-[11px] text-cyan-300 ${aberta ? '' : 'hidden'}`}>{tamanho(descartavel)}</span>;
+
+  return (
+    <nav aria-label={t('compacto.navegacao')}
+      className={`flex shrink-0 flex-col gap-0.5 overflow-y-auto overflow-x-hidden whitespace-nowrap border-r border-[#1b1528] bg-[#0a0712] px-2.5 py-3 transition-[width] duration-[260ms] ease-[cubic-bezier(.2,.8,.2,1)] ${aberta ? 'w-[212px]' : 'w-14'}`}>
+      <button type="button" onClick={() => setAberta(valor => !valor)} aria-expanded={aberta}
+        title={t(aberta ? 'compacto.recolher' : 'compacto.abrir')} aria-label={t(aberta ? 'compacto.recolher' : 'compacto.abrir')}
+        className="mb-1 flex w-full items-center gap-2.5 rounded-lg px-[9px] py-[7px] text-xs text-slate-500 hover:bg-[#0e0a1a] hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-cyan-400">
+        <span className={`transition-transform ${aberta ? '-scale-x-100' : ''}`}><NavIcon nome="barra" /></span>
+        <Rotulo aberta={aberta}>{t('compacto.recolher')}</Rotulo>
+      </button>
+
+      {grupo('compacto.trabalho')}
+      {TRABALHO.map(id => item(id, t(`compacto.itens.${id}`)))}
+      {grupo('compacto.ajuda')}
+      {AJUDA.map(id => item(id, t(`abas.${id}`)))}
+
+      <div className="mt-auto flex flex-col gap-0.5 border-t border-[#1b1528] pt-2">
+        {/* Apoiar: borda no degradê da marca, como os botões de doação do cabeçalho normal. */}
+        <button type="button" aria-expanded={doacoesAbertas} title={aberta ? undefined : t('compacto.apoiar')}
+          aria-label={aberta ? undefined : t('compacto.apoiar')}
+          onClick={() => { if (!aberta) setAberta(true); setDoacoesAbertas(valor => !aberta || !valor); }}
+          className="mb-1 flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2 py-1.5 text-left text-[13px] text-slate-100 [background:linear-gradient(#0a0712,#0a0712)_padding-box,linear-gradient(90deg,#b3ff33,#9333ea,#00ffff)_border-box] focus-visible:outline-2 focus-visible:outline-cyan-400">
+          <NavIcon nome="apoiar" metallic={false} className="h-[18px] w-[18px] shrink-0 text-pink-500" />
+          <Rotulo aberta={aberta}>{t('compacto.apoiar')}</Rotulo>
+        </button>
+        {aberta && doacoesAbertas && (
+          <div className="flex flex-wrap gap-1.5 pb-2 pl-8">
+            {doacoes.map(({ id, url, onClick }) => (
+              <a key={id} href={url} target="_blank" rel="noopener noreferrer" onClick={onClick}
+                className="rounded-lg border border-[#1b1528] bg-[#0e0a1a] px-2 py-1 text-[11px] font-bold text-slate-100 hover:border-purple-500/60">
+                {t(`compacto.doacao.${id}`)}
+              </a>
+            ))}
+          </div>
+        )}
+        {item('hardware', t('compacto.itens.hardware'))}
+        {item('limparCache', t('abas.limparCache'), 'limparCache', cache, { onClick: limparCache, 'aria-current': undefined })}
+      </div>
+    </nav>
+  );
+}
+
+// Some na hora ao recolher; ao abrir, surge deslizando um pouco depois da barra começar a crescer.
+function Rotulo({ aberta, children }) {
+  return (
+    <span className={`inline-block transition-[opacity,transform] ${aberta
+      ? 'translate-x-0 opacity-100 delay-75 duration-200'
+      : 'pointer-events-none -translate-x-1.5 opacity-0 duration-75'}`}>
+      {children}
+    </span>
+  );
+}

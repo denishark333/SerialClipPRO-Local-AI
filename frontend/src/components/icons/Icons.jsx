@@ -91,3 +91,23 @@ export function BiliBiliIcon({ className = 'w-5 h-5' }) {
     <path d="m6 11 3 1m6 0 3-1M9 16l3 1 3-1" />
   </svg>;
 }
+
+// Ícones da barra lateral do modo Compacto: formas cheias, no mesmo prata metálico do sino.
+const ICONES_NAVEGACAO = {
+  pipeline: <path fillRule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm6 4.5v7l6-3.5-6-3.5Z" />,
+  revisao: <path d="M15.2 3.6a2 2 0 0 1 2.8 0l2.4 2.4a2 2 0 0 1 0 2.8L9 20.2 3 21l.8-6L15.2 3.6Z" />,
+  marca: <path fillRule="evenodd" d="M12 2a10 10 0 0 0 0 20c1.4 0 2-1 2-2 0-1.4-1.2-1.6-1.2-2.8 0-1 .8-1.7 1.8-1.7H17a5 5 0 0 0 5-5C22 6 17.5 2 12 2Zm-5 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z" />,
+  social: <path d="M2.5 11.2 20.6 3.4a.8.8 0 0 1 1 1L13.8 22.5a.8.8 0 0 1-1.5-.1l-2.2-7.7-7.6-2a.8.8 0 0 1 0-1.5Z" />,
+  copyright: <path fillRule="evenodd" d="M12 2 20 5v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3Zm2.6 7.6a3.4 3.4 0 1 0 0 4.8l-1.2-1.1a1.8 1.8 0 1 1 0-2.6l1.2-1.1Z" />,
+  passos: <path d="M5 2h1.8v1.2H19l-2.5 4.4L19 12H6.8v10H5V2Z" />,
+  comoUsar: <path fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 13.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM12 5.6a3.7 3.7 0 0 0-3.7 3.5h2.1a1.6 1.6 0 1 1 2.3 1.4c-1 .5-1.7 1.4-1.7 2.6v.6h2v-.5c0-.4.2-.7.6-.9A3.6 3.6 0 0 0 12 5.6Z" />,
+  novidades: <><path d="M11 2c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z" /><path d="M19 14c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3Z" /></>,
+  hardware: <path fillRule="evenodd" d="M8 2h1.6v2h4.8V2H16v2h2a2 2 0 0 1 2 2v2h2v1.6h-2v4.8h2V16h-2v2a2 2 0 0 1-2 2h-2v2h-1.6v-2H9.6v2H8v-2H6a2 2 0 0 1-2-2v-2H2v-1.6h2V9.6H2V8h2V6a2 2 0 0 1 2-2h2V2Zm1 7v6h6V9H9Z" />,
+  limparCache: <path d="M9 2h6l1 2h4v2H4V4h4l1-2ZM5 8h14l-1.2 12.2A2 2 0 0 1 15.8 22H8.2a2 2 0 0 1-2-1.8L5 8Z" />,
+  apoiar: <path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21Z" />,
+  barra: <path d="M3 4h2v16H3V4Zm6 7h8.2l-3.6-3.6L15 6l6 6-6 6-1.4-1.4 3.6-3.6H9v-2Z" />,
+};
+
+export function NavIcon({ nome, className = 'h-[18px] w-[18px] shrink-0', metallic = true }) {
+  return <PlatformSvg className={className} metallic={metallic}>{ICONES_NAVEGACAO[nome]}</PlatformSvg>;
+}
