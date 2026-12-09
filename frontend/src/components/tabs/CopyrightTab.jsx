@@ -2,6 +2,7 @@ import React from 'react';
 import { YouTubeIcon, KickIcon, TwitchIcon, InstagramIcon, TikTokIcon } from '../icons/Icons';
 import { version } from '../../../../version.json';
 import { useI18n } from '../../i18n/useI18n';
+import { TituloCompacto } from '../layout/TituloCompacto';
 
 // Cada projeto com a própria identidade no nome; os projetos Serial dividem a logo do SerialHealer.
 const GRADIENTE = 'text-transparent bg-clip-text bg-gradient-to-r';
@@ -18,6 +19,7 @@ const ECOSSISTEMA = [
     nome: <span className="text-[#d4af37]">Chrono Odyssey | Interactive Map</span> },
 ];
 
+const LICENCAS_TERCEIROS = 'https://github.com/denishark333/SerialClipPRO-Local-AI/blob/main/THIRD_PARTY_LICENSES.md';
 const LINK = 'text-cyan-300 underline decoration-cyan-700 underline-offset-2 hover:text-cyan-200';
 
 const CANAIS = [
@@ -28,19 +30,21 @@ const CANAIS = [
   { nome: 'TikTok', usuario: '@serialhealer_', url: 'https://www.tiktok.com/@serialhealer_', cor: '#ff0050', Icone: TikTokIcon },
 ];
 
-export function CopyrightTab() {
+export function CopyrightTab({ compacto = false }) {
   const { t } = useI18n();
   return (
-    <div className="bg-[#0a0712] border border-[#1b1528] p-8 rounded-2xl shadow-xl w-full lg:w-[94%] mx-auto flex flex-col gap-6">
-      
-      {/* Cabeçalho */}
-      <div className="border-b border-[#1b1528] pb-4 text-center">
+    // No Compacto, sem o card externo: os cards de dentro ficam direto na página, com o título padrão.
+    <div className={`flex flex-col gap-6 ${compacto ? '' : 'bg-[#0a0712] border border-[#1b1528] p-8 rounded-2xl shadow-xl w-full lg:w-[94%] mx-auto'}`}>
+      {compacto ? (
+        <TituloCompacto titulo={t('abas.copyright')} subtitulo={<>{t('copyright.versao', { versao: version })}{' '}
+          <span className="text-[#b3ff33] font-semibold">SerialHealer</span></>} />
+      ) : <div className="border-b border-[#1b1528] pb-4 text-center">
         <h2 className="text-xl font-bold text-slate-100">Serial ClipPRO</h2>
         <p className="text-sm text-slate-400 mt-1">
           {t('copyright.versao', { versao: version })}{' '}
           <span className="text-[#b3ff33] font-semibold">SerialHealer</span>
         </p>
-      </div>
+      </div>}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <article className="rounded-xl border border-purple-800/60 bg-[#0e0a1a] p-5 space-y-3 text-sm text-slate-300 leading-relaxed">
@@ -48,16 +52,11 @@ export function CopyrightTab() {
           <p>
             {t('copyright.licencaTexto')}
           </p>
-          <ul className="space-y-2">
-            <li>
-              <a href="https://github.com/artbyjazi/autoclip" target="_blank" rel="noreferrer" className={LINK}>AutoClip</a>
-              {' '}— {t('copyright.creditoAutoclip')}
-            </li>
-            <li>
-              <a href="https://github.com/googlefonts/bangers" target="_blank" rel="noreferrer" className={LINK}>{t('copyright.fonteBangers')}</a>
-              {' '}— © 2010 The Bangers Project Authors, SIL Open Font License 1.1.
-            </li>
-          </ul>
+          {/* Um link para a lista completa, em vez de citar só alguns projetos aqui. */}
+          <p>
+            {t('copyright.terceiros')}{' '}
+            <a href={LICENCAS_TERCEIROS} target="_blank" rel="noreferrer" className={LINK}>{t('copyright.terceirosLink')}</a>
+          </p>
         </article>
         <article className="rounded-xl border border-amber-600/30 bg-[#0e0a1a] p-5 space-y-3 text-sm text-slate-300 leading-relaxed">
           <h3 className="font-bold text-amber-200">{t('copyright.antesTitulo')}</h3>

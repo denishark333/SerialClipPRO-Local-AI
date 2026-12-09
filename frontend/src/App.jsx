@@ -21,6 +21,7 @@ import { BrandTab } from './components/tabs/BrandTab';
 import { ReviewTab } from './components/tabs/ReviewTab';
 import { CopyrightTab } from './components/tabs/CopyrightTab';
 import { GuideTab } from './components/tabs/GuideTab';
+import { TituloCompacto } from './components/layout/TituloCompacto';
 import { NovidadesTab } from './components/tabs/NovidadesTab';
 import { TelaDeErro } from './components/layout/TelaDeErro';
 import { BarraSuperior } from './components/layout/BarraSuperior';
@@ -300,13 +301,13 @@ function App() {
           deletarSelecionados={deletarSelecionados}
         />
       )}
-      {abaAtiva === 'passos' && <StepsTab />}
-      {abaAtiva === 'social' && <SocialTab />}
-      {abaAtiva === 'marca' && <BrandTab />}
+      {abaAtiva === 'passos' && <StepsTab compacto={compacto} />}
+      {abaAtiva === 'social' && <SocialTab compacto={compacto} />}
+      {abaAtiva === 'marca' && <BrandTab compacto={compacto} />}
       {abaAtiva === 'revisao' && <ReviewTab detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} compacto={compacto} />}
-      {abaAtiva === 'copyright' && <CopyrightTab />}
-      {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} />}
-      {abaAtiva === 'novidades' && <NovidadesTab />}
+      {abaAtiva === 'copyright' && <CopyrightTab compacto={compacto} />}
+      {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} compacto={compacto} />}
+      {abaAtiva === 'novidades' && <NovidadesTab compacto={compacto} />}
       {abaAtiva === 'hardware' && (
         <div className="max-w-md">
           <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} />
@@ -323,13 +324,10 @@ function App() {
         <div className="flex min-h-0 flex-1">
           <BarraLateral abaAtiva={abaAtiva} setAbaAtiva={setAbaAtiva} limparCache={limparCache} descartavel={descartavel} />
           <main className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
-            {/* Toda página abre com um título e uma linha dizendo para que ela serve. As outras abas
-                já trazem o próprio título; aqui ele entra só onde faltava, sem repetir. */}
+            {/* Toda página abre com o mesmo título (TituloCompacto). Pipeline e Hardware não têm um
+                próprio; as outras abas o desenham elas mesmas, com o Como Funciona de cada uma. */}
             {PAGINAS_SEM_TITULO.includes(abaAtiva) && (
-              <div className="mb-4">
-                <h1 className="text-xl font-bold text-white">{t(`compacto.paginas.${abaAtiva}.titulo`)}</h1>
-                <p className="text-[13px] text-slate-400">{t(`compacto.paginas.${abaAtiva}.subtitulo`)}</p>
-              </div>
+              <TituloCompacto titulo={t(`compacto.paginas.${abaAtiva}.titulo`)} subtitulo={t(`compacto.paginas.${abaAtiva}.subtitulo`)} />
             )}
             <div className="flex flex-col gap-6">{conteudo}</div>
             <div className="mt-auto pt-6"><Footer /></div>

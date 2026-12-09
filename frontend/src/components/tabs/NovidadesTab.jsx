@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
+import { TituloCompacto } from '../layout/TituloCompacto';
 import { NotasMarkdown } from '../layout/NotasMarkdown';
 
 // Novidades: o histórico de versões da última versão publicada (o backend lê o CHANGELOG do
@@ -19,7 +20,7 @@ export function versoesVisiveis(versoes, atual, todas) {
   return { visiveis: [...visiveis, versoes[indice]], entre: indice - RECENTES };
 }
 
-export function NovidadesTab() {
+export function NovidadesTab({ compacto = false }) {
   const { t, idioma } = useI18n();
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
@@ -101,21 +102,26 @@ export function NovidadesTab() {
 
   // Dois cards lado a lado: as notas, com as versões separadas por linhas (sem card dentro de
   // card), e a navegação à direita, que acompanha a rolagem.
+  const subtitulo = dados ? t('novidades.subtitulo', { versao: dados.atual }) : t('novidades.carregando');
+  // No Compacto o título é o padrão das páginas; no card ficam só os avisos (versões novas, sem rede).
+  const avisos = novas > 0 || dados?.fonte === 'local';
   return (
+    <>
+    {compacto && <TituloCompacto titulo={t('novidades.titulo')} subtitulo={subtitulo} />}
     <div className="mx-auto flex w-full max-w-6xl items-start gap-5">
       <div className={`${CARTAO} flex min-w-0 flex-1 flex-col p-6`}>
-        <div className="border-b border-[#1b1528] pb-4">
+        {(!compacto || avisos) && <div className="border-b border-[#1b1528] pb-4">
+          {!compacto && <>
           <h2 className="text-xl font-bold text-white">{t('novidades.titulo')}</h2>
-          <p className="mt-1 text-sm text-slate-400">
-            {dados ? t('novidades.subtitulo', { versao: dados.atual }) : t('novidades.carregando')}
-          </p>
+          <p className="mt-1 text-sm text-slate-400">{subtitulo}</p>
+          </>}
           {novas > 0 && (
-            <p className="mt-3 rounded-xl border border-lime-300/40 bg-lime-950/30 px-3 py-2 text-sm text-lime-100">
+            <p className={`${compacto ? '' : 'mt-3 '} rounded-xl border border-lime-300/40 bg-lime-950/30 px-3 py-2 text-sm text-lime-100`}>
               {t(novas === 1 ? 'novidades.umaNova' : 'novidades.variasNovas', { quantas: novas, versao: dados.ultima })}
             </p>
           )}
           {dados?.fonte === 'local' && <p className="mt-2 text-xs text-slate-500">{t('novidades.semConexao')}</p>}
-        </div>
+        </div>}
 
         {erro && <p role="alert" className="mt-4 rounded-xl border border-red-500/40 bg-red-950/30 px-3 py-2 text-sm text-red-200">{erro}</p>}
 
@@ -154,5 +160,6 @@ export function NovidadesTab() {
         </nav>
       )}
     </div>
+    </>
   );
 }

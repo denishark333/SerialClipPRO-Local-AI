@@ -34,7 +34,10 @@ function backend({ ia = IA, falhar = {} } = {}) {
   return { pedidos };
 }
 
-const seletor = () => screen.getByRole('combobox');
+// Lista aberta de modelos: uma linha (radio) por modelo; a marcada é a escolha atual.
+const linhas = () => screen.getAllByRole('radio');
+const marcada = () => linhas().find(l => l.getAttribute('aria-checked') === 'true');
+const escolher = nome => fireEvent.click(screen.getByRole('radio', { name: new RegExp(nome) }));
 
 beforeEach(() => simularNavegador());
 afterEach(() => {
@@ -68,31 +71,30 @@ describe('Primeiros Passos: modelo de IA', () => {
     backend();
     renderizar(<StepsTab />);
     expect(screen.getByText(t('passos.consultandoOllama'))).toBeTruthy();
-    await waitFor(() => expect(seletor().value).toBe(LLAMA.id));
-    const opcoes = [...seletor().querySelectorAll('option')].map(o => o.textContent);
-    expect(opcoes).toEqual([
-      `Llama 3.2 3B · Leve · ${t('passos.gbVideo', { gb: '2,5' })}`,
-      `Gemma 4 12B · Recomendado · ${t('passos.gbVideo', { gb: '9,5' })} · ${t('passos.naoCabe')}`,
+    await waitFor(() => expect(marcada().textContent).toContain(LLAMA.nome));
+    expect(linhas().map(l => l.textContent)).toEqual([
+      `Llama 3.2 3BLeve${t('passos.emUsoCurto')}${t('passos.gbVideo', { gb: '2,5' })}`,
+      `Gemma 4 12BRecomendado${t('passos.naoCabe')}${t('passos.gbVideo', { gb: '9,5' })}`,
     ]);
     expect(screen.queryByText(t('passos.memoriaInsuficiente', { gb: '8' }))).toBeNull();
-    fireEvent.change(seletor(), { target: { value: GEMMA.id } });
+    escolher(GEMMA.nome);
     expect(screen.getByText(t('passos.memoriaInsuficiente', { gb: '8' }))).toBeTruthy();
   });
 
   it('em inglês os decimais usam ponto', async () => {
     backend();
     renderizar(<StepsTab />, { idioma: 'en' });
-    await waitFor(() => expect(seletor().value).toBe(LLAMA.id));
-    expect(seletor().querySelector('option').textContent).toContain('2.5');
+    await waitFor(() => expect(marcada().textContent).toContain(LLAMA.nome));
+    expect(linhas()[0].textContent).toContain('2.5');
   });
 
   it('o modelo em uso aparece como Selecionado e o botão só libera ao escolher outro', async () => {
     const { pedidos } = backend();
     renderizar(<StepsTab />);
-    await waitFor(() => expect(seletor().value).toBe(LLAMA.id));
+    await waitFor(() => expect(marcada().textContent).toContain(LLAMA.nome));
     const botao = screen.getByRole('button', { name: t('passos.selecionado') });
     expect(botao.disabled).toBe(true);
-    fireEvent.change(seletor(), { target: { value: GEMMA.id } });
+    escolher(GEMMA.nome);
     fireEvent.click(screen.getByRole('button', { name: t('passos.selecionar') }));
     expect(await screen.findByText(t('passos.modeloSalvo', { nome: GEMMA.nome }))).toBeTruthy();
     expect(pedidos.filter(p => p.metodo === 'PUT')).toEqual([{ caminho: '/ia', metodo: 'PUT', corpo: JSON.stringify({ modelo: GEMMA.id }) }]);
@@ -102,16 +104,16 @@ describe('Primeiros Passos: modelo de IA', () => {
   it('erro ao salvar aparece e mantém a escolha para tentar de novo', async () => {
     backend({ falhar: {} });
     renderizar(<StepsTab />);
-    await waitFor(() => expect(seletor().value).toBe(LLAMA.id));
+    await waitFor(() => expect(marcada().textContent).toContain(LLAMA.nome));
     // A partir daqui o PUT falha.
     const fetchOriginal = globalThis.fetch;
     vi.stubGlobal('fetch', vi.fn(async (url, opcoes = {}) => (opcoes.method === 'PUT'
       ? { ok: false, status: 500, statusText: '', json: async () => ({ detail: 'Ollama não respondeu' }) }
       : fetchOriginal(url, opcoes))));
-    fireEvent.change(seletor(), { target: { value: GEMMA.id } });
+    escolher(GEMMA.nome);
     fireEvent.click(screen.getByRole('button', { name: t('passos.selecionar') }));
     expect(await screen.findByText('Ollama não respondeu')).toBeTruthy();
-    expect(seletor().value).toBe(GEMMA.id);
+    expect(marcada().textContent).toContain(GEMMA.nome);
     expect(screen.getByRole('button', { name: t('passos.selecionar') }).disabled).toBe(false);
   });
 
@@ -119,7 +121,7 @@ describe('Primeiros Passos: modelo de IA', () => {
     const { pedidos } = backend({ ia: { ...IA, ollama_online: false, instalados: [] } });
     renderizar(<StepsTab />);
     expect(await screen.findByText(t('passos.ollamaOffline'))).toBeTruthy();
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
     const consultas = () => pedidos.filter(p => p.caminho === '/ia').length;
     expect(consultas()).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: t('passos.atualizarModelos') }));
@@ -130,7 +132,7 @@ describe('Primeiros Passos: modelo de IA', () => {
     backend({ ia: { ...IA, modelo_instalado: false, modelo: 'qwen3:8b', modelo_id: 'qwen3:8b' } });
     renderizar(<StepsTab />);
     expect(await screen.findByText(t('passos.modeloAusente', { modelo: 'qwen3:8b' }))).toBeTruthy();
-    expect(seletor().value).toBe('qwen3:8b');
+    expect(marcada().textContent).toBe(`qwen3:8b${t('passos.naoInstalado')}`);
     expect(screen.getByRole('button', { name: t('passos.selecionado') }).disabled).toBe(true);
   });
 });

@@ -9,6 +9,7 @@ import { configParaEnquadramento, enquadramentoParaConfig } from '../studio/enqu
 import { notaDoCorte, ordenarPelaNota } from '../../notaCorte';
 import { CirculoNota } from '../layout/CirculoNota';
 import { resumoLegenda } from '../../legendas';
+import { TituloCompacto } from '../layout/TituloCompacto';
 import { ReviewCutRange } from './ReviewCutRange';
 import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
 
@@ -141,16 +142,20 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, compacto
     } catch (e) { setMessage(e.message); }
   }
   const atual = corte?.legendas.find(g => time >= g.start && time < g.end);
-  return <section className="rounded-2xl border border-purple-700/60 bg-gradient-to-br from-purple-950/30 via-[#0a0712] to-cyan-950/20 p-6">
+  return <>
+  {compacto && <TituloCompacto titulo={t('revisao.titulo')} subtitulo={t('revisao.descricao')} secao="revisao" />}
+  <section className="rounded-2xl border border-purple-700/60 bg-gradient-to-br from-purple-950/30 via-[#0a0712] to-cyan-950/20 p-6">
+    {!compacto && <>
     <h2 className="text-center text-2xl font-bold text-purple-100">{t('revisao.titulo')}</h2>
     <p className="mt-2 text-center text-sm leading-relaxed text-slate-300">{t('revisao.descricao')}</p>
+    </>}
     {/* Uma linha só: atualizar à esquerda, Como Funciona no centro e o filtro à direita. */}
-    <div className="mt-3 mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+    <div className={`mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 ${compacto ? '' : 'mt-3'}`}>
       <button onClick={carregar} className="justify-self-start rounded-lg border border-purple-400/60 bg-gradient-to-r from-purple-600 to-cyan-700 px-3 py-1.5 text-sm font-bold hover:brightness-110 focus-visible:outline-2 focus-visible:outline-cyan-400">{t('revisao.atualizarLista')}</button>
-      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'revisao' }))}
+      {compacto ? <span /> : <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'revisao' }))}
         className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
         ? {t('estudio.comoFuncionaPodcast')}
-      </button>
+      </button>}
       <label className="flex items-center gap-2 justify-self-end text-sm">{t('revisao.exibir')} <select value={origem} onChange={e => setOrigem(e.target.value)} className="bg-[#0e0a1a] border border-purple-900 rounded p-1.5">
         <option value="salvos">{t('revisao.filtroSalvos')}</option>
         <option value="exportados">{t('revisao.filtroExportados')}</option>
@@ -312,5 +317,6 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, compacto
         </div>
       </>}
     </dialog>
-  </section>;
+  </section>
+  </>;
 }

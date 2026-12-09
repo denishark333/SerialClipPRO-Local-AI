@@ -91,7 +91,7 @@ const SECOES = [
 // Ordem de uso: o caminho principal, os recursos opcionais e o que vem depois do corte.
 const GRUPOS = ['comecar', 'estudio', 'depois'];
 
-export function GuideTab({ secao }) {
+export function GuideTab({ secao, compacto = false }) {
   const { t, idioma } = useI18n();
   // Nome do recurso (títulos, dúvidas e "Próximo"); no Modo Estúdio leva o grupo junto ("Modo Estúdio · Podcast").
   const nomeRecurso = ({ id, grupo }) => (grupo === 'estudio' ? `${t('guia.grupos.estudio')} · ${t(`guia.${id}.menu`)}` : t(`guia.${id}.menu`));
@@ -123,7 +123,8 @@ export function GuideTab({ secao }) {
   const imagem = `/guia/${id}.${idioma}.png`;
 
   return (
-    <div ref={topo} className="scroll-mt-4 bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl shadow-2xl flex flex-col gap-6 text-slate-300">
+    // No Compacto, sem o card externo: o conteúdo fica direto na página (o título continua centralizado).
+    <div ref={topo} className={`scroll-mt-4 flex flex-col gap-6 text-slate-300 ${compacto ? '' : 'bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl shadow-2xl'}`}>
       <div className="text-center border-b border-[#1b1528] pb-5">
         <h2 className="text-2xl font-bold text-slate-100">{t('guia.titulo')}</h2>
         <p className="text-sm text-slate-400 mt-1">{t('guia.subtitulo')}</p>

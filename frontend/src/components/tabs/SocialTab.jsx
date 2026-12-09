@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
 import { BiliBiliIcon, KickIcon, TwitchIcon, TikTokIcon, InstagramIcon, YouTubeIcon } from '../icons/Icons';
 import { useI18n } from '../../i18n/useI18n';
+import { TituloCompacto } from '../layout/TituloCompacto';
 const colors = { kick: 'text-[#53fc18]', twitch: 'text-[#a970ff]', youtube: 'text-red-500', instagram: 'text-pink-400', tiktok: 'text-cyan-300' };
 const icons = { kick: KickIcon, twitch: TwitchIcon, tiktok: TikTokIcon, instagram: InstagramIcon, youtube: YouTubeIcon };
 // Ordem dos cartões: as plataformas que aceitam o corte como vídeo primeiro.
@@ -13,7 +14,7 @@ const PASSOS = [
 ];
 
 // Publicar: os sites oficiais numa janela do app (o login fica salvo); o envio é feito pelo próprio site.
-export function SocialTab() {
+export function SocialTab({ compacto = false }) {
   const { t } = useI18n();
   const [platforms, setPlatforms] = useState([]);
   const [message, setMessage] = useState('');
@@ -46,15 +47,16 @@ export function SocialTab() {
     try { await apiFetch('/abrir-pasta-exportados', { method: 'POST' }); }
     catch (e) { setMessage(t('pipeline.erroAbrirPasta', { erro: e.message })); }
   }
-  return <section className="w-full lg:w-[94%] mx-auto bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl flex flex-col gap-5">
-    <div className="text-center border-b border-[#1b1528] pb-4">
+  // No Compacto, sem o card externo: os cards de dentro ficam direto na página, com o título padrão.
+  return <section className={`flex flex-col gap-5 ${compacto ? '' : 'w-full lg:w-[94%] mx-auto bg-[#0a0712] border border-[#1b1528] p-6 rounded-2xl'}`}>
+    {compacto ? <TituloCompacto titulo={t('social.titulo')} subtitulo={t('social.descricao')} secao="publicar" /> : <div className="text-center border-b border-[#1b1528] pb-4">
       <h2 className="text-lg font-bold">{t('social.titulo')}</h2>
       <p className="text-sm text-slate-400 mt-1">{t('social.descricao')}</p>
       <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'publicar' }))}
         className="mt-3 rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
         ? {t('estudio.comoFuncionaPodcast')}
       </button>
-    </div>
+    </div>}
 
     <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">
       {PASSOS.map(({ chave, cor }) => (
