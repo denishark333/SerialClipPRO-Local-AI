@@ -105,7 +105,12 @@ export function PainelConfiguracoes({
   const seletorModo = (
     <select id="modo-curadoria" value={modoCuradoria} onChange={e => setModoCuradoria(e.target.value)} disabled={carregando}
       aria-label={compacto ? t('pipeline.selecaoCortes') : undefined}
-      className={`bg-[#0e0a1a] border border-[#1f1633] rounded ${compacto ? 'w-auto py-1 pl-1.5 pr-0.5 text-[11px] font-semibold text-slate-200' : 'p-2'}`}>
+      className={compacto
+        // No Compacto o seletor fica pequeno no topo: fundo escuro do app e borda metálica (degradê prata,
+        // como a borda em degradê do Apoiar), para não se perder no fundo. A lista aberta usa o mesmo fundo
+        // escuro (sem isso, o Windows a pinta com a cor do seletor).
+        ? 'w-auto cursor-pointer rounded-lg border border-transparent py-1 pl-1.5 pr-0.5 text-[11px] font-semibold text-slate-100 [background:linear-gradient(#0e0a1a,#0e0a1a)_padding-box,linear-gradient(135deg,#e2e8f0,#64748b_40%,#cbd5e1_60%,#475569)_border-box] hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50 [&>option]:bg-[#0e0a1a] [&>option]:text-slate-200'
+        : 'bg-[#0e0a1a] border border-[#1f1633] rounded p-2'}>
       <option value="hibrido">{t(`pipeline.${compacto ? 'modosCurtos' : 'modos'}.hibrido`)}</option>
       <option value="contexto">{t(`pipeline.${compacto ? 'modosCurtos' : 'modos'}.contexto`)}</option>
       <option value="picos">{t(`pipeline.${compacto ? 'modosCurtos' : 'modos'}.picos`)}</option>
