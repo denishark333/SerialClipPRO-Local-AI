@@ -21,6 +21,7 @@ import { BrandTab } from './components/tabs/BrandTab';
 import { ReviewTab } from './components/tabs/ReviewTab';
 import { CopyrightTab } from './components/tabs/CopyrightTab';
 import { GuideTab } from './components/tabs/GuideTab';
+import { NovidadesTab } from './components/tabs/NovidadesTab';
 import { TelaDeErro } from './components/layout/TelaDeErro';
 import { BarraSuperior } from './components/layout/BarraSuperior';
 import { BarraLateral } from './components/layout/BarraLateral';
@@ -305,6 +306,7 @@ function App() {
       {abaAtiva === 'revisao' && <ReviewTab detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} />}
       {abaAtiva === 'copyright' && <CopyrightTab />}
       {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} />}
+      {abaAtiva === 'novidades' && <NovidadesTab />}
       {abaAtiva === 'hardware' && (
         <div className="max-w-md">
           <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} />

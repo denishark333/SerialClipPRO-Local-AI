@@ -8,7 +8,7 @@ import { useDoacoes } from './useCabecalho';
 // Barra lateral do modo Compacto. Lugares fixos: trabalho em cima, ajuda no meio, manutenção embaixo.
 // Recolhida, mostra só os ícones e eles navegam direto; o botão do topo abre e recolhe (sem hover).
 const TRABALHO = ['pipeline', 'revisao', 'marca', 'social', 'copyright'];
-const AJUDA = ['passos', 'comoUsar'];
+const AJUDA = ['passos', 'comoUsar', 'novidades'];
 
 export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0 }) {
   const { t } = useI18n();

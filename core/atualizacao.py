@@ -103,19 +103,19 @@ def _contexto_sistema():
         return None
 
 
-def _abrir(url):
+def _abrir(url, timeout=TIMEOUT):
     pedido = urllib.request.Request(url, headers={'User-Agent': f'SerialClipPRO/{APP_VERSION}',
                                                   'Accept': 'application/vnd.github+json'})
     contexto = _contexto_sistema()
     if contexto is not None:
         try:
-            return urllib.request.urlopen(pedido, timeout=TIMEOUT, context=contexto)
+            return urllib.request.urlopen(pedido, timeout=timeout, context=contexto)
         except ssl.SSLError:
             pass  # as duas validações são completas: tenta a padrão antes de desistir
         except urllib.error.URLError as erro:
             if not isinstance(erro.reason, ssl.SSLError):
                 raise
-    return urllib.request.urlopen(pedido, timeout=TIMEOUT)
+    return urllib.request.urlopen(pedido, timeout=timeout)
 
 
 def verificar():

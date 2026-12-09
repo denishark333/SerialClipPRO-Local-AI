@@ -32,7 +32,7 @@ export function Tabs({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0 }) {
       <button onClick={() => setAbaAtiva('revisao')} className={`px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap ${abaAtiva === 'revisao' ? 'bg-purple-900 text-white' : 'text-slate-400'}`}>{t('abas.revisao')}</button>
       {/* Ajuda e manutenção ficam à direita, separadas das abas de trabalho. */}
       <div className="ml-auto flex shrink-0 items-center gap-2 border-l border-[#1b1528] pl-3">
-        {['passos', 'comoUsar'].map(aba => (
+        {['passos', 'comoUsar', 'novidades'].map(aba => (
           <button key={aba} onClick={() => setAbaAtiva(aba)}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${abaAtiva === aba
               ? 'border-cyan-300 bg-cyan-950/60 text-cyan-100 shadow'
