@@ -9,7 +9,7 @@ import { useNovaVersao } from './useCabecalho';
 
 // Barra superior do modo Compacto: identidade, versão e atualização à esquerda; estado da IA,
 // idioma, notificações e a chave do Compacto à direita. O estado do app fica num lugar só.
-export function BarraSuperior({ estadoOllama = null, compacto, setCompacto }) {
+export function BarraSuperior({ estadoOllama = null, compacto, setCompacto, abrirHardware }) {
   const { t } = useI18n();
   const [atualizacaoAberta, setAtualizacaoAberta] = useState(false);
   const novaVersao = useNovaVersao();
@@ -38,10 +38,12 @@ export function BarraSuperior({ estadoOllama = null, compacto, setCompacto }) {
 
       <div className="flex-1" />
 
-      <div role="status" className={`flex items-center gap-2 font-mono text-xs ${modeloAusente ? 'text-amber-300' : indisponivel ? 'text-red-300' : 'text-slate-300'}`}>
+      {/* O estado da IA leva aos Primeiros Passos: modelo, hardware e dependências. */}
+      <button type="button" onClick={abrirHardware} title={t('compacto.verHardware')}
+        className={`flex items-center gap-2 rounded-full border border-transparent px-2.5 py-1 font-mono text-xs transition-colors hover:border-[#1b1528] hover:bg-[#0e0a1a] focus-visible:outline-2 focus-visible:outline-cyan-400 ${modeloAusente ? 'text-amber-300' : indisponivel ? 'text-red-300' : 'text-slate-300'}`}>
         <span className={`h-2 w-2 rounded-full ${estadoOllama === 'ativo' ? 'animate-pulse bg-[#b3ff33]' : modeloAusente ? 'bg-amber-400' : indisponivel ? 'bg-red-500' : 'bg-slate-500'}`} />
-        {t(estadoOllama === 'ativo' ? 'cabecalho.motorAtivo' : indisponivel ? 'cabecalho.motorIndisponivel' : 'cabecalho.motorVerificando')}
-      </div>
+        <span role="status">{t(estadoOllama === 'ativo' ? 'cabecalho.motorAtivo' : indisponivel ? 'cabecalho.motorIndisponivel' : 'cabecalho.motorVerificando')}</span>
+      </button>
       <SeletorIdioma />
       <Notificacao />
       <ChaveCompacto compacto={compacto} setCompacto={setCompacto} />

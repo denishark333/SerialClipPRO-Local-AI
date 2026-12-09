@@ -27,12 +27,11 @@ import { TelaDeErro } from './components/layout/TelaDeErro';
 import { BarraSuperior } from './components/layout/BarraSuperior';
 import { BarraLateral } from './components/layout/BarraLateral';
 import { ChaveCompacto } from './components/layout/ChaveCompacto';
-import { PainelHardware } from './components/pipeline/PainelHardware';
 
 // O preview do vídeo aberto no estúdio não entra na limpeza.
 const consultaCache = entrada => entrada.trim() ? `?entrada=${encodeURIComponent(entrada.trim())}` : '';
 
-const PAGINAS_SEM_TITULO = ['pipeline', 'hardware'];
+const PAGINAS_SEM_TITULO = ['pipeline'];
 
 function App() {
   const { notify, ask } = useDialog();
@@ -90,8 +89,6 @@ function App() {
   const [abaAtiva, setAbaAtiva] = useState('pipeline');
   // Modo Compacto: barra superior fina e barra lateral no lugar do cabeçalho e das abas. O conteúdo é o mesmo.
   const [compacto, setCompacto] = usePreferencia('clippro_compacto', false, so.booleano);
-  // Hardware & Pastas só é página no Compacto; ao sair dele, volta para o Pipeline (onde o painel está).
-  useEffect(() => { if (!compacto && abaAtiva === 'hardware') setAbaAtiva('pipeline'); }, [compacto, abaAtiva]);
   // Espaço que Limpar cache liberaria; medido a cada troca de aba, só para mostrar no botão.
   const [descartavel, setDescartavel] = useState(0);
   const [remedir, setRemedir] = useState(0);
@@ -301,18 +298,13 @@ function App() {
           deletarSelecionados={deletarSelecionados}
         />
       )}
-      {abaAtiva === 'passos' && <StepsTab compacto={compacto} />}
+      {abaAtiva === 'passos' && <StepsTab compacto={compacto} statusInfo={statusInfo} estadoOllama={estadoOllama} />}
       {abaAtiva === 'social' && <SocialTab compacto={compacto} />}
       {abaAtiva === 'marca' && <BrandTab compacto={compacto} />}
       {abaAtiva === 'revisao' && <ReviewTab detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} compacto={compacto} />}
       {abaAtiva === 'copyright' && <CopyrightTab compacto={compacto} />}
       {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} compacto={compacto} />}
       {abaAtiva === 'novidades' && <NovidadesTab compacto={compacto} />}
-      {abaAtiva === 'hardware' && (
-        <div className="max-w-md">
-          <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} />
-        </div>
-      )}
     </TelaDeErro>
   );
   const dialogos = <GalleryDialog dialog={dialog} busy={excluindo} onClose={() => setDialog(null)} onConfirm={confirmarExclusao} />;
@@ -320,11 +312,11 @@ function App() {
   if (compacto) {
     return (
       <div className="flex h-screen flex-col overflow-hidden bg-[#05070b] font-sans text-slate-100 selection:bg-[#9333ea] selection:text-white">
-        <BarraSuperior estadoOllama={estadoOllama} compacto={compacto} setCompacto={setCompacto} />
+        <BarraSuperior estadoOllama={estadoOllama} compacto={compacto} setCompacto={setCompacto} abrirHardware={() => setAbaAtiva('passos')} />
         <div className="flex min-h-0 flex-1">
           <BarraLateral abaAtiva={abaAtiva} setAbaAtiva={setAbaAtiva} limparCache={limparCache} descartavel={descartavel} />
           <main className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
-            {/* Toda página abre com o mesmo título (TituloCompacto). Pipeline e Hardware não têm um
+            {/* Toda página abre com o mesmo título (TituloCompacto). O Pipeline não tem um
                 próprio; as outras abas o desenham elas mesmas, com o Como Funciona de cada uma. */}
             {PAGINAS_SEM_TITULO.includes(abaAtiva) && (
               <TituloCompacto titulo={t(`compacto.paginas.${abaAtiva}.titulo`)} subtitulo={t(`compacto.paginas.${abaAtiva}.subtitulo`)} />

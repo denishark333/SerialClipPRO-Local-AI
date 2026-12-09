@@ -95,6 +95,7 @@ export default {
     dicaChave: 'Modo Compacto: barra lateral no lugar das abas e mais espaço para o trabalho. As funções são as mesmas.',
     navegacao: 'Navegação',
     abrir: 'Abrir a barra',
+    verHardware: 'Ver o modelo de IA, o hardware e as dependências',
     recolher: 'Recolher',
     trabalho: 'Trabalho',
     ajuda: 'Ajuda',
@@ -105,12 +106,10 @@ export default {
       marca: 'Marca do Canal',
       social: 'Social • Publicar',
       copyright: 'Copyrights & Canais',
-      hardware: 'Hardware & Pastas',
     },
     doacao: { pix: 'Pix', paypal: 'PayPal', kofi: 'Ko-fi' },
     paginas: {
       pipeline: { titulo: 'Pipeline & Cortes', subtitulo: 'Escolha o vídeo, ajuste a curadoria e gere os cortes. Depois, revise e publique.' },
-      hardware: { titulo: 'Hardware & Pastas', subtitulo: 'Placa de vídeo, modelo de IA, pasta dos cortes exportados e o diagnóstico para pedir ajuda.' },
     },
   },
   rodape: {

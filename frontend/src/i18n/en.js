@@ -95,6 +95,7 @@ export default {
     dicaChave: 'Compact mode: a sidebar instead of tabs and more room for your work. Same features.',
     navegacao: 'Navigation',
     abrir: 'Open the sidebar',
+    verHardware: 'See the AI model, hardware and dependencies',
     recolher: 'Collapse',
     trabalho: 'Work',
     ajuda: 'Help',
@@ -105,12 +106,10 @@ export default {
       marca: 'Channel Branding',
       social: 'Social • Publish',
       copyright: 'Copyrights & Channels',
-      hardware: 'Hardware & Folders',
     },
     doacao: { pix: 'Pix', paypal: 'PayPal', kofi: 'Ko-fi' },
     paginas: {
       pipeline: { titulo: 'Pipeline & Clips', subtitulo: 'Pick the video, adjust the curation and generate the clips. Then review and publish.' },
-      hardware: { titulo: 'Hardware & Folders', subtitulo: 'Graphics card, AI model, exported clips folder and the diagnostics for asking for help.' },
     },
   },
   rodape: {

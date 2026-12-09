@@ -84,7 +84,7 @@ export function PipelineTab({
 
 
         {/* 2. MONITORAMENTO EM TEMPO REAL */}
-        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} />
+        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} compacto={semHardware} />
 
         {/* 3. HARDWARE & PASTAS */}
         {!semHardware && <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} abrirRevisao={abrirRevisao} />}

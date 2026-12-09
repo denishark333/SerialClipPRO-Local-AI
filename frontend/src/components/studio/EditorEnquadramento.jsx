@@ -34,7 +34,7 @@ const FIXO_HORIZONTAL = 2 * ESPACO + ESPACO_CELULARES + COLUNA_LUPA - RESERVA_RO
 
 export function EditorEnquadramento({
   value, onChange, mediaUrl, isVideo, hasMediaError, onMediaError, onReadyChange,
-  horizontal = false, larguraMaxima = Infinity, onLargura,
+  horizontal = false, larguraMaxima = Infinity, onLargura, semDica = false,
 }) {
   const { t } = useI18n();
   const { ativo, webcam: webcamBox, foco, layout = 'webcam', esquerda, direita, direitaEmCima = false } = value;
@@ -352,8 +352,9 @@ export function EditorEnquadramento({
           <div title={ativo && !podcast ? t('estudio.dicaPosicionarWebcam') : undefined}>{botaoPausa}</div>
           {podcast ? <span /> : <span className="text-[11px] text-slate-500">{t('estudio.dicaMoldura')}</span>}
         </div>
-        {/* Linha de baixo com altura fixa nos três tipos. */}
-        <div className="flex h-10 shrink-0 items-center justify-center">
+        {/* Linha de baixo com altura fixa nos três tipos. Com o erro do preview no topo do card, ela sai
+            (sem vídeo, a dica não ajuda): o erro ocupa a mesma altura, e o vídeo e os celulares não encolhem. */}
+        {!semDica && <div className="flex h-10 shrink-0 items-center justify-center">
           {podcast ? (
             // Enquanto a análise dos rostos tem algo a dizer (andamento, erro), ela ocupa o lugar da dica.
             <span className={`text-center text-[11px] ${erroAnalise ? 'text-rose-300' : 'text-slate-400'}`}>
@@ -364,7 +365,7 @@ export function EditorEnquadramento({
             /* Antes do vídeo, o passo a passo da webcam; com ele, o que acontece na cena atual. */
             ? <StatusCena webcamMovida={webcamMovida} cenaSemWebcam={cenaSemWebcam} compacto />
             : <span className="text-center text-[11px] text-slate-400">{t('estudio.dicaPosicionarWebcam')}</span>)}
-        </div>
+        </div>}
       </>
     );
   }

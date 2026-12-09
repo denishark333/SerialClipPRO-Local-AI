@@ -4,7 +4,8 @@ import { useI18n } from '../../i18n/useI18n';
 import { copiarTexto } from '../../copiarTexto';
 
 // Versão, Windows, hardware, IA e os últimos erros num clique, prontos para colar numa Issue.
-function CopiarDiagnostico() {
+// `soBotao`: só o botão, com a dica ao passar o mouse (no cabeçalho do Monitoramento, no Compacto).
+export function CopiarDiagnostico({ soBotao = false }) {
   const { t } = useI18n();
   const [estado, setEstado] = React.useState('pronto');
   useEffect(() => {
@@ -25,16 +26,21 @@ function CopiarDiagnostico() {
     pronto: t('pipeline.copiarDiagnostico'), copiando: t('pipeline.diagnosticoCopiando'),
     copiado: t('pipeline.diagnosticoCopiado'), falhou: t('pipeline.diagnosticoFalhou'),
   }[estado];
-  return (
-    <div className="mt-3 flex items-center justify-between gap-3">
-      <p className="text-[11px] leading-snug text-slate-500">{t('pipeline.diagnosticoDica')}</p>
+  const botao = (
       <button type="button" onClick={copiar} disabled={estado === 'copiando'} aria-live="polite"
-        className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors disabled:opacity-60 ${
+        title={soBotao ? t('pipeline.diagnosticoDica') : undefined}
+        className={`shrink-0 px-3 py-1.5 text-xs rounded-lg font-bold border transition-colors disabled:opacity-60 ${
           estado === 'copiado' ? 'border-[#b3ff33]/70 text-[#b3ff33] bg-[#b3ff33]/10'
             : estado === 'falhou' ? 'border-red-500/70 text-red-300 bg-red-500/10'
               : 'border-cyan-500/50 text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20'}`}>
         {rotulo}
       </button>
+  );
+  if (soBotao) return botao;
+  return (
+    <div className="mt-3 flex items-center justify-between gap-3">
+      <p className="text-[11px] leading-snug text-slate-500">{t('pipeline.diagnosticoDica')}</p>
+      {botao}
     </div>
   );
 }
@@ -55,6 +61,7 @@ export function PainelHardware({ statusInfo, estadoOllama, abrirRevisao }) {
     }).catch(() => { /* backend fora do ar: o card fica com o traço */ });
     return () => { ativo = false; };
   }, []);
+
   return (
     <div className="min-w-0 flex flex-col gap-3">
     <div className="bg-[#0a0712] border border-[#1b1528] p-5 rounded-2xl shadow-xl flex flex-col justify-between">

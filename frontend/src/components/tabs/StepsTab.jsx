@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { TituloCompacto } from '../layout/TituloCompacto';
+import { PainelHardware } from '../pipeline/PainelHardware';
 
 // Os dois cartões do topo seguem o mesmo molde: título, ações e notas retráteis.
 const CARTAO = 'bg-[#0e0a1a] border border-[#1f1633] p-5 rounded-xl text-sm flex flex-col gap-3';
@@ -130,7 +131,7 @@ function ModelCard() {
   );
 }
 
-export function StepsTab({ compacto = false }) {
+export function StepsTab({ compacto = false, statusInfo = {}, estadoOllama = null }) {
   const { t } = useI18n();
   const [environment, setEnvironment] = useState(null);
   const [checking, setChecking] = useState(false);
@@ -190,13 +191,20 @@ export function StepsTab({ compacto = false }) {
   );
 
   if (compacto) {
-    // À esquerda, o modelo de IA e o convite para o Como Usar; numa coluna estreita à direita,
-    // checklist, dicas e dependências, um sobre o outro.
+    // À esquerda, o modelo de IA com o Hardware & Pastas ao lado (o mesmo painel do Pipeline normal)
+    // e, embaixo, o convite para o Como Usar; numa coluna estreita à direita, checklist, dicas e
+    // dependências, um sobre o outro.
     return (
       <>
         <TituloCompacto titulo={t('passos.titulo')} subtitulo={t('passos.subtitulo')} />
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="flex flex-col gap-4"><ModelCard />{proximo}</div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+              <ModelCard />
+              <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} />
+            </div>
+            {proximo}
+          </div>
           <div className="flex flex-col gap-4">{checklist}{dicas}{dependencias}</div>
         </div>
       </>

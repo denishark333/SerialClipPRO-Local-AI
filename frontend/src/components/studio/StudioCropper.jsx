@@ -178,6 +178,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
       horizontal={horizontal}
       larguraMaxima={larguraMaxima - MOLDURA_CARD}
       onLargura={setLarguraEditor}
+      semDica={horizontal && Boolean(error)}
     />
   );
 
@@ -197,7 +198,13 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
               </span>
               <span className="text-[11px] font-mono text-slate-300">{enquadramento.ativo ? t('estudio.ativo') : t('estudio.desativado')}</span>
             </label>
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-2">
+              {hasFrameError && (
+                <button type="button" onClick={loadConfigAndFrame}
+                  className="rounded-full border border-amber-400/60 bg-amber-950/30 px-3 py-1 text-xs font-bold text-amber-300 hover:bg-amber-950/60">
+                  {t('estudio.atualizarPreview')}
+                </button>
+              )}
               {/* Badge Preview Pronto */}
               <div role="status" className={`flex items-center gap-2 border px-3 py-1 rounded-full text-xs font-bold ${hasFrameError ? 'border-rose-500/50 bg-rose-950/40 text-rose-300' : source && (!mediaReady || buscandoPreview) ? 'border-amber-400/60 bg-amber-950/40 text-amber-300' : mediaReady ? 'border-lime-400/50 bg-lime-950/30 text-lime-300' : 'border-slate-600 text-slate-300'}`}>
                 {source && (!mediaReady || buscandoPreview) && !hasFrameError && <span className="h-3 w-3 animate-spin rounded-full border-2 border-amber-300 border-t-transparent" />}
@@ -210,13 +217,15 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
               {t('estudio.gerandoPreview')}
             </div>
           )}
+          {/* Erro no mesmo lugar, numa faixa de altura fixa (uma linha, inteiro ao passar o mouse); o
+              Atualizar preview fica no topo, ao lado do selo. Ela ocupa a altura da linha de dica do editor, que sai enquanto
+              há erro: o vídeo e os celulares ficam do mesmo tamanho. */}
           {error && (
-            <div className="text-center text-xs text-red-400 mb-2 font-mono p-2 bg-red-950/30 rounded-lg border border-red-500/20">
-              {error}
+            <div className="flex h-10 shrink-0 items-center gap-3 rounded-lg border border-red-500/20 bg-red-950/30 px-3 font-mono text-xs">
+              <span title={error} className="min-w-0 flex-1 truncate text-center text-red-400">{error}</span>
             </div>
           )}
           {editor}
-          {hasFrameError && <button onClick={loadConfigAndFrame} className="text-xs text-amber-400">{t('estudio.atualizarPreview')}</button>}
           {/* 🟢 BOTÃO DE SALVAR */}
           {/* Salvar: o botão fica sempre na metade direita; a esquerda é do aviso de "não salvo".
               Aparecer ou sumir o aviso não muda o tamanho nem o lugar do botão. */}

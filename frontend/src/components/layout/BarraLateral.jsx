@@ -72,7 +72,6 @@ export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel =
             ))}
           </div>
         )}
-        {item('hardware', t('compacto.itens.hardware'))}
         {item('limparCache', t('abas.limparCache'), 'limparCache', cache, { onClick: limparCache, 'aria-current': undefined })}
       </div>
     </nav>
