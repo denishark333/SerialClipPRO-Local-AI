@@ -199,7 +199,7 @@ export function StepsTab({ compacto = false, statusInfo = {}, estadoOllama = nul
         <TituloCompacto titulo={t('passos.titulo')} subtitulo={t('passos.subtitulo')} />
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]">
               <ModelCard />
               <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} />
             </div>
