@@ -14,7 +14,7 @@ from core.config import DATA_DIR, PASTA_DESTINO, PASTA_EXPORTADOS, PASTA_TEMP
 from core.clip_order import chave_corte
 from core.transcription import salvar_json
 from core.subtitles import grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda
-from core.composition import compor_video, posicao_da_legenda, modo_podcast
+from core.composition import compor_video, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
 from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando, PipelineCancelado
@@ -282,7 +282,8 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
         saida = '[v_final]'
         if dados['marca']:
             entradas += ['-i', str(base/'marca.png')]
-            filtro += ';' + filtro_marca(dados['marca'], altura, topo=modo_podcast(config))
+            filtro += ';' + filtro_marca(dados['marca'], altura, topo=modo_podcast(config),
+                                         sem_divisao=trechos_sem_divisao(config, segmentos))
             saida = '[v_marca]'
         video = tmp/'corrigido.mp4'
         audio_final = args_audio(medir_volume(fonte, lambda comando: executar_comando(

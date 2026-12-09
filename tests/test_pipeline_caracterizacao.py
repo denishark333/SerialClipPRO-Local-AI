@@ -155,9 +155,9 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
 
             original_marca = pipeline.filtro_marca
 
-            def filtro_marca(marca_, altura_webcam=0, topo=False):
+            def filtro_marca(marca_, altura_webcam=0, topo=False, sem_divisao=()):
                 registro['marca'].append({'altura_webcam': altura_webcam, 'topo': topo})
-                return original_marca(marca_, altura_webcam, topo=topo)
+                return original_marca(marca_, altura_webcam, topo=topo, sem_divisao=sem_divisao)
 
             def segmentos_do_corte(config_, video, duracao, executar_, largura, altura):
                 registro['segmentos'].append({'video': video, 'duracao': duracao, 'largura': largura, 'altura': altura})

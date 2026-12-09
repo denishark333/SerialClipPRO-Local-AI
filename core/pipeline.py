@@ -22,7 +22,7 @@ from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info
 from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR
 from core.transcription import salvar_json
 from core.subtitles import filtro_legenda, escrever_legenda
-from core.composition import compor_video, posicao_da_legenda, modo_podcast
+from core.composition import compor_video, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
 from core.review import guardar as guardar_base_revisao
 from core.curation_status import verificar_ollama, mensagem_conclusao
@@ -254,7 +254,8 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
     entradas_render = ["ffmpeg", "-y", "-i", corte['trecho_path']]
     if marca:
         entradas_render += ["-i", marca['arquivo']]
-        filtro += ';' + filtro_marca(marca, altura_webcam, topo=modo_podcast(config_estudio))
+        filtro += ';' + filtro_marca(marca, altura_webcam, topo=modo_podcast(config_estudio),
+                                     sem_divisao=trechos_sem_divisao(config_estudio, segmentos))
         map_args = ["-filter_complex", filtro, "-map", "[v_marca]", "-map", "0:a"]
 
     def tentativa(nome):

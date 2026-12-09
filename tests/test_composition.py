@@ -1,3 +1,4 @@
+import math
 import io
 import shutil
 import subprocess
@@ -187,6 +188,51 @@ class MarcaNoPodcastTests(TestCase):
         self.assertIn(f'overlay=702:{branding.MARGEM_TOPO_PODCAST}',
                       branding.filtro_marca({**self.marca, 'posicao': 'topo'}, 600))
         self.assertEqual(branding.MarcaConfig(posicao='topo').posicao, 'topo')
+
+
+class MarcaNasCenasDaWebcamTests(TestCase):
+    """Webcam + Conteúdo por cenas: com a marca em Divisão, ela sobe ao topo quando a cena não tem divisão."""
+    marca = {'largura_pct': 20, 'x_pct': 50, 'y_pct': 50, 'posicao': 'divisao', 'aspecto': 1}
+    config = dict(modo_estudio_ativo=True, layout_estudio='webcam', crop_webcam=dict(w=30))
+    segmentos = [(0, 1, 'webcam', {}), (1, 2, 'conteudo', {}), (2, 3, 'webcam', {}), (3, 4, 'close', {})]
+
+    def test_trechos_sem_divisao_seguem_as_cenas(self):
+        from core.composition import trechos_sem_divisao
+        self.assertEqual(trechos_sem_divisao(self.config, self.segmentos), [(1, 2), (3, math.inf)])
+        self.assertEqual(trechos_sem_divisao(self.config, None), [])
+        self.assertEqual(trechos_sem_divisao(self.config, [(0, 5, 'webcam', {})]), [])
+        podcast = {**self.config, 'layout_estudio': 'podcast'}
+        self.assertEqual(trechos_sem_divisao(podcast, [(0, 1, 'centralizado')]), [])
+
+    def test_so_a_marca_em_divisao_muda_de_lugar(self):
+        from core import branding
+        trechos = [(1, 2), (3, math.inf)]
+        filtro = branding.filtro_marca(self.marca, 960, sem_divisao=trechos)
+        self.assertIn(f"overlay=432:'if(between(t,1.000,2.000)+gte(t,3.000),{branding.MARGEM_TOPO_PODCAST},852)'", filtro)
+        # Sem trechos, manual ou topo: posição fixa, como antes.
+        self.assertIn('overlay=432:852:', branding.filtro_marca(self.marca, 960))
+        self.assertIn('overlay=432:', branding.filtro_marca({**self.marca, 'posicao': 'manual'}, 960, sem_divisao=trechos))
+        self.assertNotIn('if(', branding.filtro_marca({**self.marca, 'posicao': 'manual'}, 960, sem_divisao=trechos))
+
+    def test_ffmpeg_move_a_marca_no_meio_do_corte(self):
+        import shutil as _sh
+        import subprocess
+        import numpy as np
+        from core import branding
+        if not _sh.which('ffmpeg'):
+            self.skipTest('ffmpeg ausente')
+        filtro = '[0:v]null[v_final];' + branding.filtro_marca(self.marca, 960, sem_divisao=[(1, math.inf)])
+        comando = ['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=black:s=1080x1920:r=10:d=2',
+                   '-f', 'lavfi', '-i', 'color=white:s=64x64', '-filter_complex', filtro, '-map', '[v_marca]',
+                   '-frames:v', '20', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']
+        bruto = subprocess.run(comando, capture_output=True)
+        self.assertEqual(bruto.returncode, 0, bruto.stderr.decode(errors='ignore'))
+        quadros = np.frombuffer(bruto.stdout, dtype=np.uint8).reshape(-1, 1920, 1080)
+        meio_topo = branding.MARGEM_TOPO_PODCAST + 100
+        self.assertGreater(quadros[2][960, 540], 200)   # t=0,2 s: na divisão
+        self.assertLess(quadros[2][meio_topo, 540], 50)
+        self.assertGreater(quadros[15][meio_topo, 540], 200)  # t=1,5 s: no topo
+        self.assertLess(quadros[15][960, 540], 50)
 
 
 class WebcamLivreTests(TestCase):

@@ -100,6 +100,24 @@ def posicao_da_legenda(config, segmentos=None, posicao='automatica', altura=50):
     return False
 
 
+def trechos_sem_divisao(config, segmentos):
+    """Intervalos do corte, [(início, fim)], em que a Webcam + Conteúdo troca de cena e a tela não tem
+    a divisão entre webcam e conteúdo (só conteúdo, ou close na câmera).
+
+    Segue a mesma regra de tempo da legenda (posicao_da_legenda): cada cena vai até o seu fim, e a
+    última até o fim do corte. Fora da Webcam + Conteúdo por cenas, não há troca: lista vazia.
+    """
+    if not segmentos or modo_podcast(config):
+        return []
+    trechos, inicio = [], 0.0
+    for i, (_, fim, perfil, *_resto) in enumerate(segmentos):
+        final = fim if i < len(segmentos) - 1 else math.inf
+        if perfil != 'webcam':
+            trechos.append((inicio, final))
+        inicio = fim
+    return trechos
+
+
 def area_lado(config, lado):
     """Área salva de um lado; fora da sua metade (ou inválida) volta ao padrão."""
     box = config.get(f'crop_{lado}') or {}
