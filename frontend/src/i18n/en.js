@@ -470,6 +470,60 @@ export default {
     ampliar: 'Enlarge image',
     fechar: 'Close',
     proxima: 'Next: {titulo}',
+    imagemEmBreve: 'Example image coming soon.',
+    compacto: {
+      menu: 'Compact Mode',
+      imagem: 'The app in Compact Mode: on the left, the sidebar with Work and Help; at the top, the Compact switch turned on; in the middle, the Pipeline & Clips page with Settings, Monitoring and Studio Mode side by side, and the Gallery below.',
+      resumo: 'An optional way to use the app where each page fits on one screen, without scrolling. The tabs become a sidebar, and the Pipeline and Clip Review sit side by side, with Studio Mode laid out horizontally. It has the same features as the usual interface, which stays one click away.',
+      etapas: {
+        ligar: {
+          titulo: '① Turn on the switch',
+          texto: 'In the top right corner, next to the bell, turn on the Compact switch. The app changes interface right away, without restarting or losing what was open. To go back, just turn it off.',
+        },
+        barra: {
+          titulo: '② Use the sidebar',
+          texto: 'Work holds Pipeline & Clips, Clip Review, Channel Branding, Social • Publish and Copyrights & Channels; Help holds First Steps, How to Use and What\'s New. At the bottom, Support the project and Clear cache. The Collapse button leaves only the icons, which still navigate directly.',
+        },
+        tela: {
+          titulo: '③ Everything on one screen',
+          texto: 'Every page opens with its title and a one-line explanation. In the Pipeline, settings, monitoring and Studio Mode sit side by side, with the Gallery right below. In Clip Review, the editor fits the window without scrolling.',
+        },
+      },
+      duvidas: {
+        voltar: {
+          pergunta: 'How do I go back to the usual interface?',
+          resposta: 'Turn off the Compact switch in the top right corner. It is in the same place in both interfaces, and you can switch as often as you like.',
+        },
+        funcoes: {
+          pergunta: 'Do I lose any feature in Compact?',
+          resposta: 'No. Both interfaces do exactly the same things, with the same clips, settings and files. Only the screen layout changes.',
+        },
+        lembra: {
+          pergunta: 'Does the app remember my choice?',
+          resposta: 'Yes. When you open it again, it comes back in the interface you used last, and the sidebar comes back open or collapsed, the way you left it.',
+        },
+        hardware: {
+          pergunta: 'Where is the Hardware & Folders panel?',
+          resposta: 'In Compact, it is in First Steps, next to the Curation AI Model. Clicking the AI indicator at the top takes you straight there.',
+        },
+        diagnostico: {
+          pergunta: 'Where is the Copy diagnostics button?',
+          resposta: 'On the Pipeline\'s Monitoring card, to the right of the title, and also in the Hardware & Folders panel, in First Steps. It copies the technical summary to paste into an Issue when you need help.',
+        },
+        novidades: {
+          pergunta: 'What is the What\'s New page?',
+          resposta: 'The version history inside the app, in both interfaces. It reads the notes from GitHub and marks the versions newer than yours; offline, it shows the copy bundled with the app. In Compact, its icon is green in the sidebar.',
+        },
+        telaPequena: {
+          pergunta: 'What about a small screen?',
+          resposta: 'Compact adapts to the window size. Below about 1280 pixels wide, Studio Mode is no longer horizontal and some columns stack one below the other; collapsing the sidebar also frees up space.',
+        },
+        padrao: {
+          pergunta: 'Will Compact become the default?',
+          resposta: 'That is where the app is heading: with feedback from those who use it, it is expected to become the default interface in upcoming versions. If something is missing, tell us in GitHub Discussions.',
+        },
+      },
+    },
     curadoria: {
       menu: 'Curation',
       imagem: 'Three parts of the Pipeline screen: on the left, Settings with a pasted link and Hybrid mode; at the top, Monitoring with the AI analyzing a block; at the bottom, the gallery with two clips selected and the Export Selected | Open folder button.',
@@ -902,7 +956,7 @@ export default {
     manual: 'Manual',
     topo: 'Top',
     dicas: {
-      divisao: 'The branding follows the split between webcam and content. Without a webcam, the vertical position applies.',
+      divisao: 'The branding follows the split between webcam and content. In scenes without the split (content only or close-up), it moves to the top. Without a webcam, the vertical position applies.',
       manual: 'You choose the horizontal and vertical position with the controls below.',
       topo: 'Fixed at the top, keeping the horizontal position. This is always the position used in Podcast.',
     },

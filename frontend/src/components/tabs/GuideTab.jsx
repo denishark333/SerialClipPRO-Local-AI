@@ -5,6 +5,17 @@ import { useI18n } from '../../i18n/useI18n';
 // Novas seções entram em SECOES (no grupo certo) e ganham as chaves guia.<id>.* nos dicionários.
 const SECOES = [
   {
+    // A interface vem antes de tudo: é o primeiro contato de quem liga a chave Compacto.
+    id: 'compacto',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'ligar', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+      { chave: 'barra', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
+      { chave: 'tela', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+    ],
+    duvidas: ['voltar', 'funcoes', 'lembra', 'hardware', 'diagnostico', 'novidades', 'telaPequena', 'padrao'],
+  },
+  {
     id: 'curadoria',
     grupo: 'comecar',
     etapas: [
@@ -95,7 +106,8 @@ export function GuideTab({ secao, compacto = false }) {
   const { t, idioma } = useI18n();
   // Nome do recurso (títulos, dúvidas e "Próximo"); no Modo Estúdio leva o grupo junto ("Modo Estúdio · Podcast").
   const nomeRecurso = ({ id, grupo }) => (grupo === 'estudio' ? `${t('guia.grupos.estudio')} · ${t(`guia.${id}.menu`)}` : t(`guia.${id}.menu`));
-  const [ativa, setAtiva] = useState(() => SECOES.find(s => s.id === secao?.id)?.id || SECOES[0].id);
+  // Sem seção pedida, abre na Curadoria: o caminho principal (o Modo Compacto vem antes no menu, mas é opcional).
+  const [ativa, setAtiva] = useState(() => SECOES.find(s => s.id === secao?.id)?.id || 'curadoria');
   const [ampliada, setAmpliada] = useState(false);
   const topo = useRef(null);
   const indice = SECOES.findIndex(s => s.id === ativa);
@@ -121,6 +133,9 @@ export function GuideTab({ secao, compacto = false }) {
   }, [ampliada]);
 
   const imagem = `/guia/${id}.${idioma}.png`;
+  // Seção nova cuja imagem ainda não foi gerada: um aviso no lugar, sem ícone de imagem quebrada.
+  const [semImagem, setSemImagem] = useState(false);
+  useEffect(() => setSemImagem(false), [imagem]);
 
   return (
     // No Compacto, sem o card externo: o conteúdo fica direto na página (o título continua centralizado).
@@ -162,12 +177,14 @@ export function GuideTab({ secao, compacto = false }) {
 
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4 items-start">
           {/* Imagem de exemplo, uma por idioma (public/guia/<id>.<idioma>.png): o recurso como está hoje. */}
-          <button type="button" onClick={() => setAmpliada(true)} title={t('guia.ampliar')}
+          <button type="button" onClick={() => setAmpliada(true)} title={t('guia.ampliar')} disabled={semImagem}
             className="group relative rounded-xl border border-[#2a2140] bg-[#0e0a1a] overflow-hidden cursor-zoom-in">
-            <img key={idioma} src={imagem} alt={t(`guia.${id}.imagem`)} className="aspect-video w-full object-contain" />
-            <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-slate-200 opacity-80 group-hover:opacity-100">
+            {semImagem
+              ? <span className="flex aspect-video w-full items-center justify-center text-sm text-slate-500">{t('guia.imagemEmBreve')}</span>
+              : <img key={idioma} src={imagem} alt={t(`guia.${id}.imagem`)} onError={() => setSemImagem(true)} className="aspect-video w-full object-contain" />}
+            {!semImagem && <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-slate-200 opacity-80 group-hover:opacity-100">
               {t('guia.ampliar')}
-            </span>
+            </span>}
           </button>
 
           {/* Etapas ao lado da imagem em telas largas; em três colunas abaixo dela nas médias. */}
