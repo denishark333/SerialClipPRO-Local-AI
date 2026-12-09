@@ -33,7 +33,7 @@ Este repositório reúne o código-fonte, os pacotes de instalação e as versõ
 
 ## Download
 
-Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.3.0-Setup-x64.exe` na versão 3.3.0). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
+Acesse **Releases**, neste repositório, e baixe o instalador anexado à versão desejada (`Serial-ClipPRO-3.4.0-Setup-x64.exe` na versão 3.4.0). A partir da 3.0.1, as versões novas também podem ser instaladas pelo próprio aplicativo (veja [Atualização](#atualização)).
 
 > Baixe o instalador **Serial ClipPRO**. Os arquivos automáticos “Source code (zip)” e “Source code (tar.gz)” contêm o código-fonte, não o aplicativo pronto.
 
@@ -105,14 +105,14 @@ A montagem também acompanha cada cena: com a webcam na tela, webcam + conteúdo
 
 Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
 
-## Novidades da versão 3.3.0
+## Novidades da versão 3.4.0
 
-- **Legenda onde você quiser:** arraste a legenda para cima ou para baixo na simulação da Marca do Canal e veja onde o YouTube Shorts, o Reels e o TikTok desenham botões e textos.
-- **Sem legenda:** uma chave desliga a legenda queimada nos cortes novos e na Revisão de Cortes.
-- **Legenda menor:** a partir de 50%, a legenda inteira encolhe e continua centralizada, longe dos botões das plataformas.
-- **Execuções longas sem interrupção:** o Windows não suspende no meio de uma execução, e o app lembra as escolhas do último pipeline.
+- **Modo Compacto:** uma interface nova e opcional, em que cada página cabe numa tela, com uma barra lateral que abre e recolhe. A de sempre continua a um clique, na chave **Compacto**.
+- **Pipeline e Revisão de Cortes numa tela:** no Compacto, o Modo Estúdio fica na horizontal, ao lado das configurações e do monitoramento.
+- **Novidades:** o histórico de versões dentro do app, marcando o que é mais novo que a sua versão.
+- **Modelo de IA numa lista:** os modelos instalados aparecem sempre à vista nos Primeiros Passos, com perfil, memória de vídeo e o que está em uso.
 
-Veja as [notas completas da 3.3.0](CHANGELOG.pt-BR.md#serial-clippro-330) ou o [histórico de todas as versões](CHANGELOG.pt-BR.md).
+Veja as [notas completas da 3.4.0](CHANGELOG.pt-BR.md#serial-clippro-340) ou o [histórico de todas as versões](CHANGELOG.pt-BR.md).
 
 ## Instalação e primeiro uso
 
@@ -439,7 +439,7 @@ O executável aceita `--self-test`: verifica imports, frontend, runtime WebView2
 
 ## Code signing policy
 
-Os downloads oficiais são publicados nas Releases deste repositório e indicados em [serialclip.pro](https://www.serialclip.pro/). A versão 3.3.0 usa assinatura Ed25519 nas atualizações pelo app; não possui assinatura Authenticode do Windows. A assinatura pela SignPath Foundation está em preparação e ainda não foi aprovada. Consulte a [política de assinatura](.github/CODE_SIGNING.md#política-de-assinatura) e a [política de privacidade do aplicativo](PRIVACY.md#política-de-privacidade-do-serial-clippro).
+Os downloads oficiais são publicados nas Releases deste repositório e indicados em [serialclip.pro](https://www.serialclip.pro/). A versão 3.4.0 usa assinatura Ed25519 nas atualizações pelo app; não possui assinatura Authenticode do Windows. A assinatura pela SignPath Foundation está em preparação e ainda não foi aprovada. Consulte a [política de assinatura](.github/CODE_SIGNING.md#política-de-assinatura) e a [política de privacidade do aplicativo](PRIVACY.md#política-de-privacidade-do-serial-clippro).
 
 O [workflow manual de validação do instalador](.github/workflows/build-installer.yml) gera um instalador de teste sem assinatura e evidências do build a partir de um commit da `main`. Ele não publica Releases nem utiliza a chave privada do mantenedor.
 

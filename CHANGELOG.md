@@ -4,6 +4,18 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
+## Serial ClipPRO 3.4.0
+
+- **Compact Mode (new, optional):** the **Compact** switch at the top changes to an interface where each page fits on one screen. A sidebar gathers the fixed places (Work, Help, Support the project and Clear cache) and opens or collapses with one click; when collapsed, the icons navigate directly. Every page opens with the same title and a one-line explanation. The usual interface is still available: just turn the switch off. In upcoming versions, Compact is expected to become the default interface.
+- **Pipeline on one screen (Compact):** settings, monitoring and Studio Mode side by side. The Studio is horizontal, with the video, the phones and the magnifier sized to the row, and a preview error no longer shrinks the video or the phones.
+- **Clip Review on one screen (Compact):** the editor, with the horizontal Studio, fits the window without scrolling.
+- **What's New:** a new tab with the version history inside the app. It reads the notes from GitHub at the latest published version (offline, it uses the copy bundled with the app) and marks the versions newer than yours.
+- **AI model in a list:** in First Steps, the models installed in Ollama appear in an always-open list, with profile, **In use**, video memory and a warning when a model does not fit your graphics card. Click one and confirm with **Select**. In Compact, the Hardware & Folders panel sits beside it, and the AI indicator at the top opens this page.
+- **Copy diagnostics in plain sight:** in Compact, the button is also on the Pipeline's Monitoring card.
+- **Gallery:** the title is now just **Gallery**, and the header has the same arrangement in English and Portuguese. The Ctrl/Shift hint shows when you hover over the counter.
+- **Third-party licenses:** the Copyrights & Channels tab links straight to the third-party licenses file.
+- **Channel branding in Webcam + Content scenes:** with the logo set to **Between**, in scenes where the app switches to content only or to the close-up (when the webcam disappears, for example), it moves up to the top instead of staying in the middle of the screen. When the webcam returns, the logo goes back to the split. This applies to new clips and to clips redone in Clip Review.
+
 ## Serial ClipPRO 3.3.0
 
 - **Draggable subtitles:** in the Channel Branding simulation, drag the subtitle up or down (or use the arrow keys). It becomes **Custom**, and its height, between 5% and 95%, applies to every layout, Podcast included. It is saved when you release it.

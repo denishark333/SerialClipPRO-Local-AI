@@ -33,7 +33,7 @@ This repository holds the source code, the installer packages and the public rel
 
 ## Download
 
-Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.3.0-Setup-x64.exe` for version 3.3.0). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
+Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.4.0-Setup-x64.exe` for version 3.4.0). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
 
 > Download the **Serial ClipPRO** installer. The automatic "Source code (zip)" and "Source code (tar.gz)" files contain the source code, not the ready-to-use app.
 
@@ -105,14 +105,14 @@ The layout also follows each scene: webcam on screen gives webcam + content, the
 
 The technical details are in [Studio and branding](#studio-and-branding).
 
-## What's new in version 3.3.0
+## What's new in version 3.4.0
 
-- **Subtitles where you want them:** drag the subtitle up or down in the Channel Branding simulation, and see where YouTube Shorts, Reels and TikTok draw their buttons and captions.
-- **No subtitles:** one switch turns off burned-in subtitles in new clips and in Clip Review.
-- **Smaller subtitles:** from 50%, the whole subtitle shrinks and stays centered, away from the platforms' buttons.
-- **Long runs without interruption:** Windows no longer sleeps in the middle of a run, and the app remembers your last pipeline choices.
+- **Compact Mode:** a new, optional interface where each page fits on one screen, with a sidebar that opens and collapses. The usual one is still one click away, on the **Compact** switch.
+- **Pipeline and Clip Review on one screen:** in Compact, Studio Mode is horizontal, next to the settings and the monitoring.
+- **What's New:** the version history inside the app, marking what is newer than your version.
+- **AI model in a list:** the installed models are always in view in First Steps, with profile, video memory and the one in use.
 
-See the [full 3.3.0 release notes](CHANGELOG.md#serial-clippro-330) or the [complete version history](CHANGELOG.md).
+See the [full 3.4.0 release notes](CHANGELOG.md#serial-clippro-340) or the [complete version history](CHANGELOG.md).
 
 ## Installation and first run
 
@@ -440,7 +440,7 @@ The executable accepts `--self-test`: it checks imports, the frontend, the WebVi
 
 ## Code signing policy
 
-Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.3.0 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
+Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.4.0 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
 
 The manual [Installer validation workflow](.github/workflows/build-installer.yml) produces an unsigned test installer and build evidence from a `main` commit. It does not publish Releases or use the maintainer's private signing key.
 

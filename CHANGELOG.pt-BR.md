@@ -4,6 +4,18 @@
 
 Notas das versões, da mais recente para a mais antiga. As entradas descrevem cada lançamento; para conhecer os recursos atuais e as instruções de uso, veja o [README em português](README.pt-BR.md).
 
+## Serial ClipPRO 3.4.0
+
+- **Modo Compacto (novo, opcional):** a chave **Compacto**, no topo, troca para uma interface em que cada página cabe numa tela. Uma barra lateral reúne os lugares fixos (Trabalho, Ajuda, Apoiar o projeto e Limpar cache) e abre ou recolhe num clique; recolhida, os ícones navegam direto. Toda página abre com o mesmo título e uma linha de explicação. A interface de sempre continua disponível: é só desligar a chave. Nas próximas versões, o Compacto deve virar a interface padrão.
+- **Pipeline numa tela (Compacto):** configurações, monitoramento e o Modo Estúdio lado a lado. O Estúdio fica na horizontal, com o vídeo, os celulares e a lupa na altura da linha, e um erro no preview não encolhe mais o vídeo nem os celulares.
+- **Revisão de Cortes numa tela (Compacto):** o editor, com o Estúdio na horizontal, cabe na janela sem rolar.
+- **Novidades:** uma aba nova com o histórico de versões dentro do app. Ela lê as notas do GitHub na versão publicada mais recente (sem internet, usa a cópia que vem no app) e marca as versões mais novas que a sua.
+- **Modelo de IA numa lista:** nos Primeiros Passos, os modelos instalados no Ollama aparecem numa lista sempre aberta, com perfil, **Em uso**, memória de vídeo e o aviso de quando não cabe na placa. Clique e confirme em **Selecionar**. No Compacto, o painel Hardware & Pastas fica ao lado, e o indicador da IA no topo abre essa página.
+- **Copiar diagnóstico à vista:** no Compacto, o botão também fica no card Monitoramento do Pipeline.
+- **Galeria:** o título agora é só **Galeria**, e o cabeçalho tem a mesma arrumação em português e em inglês. A dica do Ctrl/Shift aparece ao passar o mouse no contador.
+- **Licenças de terceiros:** a aba Copyrights & Canais leva direto ao arquivo com as licenças de terceiros.
+- **Marca do canal nas cenas da Webcam + Conteúdo:** com a marca em **Divisão**, nas cenas em que o app troca para só conteúdo ou para o close (a webcam sumiu, por exemplo), ela sobe para o topo, em vez de ficar parada no meio da tela. Quando a webcam volta, a marca volta para a divisão. Vale para os cortes novos e para os refeitos na Revisão de Cortes.
+
 ## Serial ClipPRO 3.3.0
 
 - **Legenda arrastável:** na simulação da Marca do Canal, arraste a legenda para cima ou para baixo (ou use as setas do teclado). Ela vira **Personalizada** e a altura, entre 5% e 95%, vale em todas as montagens, inclusive no Podcast. É salva ao soltar.
