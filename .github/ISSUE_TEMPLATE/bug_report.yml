@@ -19,18 +19,27 @@ body:
     validations:
       required: true
 
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics / Diagnóstico
+      description: |
+        In the app, open **Hardware & Folders**, click **Copy diagnostics** and paste it here. It covers Windows, hardware, AI model and the latest errors, so you can skip the next two fields.
+        No app, abra **Hardware & Pastas**, clique em **Copiar diagnóstico** e cole aqui. Ele traz Windows, hardware, modelo de IA e os últimos erros, então você pode pular os dois campos seguintes.
+      render: text
+
   - type: input
     id: system
     attributes:
       label: Windows, CPU, RAM and GPU
+      description: Only if you could not paste the diagnostics. / Só se não conseguiu colar o diagnóstico.
       placeholder: "Windows 11 23H2, Ryzen 7 5700X, 32 GB, RTX 4060 8 GB"
-    validations:
-      required: true
 
   - type: input
     id: model
     attributes:
       label: AI model (Ollama)
+      description: Only if you could not paste the diagnostics. / Só se não conseguiu colar o diagnóstico.
       placeholder: "gemma4:12b"
 
   - type: dropdown

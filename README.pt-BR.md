@@ -148,7 +148,7 @@ Comece com um vídeo curto antes de processar uma VOD longa:
 4. Inicie o processamento.
 5. Revise os vídeos na galeria e exporte seus favoritos.
 
-Mantenha o computador ligado e sem entrar em suspensão durante o processamento.
+Mantenha o computador ligado durante o processamento. O app impede que o Windows suspenda no meio de uma execução; a tela ainda pode desligar.
 
 ## Modos de análise
 
@@ -247,10 +247,10 @@ Não achou seu problema aqui? Veja abaixo como relatar.
 
 ## Problemas e sugestões
 
-O projeto está em desenvolvimento. Para relatar um problema, abra uma **Issue** neste repositório e informe:
+O projeto está em desenvolvimento. Para relatar um problema, abra uma **Issue** neste repositório.
 
-- Versão do Serial ClipPRO.
-- Versão do Windows, processador, memória RAM e GPU.
+O jeito mais rápido: no app, abra o painel **Hardware & Pastas**, clique em **Copiar diagnóstico** e cole o texto na Issue. Ele já traz a versão, o Windows, o processador, a memória RAM, as placas de vídeo, o modelo de IA, o espaço livre e as últimas linhas do `errors.log`, sem a sua pasta de usuário nem links assinados. Depois, informe:
+
 - Origem do vídeo e modo de análise utilizado.
 - Etapa em que ocorreu o problema.
 - Mensagem de erro e, se possível, uma captura de tela.

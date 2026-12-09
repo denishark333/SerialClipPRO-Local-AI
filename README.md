@@ -148,7 +148,7 @@ Start with a short video before processing a long VOD:
 4. Start processing.
 5. Review the videos in the gallery and export your favorites.
 
-Keep the computer on and prevent it from sleeping while processing.
+Keep the computer on while processing. The app keeps Windows from sleeping during a run; the screen can still turn off.
 
 ## Analysis modes
 
@@ -247,10 +247,10 @@ Did not find your problem here? See below how to report it.
 
 ## Issues and suggestions
 
-The project is under development. To report a problem, open an **Issue** in this repository and include:
+The project is under development. To report a problem, open an **Issue** in this repository.
 
-- Serial ClipPRO version.
-- Windows version, processor, RAM and GPU.
+The quickest way: in the app, open the **Hardware & Folders** panel, click **Copy diagnostics** and paste the text into the Issue. It already includes the version, Windows, processor, RAM, graphics cards, AI model, free space and the latest lines of `errors.log`, without your user folder or signed links. Then add:
+
 - Video source and analysis mode used.
 - The step where the problem happened.
 - The error message and, if possible, a screenshot.
