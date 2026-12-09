@@ -1,6 +1,7 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { apiFetch } from '../../api';
 import { StudioCropper } from '../studio/StudioCropper';
+import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
 import { PainelConfiguracoes } from '../pipeline/PainelConfiguracoes';
 import { PainelMonitoramento } from '../pipeline/PainelMonitoramento';
 import { PainelHardware } from '../pipeline/PainelHardware';
@@ -25,26 +26,9 @@ export function PipelineTab({
   const prepararEstudioRef = useRef(null);
   // Compacto em tela larga (xl): Estúdio na horizontal, com até metade da largura da grade.
   const gradeRef = useRef(null);
-  const [larguraGrade, setLarguraGrade] = React.useState(0);
-  const [telaLarga, setTelaLarga] = React.useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(min-width: 1280px)').matches));
+  const telaLarga = useTelaLarga();
   const estudioHorizontal = semHardware && telaLarga;
-  useEffect(() => {
-    const consulta = window.matchMedia?.('(min-width: 1280px)');
-    if (!consulta) return undefined;
-    const mudar = () => setTelaLarga(consulta.matches);
-    consulta.addEventListener('change', mudar);
-    return () => consulta.removeEventListener('change', mudar);
-  }, []);
-  // Medido antes da tela ser pintada: o Estúdio já aparece no tamanho certo, sem pular (CLS).
-  useLayoutEffect(() => {
-    const grade = gradeRef.current;
-    if (!estudioHorizontal || !grade || typeof ResizeObserver === 'undefined') return undefined;
-    const medir = () => setLarguraGrade(grade.clientWidth);
-    medir();
-    const observador = new ResizeObserver(medir);
-    observador.observe(grade);
-    return () => observador.disconnect();
-  }, [estudioHorizontal]);
+  const larguraGrade = useLargura(gradeRef, estudioHorizontal);
   const iniciar = async () => {
     if (prepararEstudioRef.current && !await prepararEstudioRef.current()) return;
     iniciarGeracao();

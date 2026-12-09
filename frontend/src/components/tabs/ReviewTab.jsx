@@ -10,6 +10,7 @@ import { notaDoCorte, ordenarPelaNota } from '../../notaCorte';
 import { CirculoNota } from '../layout/CirculoNota';
 import { resumoLegenda } from '../../legendas';
 import { ReviewCutRange } from './ReviewCutRange';
+import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
 
 function TempoLegenda({ label, value, onChange }) {
   const [draft, setDraft] = useState(null);
@@ -26,7 +27,10 @@ function TempoLegenda({ label, value, onChange }) {
     className="block w-20 rounded-md border border-purple-500/60 bg-[#090612] px-2 py-1 text-sm font-semibold text-cyan-200 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />;
 }
 
-export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
+/** O que o usuário edita num corte, para saber se há algo a perder ao fechar. */
+const edicao = corte => JSON.stringify([corte.legendas, corte.inicio_corte, corte.fim_corte]);
+
+export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, compacto = false }) {
   const [clips, setClips] = useState([]);
   const [corte, setCorte] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -38,6 +42,14 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   const [enquadramentoAlterado, setEnquadramentoAlterado] = useState(false);
   const [erroOriginal, setErroOriginal] = useState(false);
   const [aparencia, setAparencia] = useState(null);
+  // Compacto em tela larga: o editor ocupa a tela, sem rolar, e o enquadramento usa o Estúdio na
+  // horizontal, o mesmo do Pipeline.
+  const telaLarga = useTelaLarga();
+  const horizontal = compacto && telaLarga;
+  const quadroRef = useRef(null);
+  const larguraQuadro = useLargura(quadroRef, horizontal && Boolean(corte));
+  const [larguraEditor, setLarguraEditor] = useState(0);
+  const comoAbriu = useRef('');
   const [erroAparencia, setErroAparencia] = useState(false);
   const modal = useRef(null);
   const player = useRef(null);
@@ -84,8 +96,10 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
       const dados = await (await apiFetch(`/revisao/clips/${id}`)).json();
       // Bases salvas antes do arredondamento guardam resíduos da subtração (10.450000000000001).
       const limite = (valor, padrao) => Math.min(dados.duracao, Math.round((valor ?? padrao) * 1000) / 1000);
-      setCorte({ ...dados, inicio_corte: limite(dados.inicio_corte, 0), fim_corte: limite(dados.fim_corte, dados.duracao),
-        inicio_inicial: limite(dados.inicio_inicial, 0), fim_inicial: limite(dados.fim_inicial, dados.duracao) });
+      const aberto = { ...dados, inicio_corte: limite(dados.inicio_corte, 0), fim_corte: limite(dados.fim_corte, dados.duracao),
+        inicio_inicial: limite(dados.inicio_inicial, 0), fim_inicial: limite(dados.fim_inicial, dados.duracao) };
+      setCorte(aberto);
+      comoAbriu.current = edicao(aberto);
       setEnquadramento(configParaEnquadramento(dados.config));
       setEnquadramentoAlterado(false); setErroOriginal(false);
       reproduzindoSelecao.current = false;
@@ -95,8 +109,10 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
       catch { setErroAparencia(true); }
     } catch (e) { setMessage(e.message); }
   }
+  // Só pergunta antes de fechar quando há algo a perder: legendas, limites ou enquadramento mudados.
+  const alterado = () => Boolean(corte) && (enquadramentoAlterado || edicao(corte) !== comoAbriu.current);
   async function fechar() {
-    if (await ask(t('revisao.fecharPergunta'), t('revisao.titulo'))) {
+    if (!alterado() || await ask(t('revisao.fecharPergunta'), t('revisao.titulo'))) {
       player.current?.pause(); modal.current?.close(); setCorte(null);
       return true;
     }
@@ -127,21 +143,23 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
   const atual = corte?.legendas.find(g => time >= g.start && time < g.end);
   return <section className="rounded-2xl border border-purple-700/60 bg-gradient-to-br from-purple-950/30 via-[#0a0712] to-cyan-950/20 p-6">
     <h2 className="text-center text-2xl font-bold text-purple-100">{t('revisao.titulo')}</h2>
-    <p className="text-center text-slate-300 mt-4 mb-3 leading-relaxed">{t('revisao.descricao')}</p>
-    <div className="flex justify-center mb-4">
+    <p className="mt-2 text-center text-sm leading-relaxed text-slate-300">{t('revisao.descricao')}</p>
+    {/* Uma linha só: atualizar à esquerda, Como Funciona no centro e o filtro à direita. */}
+    <div className="mt-3 mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <button onClick={carregar} className="justify-self-start rounded-lg border border-purple-400/60 bg-gradient-to-r from-purple-600 to-cyan-700 px-3 py-1.5 text-sm font-bold hover:brightness-110 focus-visible:outline-2 focus-visible:outline-cyan-400">{t('revisao.atualizarLista')}</button>
       <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'revisao' }))}
         className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
         ? {t('estudio.comoFuncionaPodcast')}
       </button>
+      <label className="flex items-center gap-2 justify-self-end text-sm">{t('revisao.exibir')} <select value={origem} onChange={e => setOrigem(e.target.value)} className="bg-[#0e0a1a] border border-purple-900 rounded p-1.5">
+        <option value="salvos">{t('revisao.filtroSalvos')}</option>
+        <option value="exportados">{t('revisao.filtroExportados')}</option>
+      </select></label>
     </div>
-    <p role="status" className="text-cyan-300 mb-3">{message}</p>
-    <button onClick={carregar} className="rounded-xl border border-purple-400/60 bg-gradient-to-r from-purple-600 to-cyan-700 px-5 py-3 mb-5 font-bold hover:brightness-110 focus-visible:outline-2 focus-visible:outline-cyan-400">{t('revisao.atualizarLista')}</button>
+    {/* Sempre presente (leitores de tela anunciam a mudança); vazio, não ocupa espaço. */}
+    <p role="status" className={message ? 'mb-3 text-cyan-300' : ''}>{message}</p>
     {busy && <p role="status">{t('revisao.emAndamento')}</p>}
     {!clips.length && <p>{t('revisao.nenhum')}</p>}
-    <label className="block mb-4 text-sm">{t('revisao.exibir')} <select value={origem} onChange={e => setOrigem(e.target.value)} className="bg-[#0e0a1a] border border-purple-900 rounded p-2">
-      <option value="salvos">{t('revisao.filtroSalvos')}</option>
-      <option value="exportados">{t('revisao.filtroExportados')}</option>
-    </select></label>
     <div className="clip-gallery-grid">
       {(() => {
         // Salvos na mesma ordem da galeria: geração ou nota da IA, como estiver escolhido lá.
@@ -164,18 +182,30 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
       </article>)}
     </div>
     <dialog ref={modal} onCancel={e => { e.preventDefault(); fechar(); }} aria-labelledby="titulo-revisao"
-      className="m-auto w-[97vw] max-w-[1440px] max-h-[95vh] overflow-y-auto rounded-2xl border border-purple-500 bg-[#0e0a1a] text-white p-4 sm:p-6 shadow-2xl shadow-purple-950/60 backdrop:bg-black/80">
+      className={`m-auto overflow-y-auto rounded-2xl ${horizontal ? 'h-[96vh] max-h-[96vh] w-[98vw] max-w-none flex-col open:flex' : 'w-[97vw] max-w-[1440px] max-h-[95vh]'} border border-purple-500 bg-[#0e0a1a] text-white p-4 sm:p-6 shadow-2xl shadow-purple-950/60 backdrop:bg-black/80`}>
       {corte && <>
-        <div className="sticky -top-4 sm:-top-6 z-30 -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-4 sm:pt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-5 border-b border-purple-800/60 bg-[#0e0a1a] pb-4">
-          <h3 id="titulo-revisao" className="text-lg sm:text-xl font-bold">{t('revisao.editar')}</h3>
-          <button type="button" onClick={async () => { if (await fechar()) window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'revisao' })); }} className="rounded-full border border-cyan-400/50 px-2.5 py-1 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">? {t('estudio.comoFuncionaPodcast')}</button>
+        <div className="sticky -top-4 sm:-top-6 z-30 -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-3 sm:pt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-5 border-b border-purple-800/60 bg-[#0e0a1a] pb-3">
+          {/* Voltar à esquerda: fecha o editor (pergunta só se houver mudança não aplicada). */}
+          <button type="button" onClick={fechar}
+            className="flex items-center gap-1.5 justify-self-start rounded-lg border border-purple-400/50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-200 hover:bg-purple-900/40 focus-visible:outline-2 focus-visible:outline-cyan-400">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+            {t('revisao.voltar')}
+          </button>
+          <div className="flex flex-col items-center gap-1">
+            <h3 id="titulo-revisao" className="text-base sm:text-lg font-bold leading-tight">{t('revisao.editar')}</h3>
+            <button type="button" onClick={async () => { if (await fechar()) window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'revisao' })); }} className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">? {t('estudio.comoFuncionaPodcast')}</button>
+          </div>
           <div className="flex items-center justify-end gap-2">
             <button disabled={busy} onClick={aplicar} className="rounded-lg border border-purple-400/60 bg-purple-600 hover:bg-purple-500 px-3 py-2 text-xs sm:text-sm font-bold focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-40">{t('revisao.aplicar')}</button>
-            <button onClick={fechar} title={t('revisao.fechar')} aria-label={t('revisao.fechar')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-500/60 bg-red-950/40 text-red-400 hover:bg-red-900/60 focus-visible:outline-2 focus-visible:outline-red-400"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
           </div>
         </div>
         <p role="status" className="text-cyan-300">{message}</p>
-        <div className="grid lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] gap-x-6 gap-y-2 items-start">
+        {/* Compacto: a coluna do vídeo base tem 3/8 da largura, mas encolhe em janelas baixas para o
+            enquadramento manter os 470 px dele e tudo caber na altura, sem rolar a janela. */}
+        <div style={horizontal ? { gridTemplateColumns: 'min(calc((100% - 24px) * 3 / 8), calc((96vh - 640px) * 16 / 9)) minmax(0, 1fr)' } : undefined}
+          className={horizontal
+          ? 'grid min-h-0 flex-1 grid-rows-[auto_minmax(470px,1fr)] gap-x-6 gap-y-3'
+          : 'grid lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] gap-x-6 gap-y-2 items-start'}>
           <div className="min-w-0 lg:col-start-1 lg:row-start-1"><span className="block mb-1 text-center text-[10px] text-slate-400">{t('revisao.base')}</span><div ref={mediaBox} className="relative overflow-hidden rounded-xl border border-purple-800/60 bg-black">
             <video ref={player} controls preload="metadata" className="w-full" src={`${API_BASE_URL}/revisao/clips/${corte.id}/original`}
               onLoadedMetadata={e => { e.currentTarget.currentTime = corte.inicio_corte; }}
@@ -195,7 +225,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
           <ReviewCutRange corte={corte} mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`}
             mediaBox={mediaBox} sourcePlayer={player}
             onChange={(inicio, fim) => { reproduzindoSelecao.current = false; setCorte(prev => ({ ...prev, inicio_corte: inicio, fim_corte: fim })); }} />
-          <div className="review-editor-panel min-w-0 lg:col-start-1 lg:row-start-2 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
+          <div style={horizontal ? { height: 'auto' } : undefined} className="review-editor-panel min-w-0 lg:col-start-1 lg:row-start-2 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
             <h4 className="mb-3 text-center text-base font-bold text-purple-200">{t('revisao.textoSincronizacao')}</h4>
             <div className="min-h-0 flex-1 overflow-y-auto space-y-2 pr-2">
             {corte.legendas.map((g,i) => <div key={i} className={`rounded-xl border p-2 ${atual === g ? 'border-cyan-400 bg-cyan-950/30' : 'border-purple-700/60 bg-[#151024]'}`}>
@@ -227,30 +257,58 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false }) {
                 : t(erroAparencia ? 'revisao.aparenciaIndisponivel' : 'revisao.aparenciaCarregando')}</p>
             </details>
           </div>
-          <div className="min-w-0 lg:col-start-2 lg:row-start-2">
-            <section className="review-editor-panel review-framing-panel rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
-              <h4 className="text-center text-base font-bold text-purple-200">
-                {t('revisao.enquadramento')}
-                {enquadramentoAlterado && <span className="ml-2 text-xs font-normal text-cyan-300">· {t('revisao.enquadramentoAlterado')}</span>}
-              </h4>
-              <div className="review-framing-body mt-2 min-h-0 flex-1 flex flex-col gap-1.5 text-slate-200">
-                <p className="text-xs text-slate-300">{t('revisao.dicaEnquadramento')}</p>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={enquadramento.ativo} className="accent-cyan-400 h-4 w-4"
-                      onChange={e => alterarEnquadramento({ ...enquadramento, ativo: e.target.checked })} />
-                    {t('revisao.webcamNoCorte')}
-                  </label>
-                  <button type="button" disabled={!enquadramentoAlterado}
-                    onClick={() => { setEnquadramento(configParaEnquadramento(corte.config)); setEnquadramentoAlterado(false); }}
-                    className="text-xs text-cyan-300 hover:text-cyan-200 disabled:opacity-40 disabled:cursor-default">{t('revisao.desfazerEnquadramento')}</button>
-                </div>
+          {horizontal ? (
+            <section ref={quadroRef} style={{ height: 'auto' }}
+              className="review-editor-panel min-w-0 col-start-2 row-start-2 gap-2 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <h4 className="text-base font-bold text-purple-200">
+                  {t('revisao.enquadramento')}
+                  {enquadramentoAlterado && <span className="ml-2 text-xs font-normal text-cyan-300">· {t('revisao.enquadramentoAlterado')}</span>}
+                </h4>
+                <label className="flex items-center gap-2 text-sm text-slate-200">
+                  <input type="checkbox" checked={enquadramento.ativo} className="accent-cyan-400 h-4 w-4"
+                    onChange={e => alterarEnquadramento({ ...enquadramento, ativo: e.target.checked })} />
+                  {t('revisao.webcamNoCorte')}
+                </label>
+                <button type="button" disabled={!enquadramentoAlterado}
+                  onClick={() => { setEnquadramento(configParaEnquadramento(corte.config)); setEnquadramentoAlterado(false); }}
+                  className="ml-auto text-xs text-cyan-300 hover:text-cyan-200 disabled:opacity-40 disabled:cursor-default">{t('revisao.desfazerEnquadramento')}</button>
+              </div>
+              <p className="text-[11px] leading-snug text-slate-400">{t('revisao.dicaEnquadramento')}</p>
+              {/* O Estúdio fica com a largura que o tamanho dele pede, centralizado no card. */}
+              <div className="mx-auto flex min-h-0 w-full flex-1 flex-col gap-2 text-slate-200" style={{ maxWidth: larguraEditor || undefined }}>
                 <EditorEnquadramento value={enquadramento} onChange={alterarEnquadramento}
                   mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} isVideo
-                  hasMediaError={erroOriginal} onMediaError={() => setErroOriginal(true)} />
+                  hasMediaError={erroOriginal} onMediaError={() => setErroOriginal(true)}
+                  horizontal larguraMaxima={larguraQuadro ? larguraQuadro - 24 : 800} onLargura={setLarguraEditor} />
               </div>
             </section>
-          </div>
+          ) : (
+            <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+              <section className="review-editor-panel review-framing-panel rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
+                <h4 className="text-center text-base font-bold text-purple-200">
+                  {t('revisao.enquadramento')}
+                  {enquadramentoAlterado && <span className="ml-2 text-xs font-normal text-cyan-300">· {t('revisao.enquadramentoAlterado')}</span>}
+                </h4>
+                <div className="review-framing-body mt-2 min-h-0 flex-1 flex flex-col gap-1.5 text-slate-200">
+                  <p className="text-xs text-slate-300">{t('revisao.dicaEnquadramento')}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={enquadramento.ativo} className="accent-cyan-400 h-4 w-4"
+                        onChange={e => alterarEnquadramento({ ...enquadramento, ativo: e.target.checked })} />
+                      {t('revisao.webcamNoCorte')}
+                    </label>
+                    <button type="button" disabled={!enquadramentoAlterado}
+                      onClick={() => { setEnquadramento(configParaEnquadramento(corte.config)); setEnquadramentoAlterado(false); }}
+                      className="text-xs text-cyan-300 hover:text-cyan-200 disabled:opacity-40 disabled:cursor-default">{t('revisao.desfazerEnquadramento')}</button>
+                  </div>
+                  <EditorEnquadramento value={enquadramento} onChange={alterarEnquadramento}
+                    mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} isVideo
+                    hasMediaError={erroOriginal} onMediaError={() => setErroOriginal(true)} />
+                </div>
+              </section>
+            </div>
+          )}
         </div>
       </>}
     </dialog>

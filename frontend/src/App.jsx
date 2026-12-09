@@ -303,7 +303,7 @@ function App() {
       {abaAtiva === 'passos' && <StepsTab />}
       {abaAtiva === 'social' && <SocialTab />}
       {abaAtiva === 'marca' && <BrandTab />}
-      {abaAtiva === 'revisao' && <ReviewTab detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} />}
+      {abaAtiva === 'revisao' && <ReviewTab detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} compacto={compacto} />}
       {abaAtiva === 'copyright' && <CopyrightTab />}
       {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} />}
       {abaAtiva === 'novidades' && <NovidadesTab />}

@@ -153,15 +153,25 @@ describe('Revisão de Cortes: edição', () => {
     expect(aplicados[0].enquadramento.modo_estudio_ativo).toBe(true);
   });
 
-  it('fechar pergunta antes de descartar; dizer não mantém a edição aberta', async () => {
+  it('Voltar sem mudança fecha direto, sem perguntar', async () => {
+    backend();
+    const ask = vi.fn(async () => true);
+    const janela = await abrirCorte1({ ask });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Voltar' }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Texto da legenda 1' })).toBeNull());
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('com mudança, Voltar pergunta antes de descartar; dizer não mantém a edição aberta', async () => {
     backend();
     const ask = vi.fn(async () => false);
     const janela = await abrirCorte1({ ask });
-    fireEvent.click(within(janela).getByRole('button', { name: 'Fechar' }));
+    fireEvent.change(within(janela).getByRole('textbox', { name: 'Texto da legenda 1' }), { target: { value: 'texto novo' } });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Voltar' }));
     await waitFor(() => expect(ask).toHaveBeenCalledWith('Fechar a edição? Alterações não aplicadas serão descartadas.', 'Revisão de Cortes'));
     expect(within(janela).getByRole('textbox', { name: 'Texto da legenda 1' })).toBeTruthy();
     ask.mockResolvedValue(true);
-    fireEvent.click(within(janela).getByRole('button', { name: 'Fechar' }));
+    fireEvent.click(within(janela).getByRole('button', { name: 'Voltar' }));
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Texto da legenda 1' })).toBeNull());
   });
 });
