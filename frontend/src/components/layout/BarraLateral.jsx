@@ -25,7 +25,10 @@ export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel =
         className={`relative flex w-full items-center gap-2.5 rounded-lg px-[9px] py-[7px] text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${ativa
           ? 'bg-gradient-to-r from-[#9333ea]/25 to-[#00ffff]/[.07] text-white shadow-[inset_2px_0_0_#9333ea]'
           : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
-        <span className={ativa ? '' : 'opacity-85'}><NavIcon nome={icone} /></span>
+        {/* Novidades: o ícone em verde-limão com um brilho leve, para se diferenciar sem chamar demais. */}
+        {id === 'novidades'
+          ? <span className="[filter:drop-shadow(0_0_4px_rgba(179,255,51,0.55))]"><NavIcon nome={icone} metallic={false} className="h-[18px] w-[18px] shrink-0 text-[#b3ff33]" /></span>
+          : <span className={ativa ? '' : 'opacity-85'}><NavIcon nome={icone} /></span>}
         <Rotulo aberta={aberta}>{rotulo}</Rotulo>
         {extra}
       </button>
