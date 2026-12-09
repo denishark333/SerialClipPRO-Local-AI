@@ -54,11 +54,13 @@ export function GaleriaCortes({
 
   return (
     <div className="md:col-span-full min-w-0 mx-1 sm:mx-3 bg-[#0a0712] border border-[#1b1528] p-4 sm:p-5 rounded-2xl shadow-xl flex flex-col gap-4">
-      <div className="flex justify-between items-center border-b border-[#1b1528] pb-3 flex-wrap gap-3">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+      {/* Dois blocos que quebram inteiros: título e ajuda à esquerda, seleção e ações à direita.
+          Assim a arrumação é a mesma em qualquer idioma, mesmo com textos de tamanhos diferentes. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-[#1b1528] pb-3">
+        <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-slate-200 flex items-center gap-2">
           <span></span> {t('pipeline.galeria')}
         </h2>
-        <div className="flex items-center gap-4 flex-wrap">
           <button type="button" aria-pressed={ordenarPorNota} onClick={() => setOrdenarPorNota(v => !v)}
             className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${ordenarPorNota
               ? 'border-lime-400/70 bg-lime-950/40 text-lime-300' : 'border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white'}`}>
@@ -68,16 +70,20 @@ export function GaleriaCortes({
             className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
             ? {t('estudio.comoFuncionaPodcast')}
           </button>
-          <span className="flex flex-col">
-            <span className="text-xs font-mono text-slate-400" aria-live="polite">{t('pipeline.selecionados', { selecionados: quantidadeSelecionada, total: statusInfo.videos.length })}</span>
-            <span className="text-[11px] text-slate-500">{t('pipeline.dicaSelecao')}</span>
+        </div>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+          {/* A dica do Ctrl/Shift aparece ao passar o mouse e é lida junto pelos leitores de tela. */}
+          <span className="cursor-help text-xs font-mono text-slate-400 underline decoration-dotted decoration-slate-600 underline-offset-4"
+            title={t('pipeline.dicaSelecao')} aria-live="polite">
+            <span>{t('pipeline.selecionados', { selecionados: quantidadeSelecionada, total: statusInfo.videos.length })}</span>
+            <span className="sr-only"> {t('pipeline.dicaSelecao')}</span>
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={selecionarTodos}
               disabled={statusInfo.videos.length === 0 || quantidadeSelecionada === statusInfo.videos.length}
-              className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3.5 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t('pipeline.selecionarTodos')}
             </button>
@@ -85,13 +91,13 @@ export function GaleriaCortes({
               type="button"
               onClick={limparSelecao}
               disabled={quantidadeSelecionada === 0}
-              className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3.5 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t('pipeline.limparSelecao')}
             </button>
             <button 
               onClick={deletarSelecionados}
-              className="bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-90 text-white font-black px-3.5 py-2 rounded-xl text-xs font-mono tracking-wide shadow transition-all flex items-center gap-1.5 cursor-pointer"
+              className="bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-90 text-white font-black px-3 py-2 rounded-xl text-xs font-mono tracking-wide shadow transition-all flex items-center gap-1.5 cursor-pointer"
             >
                {t('pipeline.excluirSelecionados')}
             </button>
@@ -100,7 +106,7 @@ export function GaleriaCortes({
               <button
                 type="button"
                 onClick={exportarSelecionados}
-                className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-black px-4 py-2 text-xs font-mono tracking-wide transition-all flex items-center gap-1.5 cursor-pointer"
+                className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-black px-3 py-2 text-xs font-mono tracking-wide transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 {t('pipeline.exportarSelecionados')}
               </button>
@@ -108,7 +114,7 @@ export function GaleriaCortes({
                 type="button"
                 onClick={abrirPastaExportados}
                 title={t('pipeline.abrirPastaDica')}
-                className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:brightness-110 border-l border-slate-950/40 text-slate-950 font-black px-3.5 py-2 text-xs font-mono tracking-wide transition-all cursor-pointer"
+                className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:brightness-110 border-l border-slate-950/40 text-slate-950 font-black px-3 py-2 text-xs font-mono tracking-wide transition-all cursor-pointer"
               >
                 {t('pipeline.abrirPasta')}
               </button>

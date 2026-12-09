@@ -92,7 +92,7 @@ function Galeria({ acoes = {}, videos = CORTES }) {
 
 const cartoes = () => screen.getAllByRole('checkbox').map(caixa => caixa.closest('.group'));
 const titulos = () => cartoes().map(cartao => within(cartao).getByText(/^Corte #\d+$/).textContent);
-const contador = () => screen.getByText(/clipes selecionados$/).textContent;
+const contador = () => screen.getByText(/^\d+ de \d+ selecionados$/).textContent;
 
 describe('Pipeline: galeria de cortes', () => {
   it('sem cortes, explica o que fazer', () => {
@@ -118,12 +118,12 @@ describe('Pipeline: galeria de cortes', () => {
   it('a caixa marca o corte e o contador acompanha', () => {
     renderizar(<Galeria />);
     fireEvent.click(screen.getAllByRole('checkbox')[2]);
-    expect(contador()).toBe('1 de 4 clipes selecionados');
+    expect(contador()).toBe('1 de 4 selecionados');
     fireEvent.click(screen.getByRole('button', { name: 'Selecionar todos' }));
-    expect(contador()).toBe('4 de 4 clipes selecionados');
+    expect(contador()).toBe('4 de 4 selecionados');
     expect(screen.getByRole('button', { name: 'Selecionar todos' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Limpar seleção' }));
-    expect(contador()).toBe('0 de 4 clipes selecionados');
+    expect(contador()).toBe('0 de 4 selecionados');
   });
 
   it('Ctrl + clique marca um corte; Shift + clique marca o intervalo', () => {
