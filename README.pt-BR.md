@@ -112,7 +112,7 @@ Os detalhes técnicos estão em [Estúdio e marca](#estúdio-e-marca).
 - **Legenda menor:** a partir de 50%, a legenda inteira encolhe e continua centralizada, longe dos botões das plataformas.
 - **Execuções longas sem interrupção:** o Windows não suspende no meio de uma execução, e o app lembra as escolhas do último pipeline.
 
-Veja as [notas completas da 3.3.0](CHANGELOG.pt-BR.md#330) ou o [histórico de todas as versões](CHANGELOG.pt-BR.md).
+Veja as [notas completas da 3.3.0](CHANGELOG.pt-BR.md#serial-clippro-330) ou o [histórico de todas as versões](CHANGELOG.pt-BR.md).
 
 ## Instalação e primeiro uso
 

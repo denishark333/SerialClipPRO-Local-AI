@@ -112,7 +112,7 @@ The technical details are in [Studio and branding](#studio-and-branding).
 - **Smaller subtitles:** from 50%, the whole subtitle shrinks and stays centered, away from the platforms' buttons.
 - **Long runs without interruption:** Windows no longer sleeps in the middle of a run, and the app remembers your last pipeline choices.
 
-See the [full 3.3.0 release notes](CHANGELOG.md#330) or the [complete version history](CHANGELOG.md).
+See the [full 3.3.0 release notes](CHANGELOG.md#serial-clippro-330) or the [complete version history](CHANGELOG.md).
 
 ## Installation and first run
 

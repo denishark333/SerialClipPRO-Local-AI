@@ -34,12 +34,13 @@ def arquivo_do_idioma(idioma):
 
 
 def separar_versoes(texto):
-    """'## 3.3.0' ... -> [('3.3.0', 'corpo'), ...], na ordem do arquivo (mais recente primeiro)."""
+    """'## Serial ClipPRO 3.3.0' ... ->[('3.3.0', 'corpo'), ...], na ordem do arquivo (mais recente primeiro)."""
     versoes = []
     atual = None
     linhas = []
     for linha in str(texto).splitlines():
-        titulo = re.match(r'^##\s+v?(\d+\.\d+\.\d+)\b', linha)
+        # '## Serial ClipPRO 3.3.0' (formato atual) ou '## 3.2.5' (tags publicadas antes dele).
+        titulo = re.match(r'^##\s+(?:Serial\s+ClipPRO\s+)?v?(\d+\.\d+\.\d+)\b', linha, re.IGNORECASE)
         if titulo:
             if atual:
                 versoes.append((atual, '\n'.join(linhas).strip()))

@@ -4,7 +4,7 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
-## 3.3.0
+## Serial ClipPRO 3.3.0
 
 - **Draggable subtitles:** in the Channel Branding simulation, drag the subtitle up or down (or use the arrow keys). It becomes **Custom**, and its height, between 5% and 95%, applies to every layout, Podcast included. It is saved when you release it.
 - **Platform interface:** the **Shorts**, **Reels** and **TikTok** buttons above the simulation draw where each app shows its controls, captions and button column, and a message says whether the subtitle is clear or what covers it. It is only a guide: it does not change the clip. Reels covers Instagram and Facebook.
@@ -21,7 +21,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Ko-fi** in the app header, next to Pix and PayPal.
 - **Verified packages:** the installer is built only from Python packages checked by SHA-256, and filelock was updated to 4.3.0.
 
-## 3.2.5
+## Serial ClipPRO 3.2.5
 
 - **Clip Review:** the former Subtitle Review now also adjusts each clip's start and end. New clips keep up to 15 seconds before and after; **Play selection** checks the range and **Restore initial boundaries** goes back to the original choice. Subtitles follow the new timings. Older clips can be adjusted within the material already saved.
 - **Each clip downloaded only once:** the review margin comes in the same download as the clip, instead of a second download. If saving the margin fails, the clip is saved without it and the run continues.
@@ -31,7 +31,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **More complete logs:** pipeline progress (source, transcription, faces, AI and FFmpeg) goes to desktop.log, with date and category.
 - **Notification:** the gear next to the language button becomes a bell. Its panel asks for a GitHub star, shows what the Star button looks like and opens the repository in your own browser. It opens by itself when the app starts until you check **I already did**.
 
-## 3.2.4
+## Serial ClipPRO 3.2.4
 
 - **More subtitle choices:** nine fonts, Classic and Highlight for each, ten colors, adjustable size and four positions, with a font diagram grid and an interactive simulation in Channel Branding.
 - **Clearer Subtitle Review:** the editor identifies its simplified preview and shows the current font, style, color, size and position before regenerating a clip. The clip's saved watermark and framing are retained unless you edit its framing.
@@ -40,7 +40,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Clearer AI status:** red means Ollama is unavailable; yellow means Ollama is available but the selected model is missing. This checks model availability in the installed list, not whether every inference will succeed.
 - **Cache and diagnostics:** cleanup includes unused transcript/report JSON files older than 30 days, old activity logs and Social website cache while keeping logins. Expected errors have clearer messages, and the package self-test checks the YuNet face model.
 
-## 3.2.3
+## Serial ClipPRO 3.2.3
 
 - **Clips that finish the sentence:** videos that fit the Hybrid sample limit are transcribed whole, with no seams. In longer VODs, when a clip touches the edge of a sample, the app transcribes the speech that follows to close the sentence. A clip only goes past 90 seconds, up to 120, to finish the sentence in progress.
 - **React tab:** for reaction content. It works like Webcam + Content, and the content follows the faces of the people in the video in each scene. Webcam + Content keeps the position you chose, the right choice for games.
@@ -48,7 +48,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Smarter Clear cache:** removes only what no clip uses (sources of deleted clips, old previews and leftovers from interrupted runs) and shows on the button how much space can be freed.
 - **More stability:** clips from Twitch VODs come out with video and audio in sync; the studio preview no longer hangs on a network drop; the suggestion of where the webcam is no longer sticks to the edge; a moved local video shows a clear warning instead of opening another file; the most common link errors show up as a clear sentence.
 
-## 3.2.2
+## Serial ClipPRO 3.2.2
 
 - **A 0 to 10 score on each clip:** clips approved by the AI get a score in a colored circle (red from 0 to 3, yellow from 4 to 7, green from 8 to 10). **Show evaluation** holds the partial scores and the reason. **Sort by score** puts the best first in the gallery, and Subtitle Review follows the same order.
 - **Publish without hunting for files:** in the **Social • Publish** tab, the file picker of YouTube, TikTok and the other sites opens straight in the Cortes_Exportados folder. Each site shows a **Logged in** badge when its session is saved in the app.
@@ -56,7 +56,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Updates stand out:** the app checks for a new version on its own, in the background, and the button lights up when there is one. The release notes are shown formatted, in the interface language.
 - **Simpler First Steps:** only the setup stays, with a shortcut to Curation.
 
-## 3.2.1
+## Serial ClipPRO 3.2.1
 
 - **YouTube on restricted networks:** clips always come from a format with video. When the network only lets the audio through (common with VPN or CGNAT), the app says so right away with a clear message, instead of failing at the end of the render.
 - **Refused links get a second chance:** if the platform refuses a clip's download (403) or the link expires, the app asks for fresh links before trying again, instead of repeating the refused one and losing the run.
@@ -66,7 +66,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **yt-dlp updated** (2026.11.23), tested end to end with YouTube, Twitch and Kick VODs; downloading the YouTube audio is about twice as fast.
 - **Steadier logs:** messages no longer use emoji, which could break a run when the output was saved to a file.
 
-## 3.2.0
+## Serial ClipPRO 3.2.0
 
 - **Podcast with face tracking:** Automatic picks on its own, at each camera change, between a close-up centered on the face and split screen with each person centered, using the YuNet face detector. Reference frames are no longer needed. The editor preview shows each shot as it will come out: the **Left**, **Right** and **Close-up** frames with a name and a color over the video, and the split-screen and close-up montages side by side, with the current shot's marked **This shot**.
 - **Webcam in any shape:** the webcam frame is no longer locked to 16:9. Vertical, square or panoramic webcams go in whole into the 16:9 space of the clip, and the leftover space gets the same webcam, blurred, with no black bars.
@@ -78,7 +78,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Video without audio:** a local file with no audio track is reported right at the start, with a clear message.
 - **Security:** dependencies updated (Pillow, certifi, filelock and others), with every Dependabot alert resolved.
 
-## 3.1.0
+## Serial ClipPRO 3.1.0
 
 - **Podcast mode:** under Studio Mode → **Podcast**, multi-camera podcasts and interviews get split screen on the wide shot and a single vertical crop on the close-up, switching on their own, shot by shot. Mark one wide frame and one close-up in **Automatic**, and the app recognizes each camera by comparing every shot with them, with no face detection.
 - **How to Use:** a new tab, next to **First Steps**, explains each feature in more detail, with common questions and a short example video in the interface language. **How it Works**, in the Podcast editor, opens it right at that section.
@@ -86,7 +86,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Steadier downloads:** if extracting a clip stops making progress for 60 seconds (for example, a dropped connection to the Twitch CDN), FFmpeg is stopped and the stretch is downloaded again, up to 3 times, instead of hanging the run.
 - **Studio preview in 6 stretches:** the preview joins 10-second stretches from different points of the VOD, so the framing can be checked against different moments and cameras.
 
-## 3.0.1
+## Serial ClipPRO 3.0.1
 
 - **Update from inside the app:** the **Check for updates** button next to the version shows whether a new version exists and what changed, and installs it in one click. The app only checks when you ask and only updates if you want to. Each installer is verified by its digital signature before it runs, and videos, settings and your AI model are kept.
 - **English interface:** a **PT | EN** switcher below the header translates the whole interface, including the processing messages. The installer is also in English and Portuguese: the language you pick there is the one the app opens in (otherwise it follows Windows).
@@ -95,7 +95,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **AMD and Intel GPUs:** rendering now uses AMD AMF (tested on a Radeon GPU) and Intel QuickSync, besides NVIDIA NVENC, and falls back to the CPU when none is available. The model selector now also reads the video memory of AMD cards.
 - **Clearer progress:** on long VODs, the progress bar moves while the audio is mapped and shows the point being read (e.g. "04:12:30 of 11:31:59"). The stream language is always visible next to **Advanced settings**, and the **AI Engine** card shows the AI model in use.
 
-## 3.0
+## Serial ClipPRO 3.0.0
 
 - **Rebuilt curation:** clips that start and end on complete sentences, short moments expanded with the surrounding context, and the key line of each clip checked against the transcript.
 - **Your choice of AI model:** Gemma 4 12B (recommended), Llama 3.1 8B (lightweight) and others; pick during installation and switch any time in the app.

@@ -15,11 +15,11 @@ CHANGELOG = """# Histórico de versões
 
 Notas das versões.
 
-## 3.4.0
+## Serial ClipPRO 3.4.0
 
 - **Novo:** algo novo.
 
-## 3.3.0
+## Serial ClipPRO 3.3.0
 
 - Versão instalada.
 
@@ -61,6 +61,18 @@ class Novidades(unittest.TestCase):
         versoes = novidades.separar_versoes(CHANGELOG)
         self.assertEqual([v for v, _ in versoes], ['3.4.0', '3.3.0', '3.2.5'])
         self.assertEqual(versoes[0][1], '- **Novo:** algo novo.')
+
+    def test_aceita_o_titulo_antigo_das_tags_ja_publicadas(self):
+        # A tag v3.3.0 tem títulos só com o número; o CHANGELOG de teste mistura os dois formatos.
+        self.assertEqual([v for v, _ in novidades.separar_versoes(CHANGELOG)], ['3.4.0', '3.3.0', '3.2.5'])
+        self.assertEqual(novidades.separar_versoes('## 3.3.0\n- a'), [('3.3.0', '- a')])
+
+    def test_copia_do_pacote_usa_o_titulo_novo_em_todas_as_versoes(self):
+        for arquivo in novidades.ARQUIVOS.values():
+            texto = novidades._texto_local(arquivo)
+            titulos = [linha for linha in texto.splitlines() if linha.startswith('## ')]
+            self.assertTrue(all(linha.startswith('## Serial ClipPRO ') for linha in titulos), arquivo)
+            self.assertEqual(len(novidades.separar_versoes(texto)), len(titulos), arquivo)
 
     def test_le_do_github_na_tag_da_ultima_release_e_marca_as_novas(self):
         abrir, pedidos = github()

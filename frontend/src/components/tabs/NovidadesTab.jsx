@@ -124,8 +124,8 @@ export function NovidadesTab() {
             {entre > 0 && n === RECENTES && <div className="border-b border-dashed border-[#1b1528] py-2">{marcadorEntre}</div>}
             <section id={id(versao)} aria-labelledby={`${id(versao)}-titulo`}
               className="scroll-mt-4 border-b border-[#1b1528] py-5 text-sm text-slate-300 last:border-b-0 last:pb-0">
-              <h3 id={`${id(versao)}-titulo`} className="mb-3 flex items-center gap-2 text-lg font-bold text-white">
-                {versao}{selo(versao, nova)}
+              <h3 id={`${id(versao)}-titulo`} className="mb-3 flex items-center gap-2.5 text-xl font-bold text-white">
+                Serial ClipPRO {versao}{selo(versao, nova)}
               </h3>
               <NotasMarkdown texto={texto} idioma={idioma} />
             </section>
