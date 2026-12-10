@@ -121,7 +121,9 @@ export function PainelConfiguracoes({
   return (
     <div className={`min-w-0 bg-[#0a0712] border border-[#1b1528] ${compacto ? 'p-4 self-stretch' : 'p-5'} rounded-2xl shadow-xl flex flex-col justify-between relative overflow-hidden`}>
       <div>
-        <div className={`flex justify-between items-center border-b border-[#1b1528] pb-3 mb-4 ${compacto ? 'flex-wrap gap-x-1.5 gap-y-2' : 'gap-2'}`}>
+        {/* Quebra de linha nas duas interfaces: em janelas estreitas o seletor Arquivo | Link desce para
+            baixo do título em vez de ser cortado pela borda do card (overflow-hidden). */}
+        <div className={`flex flex-wrap justify-between items-center border-b border-[#1b1528] pb-3 mb-4 gap-y-2 ${compacto ? 'gap-x-1.5' : 'gap-x-2'}`}>
           {/* No Compacto, o título dá lugar à Seleção dos cortes e ao "? Como Funciona". */}
           {compacto ? (
             <div className="flex items-center gap-1.5">
@@ -134,7 +136,7 @@ export function PainelConfiguracoes({
               <span className="text-[#9333ea]">⚙️</span> {t('pipeline.configuracoes')}
             </h2>
           )}
-          <div className={`flex bg-[#05070b] rounded-lg border border-[#1b1528] ${compacto ? 'gap-0.5 p-0.5' : 'gap-1 p-1'}`}>
+          <div className={`flex shrink-0 whitespace-nowrap bg-[#05070b] rounded-lg border border-[#1b1528] ${compacto ? 'gap-0.5 p-0.5' : 'gap-1 p-1'}`}>
             <button 
               disabled={selecionandoArquivo} onClick={() => trocarModo('arquivo')}
               className={`${compacto ? 'px-1.5' : 'px-2'} py-1 rounded-md text-[12px] font-medium transition-all ${modoInput === 'arquivo' ? 'bg-[#9333ea] text-white font-bold' : 'text-slate-400 hover:text-white'}`}
