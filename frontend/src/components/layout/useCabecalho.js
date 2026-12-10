@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useDialog } from './useDialog';
 import { useI18n } from '../../i18n/useI18n';
+import { relatarProblema } from '../../relatarProblema';
 
 // O que o cabeçalho normal e a barra superior do modo Compacto têm em comum: a verificação
 // silenciosa de atualização e os links de doação. Uma fonte só para os dois layouts.
@@ -23,6 +24,17 @@ export function useNovaVersao() {
     return () => { ativo = false; clearTimeout(primeira); clearInterval(repetir); };
   }, []);
   return novaVersao;
+}
+
+/** Relatar um problema: abre o formulário de bug do GitHub; avisa se o navegador não abrir. */
+export function useRelatar() {
+  const { t } = useI18n();
+  const { notify } = useDialog();
+  return async () => {
+    try {
+      if (!await relatarProblema()) notify(t('cabecalho.navegadorFalhou'), t('relatar.botao'));
+    } catch (erro) { notify(erro.message, t('relatar.botao')); }
+  };
 }
 
 const DOACOES = [

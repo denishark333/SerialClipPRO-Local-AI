@@ -93,6 +93,13 @@ class DesktopSocial:
         from core.atualizacao import URL_RELEASES
         return webbrowser.open(url if str(url).startswith(URL_RELEASES + '/') else URL_RELEASES)
 
+    def abrir_relato(self, url=''):
+        """Formulário de bug no GitHub (botão Relatar um problema); só aceita o do próprio repositório."""
+        import webbrowser
+        from core.atualizacao import REPOSITORIO
+        base = f'https://github.com/{REPOSITORIO}/issues/new'
+        return webbrowser.open(url if str(url).startswith(base + '?') else f'{base}?template=bug_report.yml')
+
     def salvar_corte(self, nome):
         from pathlib import Path
         import shutil

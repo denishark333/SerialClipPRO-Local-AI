@@ -17,6 +17,10 @@ export default {
     recarregar: 'Recarregar a tela',
     detalhe: 'Detalhe técnico',
   },
+  relatar: {
+    botao: 'Relatar um problema',
+    dica: 'Abre o formulário de bug no GitHub, com a versão do app já preenchida.',
+  },
   api: {
     semConexao: 'O ClipPRO não respondeu. Se o app foi fechado, abra-o de novo; se ele está aberto, aguarde alguns segundos e tente de novo.',
     erroHttp: 'O ClipPRO respondeu com um erro (código {status}). Tente de novo; se repetir, o detalhe técnico está no errors.log, na pasta logs dos dados do app.',

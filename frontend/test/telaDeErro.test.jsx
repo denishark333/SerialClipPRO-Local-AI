@@ -38,6 +38,11 @@ describe('TelaDeErro', () => {
     expect(html).toContain('Tentar de novo');
   });
 
+  it('oferece relatar o problema, nas duas variações', () => {
+    expect(telaComErro('app')).toContain('Relatar um problema');
+    expect(telaComErro('revisao')).toContain('Relatar um problema');
+  });
+
   it('no idioma da interface', () => {
     vi.stubGlobal('window', { localStorage: { getItem: () => 'en' } });
     expect(telaComErro('app')).toContain('Something went wrong on this screen');

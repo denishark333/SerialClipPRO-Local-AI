@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { registrarErroDaTela } from '../../registrarErroDaTela';
 import { idiomaAtual, traduzir } from '../../i18n/traduzir';
+import { relatarProblema } from '../../relatarProblema';
 
 // Fora dos contextos do React de propósito: a falha pode ser justamente no provedor de idioma ou de diálogos.
 const t = (chave, variaveis) => traduzir(idiomaAtual(), chave, variaveis);
@@ -32,6 +33,9 @@ export class TelaDeErro extends Component {
         <h2 className="text-xl font-bold">{t(daAba ? 'telaErro.tituloAba' : 'telaErro.titulo')}</h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-300">{t(daAba ? 'telaErro.textoAba' : 'telaErro.texto')}</p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
+          {/* Quem viu o erro é quem melhor conta o que fez antes; a versão já vai preenchida. */}
+          <button type="button" onClick={() => relatarProblema().catch(() => {})} title={t('relatar.dica')}
+            className="mr-auto rounded-xl border border-slate-600 px-4 py-2 text-slate-300 hover:border-slate-400 hover:text-white">{t('relatar.botao')}</button>
           {daAba && (
             <button type="button" onClick={() => this.setState({ erro: null })}
               className="rounded-xl bg-[#1b1528] px-4 py-2">{t('telaErro.tentarDeNovo')}</button>

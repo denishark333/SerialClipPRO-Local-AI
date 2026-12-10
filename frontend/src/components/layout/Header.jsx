@@ -3,6 +3,7 @@ import { version } from '../../../../version.json';
 import { useI18n } from '../../i18n/useI18n';
 import { AtualizacaoDialog } from './AtualizacaoDialog';
 import { useDoacoes, useNovaVersao } from './useCabecalho';
+import { BotaoRelatar } from './BotaoRelatar';
 
 export function Header({ estadoOllama = null }) {
   const { t } = useI18n();
@@ -35,6 +36,7 @@ export function Header({ estadoOllama = null }) {
               {novaVersao && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime-300 animate-pulse" />}
               {novaVersao ? t('cabecalho.atualizacaoDisponivel', { versao: novaVersao }) : t('cabecalho.verificarAtualizacoes')}
             </button>
+            <BotaoRelatar />
           </span>
           <p className="text-slate-400 text-xs font-mono mt-0.5">{t('cabecalho.subtitulo')}</p>
         </div>

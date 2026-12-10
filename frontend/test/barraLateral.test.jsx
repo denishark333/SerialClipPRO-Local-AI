@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { URL_RELATO } from '../src/relatarProblema';
 import { BarraLateral } from '../src/components/layout/BarraLateral';
 import { I18nContext } from '../src/i18n/useI18n';
 import { DialogContext } from '../src/components/layout/useDialog';
@@ -56,5 +57,18 @@ describe('BarraLateral', () => {
     fireEvent.click(screen.getByRole('button', { name: /Apoiar o projeto/ }));
     expect(screen.getByRole('link', { name: 'Ko-fi' }).getAttribute('href')).toBe('https://ko-fi.com/serialhealer');
     expect(screen.getByRole('link', { name: 'Pix' }).getAttribute('href')).toBe('https://livepix.gg/serialhealer');
+  });
+
+  it('Relatar um problema fica logo acima de Apoiar e abre o formulário, sem navegar', async () => {
+    const abrir = vi.fn();
+    vi.stubGlobal('open', abrir);
+    const setAbaAtiva = vi.fn();
+    render(<Barra setAbaAtiva={setAbaAtiva} />);
+    const relatar = screen.getByRole('button', { name: /Relatar um problema/ });
+    expect(relatar.nextElementSibling).toBe(screen.getByRole('button', { name: /Apoiar o projeto/ }));
+    fireEvent.click(relatar);
+    await waitFor(() => expect(abrir).toHaveBeenCalledWith(URL_RELATO, '_blank', 'noopener'));
+    expect(setAbaAtiva).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

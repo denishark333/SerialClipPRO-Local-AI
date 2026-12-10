@@ -17,6 +17,10 @@ export default {
     recarregar: 'Reload the screen',
     detalhe: 'Technical detail',
   },
+  relatar: {
+    botao: 'Report a problem',
+    dica: 'Opens the bug report form on GitHub, with the app version already filled in.',
+  },
   api: {
     semConexao: 'ClipPRO did not respond. If the app was closed, open it again; if it is open, wait a few seconds and try again.',
     erroHttp: 'ClipPRO responded with an error (code {status}). Try again; if it happens again, the technical detail is in errors.log, in the logs folder of the app data.',

@@ -35,6 +35,18 @@ class DesktopDownloadTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bridge.abrir_doacao('https://example.com')
 
+    def test_relato_so_abre_o_formulario_do_repositorio(self):
+        base = 'https://github.com/denishark333/SerialClipPRO-Local-AI/issues/new'
+        with patch('webbrowser.open', return_value=True) as open_url:
+            bridge = DesktopSocial()
+            self.assertTrue(bridge.abrir_relato(f'{base}?template=bug_report.yml&version=3.4.1'))
+            open_url.assert_called_with(f'{base}?template=bug_report.yml&version=3.4.1')
+            # Outro site, outro repositório ou nada: cai no formulário de bug, sem abrir o endereço recebido.
+            for estranho in ('https://example.com/?x=1', 'https://github.com/outro/repo/issues/new?a=1',
+                             f'{base}.evil.com/?a=1', ''):
+                bridge.abrir_relato(estranho)
+                open_url.assert_called_with(f'{base}?template=bug_report.yml')
+
     def test_github_abre_o_repositorio_no_navegador(self):
         with patch('webbrowser.open', return_value=True) as open_url:
             self.assertTrue(DesktopSocial().abrir_github())
