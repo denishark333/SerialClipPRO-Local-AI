@@ -1,6 +1,6 @@
 <div align="center">
-  <img width="256" alt="Serial ClipPRO" src="https://github.com/user-attachments/assets/2953e1f4-7822-4cbd-99e9-09bf8a27694a" />
-  <p><b><font size="6">Serial ClipPRO</font></b></p>
+  <img width="224" alt="Serial ClipPRO" src="https://github.com/user-attachments/assets/2953e1f4-7822-4cbd-99e9-09bf8a27694a" />
+  <p><a href="https://serialclip.pro"><b><font size="6">Serial ClipPRO</font></b></a></p>
 
   <p>
     <a href="https://github.com/denishark333/SerialClipPRO-Local-AI/actions/workflows/testes.yml"><img alt="Tests" src="https://github.com/denishark333/SerialClipPRO-Local-AI/actions/workflows/testes.yml/badge.svg?branch=main" /></a>
