@@ -134,8 +134,9 @@ export function GuideTab({ secao, compacto = false }) {
 
   const imagem = `/guia/${id}.${idioma}.png`;
   // Seção nova cuja imagem ainda não foi gerada: um aviso no lugar, sem ícone de imagem quebrada.
-  const [semImagem, setSemImagem] = useState(false);
-  useEffect(() => setSemImagem(false), [imagem]);
+  // Guarda qual imagem falhou: ao trocar de seção ou de idioma, a nova imagem é tentada sozinha.
+  const [imagemQuebrada, setImagemQuebrada] = useState(null);
+  const semImagem = imagemQuebrada === imagem;
 
   return (
     // No Compacto, sem o card externo: o conteúdo fica direto na página (o título continua centralizado).
@@ -181,7 +182,7 @@ export function GuideTab({ secao, compacto = false }) {
             className="group relative rounded-xl border border-[#2a2140] bg-[#0e0a1a] overflow-hidden cursor-zoom-in">
             {semImagem
               ? <span className="flex aspect-video w-full items-center justify-center text-sm text-slate-500">{t('guia.imagemEmBreve')}</span>
-              : <img key={idioma} src={imagem} alt={t(`guia.${id}.imagem`)} onError={() => setSemImagem(true)} className="aspect-video w-full object-contain" />}
+              : <img key={idioma} src={imagem} alt={t(`guia.${id}.imagem`)} onError={() => setImagemQuebrada(imagem)} className="aspect-video w-full object-contain" />}
             {!semImagem && <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-slate-200 opacity-80 group-hover:opacity-100">
               {t('guia.ampliar')}
             </span>}

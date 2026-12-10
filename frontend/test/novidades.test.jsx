@@ -35,6 +35,12 @@ describe('NovidadesTab', () => {
     expect(fetch.mock.calls[0][0]).toContain('/novidades?idioma=pt-BR');
   });
 
+  it('sem resposta do backend, avisa na tela em vez de ficar em branco', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
+    render(<Pagina />);
+    expect((await screen.findByRole('alert')).textContent).toContain('500');
+  });
+
   it('mostra as 4 mais recentes e abre as outras num clique', async () => {
     resposta({ atual: '3.3.0', ultima: '3.3.0', fonte: 'local',
       versoes: ['3.3.0', '3.2.5', '3.2.4', '3.2.3', '3.2.2'].map(v => versao(v)) });

@@ -272,12 +272,13 @@ export function EditorEnquadramento({
       <span className="mt-1 block text-[11px] text-slate-500">{t('estudio.dicaMoldura')}</span>
     </div>
   );
+  const alternarAreas = () => setAjustarAreas(valor => !valor);
+  const inverterPessoas = () => atualizar({ direitaEmCima: !direitaEmCima });
   const propsPodcast = {
     montagemAtiva, ordemCorte, quadroClose, mostrarMidia, mediaUrl, onMediaError,
     videoRefs: [podcastVideo1Ref, podcastVideo2Ref, podcastVideo3Ref], rotuloLado,
     planoAtual, planos, analisando, erroAnalise, ajustarAreas,
-    onAlternarAreas: () => setAjustarAreas(valor => !valor),
-    onInverterPessoas: () => atualizar({ direitaEmCima: !direitaEmCima }),
+    onAlternarAreas: alternarAreas, onInverterPessoas: inverterPessoas,
   };
   const montagensWebcam = (larguraDoCelular) => isVideo && (
     <MontagensWebcam
@@ -310,9 +311,9 @@ export function EditorEnquadramento({
           {/* Podcast: os botões ficam um sobre o outro no lugar da lupa. As três abas têm as mesmas colunas. */}
           {podcast && (
             <div className="flex shrink-0 flex-col gap-2 pt-4" style={{ width: COLUNA_LUPA }}>
-              <button type="button" onClick={propsPodcast.onInverterPessoas} className={BOTAO_COLUNA}>⇅ {t('estudio.inverterPessoas')}</button>
+              <button type="button" onClick={inverterPessoas} className={BOTAO_COLUNA}>⇅ {t('estudio.inverterPessoas')}</button>
               {planoAtual && (
-                <button type="button" onClick={propsPodcast.onAlternarAreas} aria-pressed={ajustarAreas} className={BOTAO_COLUNA}>
+                <button type="button" onClick={alternarAreas} aria-pressed={ajustarAreas} className={BOTAO_COLUNA}>
                   {t(ajustarAreas ? 'estudio.verAutomatico' : 'estudio.ajustarAreas')}
                 </button>
               )}

@@ -12,7 +12,7 @@ const RECENTES = 4;
 const id = versao => `versao-${versao}`;
 
 /** Versões à mostra e quantas ficaram de fora entre as recentes e a instalada. */
-export function versoesVisiveis(versoes, atual, todas) {
+function versoesVisiveis(versoes, atual, todas) {
   if (todas) return { visiveis: versoes, entre: 0 };
   const indice = versoes.findIndex(v => v.versao === atual);
   const visiveis = versoes.slice(0, RECENTES);
@@ -23,7 +23,10 @@ export function versoesVisiveis(versoes, atual, todas) {
 export function NovidadesTab({ compacto = false }) {
   const { t, idioma } = useI18n();
   const [dados, setDados] = useState(null);
-  const [erro, setErro] = useState('');
+  // O erro fica guardado com o idioma em que aconteceu: ao trocar de idioma, some sozinho
+  // enquanto a nova consulta roda.
+  const [falha, setFalha] = useState(null);
+  const erro = falha?.idioma === idioma ? falha.mensagem : '';
   const [todas, setTodas] = useState(false);
   const [ativa, setAtiva] = useState(null);
   // Depois de um clique, a rolagem suave não troca o destaque: a última versão pode nem chegar ao topo.
@@ -31,7 +34,6 @@ export function NovidadesTab({ compacto = false }) {
 
   useEffect(() => {
     let vivo = true;
-    setErro('');
     (async () => {
       try {
         const resposta = await apiFetch(`/novidades?idioma=${encodeURIComponent(idioma)}`);
@@ -39,7 +41,7 @@ export function NovidadesTab({ compacto = false }) {
         const json = await resposta.json();
         if (vivo) setDados(json);
       } catch (e) {
-        if (vivo) setErro(e.message || t('novidades.erro'));
+        if (vivo) setFalha({ idioma, mensagem: e.message || t('novidades.erro') });
       }
     })();
     return () => { vivo = false; };
