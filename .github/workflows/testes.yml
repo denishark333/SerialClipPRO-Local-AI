@@ -67,8 +67,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
 
       # Real browser (the Edge that ships with the Windows runner, no download): the app served by the
-      # real backend with an empty data folder, every page in PT and EN, both layouts, at 1100, 1280
-      # and 1366 px. Fails if a button or field is cut off (the 3.4.0 "Link" button at 1366 px).
+      # real backend with an empty data folder, every page in PT and EN, both layouts, at the smallest
+      # window the app allows (min_size in desktop.py), 1100, 1280 and 1366 px. Fails if a button or field
+      # is cut off (the 3.4.0 "Link" button at 1366 px).
       - name: Frontend widths (real browser)
         env:
           CLIPPRO_DATA_DIR: ${{ runner.temp }}\clippro-larguras

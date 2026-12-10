@@ -4,13 +4,25 @@
 //
 // Precisa do app rodando com o build do frontend (o backend serve o frontend/dist):
 //   CLIPPRO_DATA_DIR=<pasta vazia> python -m uvicorn main:app --port 8765
-//   npm run check:larguras            (outra porta: CLIPPRO_URL=http://127.0.0.1:8799)
+//   npm run check:larguras            (outra porta: CLIPPRO_URL=http://127.0.0.1:8799;
+//                                      outras larguras: CLIPPRO_LARGURAS=1024,1440)
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import pt from '../src/i18n/pt.js';
 import en from '../src/i18n/en.js';
 
-const URL = process.env.CLIPPRO_URL || 'http://127.0.0.1:8765';
-const LARGURAS = [1100, 1280, 1366];
+// A menor janela que o app aceita vem do próprio desktop.py (min_size), menos as bordas do Windows:
+// é o pior caso real. Se o mínimo mudar lá, o teste acompanha. Depois, 1100 (notebook pequeno com
+// escala alta), 1280 (Full HD a 150%) e 1366 (notebook 1366x768), onde a 3.4.0 cortou o Link.
+const BORDAS_DA_JANELA = 16;
+const desktop = readFileSync(new URL('../../desktop.py', import.meta.url), 'utf8');
+const minimo = Number(desktop.match(/min_size=\((\d+),/)?.[1]);
+if (!minimo) throw new Error('min_size não encontrado no desktop.py');
+
+const URL_APP = process.env.CLIPPRO_URL || 'http://127.0.0.1:8765';
+const LARGURAS = process.env.CLIPPRO_LARGURAS
+  ? process.env.CLIPPRO_LARGURAS.split(',').map(Number)
+  : [minimo - BORDAS_DA_JANELA, 1100, 1280, 1366];
 const IDIOMAS = { 'pt-BR': pt, en };
 const LAYOUTS = ['classico', 'compacto'];
 const ABAS = ['pipeline', 'revisao', 'marca', 'social', 'copyright', 'passos', 'comoUsar', 'novidades'];
@@ -61,7 +73,7 @@ try {
         }, String(layout === 'compacto'));
         const pagina = await contexto.newPage();
         pagina.on('pageerror', erro => falhas.push(`${idioma} ${layout} ${largura}px: erro na página: ${erro.message}`));
-        await pagina.goto(URL, { waitUntil: 'networkidle' });
+        await pagina.goto(URL_APP, { waitUntil: 'networkidle' });
         // O idioma da interface fica no backend: troca pelo seletor PT/EN, como o usuário faria.
         const seletor = pagina.locator(`button[lang="${idioma}"]`).first();
         await seletor.click();
