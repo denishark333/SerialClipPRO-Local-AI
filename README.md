@@ -33,7 +33,7 @@ This repository holds the source code, the installer packages and the public rel
 
 ## Download
 
-Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.4.0-Setup-x64.exe` for version 3.4.0). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
+Go to **Releases** in this repository and download the installer attached to the version you want (`Serial-ClipPRO-3.4.1-Setup-x64.exe` for version 3.4.1). From 3.0.1 on, new versions can also be installed from inside the app (see [Updating](#updating)).
 
 > Download the **Serial ClipPRO** installer. The automatic "Source code (zip)" and "Source code (tar.gz)" files contain the source code, not the ready-to-use app.
 
@@ -440,7 +440,7 @@ The executable accepts `--self-test`: it checks imports, the frontend, the WebVi
 
 ## Code signing policy
 
-Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.4.0 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
+Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.4.1 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
 
 The manual [Installer validation workflow](.github/workflows/build-installer.yml) produces an unsigned test installer and build evidence from a `main` commit. It does not publish Releases or use the maintainer's private signing key.
 

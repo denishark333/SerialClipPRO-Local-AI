@@ -4,6 +4,10 @@
 
 Notas das versões, da mais recente para a mais antiga. As entradas descrevem cada lançamento; para conhecer os recursos atuais e as instruções de uso, veja o [README em português](README.pt-BR.md).
 
+## Serial ClipPRO 3.4.1
+
+- **Botão Link à vista em telas menores:** na interface de sempre, o seletor **Arquivo | Link** das Configurações não é mais cortado em janelas estreitas; sem espaço, ele desce para baixo do título.
+
 ## Serial ClipPRO 3.4.0
 
 - **Modo Compacto (novo, opcional):** a chave **Compacto**, no topo, troca para uma interface em que cada página cabe numa tela. Uma barra lateral reúne os lugares fixos (Trabalho, Ajuda, Apoiar o projeto e Limpar cache) e abre ou recolhe num clique; recolhida, os ícones navegam direto. Toda página abre com o mesmo título e uma linha de explicação. A interface de sempre continua disponível: é só desligar a chave. Nas próximas versões, o Compacto deve virar a interface padrão.

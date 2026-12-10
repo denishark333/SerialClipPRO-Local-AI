@@ -4,6 +4,10 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
+## Serial ClipPRO 3.4.1
+
+- **Link button visible on smaller screens:** in the usual interface, the Settings **File | Link** selector is no longer cut off in narrow windows; without room, it moves below the title.
+
 ## Serial ClipPRO 3.4.0
 
 - **Compact Mode (new, optional):** the **Compact** switch at the top changes to an interface where each page fits on one screen. A sidebar gathers the fixed places (Work, Help, Support the project and Clear cache) and opens or collapses with one click; when collapsed, the icons navigate directly. Every page opens with the same title and a one-line explanation. The usual interface is still available: just turn the switch off. In upcoming versions, Compact is expected to become the default interface.
