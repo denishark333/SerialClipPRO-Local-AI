@@ -66,6 +66,35 @@ jobs:
           npm run build
           if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
 
+      # Real browser (the Edge that ships with the Windows runner, no download): the app served by the
+      # real backend with an empty data folder, every page in PT and EN, both layouts, at 1100, 1280
+      # and 1366 px. Fails if a button or field is cut off (the 3.4.0 "Link" button at 1366 px).
+      - name: Frontend widths (real browser)
+        env:
+          CLIPPRO_DATA_DIR: ${{ runner.temp }}\clippro-larguras
+          CLIPPRO_URL: http://127.0.0.1:8765
+        run: |
+          # Server output goes to files (one line per request would flood this log); shown only on failure.
+          $log = Join-Path $env:RUNNER_TEMP 'uvicorn-larguras.log'
+          $acessos = Join-Path $env:RUNNER_TEMP 'uvicorn-larguras-acessos.log'
+          $servidor = Start-Process python -ArgumentList '-m', 'uvicorn', 'main:app', '--host', '127.0.0.1', '--port', '8765' `
+            -NoNewWindow -PassThru -RedirectStandardError $log -RedirectStandardOutput $acessos
+          try {
+            $pronto = $false
+            for ($i = 0; $i -lt 60 -and -not $pronto; $i++) {
+              try { Invoke-WebRequest -UseBasicParsing "$env:CLIPPRO_URL/api/status" -TimeoutSec 2 | Out-Null; $pronto = $true }
+              catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $pronto) { Get-Content $log; throw 'Backend did not start.' }
+            Push-Location frontend
+            npm run check:larguras
+            $resultado = $LASTEXITCODE
+            Pop-Location
+            if ($resultado -ne 0) { Get-Content $log -Tail 30; throw 'A control is cut off at a smaller width.' }
+          } finally {
+            Stop-Process -Id $servidor.Id -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Test suite
         env:
           CLIPPRO_DATA_DIR: ${{ runner.temp }}\clippro-testdata
