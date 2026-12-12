@@ -912,6 +912,7 @@ export default {
     notasInstalador: 'The installer sets up the components and downloads the AI models chosen during installation. Then open ClipPRO from its shortcut. To resume an interrupted setup, use “Preparar ou reparar Serial ClipPRO” in the Start menu.',
     modeloTitulo: 'Curation AI Model',
     consultandoOllama: 'Checking Ollama...',
+    ollamaSemConta: 'Ollama needs no account or login. If its window opens, you can close it: it keeps running in the tray, near the clock.',
     ollamaOffline: 'Ollama did not respond. Open Ollama and click the refresh button.',
     modeloAusente: 'The configured model ({modelo}) is not installed. Choose another one below.',
     salvando: 'Saving...',

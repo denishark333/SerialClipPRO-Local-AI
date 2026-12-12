@@ -71,6 +71,12 @@ function ModelCard() {
         </button>
         {botaoAtualizar}
       </div>
+      {/* Quem nunca usou o Ollama costuma achar que precisa entrar numa conta (como no Claude ou no
+          ChatGPT) ou deixar a janela dele aberta. Nada disso: ele só precisa estar rodando. */}
+      <p className="flex items-start gap-2 rounded-lg border border-cyan-400/30 bg-cyan-950/20 px-3 py-2 text-slate-300">
+        <span aria-hidden="true" className="font-bold text-cyan-300">i</span>
+        <span>{t('passos.ollamaSemConta')}</span>
+      </p>
       {info && !info.ollama_online && <p className="text-amber-400">{t('passos.ollamaOffline')}</p>}
       {info && info.ollama_online && !info.modelo_instalado && (
         <p className="text-amber-400">{t('passos.modeloAusente', { modelo: info.modelo })}</p>

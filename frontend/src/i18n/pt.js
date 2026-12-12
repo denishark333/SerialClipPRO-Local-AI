@@ -912,6 +912,7 @@ export default {
     notasInstalador: 'O instalador prepara os componentes e baixa os modelos de IA escolhidos na instalação. Depois, abra o ClipPRO pelo atalho. Para retomar uma preparação interrompida, use “Preparar ou reparar Serial ClipPRO” no menu Iniciar.',
     modeloTitulo: 'Modelo de IA da Curadoria',
     consultandoOllama: 'Consultando o Ollama...',
+    ollamaSemConta: 'O Ollama não pede conta nem login. Se a janela dele abrir, pode fechar: ele continua rodando na bandeja, perto do relógio.',
     ollamaOffline: 'O Ollama não respondeu. Abra o Ollama e clique no botão de atualizar.',
     modeloAusente: 'O modelo configurado ({modelo}) não está instalado. Escolha outro abaixo.',
     salvando: 'Salvando...',

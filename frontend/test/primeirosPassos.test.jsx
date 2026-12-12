@@ -117,6 +117,17 @@ describe('Primeiros Passos: modelo de IA', () => {
     expect(screen.getByRole('button', { name: t('passos.selecionar') }).disabled).toBe(false);
   });
 
+  it('explica que o Ollama não pede conta e pode ficar só na bandeja, nos dois layouts', async () => {
+    backend();
+    renderizar(<StepsTab />);
+    expect(screen.getByText(t('passos.ollamaSemConta'))).toBeTruthy();
+    await waitFor(() => expect(marcada()).toBeTruthy());
+    cleanup();
+    renderizar(<StepsTab compacto />);
+    expect(screen.getByText(t('passos.ollamaSemConta'))).toBeTruthy();
+    await waitFor(() => expect(marcada()).toBeTruthy());
+  });
+
   it('Ollama fechado: avisa e o botão de atualizar consulta de novo', async () => {
     const { pedidos } = backend({ ia: { ...IA, ollama_online: false, instalados: [] } });
     renderizar(<StepsTab />);
