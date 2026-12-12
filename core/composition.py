@@ -208,6 +208,23 @@ def compor_vertical(config, legenda=''):
             f'crop=1080:1920:{posicao_x(config)}:(ih-oh)/2,setsar=1{legenda}[v_final]'), 0
 
 
+def compor_inteiro(config, legenda=''):
+    """O vídeo todo, sem cortar as laterais, no meio da tela vertical; em cima e embaixo, o fundo.
+
+    Desfocado (padrão): o próprio vídeo, ampliado até encher a tela, desfocado e um pouco escurecido
+    (o mesmo tratamento da webcam inteira). O desfoque é feito numa cópia pequena (270 x 480) e
+    ampliada depois: o mesmo visual com uma fração do trabalho. Preto: faixas pretas.
+    """
+    frente = 'scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos'
+    if config.get('fundo_inteiro') == 'preto':
+        return f'[0:v]{frente},pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,setsar=1{legenda}[v_final]', 0
+    return ('[0:v]split=2[int_f][int_c];'
+            '[int_f]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,'
+            'boxblur=10:2,eq=brightness=-0.08,scale=1080:1920,setsar=1[int_fundo];'
+            f'[int_c]{frente},setsar=1[int_frente];'
+            f'[int_fundo][int_frente]overlay=(W-w)/2:(H-h)/2{legenda}[v_final]'), 0
+
+
 def compor_planos(config, largura, altura, legenda, segmentos):
     """Podcast automático: cada trecho com o seu perfil e enquadramento, juntados num vídeo só.
 
@@ -238,6 +255,8 @@ def compor_video(config, largura, altura, legenda='', segmentos=None):
         return compor_podcast(config, largura, altura, legenda)
     webcam = config.get('crop_webcam') or {}
     if not config.get('modo_estudio_ativo') or webcam.get('w', 0) <= 0:
+        if config.get('enquadramento_vertical') == 'inteiro':
+            return compor_inteiro(config, legenda)
         return compor_vertical(config, legenda)
     if segmentos:
         return compor_webcam_planos(config, largura, altura, legenda, segmentos), ALTURA_WEBCAM

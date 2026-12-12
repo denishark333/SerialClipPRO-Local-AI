@@ -7,6 +7,7 @@ import { MontagensWebcam } from './MontagensWebcam';
 import { CelularesPodcast, PreviaPodcast } from './PreviaPodcast';
 import { QuadrosNoVideo } from './QuadrosNoVideo';
 import { usePlanosPreview } from './usePlanosPreview';
+import { CelularInteiro, SeletorVertical } from './VideoInteiro';
 import { BrandRange } from '../tabs/BrandRange';
 
 // Editor controlado do enquadramento: retângulo da webcam, lupa PIP e posição do recorte
@@ -37,10 +38,13 @@ export function EditorEnquadramento({
   horizontal = false, larguraMaxima = Infinity, onLargura, semDica = false,
 }) {
   const { t } = useI18n();
-  const { ativo, webcam: webcamBox, foco, layout = 'webcam', esquerda, direita, direitaEmCima = false } = value;
+  const { ativo, webcam: webcamBox, foco, layout = 'webcam', esquerda, direita, direitaEmCima = false,
+    inteiro = false, fundo = 'desfocado' } = value;
   // Podcast: o app escolhe sozinho, a cada troca de câmera, close ou tela dividida pelos rostos.
   // O editor só ajusta as áreas da tela dividida (opcionais: no padrão, o app dá zoom no rosto).
   const podcast = ativo && layout === 'podcast';
+  // Sem o estúdio, o corte vertical pode mostrar o vídeo inteiro: sem moldura nem posição.
+  const verInteiro = !ativo && inteiro;
   const [tempo, setTempo] = useState(0);
   // Mostra as áreas arrastáveis da tela dividida no lugar dos quadros do plano atual.
   const [ajustarAreas, setAjustarAreas] = useState(false);
@@ -62,6 +66,8 @@ export function EditorEnquadramento({
   const montagemWebcamFundoRef = useRef(null);
   const montagemConteudoRef = useRef(null);
   const montagemSemWebcamRef = useRef(null);
+  const inteiroFundoRef = useRef(null);
+  const inteiroFrenteRef = useRef(null);
   const containerRef = useRef(null);
   const boxRef = useRef(null);
 
@@ -97,7 +103,7 @@ export function EditorEnquadramento({
   const editor = () => ({ container: containerRef.current, value, atualizar, setIsInteracting });
 
   const videosRecortados = () => [pipVideoRef, pipFundoRef, podcastVideo1Ref, podcastVideo2Ref, podcastVideo3Ref,
-    montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef].map(ref => ref.current).filter(Boolean);
+    montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef, inteiroFundoRef, inteiroFrenteRef].map(ref => ref.current).filter(Boolean);
   const syncPreview = () => {
     const sourceVideo = sourceVideoRef.current;
     if (sourceVideo) setTempo(sourceVideo.currentTime || 0);
@@ -165,7 +171,7 @@ export function EditorEnquadramento({
   const montagemAtiva = (tipo) => !planoAtual || ajustarAreas ? tipo === 'dividido' : (tipo === 'close') === closeAtual;
   const nomeQuadro = (chave) => chave === 'centro' ? t('estudio.quadroClose') : rotuloLado(chave);
   // Na cena em tela cheia o corte é o close no rosto: a moldura do conteúdo não vale ali.
-  const verMoldura = mediaReady && !hasMediaError && larguraMoldura < 100 && !podcast && cenaSemWebcam?.perfil !== 'close';
+  const verMoldura = mediaReady && !hasMediaError && larguraMoldura < 100 && !podcast && !verInteiro && cenaSemWebcam?.perfil !== 'close';
   // React: na cena com rosto no conteúdo, o render centraliza o corte nele, e a moldura vai junto.
   // Ao arrastar, vale a posição escolhida, que segue sendo a das cenas sem rosto.
   const focoNoRosto = layout === 'react' && !isInteracting && Number.isFinite(planoAtual?.foco_conteudo) ? planoAtual.foco_conteudo : null;
@@ -263,7 +269,7 @@ export function EditorEnquadramento({
       ))}
     </div>
   );
-  const posicaoConteudo = mediaReady && !hasMediaError && !podcast && (
+  const posicaoConteudo = mediaReady && !hasMediaError && !podcast && !verInteiro && (
     <div>
       <BrandRange label={t('estudio.posicaoConteudo', { lado: t(Math.abs(foco - 50) < 2 ? 'estudio.centro' : foco < 50 ? 'estudio.esquerda' : 'estudio.direita'), valor: foco.toFixed(0) })}
         min={0} max={100} step={0.5} value={foco} showValue={false} onChange={value => atualizar({ foco: value })}
@@ -271,6 +277,10 @@ export function EditorEnquadramento({
           className="text-[11px] text-cyan-300 hover:text-cyan-200 disabled:opacity-40 disabled:cursor-default">{t('estudio.centralizar')}</button>} />
       <span className="mt-1 block text-[11px] text-slate-500">{t('estudio.dicaMoldura')}</span>
     </div>
+  );
+  const celularInteiro = (larguraDoCelular) => isVideo && (
+    <CelularInteiro mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}
+      videoRefs={[inteiroFundoRef, inteiroFrenteRef]} fundo={fundo} larguraCelular={larguraDoCelular} />
   );
   const alternarAreas = () => setAjustarAreas(valor => !valor);
   const inverterPessoas = () => atualizar({ direitaEmCima: !direitaEmCima });
@@ -307,6 +317,15 @@ export function EditorEnquadramento({
             limita o vídeo) fica dividido entre as colunas, igual nas três abas. */}
         <div ref={corpoRef} className="flex min-h-0 flex-1 items-center justify-between" style={{ gap: ESPACO }}>
           {quadroVideo({ width: alturaQuadro * proporcaoQuadro, height: alturaQuadro }, 'shrink-0')}
+          {/* Sem o estúdio: preencher ou vídeo inteiro (com o celular do resultado) no lugar dos celulares. */}
+          {!ativo && (
+            <div className="flex shrink-0 items-start" style={{ gap: ESPACO }}>
+              {verInteiro && celularInteiro(larguraCelular)}
+              <div className="flex shrink-0 flex-col gap-2 pt-4" style={{ width: COLUNA_LUPA }}>
+                <SeletorVertical inteiro={inteiro} fundo={fundo} atualizar={atualizar} empilhado />
+              </div>
+            </div>
+          )}
           {podcast && <CelularesPodcast {...propsPodcast} larguraCelular={larguraCelular} />}
           {/* Podcast: os botões ficam um sobre o outro no lugar da lupa. As três abas têm as mesmas colunas. */}
           {podcast && (
@@ -343,7 +362,7 @@ export function EditorEnquadramento({
             logo abaixo do vídeo; à esquerda e à direita, o que é de cada tipo. Trocar de tipo não a move. */}
         <div className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] grid-rows-[3.5rem] items-center gap-4">
           <div className="min-w-0">
-            {!podcast && mediaReady && !hasMediaError && (
+            {!podcast && !verInteiro && mediaReady && !hasMediaError && (
               <BrandRange label={t('estudio.posicaoConteudo', { lado: t(Math.abs(foco - 50) < 2 ? 'estudio.centro' : foco < 50 ? 'estudio.esquerda' : 'estudio.direita'), valor: foco.toFixed(0) })}
                 min={0} max={100} step={0.5} value={foco} showValue={false} onChange={value => atualizar({ foco: value })}
                 action={<button type="button" onClick={() => atualizar({ foco: 50 })} disabled={foco === 50}
@@ -351,7 +370,7 @@ export function EditorEnquadramento({
             )}
           </div>
           <div title={ativo && !podcast ? t('estudio.dicaPosicionarWebcam') : undefined}>{botaoPausa}</div>
-          {podcast ? <span /> : <span className="text-[11px] text-slate-500">{t('estudio.dicaMoldura')}</span>}
+          {podcast ? <span /> : <span className="text-[11px] text-slate-500">{t(verInteiro ? 'estudio.dicaInteiro' : 'estudio.dicaMoldura')}</span>}
         </div>
         {/* Linha de baixo com altura fixa nos três tipos. Com o erro do preview no topo do card, ela sai
             (sem vídeo, a dica não ajuda): o erro ocupa a mesma altura, e o vídeo e os celulares não encolhem. */}
@@ -387,6 +406,14 @@ export function EditorEnquadramento({
           secaoGuia={layout === 'react' ? 'react' : 'webcam'}
           montagens={montagensWebcam()}
         />
+      )}
+
+      {!ativo && <SeletorVertical inteiro={inteiro} fundo={fundo} atualizar={atualizar} />}
+      {verInteiro && (
+        <div className="flex flex-col items-center gap-2">
+          {celularInteiro()}
+          <span className="text-center text-[11px] text-slate-500">{t('estudio.dicaInteiro')}</span>
+        </div>
       )}
 
       {posicaoConteudo}

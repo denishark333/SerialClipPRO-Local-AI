@@ -25,7 +25,7 @@ const [ESQUERDA_PADRAO, DIREITA_PADRAO] = pessoasPadrao();
 
 export const ENQUADRAMENTO_PADRAO = {
   ativo: false, layout: 'webcam', webcam: { x: 60, y: 55, width: 35, height: 35 }, foco: 50,
-  esquerda: ESQUERDA_PADRAO, direita: DIREITA_PADRAO, direitaEmCima: false,
+  esquerda: ESQUERDA_PADRAO, direita: DIREITA_PADRAO, direitaEmCima: false, inteiro: false, fundo: 'desfocado',
 };
 
 // Área de um lado do Podcast, só se couber inteira na sua metade do vídeo (como o backend exige).
@@ -63,10 +63,14 @@ export function configParaEnquadramento(config) {
   resultado.esquerda = caixaLado(config?.crop_esquerda, 0, 50) || ESQUERDA_PADRAO;
   resultado.direita = caixaLado(config?.crop_direita, 50, 100) || DIREITA_PADRAO;
   resultado.direitaEmCima = Boolean(config?.podcast_direita_em_cima);
+  resultado.inteiro = config?.enquadramento_vertical === 'inteiro';
+  resultado.fundo = config?.fundo_inteiro === 'preto' ? 'preto' : 'desfocado';
   return resultado;
 }
 
-export function enquadramentoParaConfig({ ativo, layout = 'webcam', webcam, foco, esquerda, direita, direitaEmCima = false }) {
+export function enquadramentoParaConfig({
+  ativo, layout = 'webcam', webcam, foco, esquerda, direita, direitaEmCima = false, inteiro = false, fundo = 'desfocado',
+}) {
   return {
     modo_estudio_ativo: ativo,
     enquadramento_feito: ativo,
@@ -79,6 +83,8 @@ export function enquadramentoParaConfig({ ativo, layout = 'webcam', webcam, foco
     crop_esquerda: paraBox(esquerda || ESQUERDA_PADRAO),
     crop_direita: paraBox(direita || DIREITA_PADRAO),
     podcast_direita_em_cima: direitaEmCima,
+    enquadramento_vertical: inteiro ? 'inteiro' : 'preencher',
+    fundo_inteiro: fundo === 'preto' ? 'preto' : 'desfocado',
   };
 }
 

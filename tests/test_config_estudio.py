@@ -45,6 +45,18 @@ class LeituraConfigEstudioTests(unittest.TestCase):
         self.assertTrue(lido['enquadramento_feito'])
         self.assertNotIn('campo_de_versao_antiga', lido)
 
+    def test_video_inteiro_e_o_fundo_ficam_salvos_e_config_antiga_continua_preenchendo(self):
+        base = {'modo_estudio_ativo': False, 'crop_jogo': {'x': 0, 'y': 0, 'w': 100, 'h': 100},
+                'crop_webcam': {'x': 60, 'y': 55, 'w': 35, 'h': 35}}
+        self.gravar(base)
+        lido = config.carregar_config_estudio()
+        self.assertEqual((lido['enquadramento_vertical'], lido['fundo_inteiro']), ('preencher', 'desfocado'))
+        self.gravar({**base, 'enquadramento_vertical': 'inteiro', 'fundo_inteiro': 'preto'})
+        lido = config.carregar_config_estudio()
+        self.assertEqual((lido['enquadramento_vertical'], lido['fundo_inteiro']), ('inteiro', 'preto'))
+        with self.assertRaises(ValueError):
+            estudio.normalizar({**base, 'enquadramento_vertical': 'esticar'})
+
     def test_formato_antigo_em_pixels_vira_porcentagem(self):
         self.gravar({'modo_estudio_ativo': True, 'crop_jogo': {'x': 0, 'y': 0, 'w': 1920, 'h': 1080},
                      'crop_webcam': {'x': 1440, 'y': 540, 'w': 480, 'h': 540}})

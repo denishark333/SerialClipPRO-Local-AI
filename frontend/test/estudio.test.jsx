@@ -78,6 +78,35 @@ describe('Pipeline: Modo Estúdio', () => {
     expect(screen.queryByText(/Há alterações não salvas/)).toBeNull();
   });
 
+  it('sem o estúdio, escolhe o vídeo inteiro e o fundo, e Salvar grava os dois', async () => {
+    const { salvos } = backend({ config: { ...CONFIG, modo_estudio_ativo: false } });
+    renderizar(<StudioCropper source="" previewPronto={0} />);
+    await waitFor(() => expect(chave().checked).toBe(false));
+    expect(screen.getByRole('radio', { name: 'Preencher a tela' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('radiogroup', { name: 'Fundo' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Vídeo inteiro' }));
+    expect(screen.getByRole('radio', { name: 'Desfocado' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Preto' }));
+    expect(screen.getByText(/Há alterações não salvas no enquadramento/)).toBeTruthy();
+    fireEvent.click(salvar());
+    await waitFor(() => expect(salvos).toHaveLength(1));
+    expect(salvos[0]).toMatchObject({ modo_estudio_ativo: false, enquadramento_vertical: 'inteiro', fundo_inteiro: 'preto' });
+  });
+
+  it('no Compacto (horizontal), a mesma escolha aparece ao lado do vídeo', async () => {
+    backend({ config: { ...CONFIG, modo_estudio_ativo: false, enquadramento_vertical: 'inteiro', fundo_inteiro: 'preto' } });
+    renderizar(<StudioCropper source="" previewPronto={0} horizontal />);
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Vídeo inteiro' }).getAttribute('aria-checked')).toBe('true'));
+    expect(screen.getByRole('radio', { name: 'Preto' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('com o estúdio ligado, a escolha do vídeo inteiro não aparece', async () => {
+    backend();
+    renderizar(<StudioCropper source="" previewPronto={0} />);
+    await waitFor(() => expect(chave().checked).toBe(true));
+    expect(screen.queryByRole('radio', { name: 'Vídeo inteiro' })).toBeNull();
+  });
+
   it('se Salvar falhar, avisa com o motivo do backend', async () => {
     backend({ recusarSalvar: true });
     const notify = vi.fn();

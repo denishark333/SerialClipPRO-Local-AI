@@ -46,6 +46,15 @@ describe('config do backend e estado do editor', () => {
     expect(volta.direitaEmCima).toBe(true);
   });
 
+  it('vídeo inteiro e o fundo vão e voltam; o que não for conhecido volta a preencher e desfocado', () => {
+    const config = enquadramentoParaConfig({ ...editor, ativo: false, inteiro: true, fundo: 'preto' });
+    expect(config).toMatchObject({ enquadramento_vertical: 'inteiro', fundo_inteiro: 'preto' });
+    expect(configParaEnquadramento(config)).toMatchObject({ inteiro: true, fundo: 'preto' });
+    expect(enquadramentoParaConfig(editor)).toMatchObject({ enquadramento_vertical: 'preencher', fundo_inteiro: 'desfocado' });
+    expect(configParaEnquadramento({ enquadramento_vertical: 'esticar', fundo_inteiro: 'verde' }))
+      .toMatchObject({ inteiro: false, fundo: 'desfocado' });
+  });
+
   it('sem config, o padrão (com o estúdio desligado)', () => {
     expect(configParaEnquadramento(null)).toEqual({ ...ENQUADRAMENTO_PADRAO, ativo: false });
   });

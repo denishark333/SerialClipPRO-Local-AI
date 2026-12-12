@@ -30,6 +30,11 @@ class StudioConfigRequest(BaseModel):
     crop_webcam: CropBox
     #: Posição horizontal do recorte vertical do conteúdo: 0 = esquerda, 50 = centro, 100 = direita.
     foco_conteudo: float = Field(50, ge=0, le=100, allow_inf_nan=False)
+    #: Corte vertical sem o estúdio: "preencher" amplia o vídeo até encher a tela (as laterais saem);
+    #: "inteiro" mostra o vídeo todo no meio, com o fundo em cima e embaixo.
+    enquadramento_vertical: Literal["preencher", "inteiro"] = "preencher"
+    #: Fundo do vídeo inteiro: o próprio vídeo ampliado e desfocado, ou preto.
+    fundo_inteiro: Literal["desfocado", "preto"] = "desfocado"
     #: "webcam": webcam em cima e conteúdo embaixo; "react": o mesmo, com o conteúdo seguindo o rosto
     #: das pessoas do vídeo; "podcast": duas pessoas, metade do corte cada.
     layout_estudio: Literal["webcam", "react", "podcast"] = "webcam"

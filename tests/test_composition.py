@@ -45,6 +45,54 @@ class CompositionTests(TestCase):
             cor(540, altura, 1)  # Marca ativada pelo upload na divisão.
 
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_video_inteiro_mantem_as_laterais_com_fundo_desfocado_ou_preto(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            # Vermelho com faixas brancas nas bordas: no "Preencher" elas saem; no inteiro, ficam.
+            origem = Image.new('RGB', (320, 180), 'red')
+            origem.paste('white', (0, 0, 40, 180))
+            origem.paste('white', (280, 0, 320, 180))
+            caminho = Path(pasta)/'origem.png'
+            origem.save(caminho)
+
+            def quadro(config):
+                # A legenda entra depois da montagem: ",null" no lugar dela confere que a cadeia aceita.
+                filtro, altura = compor_video(config, 320, 180, ',null')
+                self.assertEqual(altura, 0)
+                resultado = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(caminho), '-filter_complex', filtro,
+                    '-map', '[v_final]', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                    capture_output=True, timeout=30)
+                self.assertEqual(resultado.returncode, 0, resultado.stderr)
+                return Image.frombytes('RGB', (1080, 1920), resultado.stdout)
+
+            # O vídeo ocupa 1080 x 608 no meio (y de 656 a 1264), com as faixas brancas inteiras.
+            for fundo in ('desfocado', 'preto'):
+                imagem = quadro({'enquadramento_vertical': 'inteiro', 'fundo_inteiro': fundo})
+                self.assertGreater(min(imagem.getpixel((30, 960))), 230)  # Faixa branca da esquerda.
+                self.assertGreater(min(imagem.getpixel((1050, 960))), 230)  # E a da direita.
+                vermelho = imagem.getpixel((540, 960))
+                self.assertGreater(vermelho[0], 230)
+                self.assertLess(vermelho[1] + vermelho[2], 35)
+            # Fundo desfocado: o próprio vídeo, borrado e mais escuro (vermelho, não preto).
+            topo = quadro({'enquadramento_vertical': 'inteiro'}).getpixel((540, 200))
+            self.assertGreater(topo[0], 120)
+            self.assertLess(topo[0], 245)
+            self.assertLess(topo[1] + topo[2], 60)
+            # Fundo preto: faixas pretas em cima e embaixo.
+            preto = quadro({'enquadramento_vertical': 'inteiro', 'fundo_inteiro': 'preto'})
+            for y in (200, 1700):
+                self.assertLess(sum(preto.getpixel((540, y))), 10)
+            # Preencher (o padrão) continua cortando as laterais: nada de branco na borda.
+            self.assertLess(quadro({}).getpixel((30, 960))[1], 35)
+
+    def test_video_inteiro_so_vale_com_o_estudio_desligado(self):
+        inteiro = {'enquadramento_vertical': 'inteiro'}
+        self.assertIn('int_fundo', compor_video(inteiro, 1920, 1080)[0])
+        filtro, altura = compor_video({**inteiro, 'modo_estudio_ativo': True,
+            'crop_webcam': {'w': 30, 'h': 30, 'x': 0, 'y': 0}}, 1920, 1080)
+        self.assertNotIn('int_fundo', filtro)
+        self.assertEqual(altura, 608)
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
     def test_foco_do_conteudo_desloca_o_recorte_vertical(self):
         with tempfile.TemporaryDirectory() as pasta:
             # Faixas verticais: vermelho | verde | azul. O recorte 9:16 pega cerca de 1/3 da largura.
