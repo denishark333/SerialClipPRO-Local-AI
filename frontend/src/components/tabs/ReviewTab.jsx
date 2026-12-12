@@ -29,7 +29,10 @@ function TempoLegenda({ label, value, onChange }) {
 }
 
 /** O que o usuário edita num corte, para saber se há algo a perder ao fechar. */
-const edicao = corte => JSON.stringify([corte.legendas, corte.inicio_corte, corte.fim_corte]);
+const edicao = corte => JSON.stringify([corte.legendas, corte.inicio_corte, corte.fim_corte, corte.titulo]);
+// Mesmo limite e mesmos caracteres recusados do backend (LIMITE_TITULO em core/subtitles.py).
+const LIMITE_TITULO = 70;
+const limparTitulo = texto => texto.replace(/[\r\n<>{}\\]+/g, ' ').replace(/ {2,}/g, ' ').slice(0, LIMITE_TITULO);
 
 export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, compacto = false }) {
   const [clips, setClips] = useState([]);
@@ -97,7 +100,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, compacto
       const dados = await (await apiFetch(`/revisao/clips/${id}`)).json();
       // Bases salvas antes do arredondamento guardam resíduos da subtração (10.450000000000001).
       const limite = (valor, padrao) => Math.min(dados.duracao, Math.round((valor ?? padrao) * 1000) / 1000);
-      const aberto = { ...dados, inicio_corte: limite(dados.inicio_corte, 0), fim_corte: limite(dados.fim_corte, dados.duracao),
+      const aberto = { ...dados, titulo: dados.titulo || '', inicio_corte: limite(dados.inicio_corte, 0), fim_corte: limite(dados.fim_corte, dados.duracao),
         inicio_inicial: limite(dados.inicio_inicial, 0), fim_inicial: limite(dados.fim_inicial, dados.duracao) };
       setCorte(aberto);
       comoAbriu.current = edicao(aberto);
@@ -137,6 +140,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, compacto
       player.current?.pause();
       await apiFetch(`/revisao/clips/${corte.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ revisao: corte.revisao, legendas: corte.legendas, inicio: corte.inicio_corte, fim: corte.fim_corte,
+          titulo: corte.titulo.trim(),
           ...(enquadramentoAlterado && { enquadramento: enquadramentoParaConfig(enquadramento) }) }) });
       setBusy(true); setCorte(null); setMessage(t('revisao.iniciada'));
     } catch (e) { setMessage(e.message); }
@@ -222,6 +226,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, compacto
                 }
                 setTime(video.currentTime);
               }} />
+            {aparencia?.mostrar_titulo && corte.titulo.trim() && <p data-testid="titulo-no-video" className="pointer-events-none absolute top-3 left-2 right-2 text-center text-white font-bold text-lg" style={{ textShadow: '1px 1px 3px black' }}>{corte.titulo}</p>}
             <p className="pointer-events-none absolute bottom-14 left-2 right-2 text-center text-yellow-300 font-bold text-xl" style={{ textShadow: '1px 1px 3px black' }}>{atual?.text}</p>
           </div>
             <p className="mt-2 text-center text-xs text-cyan-300">{t('revisao.posicaoAtual', { tempo: time.toFixed(2) })}</p>
@@ -231,6 +236,17 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, compacto
             mediaBox={mediaBox} sourcePlayer={player}
             onChange={(inicio, fim) => { reproduzindoSelecao.current = false; setCorte(prev => ({ ...prev, inicio_corte: inicio, fim_corte: fim })); }} />
           <div style={horizontal ? { height: 'auto' } : undefined} className="review-editor-panel min-w-0 lg:col-start-1 lg:row-start-2 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4">
+            {/* Título do corte: o mesmo campo vale com a legenda ligada ou não; vazio, o corte sai sem título. */}
+            <label className="mb-3 block shrink-0 rounded-xl border border-cyan-500/40 bg-cyan-950/20 p-2 text-xs font-semibold text-cyan-200">
+              <span className="flex items-center justify-between gap-2">{t('revisao.tituloVideo')}
+                <span className="font-mono font-normal text-slate-400">{corte.titulo.length}/{LIMITE_TITULO}</span></span>
+              <input type="text" value={corte.titulo} maxLength={LIMITE_TITULO} placeholder={t('revisao.tituloPlaceholder')}
+                onChange={e => { const titulo = limparTitulo(e.target.value); setCorte(prev => ({ ...prev, titulo })); }}
+                className="mt-1 w-full rounded-lg border border-purple-500/60 bg-[#090612] px-2 py-2 text-sm text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
+              <span className={`mt-1 block font-normal ${aparencia && !aparencia.mostrar_titulo ? 'text-amber-300' : 'text-slate-400'}`}>
+                {t(aparencia && !aparencia.mostrar_titulo ? 'revisao.tituloDesligado' : 'revisao.tituloDica')}
+              </span>
+            </label>
             <h4 className="mb-3 text-center text-base font-bold text-purple-200">{t('revisao.textoSincronizacao')}</h4>
             <div className="min-h-0 flex-1 overflow-y-auto space-y-2 pr-2">
             {corte.legendas.map((g,i) => <div key={i} className={`rounded-xl border p-2 ${atual === g ? 'border-cyan-400 bg-cyan-950/30' : 'border-purple-700/60 bg-[#151024]'}`}>

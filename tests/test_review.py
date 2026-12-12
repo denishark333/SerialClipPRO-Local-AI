@@ -202,7 +202,7 @@ class ReviewTests(TestCase):
         guardado = review.carregar(identificador)['legendas']
         self.assertEqual(guardado[0]['palavras'][1], dict(start=.3, end=.5, word='eu'))
         escritos = []
-        with patch.object(review, 'escrever_ass', side_effect=lambda caminho, grupos, estilo, centro=False: escritos.append((grupos, estilo))),                 patch.object(review, 'config_legenda', return_value=dict(estilo_legenda='destaque', posicao_legenda='automatica')),                 patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
+        with patch.object(review, 'escrever_ass', side_effect=lambda caminho, grupos, estilo, centro=False, titulo='': escritos.append((grupos, estilo))),                 patch.object(review, 'config_legenda', return_value=dict(estilo_legenda='destaque', posicao_legenda='automatica')),                 patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
             with self.assertRaises(RuntimeError):
                 review.aplicar(identificador, [{k: guardado[0][k] for k in ('start', 'end', 'text')},
                                                dict(start=1.0, end=1.4, text='Socorro, gente!')], 0)
@@ -227,6 +227,40 @@ class ReviewTests(TestCase):
                     with self.assertRaises(RuntimeError):
                         review.aplicar(identificador, frases, 0)
                 self.assertEqual(filtros, [esperado])
+
+    def test_titulo_vem_da_curadoria_vale_sem_legenda_e_fica_salvo_so_apos_render_valido(self):
+        self.corte['curadoria'] = {'titulo': '  O {chefe} caiu\nde novo  '}
+        identificador = self.guardar()
+        self.assertEqual(review.carregar(identificador)['titulo'], 'O (chefe) caiu de novo')
+        opcoes = dict(estilo_legenda='destaque', posicao_legenda='automatica', mostrar_legenda=False,
+                      mostrar_titulo=True, altura_titulo=20)
+        for titulo, esperado in ((None, 'O (chefe) caiu de novo'), ('Outro título', 'Outro título'), ('', None)):
+            with self.subTest(titulo=titulo):
+                escritos, filtros = [], []
+                with patch.object(review, 'config_legenda', return_value=opcoes), \
+                        patch.object(review, 'escrever_ass', side_effect=lambda c, g, e, centro=False, titulo='': escritos.append((g, titulo))), \
+                        patch.object(review, 'filtro_legenda', return_value=',legenda'), \
+                        patch.object(review, 'compor_video', side_effect=lambda c, w, h, filtro, s: filtros.append(filtro) or ('', 0)), \
+                        patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
+                    with self.assertRaises(RuntimeError):
+                        review.aplicar(identificador, [dict(start=0, end=.8, text='Teste')], 0, titulo=titulo)
+                grupos, linha = escritos[0]
+                self.assertEqual(grupos, [])  # Legenda desligada: só o título vai para o arquivo.
+                if esperado:
+                    self.assertTrue(linha.endswith(esperado + '\n'), linha)
+                    self.assertEqual(filtros, [',legenda'])
+                else:
+                    self.assertEqual((linha, filtros), ('', ['']))
+        # O render falhou: o título salvo continua o de antes.
+        self.assertEqual(review.carregar(identificador)['titulo'], 'O (chefe) caiu de novo')
+
+    def test_api_recusa_titulo_com_quebra_de_linha_ou_comando(self):
+        identificador = self.guardar()
+        for titulo in ('linha\noutra', '{\\b1}negrito', 'x' * 71):
+            with self.subTest(titulo=titulo):
+                resposta = self.client.post(f'/revisao/clips/{identificador}',
+                                            json={'revisao': 0, 'legendas': [], 'titulo': titulo})
+                self.assertEqual(resposta.status_code, 422)
 
     ENQUADRAMENTO = dict(modo_estudio_ativo=True, foco_conteudo=20,
                          crop_jogo=dict(x=0, y=0, w=100, h=100), crop_webcam=dict(x=70, y=60, w=25, h=25))

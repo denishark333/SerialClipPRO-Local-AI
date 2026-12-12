@@ -241,3 +241,40 @@ describe('Marca do Canal: altura da legenda e interface das plataformas', () => 
     expect(await screen.findByRole('slider', { name: 'Altura da legenda' })).toBeTruthy();
   });
 });
+
+describe('Marca do Canal: título no vídeo', () => {
+  it('começa desligado; a chave liga, e cor, tamanho e altura arrastada são salvos sem levar a marca', async () => {
+    const { pedidos, salvo } = backend({ ...CONFIG, mostrar_titulo: false, cor_titulo: 'branco', tamanho_titulo: 100, altura_titulo: 20 });
+    renderizar(<BrandTab />);
+    const chave = await screen.findByRole('switch', { name: 'Título nos cortes' });
+    expect(chave.getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByRole('slider', { name: 'Altura do título' })).toBeNull();
+    // Ajuste da marca ainda não salvo: não vai junto com o título.
+    fireEvent.click(radio('Posição', 'Topo'));
+    fireEvent.click(chave);
+    await waitFor(() => expect(salvo().mostrar_titulo).toBe(true));
+    expect(salvo().posicao).toBe('divisao');
+    fireEvent.click(radio('Cor do título', 'Ciano'));
+    await waitFor(() => expect(salvo().cor_titulo).toBe('ciano'));
+    expect(salvo().cor_legenda).toBe('amarelo');
+    const titulo = await screen.findByRole('slider', { name: 'Altura do título' });
+    expect(titulo.getAttribute('aria-valuenow')).toBe('20');
+    titulo.parentElement.getBoundingClientRect = () => ({ top: 0, left: 0, width: 225, height: 400, right: 225, bottom: 400 });
+    const antes = pedidos.length;
+    fireEvent.pointerDown(titulo, { clientY: 80, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientY: 120 });
+    expect(titulo.getAttribute('aria-valuenow')).toBe('30');
+    expect(pedidos).toHaveLength(antes);
+    fireEvent.pointerUp(window);
+    await waitFor(() => expect(salvo().altura_titulo).toBe(30));
+    // O título não muda a legenda.
+    expect(salvo()).toMatchObject({ posicao_legenda: 'automatica', altura_legenda: 50 });
+  });
+
+  it('avisa quando o título encosta na interface da plataforma escolhida', async () => {
+    backend({ ...CONFIG, mostrar_titulo: true, cor_titulo: 'branco', tamanho_titulo: 100, altura_titulo: 8 });
+    renderizar(<BrandTab />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'TikTok' }));
+    expect(screen.getByText('O título encosta na interface do TikTok. Arraste para longe das áreas marcadas.')).toBeTruthy();
+  });
+});

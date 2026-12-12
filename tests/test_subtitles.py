@@ -146,6 +146,34 @@ class FonteTests(TestCase):
                 self.assertAlmostEqual(altura_menor / altura, .5, delta=.06)
                 self.assertLess(abs((y0 + y1) / 2 - 540), 12)  # continua no meio
 
+    def test_titulo_so_sai_ligado_e_com_texto_numa_linha_sem_comandos(self):
+        ligado = dict(mostrar_titulo=True, cor_titulo='amarelo', tamanho_titulo=110, altura_titulo=25)
+        self.assertEqual(subtitles.linha_titulo('Oi', 10, {**ligado, 'mostrar_titulo': False}), '')
+        self.assertEqual(subtitles.linha_titulo('   ', 10, ligado), '')
+        self.assertEqual(subtitles.linha_titulo(None, 10, ligado), '')
+        linha = subtitles.linha_titulo('O {boss}\\caiu', 12.5, ligado)
+        self.assertEqual(linha, 'Dialogue: 1,0:00:00.00,0:00:12.50,Default,,0,0,0,,'
+                                '{\\an5\\pos(192,72.000)\\fs26.4\\1c&H00FFFF&}O (boss)/caiu\n')
+        self.assertEqual(len(subtitles.texto_titulo('palavra ' * 20)), subtitles.LIMITE_TITULO)
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_titulo_aparece_na_altura_escolhida_mesmo_sem_legenda(self):
+        import numpy as np
+        with tempfile.TemporaryDirectory() as pasta:
+            legenda = Path(pasta) / 'legenda.ass'
+            opcoes = dict(mostrar_titulo=True, cor_titulo='branco', altura_titulo=20)
+            subtitles.escrever_ass(legenda, [], titulo=subtitles.linha_titulo('Título do corte', 1, opcoes))
+            filtro = subtitles.filtro_legenda(legenda, opcoes).lstrip(',')
+            resultado = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i',
+                'color=size=1080x1920:duration=1:rate=1:color=black', '-vf', filtro,
+                '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, timeout=60)
+            self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        imagem = np.frombuffer(resultado.stdout, dtype=np.uint8).reshape(1920, 1080, 3).astype(int)
+        ys, xs = np.nonzero(imagem.min(axis=2) > 200)
+        self.assertGreater(len(ys), 500)
+        self.assertLess(abs((ys.min() + ys.max()) / 2 - 384), 20)  # Centro a 20% de 1920.
+        self.assertLess(abs((xs.min() + xs.max()) / 2 - 540), 20)
+
     def test_altura_arrastada_vale_em_qualquer_montagem(self):
         from core.composition import posicao_da_legenda
         webcam = dict(modo_estudio_ativo=True, crop_webcam=dict(w=30))

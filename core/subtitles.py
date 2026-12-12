@@ -149,8 +149,35 @@ _ESTILO_BAIXO = 'Style: Default,Arial,16,&Hffffff,&Hffffff,&H0,&H0,0,0,0,0,100,1
 _ESTILO_CENTRO = 'Style: Default,Arial,16,&Hffffff,&Hffffff,&H0,&H0,0,0,0,0,100,100,0,0,1,1,0,5,10,10,0,0'
 
 
-def escrever_ass(caminho, grupos, estilo=PADRAO, centro=False):
+#: Tamanho máximo do título (cabe em duas linhas no tamanho padrão).
+LIMITE_TITULO = 70
+
+
+def texto_titulo(texto):
+    """O título pronto para o ASS: uma linha só, sem comandos, no máximo LIMITE_TITULO caracteres."""
+    return ' '.join(_limpar(str(texto or '')).split())[:LIMITE_TITULO].strip()
+
+
+def linha_titulo(texto, duracao, opcoes):
+    """Linha do título no ASS, do começo ao fim do corte; vazia se ele estiver desligado ou sem texto.
+
+    Usa o estilo da legenda (a fonte vem do force_style de filtro_legenda), com cor e tamanho próprios,
+    centralizado na altura escolhida (``altura_titulo``, em %). Fica numa camada acima da legenda.
+    """
+    texto = texto_titulo(texto)
+    if not texto or not opcoes.get('mostrar_titulo') or duracao <= 0:
+        return ''
+    altura = min(95.0, max(5.0, float(opcoes.get('altura_titulo', 22)))) / 100
+    rgb = CORES.get(opcoes.get('cor_titulo'), CORES['branco'])
+    tamanho = 24 * opcoes.get('tamanho_titulo', 100) / 100
+    return (f'Dialogue: 1,{_tempo(0)},{_tempo(duracao)},Default,,0,0,0,,'
+            f'{{\\an5\\pos(192,{288 * altura:.3f})\\fs{tamanho:g}\\1c&H{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}&}}{texto}\n')
+
+
+def escrever_ass(caminho, grupos, estilo=PADRAO, centro=False, titulo=''):
     """Grava a legenda; ``centro`` a põe no meio da tela, na emenda do Modo Podcast.
+
+    ``titulo``: a linha pronta de linha_titulo (vazia sem título), no fim do arquivo.
 
     ``centro`` também pode ser uma função do instante (s), quando o Podcast troca de perfil
     plano a plano: cada frase fica onde pede o plano em que ela começa.
@@ -172,11 +199,11 @@ def escrever_ass(caminho, grupos, estilo=PADRAO, centro=False):
             prefixo = '{\\an5}' if por_frase and posicao else ''
         linhas += [f'Dialogue: 0,{_tempo(a)},{_tempo(b)},Default,,0,0,0,,{prefixo}{texto}\n'
                    for a, b, texto in eventos(grupo, estilo)]
-    Path(caminho).write_text(cabecalho + ''.join(linhas), encoding='utf-8')
+    Path(caminho).write_text(cabecalho + ''.join(linhas) + titulo, encoding='utf-8')
 
 
-def escrever_legenda(caminho, palavras, estilo=PADRAO, centro=False):
-    escrever_ass(caminho, agrupar_palavras(palavras), estilo, centro)
+def escrever_legenda(caminho, palavras, estilo=PADRAO, centro=False, titulo=''):
+    escrever_ass(caminho, agrupar_palavras(palavras), estilo, centro, titulo)
 
 
 #: Largura útil da legenda no tamanho 100% (PlayResX 384 menos as margens de 10 do estilo).

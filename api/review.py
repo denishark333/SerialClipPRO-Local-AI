@@ -5,6 +5,7 @@ from api.media import MediaResponse
 from pydantic import BaseModel, Field
 from core import review, registro
 from core.erros import ErroFFmpeg
+from core.subtitles import LIMITE_TITULO
 from api.models import StudioConfigRequest
 from core.execution import reservar_manutencao, liberar_manutencao
 
@@ -26,6 +27,8 @@ class Edicao(BaseModel):
     enquadramento: StudioConfigRequest | None = None
     inicio: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     fim: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    #: Título deste corte (vazio = sem título); ausente mantém o salvo. Uma linha, sem comandos do ASS.
+    titulo: str | None = Field(default=None, max_length=LIMITE_TITULO, pattern=r'^[^\r\n<>\{\}\\]*$')
 
 
 @router.get('/status')
@@ -90,7 +93,7 @@ def executar(identificador, payload):
     try:
         review.aplicar(identificador, [g.model_dump() for g in payload.legendas], payload.revisao,
                        payload.enquadramento.model_dump() if payload.enquadramento else None,
-                       inicio=payload.inicio, fim=payload.fim)
+                       inicio=payload.inicio, fim=payload.fim, titulo=payload.titulo)
     except Exception as erro:
         if isinstance(erro, ErroFFmpeg):
             registro.erro('ffmpeg', f'Revisão: {erro}\n{erro.detalhe}')

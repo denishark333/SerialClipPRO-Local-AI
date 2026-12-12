@@ -34,6 +34,13 @@ class MarcaConfig(BaseModel):
     tamanho_legenda: int = Field(default=100, ge=50, le=130)
     # Desligada, os cortes saem sem legenda queimada; a transcrição continua (a curadoria depende dela).
     mostrar_legenda: bool = True
+    # Título no vídeo: uma frase fixa durante o corte inteiro, com a fonte da legenda. Começa
+    # desligado; o texto é de cada corte (sugerido pela curadoria, editável na Revisão).
+    mostrar_titulo: bool = False
+    cor_titulo: Literal['amarelo', 'branco', 'ciano', 'lima', 'rosa', 'laranja', 'vermelho', 'azul', 'lilas', 'dourado'] = 'branco'
+    tamanho_titulo: int = Field(default=100, ge=50, le=130)
+    # Centro do título, em % da altura do corte: no padrão, logo abaixo da faixa de cima das plataformas.
+    altura_titulo: float = Field(default=22, ge=5, le=95, allow_inf_nan=False)
 
 
 def carregar():
@@ -48,8 +55,8 @@ def estilo_legenda():
 
 
 def config_legenda():
-    """Cópia das escolhas da legenda, mesmo com a marca desativada."""
-    return {k: v for k, v in carregar().items() if k.endswith('_legenda')}
+    """Cópia das escolhas da legenda e do título, mesmo com a marca desativada."""
+    return {k: v for k, v in carregar().items() if k.endswith(('_legenda', '_titulo'))}
 
 
 def salvar(config):

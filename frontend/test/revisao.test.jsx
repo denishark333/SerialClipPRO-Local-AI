@@ -175,3 +175,40 @@ describe('Revisão de Cortes: edição', () => {
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Texto da legenda 1' })).toBeNull());
   });
 });
+
+describe('Revisão de Cortes: título no vídeo', () => {
+  it('o título salvo abre no campo; editar limpa quebras e comandos, e Aplicar envia', async () => {
+    const { aplicados } = backend({ marca: { ...MARCA, mostrar_titulo: true } });
+    CORTE.titulo = 'O chefe caiu';
+    try {
+      const janela = await abrirCorte1({ ask: vi.fn(async () => true) });
+      const campo = within(janela).getByRole('textbox', { name: /Título no vídeo/ });
+      expect(campo.value).toBe('O chefe caiu');
+      await waitFor(() => expect(within(janela).getByTestId('titulo-no-video').textContent).toBe('O chefe caiu'));
+      fireEvent.change(campo, { target: { value: 'Caiu {de}\nnovo' } });
+      expect(campo.value).toBe('Caiu de novo');
+      fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+      await waitFor(() => expect(aplicados).toHaveLength(1));
+      expect(aplicados[0].titulo).toBe('Caiu de novo');
+    } finally { delete CORTE.titulo; }
+  });
+
+  it('com o título desligado na Marca, avisa; corte sem título envia vazio', async () => {
+    const { aplicados } = backend();
+    const janela = await abrirCorte1({ ask: vi.fn(async () => true) });
+    expect(await within(janela).findByText(/O título está desligado na Marca do Canal/)).toBeTruthy();
+    expect(within(janela).queryByTestId('titulo-no-video')).toBeNull();
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].titulo).toBe('');
+  });
+
+  it('mudar só o título conta como mudança ao fechar', async () => {
+    backend();
+    const ask = vi.fn(async () => false);
+    const janela = await abrirCorte1({ ask });
+    fireEvent.change(within(janela).getByRole('textbox', { name: /Título no vídeo/ }), { target: { value: 'Novo' } });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Voltar' }));
+    await waitFor(() => expect(ask).toHaveBeenCalled());
+  });
+});

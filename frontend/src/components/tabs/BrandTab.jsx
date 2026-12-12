@@ -36,6 +36,7 @@ export function BrandTab({ compacto = false }) {
   const simulacaoRef = useRef(null);
   const [arrastando, setArrastando] = useState(false);
   const [arrastandoLegenda, setArrastandoLegenda] = useState(false);
+  const [arrastandoTitulo, setArrastandoTitulo] = useState(false);
   const [zona, setZona] = useState(() => {
     try { const salva = localStorage.getItem(CHAVE_ZONA); return ZONAS_PLATAFORMAS[salva] ? salva : ''; } catch { return ''; }
   });
@@ -55,14 +56,14 @@ export function BrandTab({ compacto = false }) {
     catch (e) { setMessage(e.message); }
     finally { setBusy(false); }
   }
-  // Salva só a legenda, preservando ajustes da marca ainda não confirmados na tela.
+  // Salva só a legenda e o título, preservando ajustes da marca ainda não confirmados na tela.
   async function salvarLegenda(ajustes) {
     setBusy(true); setMessage('');
     try {
       const atual = await (await apiFetch('/marca')).json();
       const salvo = await (await apiFetch('/marca', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...atual, ...ajustes }) })).json();
-      const legenda = Object.fromEntries(Object.entries(salvo).filter(([chave]) => chave.endsWith('_legenda')));
+      const legenda = Object.fromEntries(Object.entries(salvo).filter(([chave]) => chave.endsWith('_legenda') || chave.endsWith('_titulo')));
       setConfig(prev => ({ ...prev, ...legenda }));
     } catch (e) { setMessage(e.message); }
     finally { setBusy(false); }
@@ -104,27 +105,41 @@ export function BrandTab({ compacto = false }) {
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', soltar);
   };
-  // Arrastar a legenda: só na vertical (ela é sempre centralizada). Vira "Personalizada" e salva ao soltar.
-  const arrastarLegenda = (evento) => {
+  // Arrastar a legenda ou o título: só na vertical (os dois são sempre centralizados). Salva ao soltar.
+  const arrastarAltura = (evento, centro, ajustes, setArrastandoTexto) => {
     const caixa = simulacaoRef.current?.getBoundingClientRect();
     if (!caixa?.height || busy) return;
     evento.preventDefault();
     evento.currentTarget.setPointerCapture?.(evento.pointerId);
-    setArrastandoLegenda(true);
-    const inicio = { y: evento.clientY, centro: centroDaLegenda(config) };
+    setArrastandoTexto(true);
+    const inicio = { y: evento.clientY, centro };
     let altura = inicio.centro;
     const mover = (e) => {
       altura = limitarAltura(inicio.centro + (e.clientY - inicio.y) / caixa.height * 100);
-      setConfig(atual => ({ ...atual, posicao_legenda: 'manual', altura_legenda: altura }));
+      setConfig(atual => ({ ...atual, ...ajustes(altura) }));
     };
     const soltar = () => {
       window.removeEventListener('pointermove', mover);
       window.removeEventListener('pointerup', soltar);
-      setArrastandoLegenda(false);
-      salvarLegenda({ posicao_legenda: 'manual', altura_legenda: altura });
+      setArrastandoTexto(false);
+      salvarLegenda(ajustes(altura));
     };
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', soltar);
+  };
+  // A legenda arrastada vira "Personalizada".
+  const legendaNaAltura = altura => ({ posicao_legenda: 'manual', altura_legenda: altura });
+  const tituloNaAltura = altura => ({ altura_titulo: altura });
+  const arrastarLegenda = evento => arrastarAltura(evento, centroDaLegenda(config), legendaNaAltura, setArrastandoLegenda);
+  const arrastarTitulo = evento => arrastarAltura(evento, config.altura_titulo ?? 22, tituloNaAltura, setArrastandoTitulo);
+  const tituloPeloTeclado = (evento) => {
+    const passo = { ArrowUp: -1, ArrowDown: 1 }[evento.key];
+    if (!passo || busy) return;
+    evento.preventDefault();
+    setConfig(atual => ({ ...atual, altura_titulo: limitarAltura((atual.altura_titulo ?? 22) + passo * (evento.shiftKey ? 5 : 1)) }));
+  };
+  const salvarTituloDoTeclado = (evento) => {
+    if (evento.key === 'ArrowUp' || evento.key === 'ArrowDown') salvarLegenda({ altura_titulo: config.altura_titulo });
   };
   // Pelo teclado: setas mudam 1% (com Shift, 5%) e salvam ao soltar a tecla.
   const alturaPeloTeclado = (evento) => {
@@ -140,11 +155,15 @@ export function BrandTab({ compacto = false }) {
     }
   };
   const mostrarLegenda = config?.mostrar_legenda !== false;
+  const mostrarTitulo = config?.mostrar_titulo === true;
+  const tamanhoTitulo = config?.tamanho_titulo || 100;
   const zonaAtual = ZONAS_PLATAFORMAS[zona];
   const tamanhoLegenda = config?.tamanho_legenda || 100;
   const margemLegenda = margemLateralPct(tamanhoLegenda);
   const conflito = zonaAtual && mostrarLegenda
     ? conflitoDaLegenda(zonaAtual, centroDaLegenda(config), { tamanho: tamanhoLegenda, margem: margemLegenda }) : null;
+  const conflitoTitulo = zonaAtual && mostrarTitulo
+    ? conflitoDaLegenda(zonaAtual, config.altura_titulo ?? 22, { tamanho: tamanhoTitulo, margem: margemLateralPct(100) }) : null;
   const posicaoExemplo = config?.posicao_legenda === 'manual' ? { top: `${config.altura_legenda}%`, transform: 'translateY(-50%)' }
     : config?.posicao_legenda === 'topo' ? { top: '3.4722%' }
       : config?.posicao_legenda === 'divisao' ? { top: '31.6667%', transform: 'translateY(-50%)' } : { bottom: '3.4722%' };
@@ -161,7 +180,7 @@ export function BrandTab({ compacto = false }) {
     </div>
     </>}
     <p role="status" className="text-sm text-cyan-300">{message}</p>
-    {config && <div className={`grid gap-4 items-start ${compacto ? 'mt-2' : 'mt-6'} lg:grid-cols-2 xl:grid-cols-[minmax(230px,0.65fr)_minmax(180px,0.55fr)_minmax(0,2.37fr)]`}>
+    {config && <div className={`grid gap-4 items-start ${compacto ? 'mt-2' : 'mt-6'} lg:grid-cols-2 xl:grid-cols-[minmax(230px,15.6%)_minmax(0,820px)_minmax(180px,15.2%)] 3xl:grid-cols-[minmax(230px,15.6%)_minmax(0,820px)_minmax(220px,1fr)_minmax(180px,15.2%)]`}>
       {/* xl:mt-3.5: a borda do card de legenda fica no meio do título dele; os três topos alinham. */}
       <fieldset disabled={busy} className="min-w-0 xl:mt-3.5 flex flex-col gap-5 rounded-xl border border-purple-800/60 bg-purple-950/20 p-4">
         <label>{t('marca.imagem')}
@@ -196,7 +215,37 @@ export function BrandTab({ compacto = false }) {
         <button className="bg-gradient-to-r from-purple-600 to-cyan-600 rounded-xl p-3 font-bold hover:brightness-110" onClick={() => action(() => apiFetch('/marca', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) }), config.ativo ? t('marca.salvaAtiva') : t('marca.salvaInativa'))}>{t('marca.salvar')}</button>
         <button disabled={!config.tem_imagem} onClick={async () => { if (await ask(t('marca.removerPergunta'), t('marca.titulo'))) action(() => apiFetch('/marca', { method: 'DELETE' }), t('marca.removida')); }}>{t('marca.remover')}</button>
       </fieldset>
-      <div className="text-center xl:mt-3.5">
+      {/* Em tela bem larga (3xl, ≥1700 px) o wrapper vira "contents": o card do título ganha coluna própria entre a legenda e a simulação. */}
+      <div className="text-center xl:mt-3.5 xl:order-3 3xl:contents">
+        {/* Título no vídeo, acima da simulação onde ele é arrastado: liga, cor e tamanho. O texto é de cada corte (Revisão). */}
+        <fieldset disabled={busy} className="min-w-0 max-w-72 mx-auto mb-3 3xl:order-3 3xl:mt-3.5 3xl:mb-0 3xl:max-w-none 3xl:w-full flex flex-col gap-2 rounded-xl border border-purple-800/60 bg-purple-950/20 px-3 pb-3 pt-1 text-left">
+          <legend className="px-2 text-sm font-bold">{t('marca.tituloVideo')}</legend>
+          <button type="button" role="switch" aria-checked={mostrarTitulo} disabled={busy}
+            onClick={() => salvarLegenda({ mostrar_titulo: !mostrarTitulo })}
+            className="self-start flex items-center gap-2 text-xs font-semibold text-slate-300 whitespace-nowrap disabled:opacity-60">
+            <span aria-hidden="true" className={`relative inline-block h-5 w-9 rounded-full border transition ${mostrarTitulo ? 'border-cyan-400 bg-cyan-500/40' : 'border-slate-600 bg-slate-800'}`}>
+              <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${mostrarTitulo ? 'left-[18px]' : 'left-0.5'}`} />
+            </span>
+            {t('marca.mostrarTitulo')}
+          </button>
+          <p className="text-xs text-slate-400">{t('marca.tituloTexto')}</p>
+          {/* Desligado, o card fica só com a chave e a explicação: a coluna da simulação não cresce à toa. */}
+          {mostrarTitulo && <div className="flex flex-col gap-2">
+            <div role="radiogroup" aria-label={t('marca.corTitulo')} className="flex items-center flex-wrap gap-2 py-1">
+              <span className="w-full text-xs text-slate-400">{t('marca.corTitulo')}</span>
+              {Object.entries(CORES).map(([id, cor]) => <button key={id} type="button" role="radio" disabled={busy}
+                aria-label={t(`marca.coresLegenda.${id}`)} title={t(`marca.coresLegenda.${id}`)}
+                aria-checked={(config.cor_titulo || 'branco') === id}
+                onClick={() => salvarLegenda({ cor_titulo: id })}
+                className={`w-5 h-5 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_titulo || 'branco') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-[#151024]' : 'border-slate-900'}`}
+                style={{ backgroundColor: cor }} />)}
+            </div>
+            <BrandRange label={t('marca.tamanhoTitulo')} min={50} max={130} step={5} value={tamanhoTitulo}
+              onChange={value => setConfig(prev => ({ ...prev, tamanho_titulo: value }))}
+              onCommit={value => salvarLegenda({ tamanho_titulo: value })} />
+          </div>}
+        </fieldset>
+        <div className="3xl:order-4 3xl:mt-3.5">
         <div role="radiogroup" aria-label={t('marca.zonas.titulo')} className="max-w-72 mx-auto mb-2">
           <div className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
             {['', ...Object.keys(ZONAS_PLATAFORMAS)].map(id => <button key={id || 'nenhuma'} type="button" role="radio"
@@ -227,6 +276,14 @@ export function BrandTab({ compacto = false }) {
             style={{ ...estiloExemplo(fonteAtual), fontSize: `${14.8148 * tamanhoLegenda / 100}cqw`, left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoExemplo }}>
             <ExemploLegenda id={config.estilo_legenda} t={t} />
           </span>}
+          {mostrarTitulo && <span role="slider" tabIndex={0} aria-label={t('marca.alturaTitulo')}
+            aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(config.altura_titulo ?? 22)} aria-valuetext={`${Math.round(config.altura_titulo ?? 22)}%`}
+            title={t('marca.arrastarTitulo')} onPointerDown={arrastarTitulo} onKeyDown={tituloPeloTeclado} onKeyUp={salvarTituloDoTeclado}
+            className={`absolute z-10 text-center leading-snug select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoTitulo ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
+            style={{ ...estiloExemplo(fonteAtual), color: CORES[config.cor_titulo] || CORES.branco, fontSize: `${14.8148 * tamanhoTitulo / 100}cqw`,
+              left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${config.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>
+            {t('marca.exemploTitulo')}
+          </span>}
           {config.tem_imagem && <img src={`${API_BASE_URL}/marca/imagem?t=${revision}`} alt={t('marca.altMarca')} onLoad={e => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} onPointerDown={arrastarMarca} draggable={false} title={t('marca.arrastar')}
             className={`absolute select-none outline-dashed outline-1 ${arrastando ? 'cursor-grabbing outline-cyan-300' : 'cursor-grab outline-transparent hover:outline-cyan-300/70'}`}
             style={{ width: `${effectiveWidth}%`, height: `${height}%`, left: `${left}%`, top: `${top}%`, opacity: config.ativo ? 1 : 0.35 }} />}
@@ -235,11 +292,16 @@ export function BrandTab({ compacto = false }) {
           {!mostrarLegenda ? null : conflito ? t(`marca.zonas.conflito.${conflito}`, { plataforma: zonaAtual.nome }) : t('marca.zonas.livre', { plataforma: zonaAtual.nome })}
         </p>}
         {zonaAtual && <p className="text-[11px] text-slate-500 max-w-72 mx-auto mt-1">{t('marca.zonas.aviso')}</p>}
+        {zonaAtual && mostrarTitulo && <p role="status" className={`text-xs max-w-72 mx-auto mt-1 font-semibold ${conflitoTitulo ? 'text-amber-300' : 'text-emerald-300'}`}>
+          {t(conflitoTitulo ? 'marca.zonas.conflitoTitulo' : 'marca.zonas.livreTitulo', { plataforma: zonaAtual.nome })}
+        </p>}
         {mostrarLegenda && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t('marca.arrastarLegenda')}</p>}
+        {mostrarTitulo && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t('marca.arrastarTitulo')}</p>}
         {config.tem_imagem && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t(config.posicao === 'manual' ? 'marca.arrastarManual' : 'marca.arrastarHorizontal')}</p>}
         <p className="text-xs text-slate-400 max-w-72 mx-auto mt-2">{t('marca.simulacao')}</p>
+        </div>
       </div>
-      <fieldset disabled={busy || !mostrarLegenda} className="min-w-0 self-stretch flex flex-col rounded-xl border border-purple-800/60 bg-purple-950/20 p-4 lg:col-span-2 xl:col-span-1">
+      <fieldset disabled={busy || !mostrarLegenda} className="min-w-0 self-stretch flex flex-col rounded-xl border border-purple-800/60 bg-purple-950/20 p-4 lg:col-span-2 xl:col-span-1 xl:order-2">
         {/* A chave fica na legenda do fieldset: assim continua clicável com os controles desligados. */}
         <legend className="px-2 text-lg font-bold flex flex-wrap items-center gap-x-4 gap-y-1">
           {t('marca.estiloTitulo')}
@@ -281,7 +343,7 @@ export function BrandTab({ compacto = false }) {
             onCommit={value => salvarLegenda({ tamanho_legenda: value })} />
         </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-x-4 gap-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
           {FONTES.map(fonte => <div key={fonte.id} role="group" aria-label={fonte.nome} className="min-w-0">
             <div className="flex justify-center">
               <span style={{ fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso }} className={`inline-flex h-7 items-center rounded-full border px-3 text-sm ${(config.fonte_legenda || 'bangers') === fonte.id

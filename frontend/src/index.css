@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* 3xl (1700 px): Marca do Canal ganha a 4ª coluna (Título no vídeo entre a legenda e a simulação). */
+@theme { --breakpoint-3xl: 106.25rem; }
+
 /* Rolagem da página, modais e painéis internos. */
 * {
   scrollbar-width: thin;

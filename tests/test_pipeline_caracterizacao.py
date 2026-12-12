@@ -141,9 +141,11 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
 
             original_legenda = pipeline.escrever_legenda
 
-            def legenda(caminho, palavras, estilo, centro=False):
-                registro['legendas'].append({'arquivo': caminho, 'palavras': palavras, 'estilo': estilo, 'centro': centro})
-                return original_legenda(caminho, palavras, estilo, centro=centro)
+            def legenda(caminho, palavras, estilo, centro=False, titulo=''):
+                # O título só entra no registro quando existe: a referência sem título não muda.
+                registro['legendas'].append({'arquivo': caminho, 'palavras': palavras, 'estilo': estilo, 'centro': centro,
+                                             **({'titulo': titulo} if titulo else {})})
+                return original_legenda(caminho, palavras, estilo, centro=centro, titulo=titulo)
 
             original_compor = pipeline.compor_video
 

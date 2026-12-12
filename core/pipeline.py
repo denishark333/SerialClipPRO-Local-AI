@@ -21,7 +21,7 @@ from core.branding import snapshot as snapshot_marca, filtro_marca, config_legen
 from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live, eh_bloqueio_youtube
 from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR
 from core.transcription import salvar_json
-from core.subtitles import filtro_legenda, escrever_legenda
+from core.subtitles import filtro_legenda, escrever_legenda, linha_titulo
 from core.composition import compor_video, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
 from core.review import guardar as guardar_base_revisao
@@ -236,13 +236,16 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
             f"{s[0]:.1f}-{s[1]:.1f}s " + {'webcam': 'webcam', 'close': 'close (tela cheia)', 'conteudo': 'só conteúdo'}[s[2]]
             for s in segmentos))
     opcoes_legenda = opcoes_legenda or {}
-    # "Sem legenda" na Marca do Canal: o corte sai sem legenda queimada.
-    if corte['palavras'] and opcoes_legenda.get('mostrar_legenda', True):
+    # "Sem legenda" na Marca do Canal: o corte sai sem legenda queimada. O título (se ligado e o
+    # corte tiver um) vai no mesmo arquivo, com ou sem a legenda.
+    com_legenda = bool(corte['palavras']) and opcoes_legenda.get('mostrar_legenda', True)
+    titulo = linha_titulo((corte.get('curadoria') or {}).get('titulo'), corte['duracao'], opcoes_legenda)
+    if com_legenda or titulo:
         srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
         try:
-            escrever_legenda(srt_path, corte['palavras'], estilo, centro=posicao_da_legenda(
+            escrever_legenda(srt_path, corte['palavras'] if com_legenda else [], estilo, centro=posicao_da_legenda(
                 config_estudio, segmentos, opcoes_legenda.get('posicao_legenda', 'automatica'),
-                opcoes_legenda.get('altura_legenda', 50)))
+                opcoes_legenda.get('altura_legenda', 50)), titulo=titulo)
 
             srt_param = filtro_legenda(srt_path, opcoes_legenda)
         except Exception as e:
