@@ -19,7 +19,7 @@ def segmentos(n):
 
 RESPOSTA = json.dumps({'momentos': [{
     'inicio_id': 's000001', 'fim_id': 's000002', 'categoria': 'chat_humor', 'avaliacao': 'recomendado',
-    'interesse': 4, 'clareza': 4, 'desfecho': 4, 'motivo': 'Pedido do chat e resposta.', 'fala_chave': 'fala 1'}]})
+    'interesse': 4, 'clareza': 4, 'desfecho': 4, 'motivo': 'Pedido do chat e resposta.', 'titulo': 'O chat pediu', 'fala_chave': 'fala 1'}]})
 
 
 class CuradoriaCheckpointTests(unittest.TestCase):

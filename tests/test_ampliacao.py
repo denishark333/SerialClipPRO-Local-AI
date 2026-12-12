@@ -44,7 +44,7 @@ class ExpandirMomentoTests(unittest.TestCase):
 def resposta(*momentos):
     return {'message': {'content': json.dumps({'momentos': [
         {'inicio_id': a, 'fim_id': b, 'categoria': 'reacao', 'avaliacao': 'revisar', 'interesse': 4,
-         'clareza': 5, 'desfecho': 4, 'motivo': 'Admite ter roubado a carteira do outro jogador.', 'fala_chave': 'fala 9'}
+         'clareza': 5, 'desfecho': 4, 'motivo': 'Admite ter roubado a carteira do outro jogador.', 'titulo': 'A carteira sumiu', 'fala_chave': 'fala 9'}
         for a, b in momentos]})}}
 
 

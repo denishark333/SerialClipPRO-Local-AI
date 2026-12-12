@@ -51,7 +51,7 @@ class DiagnosticoTests(unittest.TestCase):
     def test_decisao_descartada_e_informada_sem_tornar_a_curadoria_parcial(self):
         rel, _ = self.analisar(resposta={'momentos': [dict(
             inicio_id='inventado', fim_id='tambem', categoria='outro', avaliacao='recomendado',
-            interesse=5, clareza=5, desfecho=5, motivo='Suposto acontecimento.', fala_chave='nada disso') ]})
+            interesse=5, clareza=5, desfecho=5, motivo='Suposto acontecimento.', titulo='Título', fala_chave='nada disso') ]})
         # Todos os blocos foram avaliados; o descarte é a validação funcionando.
         self.assertEqual(rel['resumo_curadoria']['situacao'], 'completa')
         self.assertIn('foram descartados por duração ou IDs inválidos', rel['resumo_curadoria']['mensagem'])
@@ -67,7 +67,7 @@ class DiagnosticoTests(unittest.TestCase):
         for inicio, fim, causa, segmento in [('s0', 's1', 'acima_maximo', 25), ('s0', 's0', 'abaixo_minimo', 10)]:
             rel, _ = self.analisar(resposta={'momentos': [dict(
                 inicio_id=inicio, fim_id=fim, categoria='outro', avaliacao='revisar',
-                interesse=2, clareza=2, desfecho=2, motivo='Trecho para revisão.', fala_chave='trecho')]},
+                interesse=2, clareza=2, desfecho=2, motivo='Trecho para revisão.', titulo='Título', fala_chave='trecho')]},
                 duracao_segmento=segmento)
             self.assertGreater(rel['resumo_curadoria']['descartes'][causa], 0)
 
@@ -75,7 +75,7 @@ class DiagnosticoTests(unittest.TestCase):
         # s0 a s1 dura 110 s: passa do alvo de 90 s, mas cabe na tolerância.
         rel, _ = self.analisar(resposta={'momentos': [dict(
             inicio_id='s0', fim_id='s1', categoria='outro', avaliacao='revisar',
-            interesse=2, clareza=2, desfecho=2, motivo='Trecho para revisão.', fala_chave='trecho')]}, duracao_segmento=10)
+            interesse=2, clareza=2, desfecho=2, motivo='Trecho para revisão.', titulo='Título', fala_chave='trecho')]}, duracao_segmento=10)
         self.assertEqual(rel['resumo_curadoria']['descartes'].get('acima_maximo', 0), 0)
 
     def test_um_descarte_com_cortes_aprovados_e_sucesso(self):

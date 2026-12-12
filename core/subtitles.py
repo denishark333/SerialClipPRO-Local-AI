@@ -154,8 +154,16 @@ LIMITE_TITULO = 70
 
 
 def texto_titulo(texto):
-    """O título pronto para o ASS: uma linha só, sem comandos, no máximo LIMITE_TITULO caracteres."""
-    return ' '.join(_limpar(str(texto or '')).split())[:LIMITE_TITULO].strip()
+    """O título pronto para o ASS: uma linha só, sem comandos, no máximo LIMITE_TITULO caracteres.
+
+    Passando do limite, corta na última palavra inteira (a sugestão da IA pode vir um pouco longa).
+    """
+    texto = ' '.join(_limpar(str(texto or '')).split())
+    if len(texto) > LIMITE_TITULO:
+        inicio = texto[:LIMITE_TITULO + 1]
+        corte = inicio.rsplit(' ', 1)[0] if ' ' in inicio else ''
+        texto = corte if len(corte) >= LIMITE_TITULO // 2 else texto[:LIMITE_TITULO]
+    return texto.strip()
 
 
 def linha_titulo(texto, duracao, opcoes):

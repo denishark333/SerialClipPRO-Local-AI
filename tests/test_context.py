@@ -5,6 +5,8 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
+
+from pydantic import ValidationError
 import wave
 
 from core import curation, execution, transcription, context_pipeline
@@ -19,7 +21,7 @@ def segmentos(total=40):
 
 def momento(a, b, nota=4, avaliacao="recomendado"):
     return {"inicio_id": a, "fim_id": b, "categoria": "chat_humor", "avaliacao": avaliacao,
-            "interesse": nota, "clareza": nota, "desfecho": nota, "motivo": "Pedido do chat seguido de resposta bem-humorada.", "fala_chave": "O chat pediu para apagar"}
+            "interesse": nota, "clareza": nota, "desfecho": nota, "motivo": "Pedido do chat seguido de resposta bem-humorada.", "titulo": "O chat pediu demais", "fala_chave": "O chat pediu para apagar"}
 
 
 def resposta(momentos):
@@ -44,6 +46,22 @@ class CuradoriaTests(unittest.TestCase):
             rel = curation.analisar_contexto({'duracao': 400, 'segmentos': segs}, 1, Execucao())
             self.assertEqual(cliente.return_value.chat.call_count, len(rel['janelas']))
             self.assertGreater(rel['selecionados'][0]['inicio'], 150)
+
+    def test_titulo_sugerido_chega_ao_corte_selecionado(self):
+        # O título vai no schema exigido do Ollama e segue do momento até o corte escolhido,
+        # que o pipeline grava no vídeo (Título no vídeo ligado na Marca do Canal).
+        self.assertIn('titulo', curation.Resposta.model_json_schema()['$defs']['Momento']['required'])
+        self.assertIn('titulo:', curation.PROMPT)
+        with patch.object(curation.ollama, 'Client') as cliente:
+            cliente.return_value.chat.return_value = resposta([momento('s000000', 's000002')])
+            rel = curation.analisar_contexto({'duracao': 40, 'segmentos': segmentos(4)}, 1, Execucao())
+        self.assertEqual(rel['prompt_versao'], 6)
+        self.assertEqual(rel['selecionados'][0]['titulo'], 'O chat pediu demais')
+
+    def test_resposta_sem_titulo_e_invalida(self):
+        sem_titulo = {k: v for k, v in momento('s000000', 's000002').items() if k != 'titulo'}
+        with self.assertRaises(ValidationError):
+            curation.Resposta.model_validate({'momentos': [sem_titulo]})
 
     def test_ids_inventados_nao_viram_cortes_aprovados(self):
         with patch.object(curation.ollama, 'Client') as cliente:

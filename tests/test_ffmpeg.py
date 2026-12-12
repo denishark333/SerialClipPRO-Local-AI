@@ -58,7 +58,7 @@ class FFmpegTests(unittest.TestCase):
             cliente = stack.enter_context(patch.object(curation.ollama, 'Client'))
             cliente.return_value.chat.return_value = {'message': {'content': json.dumps({'momentos': [{
                 'inicio_id': 's000001', 'fim_id': 's000002', 'categoria': 'chat_humor', 'avaliacao': 'recomendado',
-                'interesse': 4, 'clareza': 4, 'desfecho': 4, 'motivo': 'Pedido e resposta ao chat.', 'fala_chave': 'O chat pediu para apagar',
+                'interesse': 4, 'clareza': 4, 'desfecho': 4, 'motivo': 'Pedido e resposta ao chat.', 'titulo': 'O chat pediu para apagar', 'fala_chave': 'O chat pediu para apagar',
             }]})}}
             stack.enter_context(patch.object(pipeline, 'carregar_config_estudio', return_value={}))
             marca = root / 'marca.png'

@@ -154,7 +154,11 @@ class FonteTests(TestCase):
         linha = subtitles.linha_titulo('O {boss}\\caiu', 12.5, ligado)
         self.assertEqual(linha, 'Dialogue: 1,0:00:00.00,0:00:12.50,Default,,0,0,0,,'
                                 '{\\an5\\pos(192,72.000)\\fs26.4\\1c&H00FFFF&}O (boss)/caiu\n')
-        self.assertEqual(len(subtitles.texto_titulo('palavra ' * 20)), subtitles.LIMITE_TITULO)
+        # Longo demais: corta na última palavra inteira; sem espaços, corta no limite.
+        longo = subtitles.texto_titulo('palavra ' * 20)
+        self.assertLessEqual(len(longo), subtitles.LIMITE_TITULO)
+        self.assertEqual(longo, ' '.join(['palavra'] * 8))
+        self.assertEqual(len(subtitles.texto_titulo('x' * 100)), subtitles.LIMITE_TITULO)
 
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
     def test_titulo_aparece_na_altura_escolhida_mesmo_sem_legenda(self):
