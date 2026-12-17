@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import pt from '../src/i18n/pt.js';
 import en from '../src/i18n/en.js';
+import { CONVITES_RESOLVIDOS } from '../src/components/layout/convites.js';
 
 // A menor janela que o app aceita vem do próprio desktop.py (min_size), menos as bordas do Windows:
 // é o pior caso real. Se o mínimo mudar lá, o teste acompanha. Depois, 1100 (notebook pequeno com
@@ -100,7 +101,10 @@ async function conferirAlturaFixa(contexto, idioma, textos) {
   for (const [ia, estado] of Object.entries(IAS)) {
     const pagina = await contexto.newPage();
     // Cada IA começa do zero, sem o vídeo e a origem lembrados da anterior.
-    await pagina.addInitScript(() => { localStorage.clear(); localStorage.setItem('clippro_apoio_github', '1'); });
+    await pagina.addInitScript(convites => {
+      localStorage.clear();
+      for (const [chave, valor] of Object.entries(convites)) localStorage.setItem(chave, valor);
+    }, CONVITES_RESOLVIDOS);
     // Respostas de mentira: nada de abrir a janela de escolher arquivo nem de baixar o preview.
     await pagina.route('**/api/ia/estado', rota => rota.fulfill({ json: estado }));
     await pagina.route('**/api/selecionar-video', rota => rota.fulfill({ json: { caminho: 'C:/Videos/uma-live-com-nome-bem-comprido.mp4' } }));
@@ -174,10 +178,11 @@ try {
   for (const [idioma, textos] of Object.entries(IDIOMAS)) {
     for (const largura of LARGURAS) {
         const contexto = await navegador.newContext({ viewport: { width: largura, height: 768 } });
-        await contexto.addInitScript(() => {
-          localStorage.setItem('clippro_apoio_github', '1'); // sem o convite de apoio por cima da tela
+        await contexto.addInitScript(convites => {
+          // Sem os convites do sino por cima da tela.
+          for (const [chave, valor] of Object.entries(convites)) localStorage.setItem(chave, valor);
           // As abas conferem o painel completo (o padrão); o passo ① das etapas é conferido no fim (pipelineEtapas).
-        });
+        }, CONVITES_RESOLVIDOS);
         const pagina = await contexto.newPage();
         pagina.on('pageerror', erro => falhas.push(`${idioma} ${largura}px: erro na página: ${erro.message}`));
         await pagina.goto(URL_APP, { waitUntil: 'networkidle' });

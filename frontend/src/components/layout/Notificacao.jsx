@@ -2,12 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { useDialog } from './useDialog';
 import { BellIcon } from '../icons/Icons';
+import { CHAVE_APOIOU, CHAVE_FORK } from './convites';
 
-// Marcado em "Já apoiei": o aviso deixa de abrir sozinho ao abrir o app (o sino continua abrindo).
-const CHAVE_APOIOU = 'clippro_apoio_github';
-// O convite do fork: "feito" (Já fiz), "dispensado" (Não mostrar mais) ou "visto". Quem já deu a estrela vê o
-// painel abrir sozinho uma única vez por causa dele; quem resolveu (fez ou dispensou) não o vê abrir de novo.
-const CHAVE_FORK = 'clippro_fork_github';
 const URL_GITHUB = 'https://github.com/denishark333/SerialClipPRO-Local-AI';
 // Espera a tela montar antes de abrir sozinho, para a animação ser vista.
 const ESPERA_ABERTURA = 1200;
