@@ -25,8 +25,7 @@ const URL_APP = process.env.CLIPPRO_URL || 'http://127.0.0.1:8765';
 const LARGURAS = process.env.CLIPPRO_LARGURAS
   ? process.env.CLIPPRO_LARGURAS.split(',').map(Number)
   : [minimo - BORDAS_DA_JANELA, 1100, 1280, 1366];
-// Onde a altura dos cards muda (--altura-cards, no index.css) e as telas mais comuns: só as alturas.
-const LARGURAS_ALTURA = process.env.CLIPPRO_LARGURAS ? [] : [1440, 1536, 1620, 1880, 1920, 2560];
+// Onde a altura dos cards muda (--altura-cards, lido do index.css): cada degrau a partir daí.
 const IDIOMAS = { 'pt-BR': pt, en };
 const ABAS = ['pipeline', 'revisao', 'marca', 'social', 'copyright', 'passos', 'comoUsar', 'novidades'];
 
@@ -64,6 +63,13 @@ function cortados() {
 
 // Tela larga (a regra do useEstudioHorizontal): os três cards ficam lado a lado.
 const TELA_LARGA = 1280;
+// A prova das alturas roda uma vez por degrau de --altura-cards, na largura mais estreita dele: dentro do
+// degrau a altura é a mesma, e é na tela mais estreita que o texto quebra mais e tem mais dificuldade de caber.
+// Um degrau novo no index.css entra aqui sozinho.
+const DEGRAUS = [...readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+  .matchAll(/@media \(min-width: (\d+)px\) \{ :root \{ --altura-cards:/g)].map(m => Number(m[1]));
+if (!DEGRAUS.length) throw new Error('--altura-cards não encontrado no index.css');
+const LARGURAS_ALTURA = process.env.CLIPPRO_LARGURAS ? LARGURAS.filter(largura => largura >= TELA_LARGA) : [TELA_LARGA, ...DEGRAUS];
 const MODOS = ['hibrido', 'contexto', 'picos', 'manual'];
 
 function cards() {
@@ -197,7 +203,7 @@ try {
         conferidas += 1;
         await contexto.close();
     }
-    for (const largura of [...LARGURAS.filter(largura => largura >= TELA_LARGA), ...LARGURAS_ALTURA]) {
+    for (const largura of LARGURAS_ALTURA) {
       const contexto = await navegador.newContext({ viewport: { width: largura, height: 950 } });
       for (const problema of await conferirAlturaFixa(contexto, idioma, textos)) falhas.push(`${idioma} ${largura}px alturas: ${problema}`);
       conferidas += 1;
@@ -212,4 +218,4 @@ if (falhas.length) {
   console.error(falhas.join('\n'));
   process.exit(1);
 }
-console.log(`larguras ok: ${conferidas} telas (${[...LARGURAS, ...LARGURAS_ALTURA].join(', ')} px; PT e EN), nada cortado.`);
+console.log(`larguras ok: ${conferidas} telas (${LARGURAS.join(', ')} px; alturas em ${LARGURAS_ALTURA.join(', ')} px; PT e EN), nada cortado.`);
