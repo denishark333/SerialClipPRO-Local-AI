@@ -35,6 +35,11 @@
   --color-sombra-roxa: oklch(29.1% 0.149 302.717);
   --color-sombra-ciano: oklch(30.2% 0.056 229.695);
   --color-agulha: oklch(89.7% 0.196 126.665);
+  --color-chapa-alta: #3d4150;
+  --color-chapa-baixa: #171821;
+  --color-letra-1: #ffffff;
+  --color-letra-2: #aab6c8;
+  --color-letra-3: #e2e8f0;
   /* Texto. */
   --color-texto: #f8fafc;
   --color-forte: #ffffff;
@@ -117,6 +122,11 @@
     --color-sombra-roxa: #3b1d6e;
     --color-sombra-ciano: #164e63;
     --color-agulha: #65a30d;
+    --color-chapa-alta: #f4f6fa;
+    --color-chapa-baixa: #c9d1dd;
+    --color-letra-1: #2b2540;
+    --color-letra-2: #0b0816;
+    --color-letra-3: #3a3350;
     /* Texto. */
     --color-texto: #1e1633;
     --color-forte: #1e1633;
@@ -276,6 +286,11 @@
     --color-sombra-roxa: --theme(--color-sombra-roxa inline);
     --color-sombra-ciano: --theme(--color-sombra-ciano inline);
     --color-agulha: --theme(--color-agulha inline);
+    --color-chapa-alta: --theme(--color-chapa-alta inline);
+    --color-chapa-baixa: --theme(--color-chapa-baixa inline);
+    --color-letra-1: --theme(--color-letra-1 inline);
+    --color-letra-2: --theme(--color-letra-2 inline);
+    --color-letra-3: --theme(--color-letra-3 inline);
     --color-texto: --theme(--color-texto inline);
     --color-forte: --theme(--color-forte inline);
     --color-lima: --theme(--color-lima inline);

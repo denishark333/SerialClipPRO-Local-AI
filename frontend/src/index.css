@@ -250,6 +250,64 @@ body {
   .pipeline-source-panel { transition: none; transform: none; }
 }
 
+/* Metal líquido (versão e atualização, no topo): faixas de prata e cor correm sem parar na borda da chapa, e o
+   filtro #metal-liquido (MetalLiquido.jsx) as ondula. O miolo fica parado, para o texto ler bem: metal escuro
+   com letra prateada no tema escuro, prata com letra escura no claro. */
+@keyframes metal-corre { to { transform: translateX(150px); } }
+.chapa {
+  --cor-a: #a855f7;
+  --cor-b: #d8b4fe;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: 0 0 10px -2px var(--cor-a), 0 1px 3px rgb(0 0 0 / .35);
+}
+.chapa--atualizacao { --cor-a: #5fd80a; --cor-b: #b8ff66; }
+.chapa::before {
+  content: '';
+  position: absolute;
+  z-index: -1; /* entre o metal da borda e o texto */
+  inset: 2px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--color-chapa-alta), var(--color-chapa-baixa) 55%, var(--color-chapa-alta));
+  box-shadow: 0 0 0 1px rgb(15 23 42 / .4), inset 0 1px 0 rgb(255 255 255 / .18);
+}
+.chapa-letra {
+  background: linear-gradient(180deg, var(--color-letra-1) 20%, var(--color-letra-3) 46%, var(--color-letra-2) 54%, var(--color-letra-1) 82%);
+  background-clip: text;
+  color: transparent;
+}
+.chapa-metal { position: absolute; z-index: -2; inset: -14px; filter: url(#metal-liquido); }
+/* Um período do desenho tem 150 px na horizontal: ao andar 150 px, ele recomeça sem emenda. */
+.chapa-metal > i {
+  position: absolute;
+  inset: 0 0 0 -150px;
+  background: linear-gradient(100deg, #dfe5ee, #ffffff 10%, #f4f7fb 17%, #64748b 18.5%, #b9c4d3 21%, #ffffff 34%, var(--cor-b) 37%, var(--cor-a) 41%, var(--cor-a) 55%, var(--cor-b) 66%, #ffffff 69%, #ffffff 76%, #7b899e 77.5%, #c3cddb 81%, #dfe5ee) 0 0 / 150px 100%;
+  animation: metal-corre 3.6s linear infinite;
+}
+/* Com versão nova, a chapa inteira é da cor, e corre mais rápido. */
+.chapa--nova { box-shadow: 0 0 16px 1px var(--cor-a), 0 1px 3px rgb(0 0 0 / .35); }
+.chapa--nova .chapa-metal > i {
+  background-image: linear-gradient(100deg, #8df02c, #d9ffa8 10%, #ffffff 16%, #2f7d02 18%, #5fd80a 21%, #9bf53c 38%, #e9ffd0 47%, #ffffff 52%, #3f9604 54%, #66dd0f 58%, #b8ff66 76%, #ffffff 82%, #4fb806 84%, #8df02c);
+  animation-duration: 2.4s;
+}
+/* A moldura em relevo, por cima do metal. */
+.chapa::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / .35), inset 0 1px 0 rgb(255 255 255 / .6);
+}
+button.chapa { transition: filter .15s; }
+button.chapa:hover { filter: brightness(1.08) saturate(1.15); }
+button.chapa:focus-visible { outline: 2px solid var(--color-cyan-400); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .chapa-metal > i { animation: none; }
+}
+
 /* Aviso de Notificação: o painel sai do lado do sino e o sino balança quando ele abre sozinho;
    o desenho do botão Star pulsa para chamar o olhar. */
 @keyframes notificacao-entrada {

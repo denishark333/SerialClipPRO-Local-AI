@@ -51,7 +51,7 @@ export default {
     idiomaInterface: 'Idioma da interface',
     tema: 'Tema do app',
     temas: { claro: 'Tema claro', escuro: 'Tema escuro', sistema: 'Tema do sistema (acompanha o Windows)' },
-    verificarAtualizacoes: 'Verificar atualizações',
+    verificarAtualizacoes: 'Verificar Atualizações',
     atualizacaoDisponivel: 'Atualização {versao} disponível',
   },
   atualizacao: {
