@@ -1249,7 +1249,7 @@ export default {
         oQueMuda: 'A API Key escolhe os cortes e sugere o texto para publicar. A transcrição e a renderização continuam no seu PC.',
         ondeFica: 'A chave fica no Gerenciador de Credenciais do Windows. Ela não vai para logs, relatórios nem para o Copiar diagnóstico.',
         custo: 'A versão grátis tem limite de uso por minuto e por dia, definido pelo Google. Na paga, quem cobra é o Google, na sua conta.',
-        voltar: 'Para voltar à IA local, abra a aba IA local, escolha um modelo e clique em Selecionar. A chave continua guardada.',
+        voltar: 'A aba aberta é a IA em uso. Para voltar à IA local, é só abrir a aba IA local: a chave continua guardada.',
       },
     },
     consultandoOllama: 'Consultando o Ollama...',

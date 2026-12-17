@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, SecretStr
 
 from core import cofre, ia, registro
+from core.config import estado_lock, estado_pipeline
 from core.curation import testar_servico
 from core.provedores import PROVEDORES, ErroProvedor
 from core.textos import tr
@@ -20,6 +21,17 @@ class EscolhaServico(BaseModel):
     provedor: str
     modelo: str
     chave: SecretStr | None = None
+
+
+class EscolhaProvedor(BaseModel):
+    provedor: str
+
+
+def _recusar_durante_geracao():
+    """A IA de uma geração não muda no meio dela: o texto poderia sair do PC sem a pessoa esperar."""
+    with estado_lock:
+        if estado_pipeline.get('executando'):
+            raise HTTPException(409, tr('ia.geracao_em_andamento'))
 
 
 @router.get('')
@@ -63,6 +75,7 @@ def estado():
 @router.put('')
 def salvar(config: ia.ModeloLocal):
     """Usa um modelo do Ollama. As chaves dos serviços continuam guardadas."""
+    _recusar_durante_geracao()
     try:
         instalados = ia.modelos_instalados()
     except (httpx.HTTPError, ValueError) as erro:
@@ -70,6 +83,22 @@ def salvar(config: ia.ModeloLocal):
     if not any(ia.mesmo_modelo(m['nome'], config.modelo) for m in instalados):
         raise HTTPException(422, tr('ollama.nao_instalado', modelo=config.modelo))
     ia.salvar(ia.carregar().model_copy(update={'modelo': config.modelo, 'provedor': ia.LOCAL}))
+    return obter()
+
+
+@router.put('/provedor')
+def alternar(escolha: EscolhaProvedor):
+    """Alterna entre a IA local e um serviço com chave guardada, cada um com o modelo que já tinha.
+
+    Sem testar nada: a chave só foi guardada porque funcionou, e a geração confere a IA antes de começar.
+    """
+    _recusar_durante_geracao()
+    if escolha.provedor != ia.LOCAL:
+        if escolha.provedor not in PROVEDORES:
+            raise HTTPException(422, tr('provedor.desconhecido'))
+        if not ia.final_da_chave(escolha.provedor):
+            raise HTTPException(422, tr('provedor.sem_chave', nome=PROVEDORES[escolha.provedor]['nome']))
+    ia.salvar(ia.carregar().model_copy(update={'provedor': escolha.provedor}))
     return obter()
 
 
@@ -86,6 +115,7 @@ def _testar(provedor, modelo, chave):
 @router.put('/servico')
 def usar_servico(escolha: EscolhaServico):
     """Testa a chave com o modelo escolhido; só o que funcionou é guardado e passa a valer."""
+    _recusar_durante_geracao()
     if escolha.modelo not in PROVEDORES.get(escolha.provedor, {}).get('modelos', ()):
         raise HTTPException(422, tr('provedor.desconhecido'))
     try:
@@ -110,6 +140,7 @@ def usar_servico(escolha: EscolhaServico):
 @router.delete('/servico/{provedor}')
 def remover_chave(provedor: str):
     """Apaga a chave do cofre. Se o serviço estava em uso, a curadoria volta para a IA local."""
+    _recusar_durante_geracao()
     if provedor not in PROVEDORES:
         raise HTTPException(422, tr('provedor.desconhecido'))
     try:

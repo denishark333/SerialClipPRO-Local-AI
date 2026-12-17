@@ -101,6 +101,8 @@ TEXTOS = {
                                'Ollama did not respond. Open Ollama to choose an installed model.'),
     'ollama.nao_instalado': ('O modelo {modelo} não está instalado no Ollama.', 'The model {modelo} is not installed in Ollama.'),
     # --- IA por API Key ---
+    'ia.geracao_em_andamento': ('Há uma geração em andamento. Troque de IA quando ela terminar.',
+                                'A generation is running. Switch the AI when it finishes.'),
     'provedor.sem_chave': ('Falta a chave do {nome}. Cole a sua chave em Primeiros Passos.',
                            'The {nome} key is missing. Paste your key in First Steps.'),
     'provedor.chave': ('O {nome} não aceitou a chave. Confira se ela foi copiada inteira e se ainda está ativa.',

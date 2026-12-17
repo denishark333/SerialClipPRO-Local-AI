@@ -176,7 +176,8 @@ describe('Primeiros Passos: IA por API Key', () => {
       const caminho = String(url).replace(/^\/api/, '');
       if (method !== 'GET') pedidos.push({ metodo: method, caminho, corpo: body && JSON.parse(body) });
       if (method === 'PUT' && erro) return { ok: false, status: 422, json: async () => ({ detail: erro }) };
-      if (method === 'PUT') {
+      if (caminho === '/ia/provedor') atual = { ...atual, provedor: JSON.parse(body).provedor };
+      else if (method === 'PUT') {
         const { modelo, chave } = JSON.parse(body);
         atual = { ...atual, provedor: 'gemini', servicos: [{ ...GEMINI, modelo, chave_final: chave ? chave.slice(-4) : guardada }] };
       }
@@ -264,12 +265,50 @@ describe('Primeiros Passos: IA por API Key', () => {
     expect([painel('local').style.visibility, painel('chave').style.visibility]).toEqual(['', 'hidden']);
   });
 
-  it('com a API Key em uso, dá para voltar ao mesmo modelo local', async () => {
-    servico({ guardada: '7890', emUso: true });
+  const trocas = pedidos => pedidos.filter(p => p.caminho === '/ia/provedor').map(p => p.corpo.provedor);
+
+  it('abrir a aba já usa aquela IA, sem precisar confirmar', async () => {
+    const pedidos = servico({ guardada: '7890', emUso: true });
     renderizar(<StepsTab />);
     await screen.findByText('••••7890');
     fireEvent.click(aba('local'));
-    expect(screen.getByRole('button', { name: t('passos.selecionar') }).disabled).toBe(false);
+    await waitFor(() => expect(aba('local').textContent).toContain(t('passos.emUsoCurto')));
+    expect(aba('chave').textContent).not.toContain(t('passos.emUsoCurto'));
+    expect(screen.getByRole('button', { name: t('passos.selecionado') }).disabled).toBe(true);
+    fireEvent.click(aba('chave'));
+    await waitFor(() => expect(aba('chave').textContent).toContain(t('passos.emUsoCurto')));
+    expect(trocas(pedidos)).toEqual(['ollama', 'gemini']);
+  });
+
+  it('cliques seguidos valem na ordem e o último fica; a aba já em uso não pede nada', async () => {
+    const pedidos = servico({ guardada: '7890', emUso: true });
+    renderizar(<StepsTab />);
+    await screen.findByText('••••7890');
+    fireEvent.click(aba('chave'));
+    for (const id of ['local', 'chave', 'local']) fireEvent.click(aba(id));
+    await waitFor(() => expect(trocas(pedidos)).toEqual(['ollama', 'gemini', 'ollama']));
+    await waitFor(() => expect(aba('local').textContent).toContain(t('passos.emUsoCurto')));
+  });
+
+  it('sem chave guardada, abrir a API Key não tira a IA local de uso', async () => {
+    const pedidos = servico();
+    await abrir();
+    await Promise.resolve();
+    expect(trocas(pedidos)).toEqual([]);
+    expect(aba('local').textContent).toContain(t('passos.emUsoCurto'));
+  });
+
+  it('se a troca é recusada, avisa e o selo continua na IA em uso; as setas não trocam', async () => {
+    const pedidos = servico({ guardada: '7890', emUso: true, erro: 'Há uma geração em andamento' });
+    renderizar(<StepsTab />);
+    await screen.findByText('••••7890');
+    aba('chave').focus();
+    fireEvent.keyDown(aba('chave'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(aba('local'));
+    expect(trocas(pedidos)).toEqual([]);
+    fireEvent.click(aba('local'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Há uma geração em andamento');
+    expect(aba('chave').textContent).toContain(t('passos.emUsoCurto'));
   });
 });
 

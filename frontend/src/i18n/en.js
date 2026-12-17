@@ -1249,7 +1249,7 @@ export default {
         oQueMuda: 'The API key picks the clips and suggests the text to post. Transcription and rendering stay on your PC.',
         ondeFica: 'The key is kept in Windows Credential Manager. It never goes to logs, reports or Copy diagnostics.',
         custo: 'The free version has per-minute and per-day usage limits, set by Google. On the paid version, Google charges your account.',
-        voltar: 'To go back to the local AI, open the Local AI tab, choose a model and click Select. The key stays saved.',
+        voltar: 'The open tab is the AI in use. To go back to the local AI, just open the Local AI tab: the key stays saved.',
       },
     },
     consultandoOllama: 'Checking Ollama...',

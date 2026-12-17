@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { TituloCompacto } from '../layout/TituloCompacto';
@@ -13,14 +13,16 @@ const NOTAS = 'text-slate-400 border border-[#1f1633] rounded-lg p-3';
 
 const ABAS = ['local', 'chave'];
 
-/** As duas IAs possíveis da curadoria, no mesmo card: a local (Ollama) e a do serviço por API Key. */
+/**
+ * As duas IAs possíveis da curadoria, no mesmo card: a local (Ollama) e a do serviço por API Key. Abrir uma aba
+ * já usa aquela IA; por isso as setas do teclado só levam o foco, e Enter abre.
+ */
 function AbasIA({ aba, onAba, emUso }) {
   const { t } = useI18n();
   function teclado(event) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     event.preventDefault();
-    const outra = ABAS.find(id => id !== aba);
-    onAba(outra);
+    const outra = ABAS.find(id => `aba-ia-${id}` !== document.activeElement?.id);
     document.getElementById(`aba-ia-${outra}`)?.focus();
   }
   return (
@@ -65,6 +67,10 @@ function ModelCard() {
   const [atualizando, setAtualizando] = useState(false);
   // Sem escolha da pessoa, abre na IA que está em uso.
   const [abaEscolhida, setAba] = useState(null);
+  const [erroTroca, setErroTroca] = useState('');
+  // A última resposta do backend e a fila das trocas: cliques seguidos nas abas valem na ordem, e o último fica.
+  const atualRef = useRef(null);
+  const filaRef = useRef(Promise.resolve());
 
   async function carregar() {
     setAtualizando(true);
@@ -77,6 +83,27 @@ function ModelCard() {
   }
   // Perfil e descrição dos modelos vêm do backend no idioma da interface: recarrega ao trocar.
   useEffect(() => { const timer = setTimeout(carregar, 0); return () => clearTimeout(timer); }, [idioma]);
+
+  useEffect(() => { atualRef.current = info; }, [info]);
+
+  /** Abrir uma aba passa a usar a IA dela. Sem chave guardada, a aba só mostra como criar uma. */
+  function abrirAba(id) {
+    setAba(id); setErroTroca(''); setMensagem('');
+    filaRef.current = filaRef.current.then(async () => {
+      const dados = atualRef.current;
+      const provedor = id === 'local' ? 'ollama' : dados?.servicos?.find(s => s.chave_final)?.id;
+      if (!dados || !provedor || provedor === dados.provedor) return;
+      try {
+        const novo = await (await apiFetch('/ia/provedor', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provedor }),
+        })).json();
+        atualRef.current = novo;
+        setInfo(novo);
+        setEscolhido(novo.modelo_id);
+        avisarMudancaDaIA();
+      } catch (e) { setErroTroca(e.message); }
+    });
+  }
 
   async function salvar() {
     setSalvando(true); setMensagem('');
@@ -121,7 +148,8 @@ function ModelCard() {
         </button>
         {botaoAtualizar}</>}
       </div>
-      <AbasIA aba={aba} onAba={setAba} emUso={info ? (porChave ? 'chave' : 'local') : null} />
+      <AbasIA aba={aba} onAba={abrirAba} emUso={info ? (porChave ? 'chave' : 'local') : null} />
+      <p role="alert" className="text-amber-400 empty:hidden">{erroTroca}</p>
       <div className="grid">
         <PainelIA id="chave" aba={aba}>
           {(info?.servicos || []).map(servico => (

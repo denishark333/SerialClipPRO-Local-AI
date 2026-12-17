@@ -419,6 +419,35 @@ class ServicoNaApiTests(unittest.TestCase):
                 self.assertEqual(resposta.status_code, 422)
         self.assertEqual((self.pedidos, self.guardadas), ([], {}))
 
+    def alternar(self, provedor):
+        return self.client.put('/api/ia/provedor', json={'provedor': provedor})
+
+    def test_alternar_mantem_o_modelo_de_cada_ia_e_nao_chama_o_servico(self):
+        self.assertEqual(self.alternar('gemini').status_code, 422, 'sem chave guardada')
+        self.assertEqual(ia.carregar().provedor, ia.LOCAL)
+        self.usar('gemini-3.5-flash-lite', chave=CHAVE)
+        self.pedidos.clear()
+        self.assertEqual(self.alternar('ollama').json()['provedor'], 'ollama')
+        self.assertEqual(ia.modelo(), 'gemma4:12b')
+        self.assertEqual(self.alternar('gemini').json()['provedor'], 'gemini')
+        self.assertEqual(ia.modelo(), 'gemini-3.5-flash-lite')
+        self.assertEqual(self.alternar('do-futuro').status_code, 422)
+        self.assertEqual(self.pedidos, [])
+
+    def test_volta_para_a_ia_local_mesmo_com_o_ollama_fechado(self):
+        self.usar(chave=CHAVE)
+        with patch.object(ia, 'modelos_instalados', side_effect=httpx.ConnectError('fechado')):
+            self.assertEqual(self.alternar('ollama').status_code, 200)
+        self.assertEqual(ia.carregar().provedor, ia.LOCAL)
+
+    def test_a_ia_nao_muda_no_meio_de_uma_geracao(self):
+        self.usar(chave=CHAVE)
+        with patch.dict('core.config.estado_pipeline', {'executando': True}):
+            respostas = [self.alternar('ollama'), self.usar(), self.client.put('/api/ia', json={'modelo': 'gemma4:12b'}),
+                         self.client.delete('/api/ia/servico/gemini')]
+        self.assertEqual([r.status_code for r in respostas], [409] * 4)
+        self.assertEqual((ia.carregar().provedor, self.guardadas), ('gemini', {'gemini': CHAVE}))
+
     def test_remover_a_chave_volta_para_a_ia_local(self):
         self.usar(chave=CHAVE)
         resposta = self.client.delete('/api/ia/servico/gemini')
