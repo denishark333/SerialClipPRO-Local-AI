@@ -1,9 +1,14 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api';
 import { ordenarPelaNota } from '../../notaCorte';
 import { useDialog } from '../layout/useDialog';
 import { useI18n } from '../../i18n/useI18n';
 import { CartaoCorte } from './CartaoCorte';
+import { PreviaCorte } from './PreviaCorte';
+
+// O mouse precisa parar no vídeo para a prévia abrir, e tem um instante para ir do card até ela.
+const ESPERA_ABRIR = 450;
+const ESPERA_FECHAR = 200;
 
 // Galeria dos cortes prontos: ordenação pela nota, seleção (com Ctrl e Shift), exportar, excluir e abrir a pasta.
 export function GaleriaCortes({
@@ -44,6 +49,32 @@ export function GaleriaCortes({
   };
   // Shift + clique selecionaria o texto da página entre os cliques.
   const semSelecionarTexto = (event) => { if (event.shiftKey && !naJanela(event)) event.preventDefault(); };
+
+  // Prévia do corte ao lado do card: uma só por vez. ``fixa`` é a aberta por clique ou teclado.
+  const [previa, setPrevia] = useState(null);
+  const relogio = useRef(null);
+  const agendar = (acao, espera) => { clearTimeout(relogio.current); relogio.current = setTimeout(acao, espera); };
+  useEffect(() => () => clearTimeout(relogio.current), []);
+  const fecharPrevia = () => {
+    clearTimeout(relogio.current);
+    // Quem abriu pelo teclado volta para o mesmo botão.
+    if (previa?.fixa) previa.card.querySelector('button[aria-haspopup]')?.focus({ preventScroll: true });
+    setPrevia(null);
+  };
+  const abrirPrevia = (url, card) => {
+    clearTimeout(relogio.current);
+    card.querySelector('video')?.pause();
+    setPrevia({ url, card, fixa: true });
+  };
+  const entrarNoVideo = (event, url) => {
+    const card = event.currentTarget.parentElement;
+    const video = event.currentTarget.querySelector('video');
+    if (event.pointerType !== 'mouse' || previa?.fixa) return;
+    if (previa?.url === url) { clearTimeout(relogio.current); return; }
+    // Com o vídeo do próprio card tocando, a prévia só atrapalharia.
+    agendar(() => { if (video.paused) setPrevia({ url, card, fixa: false }); }, ESPERA_ABRIR);
+  };
+  const sairDaPrevia = () => { if (!previa?.fixa) agendar(() => setPrevia(null), ESPERA_FECHAR); };
 
   const abrirPastaExportados = async () => {
     try {
@@ -129,7 +160,8 @@ export function GaleriaCortes({
       <div className="clip-gallery-grid">
         {videosExibidos.map(vidUrl => (
           <CartaoCorte key={vidUrl} vidUrl={vidUrl} detalhesClips={detalhesClips} selecionados={selecionados}
-            cliqueNoCorte={cliqueNoCorte} semSelecionarTexto={semSelecionarTexto} marcarCorte={marcarCorte} />
+            cliqueNoCorte={cliqueNoCorte} semSelecionarTexto={semSelecionarTexto} marcarCorte={marcarCorte}
+            abrirPrevia={abrirPrevia} entrarNoVideo={entrarNoVideo} sairDoVideo={sairDaPrevia} />
         ))}
         {statusInfo.videos.length === 0 && (
           <div className="text-center py-16 border border-dashed border-[#1b1528] rounded-xl col-span-full bg-[#0e0a1a]/50">
@@ -138,6 +170,8 @@ export function GaleriaCortes({
           </div>
         )}
       </div>
+      {previa && statusInfo.videos.includes(previa.url) && <PreviaCorte url={previa.url} card={previa.card} fixa={previa.fixa}
+        curadoria={detalhesClips[previa.url]} onEntrar={() => clearTimeout(relogio.current)} onSair={sairDaPrevia} onFechar={fecharPrevia} />}
     </div>
   );
 }

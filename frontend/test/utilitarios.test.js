@@ -28,7 +28,7 @@ describe('clipIdentity', () => {
   });
 
   it('arquivo fora do padrão mostra o nome, sem número', () => {
-    expect(clipIdentity('/exportados/meu video.mp4', t)).toEqual({ titulo: 'meu video.mp4', sessao: 'corte.arquivoSalvo:{}', numero: null });
+    expect(clipIdentity('/exportados/meu video.mp4', t)).toEqual({ titulo: 'meu video.mp4', quando: 'corte.arquivoSalvo:{}', sessao: 'corte.arquivoSalvo:{}', numero: null });
   });
 });
 

@@ -96,7 +96,7 @@ export function TextoPublicacao({ nome, rotulo }) {
   return (
     <>
       <button type="button" onClick={abrir}
-        className="w-full rounded-md border border-cyan-400/50 bg-cyan-950/20 px-2 py-1.5 text-[11px] font-bold text-cyan-200 transition hover:border-cyan-300 hover:bg-cyan-950/40">
+        className="botao-metal w-full rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-200">
         {t('publicacao.abrir')}
       </button>
       <dialog ref={janela} onCancel={e => { e.preventDefault(); salvar(); setAberto(false); }} aria-labelledby={`${id}-janela`}

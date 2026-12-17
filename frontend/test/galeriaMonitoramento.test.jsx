@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { GaleriaCortes } from '../src/components/pipeline/GaleriaCortes';
+import { lugarDaPrevia } from '../src/lugarDaPrevia';
 import { PainelMonitoramento } from '../src/components/pipeline/PainelMonitoramento';
 import { ComProvedores, fetchFalso, renderizar } from './telas';
 
@@ -73,7 +74,7 @@ const CORTES = [
 ];
 const DETALHES = {
   [CORTES[0]]: { avaliacao: 'revisar', interesse: 4, clareza: 5, desfecho: 5, motivo: 'Começo lento.' },
-  [CORTES[1]]: { avaliacao: 'recomendado', interesse: 9, clareza: 9, desfecho: 8, motivo: 'Jogada decisiva.' },
+  [CORTES[1]]: { avaliacao: 'recomendado', interesse: 9, clareza: 9, desfecho: 8, motivo: 'Jogada decisiva.', fala_chave: 'Olha isso!' },
   [CORTES[2]]: { avaliacao: 'sugestao', motivo: 'Pico de volume.' },
 };
 
@@ -101,11 +102,78 @@ describe('Pipeline: galeria de cortes', () => {
     expect(screen.getByRole('button', { name: 'Selecionar todos' }).disabled).toBe(true);
   });
 
-  it('mostra cada corte com a avaliação e a nota da IA', () => {
+  it('mostra cada corte com o selo e a nota da IA, sem o texto da avaliação no card', () => {
     renderizar(<Galeria />);
     expect(titulos()).toEqual(['Corte #1', 'Corte #2', 'Corte #3', 'Corte #4']);
     expect(within(cartoes()[1]).getByText('Recomendado')).toBeTruthy();
-    expect(within(cartoes()[1]).getByText('Jogada decisiva.')).toBeTruthy();
+    expect(screen.queryByText('Jogada decisiva.')).toBeNull();
+    // No rodapé só a data e a hora, sem o código da geração.
+    expect(within(cartoes()[1]).getByText('07/12/2026 10:15:00')).toBeTruthy();
+    expect(within(cartoes()[1]).getByRole('button', { name: 'Texto para publicar' })).toBeTruthy();
+  });
+
+  describe('prévia do corte', () => {
+    const areaDoVideo = indice => cartoes()[indice].querySelector('video').parentElement;
+    const passar = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+    afterEach(() => vi.useRealTimers());
+
+    it('o mouse parado no vídeo abre a prévia com a avaliação; sair fecha, e ir até ela não', () => {
+      vi.useFakeTimers();
+      renderizar(<Galeria />);
+      fireEvent.pointerEnter(areaDoVideo(1), { pointerType: 'mouse' });
+      passar(300);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      passar(200);
+      const previa = screen.getByRole('dialog', { name: 'Prévia do Corte #2' });
+      for (const texto of ['Recomendado', 'Interesse', '8/5', 'Jogada decisiva.', 'Olha isso!']) expect(within(previa).getByText(texto)).toBeTruthy();
+      expect(previa.querySelector('video').getAttribute('src')).toContain(CORTES[1]);
+      expect(previa.querySelector('video').muted).toBe(true);
+      fireEvent.pointerLeave(areaDoVideo(1));
+      fireEvent.pointerEnter(previa);
+      passar(1000);
+      expect(screen.queryByRole('dialog')).not.toBeNull();
+      fireEvent.pointerLeave(previa);
+      passar(300);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('passar rápido, tocar na tela ou já estar assistindo no card não abre', () => {
+      vi.useFakeTimers();
+      renderizar(<Galeria />);
+      fireEvent.pointerEnter(areaDoVideo(0), { pointerType: 'mouse' });
+      passar(200);
+      fireEvent.pointerLeave(areaDoVideo(0));
+      fireEvent.pointerEnter(areaDoVideo(1), { pointerType: 'touch' });
+      Object.defineProperty(areaDoVideo(2).querySelector('video'), 'paused', { value: false });
+      fireEvent.pointerEnter(areaDoVideo(2), { pointerType: 'mouse' });
+      passar(1000);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('clicar no selo mantém aberta até fechar ou apertar Esc', () => {
+      vi.useFakeTimers();
+      vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+      renderizar(<Galeria />);
+      const selo = within(cartoes()[1]).getByRole('button', { name: 'Recomendado. Ver avaliação' });
+      fireEvent.click(selo);
+      fireEvent.pointerLeave(screen.getByRole('dialog'));
+      passar(1000);
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(selo);
+      fireEvent.click(selo);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(contador()).toBe('0 de 4 selecionados');
+    });
+
+    it('fica ao lado do card, no lado em que couber, sem sair da tela', () => {
+      const tela = { width: 1400, height: 800 };
+      const previa = { width: 600, height: 560 };
+      expect(lugarDaPrevia({ left: 100, right: 300, top: 50 }, previa, tela)).toEqual({ left: 312, top: 50 });
+      expect(lugarDaPrevia({ left: 1000, right: 1200, top: 700 }, previa, tela)).toEqual({ left: 388, top: 228 });
+      expect(lugarDaPrevia({ left: 300, right: 500, top: -90 }, previa, { width: 900, height: 800 })).toEqual({ left: 288, top: 12 });
+    });
   });
 
   it('Ordenar por nota põe a maior nota primeiro e os sem nota no fim', () => {

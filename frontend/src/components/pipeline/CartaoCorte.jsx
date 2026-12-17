@@ -1,33 +1,28 @@
 import { MEDIA_BASE_URL } from '../../api';
 import { clipIdentity } from '../../clipIdentity';
-import { notaDoCorte } from '../../notaCorte';
+import { notaDoCorte, rotuloDaAvaliacao } from '../../notaCorte';
 import { CirculoNota } from '../layout/CirculoNota';
 import { useDialog } from '../layout/useDialog';
 import { useI18n } from '../../i18n/useI18n';
 import { TextoPublicacao } from './TextoPublicacao';
 import { NavIcon } from '../icons/Icons';
 
-// Um corte da galeria: avaliação e nota da IA, o vídeo, a seleção e o botão Baixar.
-export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte, semSelecionarTexto, marcarCorte }) {
+// Um corte da galeria: selo e nota da IA, o vídeo, a seleção e os botões. A avaliação completa fica na prévia.
+export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte, semSelecionarTexto, marcarCorte, abrirPrevia, entrarNoVideo, sairDoVideo }) {
   const { notify } = useDialog();
   const { t } = useI18n();
+  const curadoria = detalhesClips[vidUrl];
   return (
     <div onClickCapture={event => cliqueNoCorte(event, vidUrl)} onMouseDown={semSelecionarTexto}
       className={`bg-[#0e0a1a] border p-3 rounded-xl flex flex-col gap-2.5 shadow-lg transition-all group ${selecionados[vidUrl] ? 'border-[#b3ff33] bg-[#12101e]' : 'border-[#1b1528] hover:border-[#9333ea]'}`}>
-      {detalhesClips[vidUrl] && (() => {
-        const nota = notaDoCorte(detalhesClips[vidUrl]);
-        return <div className="flex items-start justify-between gap-2 text-xs text-slate-300">
-          <div className="min-w-0">
-            <strong>{['recomendado', 'revisar', 'sugestao'].includes(detalhesClips[vidUrl].avaliacao) ? t(`pipeline.avaliacao.${detalhesClips[vidUrl].avaliacao}`) : t('pipeline.avaliacao.curadoria')}</strong>
-            <details className="mt-1"><summary className="cursor-pointer text-cyan-300">{t('pipeline.verAvaliacao')}</summary>
-              {nota && <p className="mt-2 font-semibold text-slate-200">{t('pipeline.notasParciais', { interesse: nota.interesse, clareza: nota.clareza, desfecho: nota.desfecho })}</p>}
-              <p className="mt-2 leading-relaxed">{detalhesClips[vidUrl].motivo}</p>
-            </details>
-          </div>
-          <CirculoNota nota={nota} t={t} />
-        </div>;
-      })()}
-      <div className="relative rounded-lg overflow-hidden bg-black aspect-[9/16] shadow-inner w-full border border-[#1f1633]">
+      {curadoria && <button type="button" onClick={event => abrirPrevia(vidUrl, event.currentTarget.parentElement)}
+        aria-haspopup="dialog" aria-label={`${rotuloDaAvaliacao(curadoria, t)}. ${t('pipeline.verAvaliacao')}`} title={t('pipeline.verAvaliacao')}
+        className="flex min-h-9 items-center justify-between gap-2 rounded-lg text-left text-xs font-bold text-slate-300 transition hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-400">
+        {rotuloDaAvaliacao(curadoria, t)}
+        <CirculoNota nota={notaDoCorte(curadoria)} t={t} />
+      </button>}
+      <div onPointerEnter={event => entrarNoVideo(event, vidUrl)} onPointerLeave={sairDoVideo}
+        className="relative rounded-lg overflow-hidden bg-black aspect-[9/16] shadow-inner w-full border border-[#1f1633]">
         <video data-clip-url={vidUrl}
           controls 
           preload="metadata" 
@@ -72,14 +67,13 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
            {t('pipeline.baixar')}
         </a>
       </div>
-      <p className="text-[10px] text-slate-400">{clipIdentity(vidUrl, t).sessao}</p>
+      <p className="text-[10px] text-slate-400">{clipIdentity(vidUrl, t).quando}</p>
       {/* Atalhos para a Revisão e a Edição, já com este corte aberto. */}
       <div className="grid grid-cols-2 gap-1.5">
-        {[['revisao', 'revisarCurto', 'border-purple-400/50 bg-purple-800/70 hover:bg-purple-600'],
-          ['edicao', 'editarCurto', 'border-cyan-400/50 bg-gradient-to-r from-cyan-800 to-blue-800 hover:brightness-125']].map(([pagina, rotulo, cor]) => (
+        {[['revisao', 'revisarCurto'], ['edicao', 'editarCurto']].map(([pagina, rotulo]) => (
           <button key={pagina} type="button" aria-label={t(`${pagina}.abrirDe`, { nome: vidUrl.split('/').pop() })}
             onClick={() => window.dispatchEvent(new CustomEvent('clippro:abrir-corte', { detail: { pagina, nome: vidUrl.split('/').pop() } }))}
-            className={`flex items-center justify-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold text-slate-100 transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${cor}`}>
+            className="botao-metal flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-200">
             <NavIcon nome={pagina} className="h-3.5 w-3.5 shrink-0" />{t(`pipeline.${rotulo}`)}
           </button>
         ))}

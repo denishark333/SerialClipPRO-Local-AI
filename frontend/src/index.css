@@ -343,3 +343,25 @@ select:-webkit-autofill {
    dos controles (cerca de 570 px no pior caso, com a Velocidade aberta), para a aba caber sem rolar. */
 .efeitos-previa { max-height: 42vh; }
 @media (min-width: 1024px) { .efeitos-previa { max-height: clamp(170px, calc(96vh - 570px), 46vh); } }
+
+/* Botão neutro do app: fundo escuro com a borda no prata metálico dos ícones. */
+.botao-metal {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#151022, #151022) padding-box,
+    linear-gradient(135deg, #64748b, #e2e8f0 25%, #94a3b8 50%, #cbd5e1 72%, #64748b) border-box;
+  cursor: pointer;
+  transition: color 0.15s, filter 0.15s;
+}
+
+.botao-metal:hover {
+  background:
+    linear-gradient(#251c3b, #251c3b) padding-box,
+    linear-gradient(135deg, #94a3b8, #ffffff 25%, #cbd5e1 50%, #ffffff 72%, #94a3b8) border-box;
+  color: #ffffff;
+}
+
+.botao-metal:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 1px;
+}

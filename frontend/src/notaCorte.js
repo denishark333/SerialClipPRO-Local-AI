@@ -8,6 +8,10 @@ export function notaDoCorte(curadoria) {
   return { valor: Math.round(bruta / 2), bruta, interesse, clareza, desfecho };
 }
 
+// O selo da IA por extenso: Recomendado, Para revisar, Sugestão automática ou, nos cortes antigos, Curadoria.
+export const rotuloDaAvaliacao = (curadoria, t) =>
+  t(`pipeline.avaliacao.${['recomendado', 'revisar', 'sugestao'].includes(curadoria.avaliacao) ? curadoria.avaliacao : 'curadoria'}`);
+
 // 0 a 3 vermelho, 4 a 7 amarelo, 8 a 10 verde (nos tons do app).
 export const corDaNota = (valor) => (valor <= 3 ? 'border-rose-400 bg-rose-950/50 text-rose-200'
   : valor <= 7 ? 'border-amber-300 bg-amber-950/40 text-amber-200' : 'border-lime-300 bg-lime-950/40 text-lime-200');

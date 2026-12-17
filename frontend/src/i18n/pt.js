@@ -394,7 +394,12 @@ export default {
     },
     ordenarPorNota: 'Ordenar por nota',
     notaTitulo: 'Nota da IA: {nota}/10',
-    notasParciais: 'Interesse {interesse}/5 · Clareza {clareza}/5 · Desfecho {desfecho}/5',
+    interesse: 'Interesse',
+    clareza: 'Clareza',
+    desfecho: 'Desfecho',
+    previa: 'Prévia do {corte}',
+    oQueAcontece: 'O que acontece',
+    falaMarcante: 'Fala marcante',
     verAvaliacao: 'Ver avaliação',
     semVideo: 'O seu navegador não suporta vídeos.',
     videoSalvo: 'Vídeo salvo em:\n{caminho}',
@@ -774,7 +779,7 @@ export default {
         },
         avaliacao: {
           pergunta: 'O que significam Recomendado, Para revisar e Sugestão automática?',
-          resposta: 'Recomendado é um corte que a IA postaria hoje. Para revisar tem potencial, mas vale assistir antes. Sugestão automática aparece quando a IA não aprovou nenhum trecho: o app sugere os momentos com mais sinais (ritmo de fala, termos e foco que você informou) para você decidir. Ver avaliação mostra o motivo. A seção Avaliação dos Cortes explica a nota de 0 a 10.',
+          resposta: 'Recomendado é um corte que a IA postaria hoje. Para revisar tem potencial, mas vale assistir antes. Sugestão automática aparece quando a IA não aprovou nenhum trecho: o app sugere os momentos com mais sinais (ritmo de fala, termos e foco que você informou) para você decidir. Para ver o motivo, pare o mouse sobre o vídeo ou clique no selo. A seção Avaliação dos Cortes explica a nota de 0 a 10.',
         },
         menosCortes: {
           pergunta: 'Pedi 20 cortes e vieram menos. É erro?',
@@ -1046,7 +1051,7 @@ export default {
         },
         porque: {
           titulo: '② Veja o porquê',
-          texto: 'Em Ver avaliação ficam as notas parciais, de 0 a 5 (interesse, clareza e desfecho), e o motivo escrito pela IA: o que acontece no trecho e por que ele funciona, ou não, sozinho.',
+          texto: 'Pare o mouse sobre o vídeo, ou clique no selo, para abrir a prévia do corte. Ao lado do vídeo ficam as notas parciais, de 0 a 5 (interesse, clareza e desfecho), o que acontece no trecho, escrito pela IA, e a fala mais marcante.',
         },
         ordenar: {
           titulo: '③ Ordene e escolha',
@@ -1450,7 +1455,7 @@ export default {
     canaisOficiais: 'Canais oficiais',
   },
   publicacao: {
-    abrir: '📝 Texto para publicar',
+    abrir: 'Texto para publicar',
     titulo: 'Texto para publicar',
     dica: 'Título, descrição e hashtags para colar no YouTube, TikTok e Instagram. A IA lê a fala deste corte e sugere; edite à vontade. Tudo fica salvo com o corte.',
     sugerir: '✨ Sugerir com a IA',

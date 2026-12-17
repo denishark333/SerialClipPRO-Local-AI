@@ -394,7 +394,12 @@ export default {
     },
     ordenarPorNota: 'Sort by score',
     notaTitulo: 'AI score: {nota}/10',
-    notasParciais: 'Interest {interesse}/5 · Clarity {clareza}/5 · Payoff {desfecho}/5',
+    interesse: 'Interest',
+    clareza: 'Clarity',
+    desfecho: 'Payoff',
+    previa: '{corte} preview',
+    oQueAcontece: 'What happens',
+    falaMarcante: 'Key line',
     verAvaliacao: 'Show evaluation',
     semVideo: 'Your browser does not support video.',
     videoSalvo: 'Video saved to:\n{caminho}',
@@ -760,7 +765,7 @@ export default {
         },
         galeria: {
           titulo: '③ Gallery and export',
-          texto: 'Clips show up in the gallery with the AI\'s evaluation; Sort by score puts the best first. Select them with the checkbox, Ctrl + click (one by one) or Shift + click (a range). Export Selected copies the files to the safe folder, and Open folder shows that folder in File Explorer. Text to post suggests a title, description and hashtags; to fix a clip, use Clip Review.',
+          texto: 'Clips show up in the gallery with the AI\'s evaluation; Sort by score puts the best first. Select them with the checkbox, Ctrl + click (one by one) or Shift + click (a range). Export Selected copies the files to the safe folder, and Open folder shows that folder in File Explorer. Text to Post suggests a title, description and hashtags; to fix a clip, use Clip Review.',
         },
       },
       duvidas: {
@@ -774,7 +779,7 @@ export default {
         },
         avaliacao: {
           pergunta: 'What do Recommended, To review and Automatic suggestion mean?',
-          resposta: 'Recommended is a clip the AI would post today. To review has potential, but is worth watching first. Automatic suggestion appears when the AI approved no moment: the app suggests the stretches with the most signals (speech pace, the terms and focus you gave) for you to decide. Show evaluation tells you why. The Clip Ratings section explains the 0 to 10 score.',
+          resposta: 'Recommended is a clip the AI would post today. To review has potential, but is worth watching first. Automatic suggestion appears when the AI approved no moment: the app suggests the stretches with the most signals (speech pace, the terms and focus you gave) for you to decide. To see why, rest the mouse on the video or click the label. The Clip Ratings section explains the 0 to 10 score.',
         },
         menosCortes: {
           pergunta: 'I asked for 20 clips and got fewer. Is that an error?',
@@ -1046,7 +1051,7 @@ export default {
         },
         porque: {
           titulo: '② See why',
-          texto: 'Show evaluation holds the partial scores, from 0 to 5 (interest, clarity and payoff), and the reason written by the AI: what happens in the clip and why it works, or not, on its own.',
+          texto: 'Rest the mouse on the video, or click the label, to open the clip preview. Next to the video are the partial scores, from 0 to 5 (interest, clarity and payoff), what happens in the clip, written by the AI, and the key line.',
         },
         ordenar: {
           titulo: '③ Sort and pick',
@@ -1181,12 +1186,12 @@ export default {
         },
         enviar: {
           titulo: '③ Upload',
-          texto: 'On the site, click to upload a video. The file picker already opens in Cortes_Exportados: pick the clip and finish publishing on the site itself. For the title, description and hashtags, use the clip\'s Text to post button in the gallery: the AI suggests them and you copy.',
+          texto: 'On the site, click to upload a video. The file picker already opens in Cortes_Exportados: pick the clip and finish publishing on the site itself. For the title, description and hashtags, use the clip\'s Text to Post button in the gallery: the AI suggests them and you copy.',
         },
       },
       duvidas: {
         texto: {
-          pergunta: 'Where does the Text to post come from?',
+          pergunta: 'Where does the Text to Post come from?',
           resposta: 'From Ollama, the same one used for curation: it reads what is said in the clip and suggests a title, description and hashtags in the stream\'s language, also using the game terms from the advanced settings. It only runs when you click Suggest, with generation stopped. Everything is editable and saved with the clip; Suggest again replaces the text, and Back to the previous text undoes it. For a clip with almost no speech, write your own.',
         },
         sessao: {
@@ -1450,8 +1455,8 @@ export default {
     canaisOficiais: 'Official channels',
   },
   publicacao: {
-    abrir: '📝 Text to post',
-    titulo: 'Text to post',
+    abrir: 'Text to Post',
+    titulo: 'Text to Post',
     dica: 'Title, description and hashtags to paste on YouTube, TikTok and Instagram. The AI reads what is said in this clip and suggests them; edit freely. Everything is saved with the clip.',
     sugerir: '✨ Suggest with AI',
     sugerirDeNovo: '✨ Suggest again',
@@ -1474,7 +1479,7 @@ export default {
     passos: {
       exportar: { titulo: '① Export', texto: 'In the gallery, select the clips and click Export Selected.' },
       abrir: { titulo: '② Open the platform', texto: 'Click Open site. The first time, sign in to your account.' },
-      enviar: { titulo: '③ Upload', texto: 'When you upload on the site, the file picker already opens in the exported clips folder. Each clip\'s title, description and hashtags are under the Text to post button, in the gallery.' },
+      enviar: { titulo: '③ Upload', texto: 'When you upload on the site, the file picker already opens in the exported clips folder. Each clip\'s title, description and hashtags are under the Text to Post button, in the gallery.' },
     },
     abrirPasta: 'Open Exported folder',
     resumos: {

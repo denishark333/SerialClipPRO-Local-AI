@@ -25,7 +25,7 @@ function api(rotas) {
 }
 
 async function abrir() {
-  fireEvent.click(screen.getByRole('button', { name: '📝 Texto para publicar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Texto para publicar' }));
   return screen.findByRole('dialog', { name: 'Texto para publicar' });
 }
 
