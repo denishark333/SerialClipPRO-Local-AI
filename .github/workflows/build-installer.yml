@@ -107,7 +107,7 @@ jobs:
       - name: Backend and installer tests
         run: |
           # Match the existing test workflow's Windows console encoding.
-          & build-env/Scripts/python.exe -m unittest discover -s tests -v
+          & build-env/Scripts/python.exe -m unittest discover -s tests -t . -v
           if ($LASTEXITCODE -ne 0) { throw 'Backend or installer tests failed.' }
 
       - name: Build unsigned validation installer

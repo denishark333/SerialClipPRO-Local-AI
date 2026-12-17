@@ -102,4 +102,4 @@ jobs:
           # The assertions expect the Portuguese messages. No PYTHONUTF8 on purpose: the console stays cp1252,
           # so a character it cannot print (an emoji in a log line) fails here instead of on someone's PC.
           CLIPPRO_IDIOMA: pt-BR
-        run: python -m unittest discover -s tests -v
+        run: python -m unittest discover -s tests -t . -v
