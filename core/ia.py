@@ -147,7 +147,8 @@ def cliente_do_servico(provedor, chave, timeout):
     dados = provedores.PROVEDORES[provedor]
     if not chave:
         raise provedores.ErroProvedor("sem_chave", dados["nome"])
-    return provedores.ClienteCompativel(dados["nome"], dados["endereco"], chave, timeout, extra=dados.get("extra"))
+    return provedores.ClienteCompativel(dados["nome"], dados["endereco"], chave, timeout, extra=dados.get("extra"),
+                                        por_minuto=dados.get("por_minuto"))
 
 
 def salvar(config):

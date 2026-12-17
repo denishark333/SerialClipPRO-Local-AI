@@ -6,6 +6,7 @@ sempre exigido do serviço: sem ele, os modelos esquecem campos.
 """
 import math
 import re
+import time
 
 import httpx
 import ollama
@@ -15,7 +16,7 @@ from core.erros import ErroEsperado
 from core.textos import tr
 
 #: Endereço e modelos avaliados de cada serviço, com o nome e o perfil de cada um. O primeiro modelo é o padrão.
-#: ``extra`` vai em todo pedido do serviço.
+#: ``extra`` vai em todo pedido do serviço; ``por_minuto`` é quantos pedidos ele aceita por minuto.
 PROVEDORES = {
     'gemini': {'nome': 'Gemini', 'endereco': 'https://generativelanguage.googleapis.com/v1beta/openai',
                'modelos': {'gemini-3.1-flash-lite': ('Gemini 3.1 Flash-Lite', 'Recomendado'),
@@ -24,15 +25,17 @@ PROVEDORES = {
     # Sem desligar o raciocínio, o modelo gasta a resposta pensando e demora bem mais.
     'nvidia': {'nome': 'NVIDIA', 'endereco': 'https://integrate.api.nvidia.com/v1',
                'extra': {'chat_template_kwargs': {'enable_thinking': False}},
+               # A conta mostra "Up to 40 rpm" (17/12/2026); a folga evita encostar no limite.
+               'por_minuto': 36,
                'modelos': {'nvidia/nemotron-3-ultra-550b-a55b': ('Nemotron 3 Ultra', 'Experimental')}},
     # Login com a conta, sem chave (core/chatgpt.py): os modelos são os que a conta da pessoa oferece.
     'chatgpt': {'nome': 'ChatGPT', 'conta': True, 'modelos': {}},
 }
 
 #: Falhas que costumam passar sozinhas, numa nova tentativa.
-PASSAGEIRAS = frozenset({'limite', 'lotado', 'conexao'})
+PASSAGEIRAS = frozenset({'limite', 'lotado', 'conexao', 'demora'})
 #: Falhas que se repetem em todo pedido até a pessoa agir: insistir só gasta o tempo dela.
-DEFINITIVAS = frozenset({'sem_chave', 'chave', 'conta', 'sem_saldo', 'limite_dia', 'modelo',
+DEFINITIVAS = frozenset({'sem_chave', 'chave', 'acesso', 'conta', 'sem_saldo', 'limite_dia', 'modelo',
                           'login', 'sem_plano', 'limite_plano'})
 #: Nome mostrado para os modelos que o Ollama roda na nuvem dele.
 NUVEM_OLLAMA = 'Ollama Cloud'
@@ -60,9 +63,14 @@ class ErroProvedor(ErroEsperado):
 
 
 def _tipo(status, texto):
-    """O que o código HTTP e o corpo dizem. A uma chave errada, o Google responde 400 e a NVIDIA, 403."""
+    """O que o código HTTP e o corpo dizem. A uma chave errada, o Google responde 400.
+
+    A NVIDIA dá o mesmo 403 para chave errada e para conta sem acesso liberado: daí o tipo próprio.
+    """
     texto = texto.lower()
-    if status == 401 or (status in (400, 403) and re.search(r'api[ _]key|authorization (header|failed)', texto)):
+    if status == 403 and 'authorization failed' in texto:
+        return 'acesso'
+    if status == 401 or (status in (400, 403) and re.search(r'api[ _]key|authorization header', texto)):
         return 'chave'
     if status == 402 or 'insufficient_quota' in texto:
         return 'sem_saldo'
@@ -105,8 +113,9 @@ class ClienteNuvemOllama(ollama.Client):
 class ClienteCompativel:
     """Cliente de um serviço com o formato de chat da OpenAI, com a interface que o app usa do Ollama."""
 
-    def __init__(self, nome, endereco, chave, timeout=180, transporte=None, extra=None):
+    def __init__(self, nome, endereco, chave, timeout=180, transporte=None, extra=None, por_minuto=None):
         self.nome, self._chave, self._extra = nome, chave, extra or {}
+        self._intervalo, self._proximo = 60 / por_minuto if por_minuto else 0, 0.0
         # Sem seguir redirecionamento (padrão do httpx): a chave só vai para o endereço configurado.
         self._http = httpx.Client(timeout=timeout, transport=transporte, follow_redirects=False)
         self._url = endereco.rstrip('/') + '/chat/completions'
@@ -119,6 +128,13 @@ class ClienteCompativel:
 
     def fechar(self):
         self._http.close()
+
+    def _respeitar_ritmo(self):
+        """Espaça os pedidos: passar do limite pode fazer o serviço bloquear a chave."""
+        espera = self._proximo - time.monotonic()
+        if espera > 0:
+            time.sleep(espera)
+        self._proximo = time.monotonic() + self._intervalo
 
     def _erro(self, tipo, modelo, status=0, detalhe='', esperar=None):
         detalhe = ' '.join(str(detalhe).split()).replace(self._chave, '***')[:300]
@@ -135,8 +151,11 @@ class ClienteCompativel:
             corpo['max_tokens'] = opcoes['num_predict']
         if format:
             corpo['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'resposta', 'schema': format}}
+        self._respeitar_ritmo()
         try:
             resposta = self._http.post(self._url, json=corpo, headers={'Authorization': f'Bearer {self._chave}'})
+        except httpx.ReadTimeout as erro:
+            raise self._erro('demora', model, detalhe=type(erro).__name__) from erro
         except httpx.TransportError as erro:
             raise self._erro('conexao', model, detalhe=type(erro).__name__) from erro
         if resposta.status_code != 200:

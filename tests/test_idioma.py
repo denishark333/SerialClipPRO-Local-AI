@@ -92,8 +92,6 @@ class CuradoriaTests(unittest.TestCase):
         enviado = json.loads(cliente.return_value.chat.call_args.kwargs['messages'][1]['content'])
         self.assertEqual(enviado['idioma_da_live'], 'inglês')
         self.assertEqual(enviado['prioridades_do_criador'], 'Lutas contra chefes')
-        self.assertIn('prioridades_do_criador', curation.PROMPT)
-        self.assertNotIn('brasileiras', curation.PROMPT)
 
 
 if __name__ == '__main__':

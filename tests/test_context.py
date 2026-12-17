@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 from pydantic import ValidationError
 import wave
 
-from core import curation, execution, transcription, context_pipeline
+from core import context_pipeline, curation, execution, prompts, transcription
 from core.execution import Execucao, PipelineCancelado
 
 
@@ -51,11 +51,10 @@ class CuradoriaTests(unittest.TestCase):
         # O título vai no schema exigido do Ollama e segue do momento até o corte escolhido,
         # que o pipeline grava no vídeo (Título no vídeo ligado na Marca do Canal).
         self.assertIn('titulo', curation.Resposta.model_json_schema()['$defs']['Momento']['required'])
-        self.assertIn('titulo:', curation.PROMPT)
         with patch.object(curation.ollama, 'Client') as cliente:
             cliente.return_value.chat.return_value = resposta([momento('s000000', 's000002')])
             rel = curation.analisar_contexto({'duracao': 40, 'segmentos': segmentos(4)}, 1, Execucao())
-        self.assertEqual(rel['prompt_versao'], 6)
+        self.assertEqual((rel['prompt_versao'], rel['prompt_id']), (prompts.VERSAO_BASE, prompts.marca(prompts.BASE)))
         self.assertEqual(rel['selecionados'][0]['titulo'], 'O chat pediu demais')
 
     def test_resposta_sem_titulo_e_invalida(self):

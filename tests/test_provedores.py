@@ -61,8 +61,8 @@ class ClienteTests(unittest.TestCase):
         casos = [
             # O Google responde 400 a uma chave errada (conferido em 17/12/2026).
             ('chave', 400, 'Please pass a valid API key'), ('chave', 400, 'Missing or invalid Authorization header.'),
-            # A NVIDIA responde 403 (conferido em 17/12/2026).
-            ('chave', 403, '{"status":403,"title":"Forbidden","detail":"Authorization failed"}'),
+            # A NVIDIA responde assim a chave errada e a conta sem acesso (conferido em 17/12/2026).
+            ('acesso', 403, '{"status":403,"title":"Forbidden","detail":"Authorization failed"}'),
             ('chave', 401, ''), ('chave', 403, 'API key is blocked'), ('recusou', 400, 'invalid schema'),
             ('recusou', 403, 'region not supported'), ('sem_saldo', 402, ''), ('sem_saldo', 429, 'insufficient_quota'),
             ('limite', 429, 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'),
@@ -89,6 +89,36 @@ class ClienteTests(unittest.TestCase):
             cliente.chat(model='m', messages=[])
         self.assertEqual(erro.exception.tipo, 'conexao')
         self.assertTrue(curation.falha_passageira(erro.exception))
+
+    def test_demora_do_servico_nao_vira_falta_de_internet(self):
+        def demorar(pedido):
+            raise httpx.ReadTimeout('demorou', request=pedido)
+        with cliente_com(demorar) as cliente, self.assertRaises(ErroProvedor) as erro:
+            cliente.chat(model='m', messages=[])
+        self.assertEqual(erro.exception.tipo, 'demora')
+        self.assertTrue(curation.falha_passageira(erro.exception))
+
+    def test_espaca_os_pedidos_so_no_servico_com_limite_por_minuto(self):
+        relogio = [100.0]
+        esperas = []
+
+        def dormir(segundos):
+            esperas.append(round(segundos, 3))
+            relogio[0] += segundos
+        with patch('core.provedores.time') as tempo:
+            tempo.monotonic.side_effect = lambda: relogio[0]
+            tempo.sleep.side_effect = dormir
+            for limite, esperado in ((30, [2.0, 1.5]), (None, [])):
+                esperas.clear()
+                with ClienteCompativel('X', 'https://ia.example/v1', CHAVE, transporte=httpx.MockTransport(lambda _: resposta_ok()),
+                                       por_minuto=limite) as cliente:
+                    cliente.chat(model='m', messages=[])
+                    cliente.chat(model='m', messages=[])
+                    relogio[0] += 0.5
+                    cliente.chat(model='m', messages=[])
+                    relogio[0] += 10
+                    cliente.chat(model='m', messages=[])
+                self.assertEqual(esperas, esperado)
 
     def test_resposta_sem_texto_nao_e_tentada_de_novo(self):
         for resposta in (resposta_ok(None, finish_reason='content_filter'), httpx.Response(200, json={'choices': []}),
@@ -355,8 +385,8 @@ class ServicoNaApiTests(unittest.TestCase):
             self.pedidos.append(pedido)
             return self.respostas.pop(0) if self.respostas else resposta_ok()
 
-        def cliente(nome, endereco, chave, timeout, extra=None):
-            return ClienteCompativel(nome, endereco, chave, timeout, httpx.MockTransport(responder), extra)
+        def cliente(nome, endereco, chave, timeout, **opcoes):
+            return ClienteCompativel(nome, endereco, chave, timeout, httpx.MockTransport(responder), **opcoes)
         for alvo in (patch.object(ia, 'CONFIG_PATH', Path(pasta.name) / 'config_ia.json'),
                      patch.object(ia.chatgpt, 'ARQUIVO', Path(pasta.name) / 'conta.bin'),
                      patch.object(ia, 'memoria_gpu_gb', return_value=8.0),
