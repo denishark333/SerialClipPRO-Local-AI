@@ -8,7 +8,7 @@ import { PlayerTrechos } from './PlayerTrechos';
 const nomeDoArquivo = caminho => caminho.split(/[\\/]/).pop();
 const seta = 'rounded-md border border-purple-400/50 px-1.5 py-1 font-bold text-purple-100 hover:bg-purple-900/60 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-30';
 
-const campo = 'w-24 rounded-lg border bg-[#090612] px-2 py-1.5 font-mono text-sm text-white outline-none focus:ring-2 focus:ring-cyan-400/30';
+const campo = 'w-24 rounded-lg border bg-campo px-2 py-1.5 font-mono text-sm text-forte outline-none focus:ring-2 focus:ring-cyan-400/30';
 
 /** Seleção dos cortes "Eu marco os trechos": no card, quantos trechos há e o botão que abre a lista;
  *  na janela, cada trecho com início e fim digitados (vale para arquivo e link). Com um vídeo do
@@ -114,7 +114,7 @@ export function MeusTrechos({ entrada, modoInput, trechos, setTrechos, carregand
       <p className="mt-1 text-sm leading-relaxed text-slate-300">
         {t('pipeline.manual.explicacao', { minimo: DURACAO_TRECHO.minimo, maximo: DURACAO_TRECHO.maximo / 60 })}
         {comPlayer && <> {t('pipeline.manual.player.explicacao')}</>}</p>
-      {comMontagem && <div className="mt-3 flex flex-col gap-2 rounded-xl border border-purple-700/60 bg-[#151024] p-3">
+      {comMontagem && <div className="mt-3 flex flex-col gap-2 rounded-xl border border-contorno-roxo/60 bg-realce p-3">
         <button type="button" role="switch" aria-checked={juntar} onClick={() => setJuntar(!juntar)}
           className="flex items-center gap-2 self-start text-sm font-semibold text-slate-100 focus-visible:outline-2 focus-visible:outline-cyan-400">
           <span aria-hidden="true" className={`relative inline-block h-5 w-9 shrink-0 rounded-full border transition ${juntar ? 'border-cyan-400 bg-cyan-500/40' : 'border-slate-600 bg-slate-800'}`}>
@@ -129,7 +129,7 @@ export function MeusTrechos({ entrada, modoInput, trechos, setTrechos, carregand
           {todosVideos.map((caminho, n) => {
             const doVideo = trechos.filter(trecho => trecho.fonte === caminho).length;
             const aberto = caminho === noPlayer;
-            return <span key={caminho} className={`flex max-w-full items-center overflow-hidden rounded-lg border text-xs ${aberto ? 'border-cyan-300 bg-cyan-950/70 text-cyan-50' : 'border-purple-500/60 bg-[#0e0a1a] text-slate-200'}`}>
+            return <span key={caminho} className={`flex max-w-full items-center overflow-hidden rounded-lg border text-xs ${aberto ? 'border-cyan-300 bg-cyan-950/70 text-cyan-50' : 'border-purple-500/60 bg-card text-slate-200'}`}>
               <button type="button" aria-pressed={aberto} onClick={() => abrirVideo(caminho)} title={caminho}
                 className="min-w-0 truncate px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-cyan-400">
                 <span className="font-bold">{t('pipeline.manual.juntar.video', { numero: n + 1 })}</span> · {nomeDoArquivo(caminho)}</button>
@@ -149,7 +149,7 @@ export function MeusTrechos({ entrada, modoInput, trechos, setTrechos, carregand
         trechos={trechos.map(trecho => fonteDe(trecho) === noPlayer ? trecho : null)} ativo={ativo} setAtivo={setAtivo}
         marcar={(i, chave, segundos) => alterar(i, chave, formatarTempo(segundos))}
         novoTrecho={trechos.length < LIMITE_TRECHOS ? incluir : null} />}
-      {!trechos.length && <p className="mt-4 rounded-lg border border-dashed border-purple-700/70 p-4 text-center text-sm text-slate-400">{t('pipeline.manual.vazio')}</p>}
+      {!trechos.length && <p className="mt-4 rounded-lg border border-dashed border-contorno-roxo/70 p-4 text-center text-sm text-slate-400">{t('pipeline.manual.vazio')}</p>}
       <ol className="mt-4 space-y-2">
         {trechos.map((trecho, i) => {
           const problema = problemaNaLista(trecho);
@@ -158,7 +158,7 @@ export function MeusTrechos({ entrada, modoInput, trechos, setTrechos, carregand
           const borda = problema ? 'border-amber-400/70' : 'border-purple-500/60 focus:border-cyan-400';
           const destaque = comPlayer && i === ativo ? ' ring-2 ring-cyan-400/70' : '';
           return <li key={i} data-testid="trecho-manual" onFocus={() => setAtivo(i)}
-            className={`rounded-xl border p-3${destaque} ${problema ? 'border-amber-500/50 bg-amber-950/10' : 'border-purple-700/60 bg-[#151024]'}`}>
+            className={`rounded-xl border p-3${destaque} ${problema ? 'border-amber-500/50 bg-amber-950/10' : 'border-contorno-roxo/60 bg-realce'}`}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-200">
               {juntar && <span className="flex gap-1">
                 <button type="button" disabled={i === 0} onClick={() => mover(i, -1)} aria-label={t('pipeline.manual.juntar.subir', { numero: i + 1 })} className={seta}>↑</button>
@@ -203,7 +203,7 @@ export function MeusTrechos({ entrada, modoInput, trechos, setTrechos, carregand
       {' · '}{t('pipeline.manual.juntar.duracao', { tempo: formatarTempo(totalMontagem) })}
       {longa && <> ({t('pipeline.manual.juntar.longa', { maximo: DURACAO_MONTAGEM / 60 })})</>}</span>}</p>;
   // Nas etapas do Pipeline (passo ③), os trechos ficam na própria página, sem janela.
-  if (embutido) return <section aria-labelledby="titulo-meus-trechos" className="min-w-0 rounded-2xl border border-[#1b1528] bg-[#0a0712] p-4 shadow-xl">
+  if (embutido) return <section aria-labelledby="titulo-meus-trechos" className="min-w-0 rounded-2xl border border-linha-fraca bg-barra p-4 shadow-xl">
     {conteudo}
     <div className="mt-3">{contagem}</div>
   </section>;
@@ -222,7 +222,7 @@ export function MeusTrechos({ entrada, modoInput, trechos, setTrechos, carregand
       <span className="text-xs leading-snug text-slate-400">{t('pipeline.manual.dicaCard')}</span>
     </div>
     <dialog ref={janela} onCancel={e => { e.preventDefault(); setAberto(false); }} aria-labelledby="titulo-meus-trechos"
-      className="m-auto w-[96vw] max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-purple-500 bg-[#0e0a1a] p-4 text-white shadow-2xl shadow-purple-950/60 backdrop:bg-black/80 sm:p-6">
+      className="m-auto w-[96vw] max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-purple-500 bg-card p-4 text-forte shadow-2xl shadow-sombra-roxa/60 backdrop:bg-black/80 sm:p-6">
       {conteudo}
       <div className="mt-4 flex items-center justify-between gap-3">
         {contagem}

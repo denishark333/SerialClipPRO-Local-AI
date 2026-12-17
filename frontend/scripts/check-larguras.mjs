@@ -1,8 +1,8 @@
 // Confere, num navegador de verdade (Edge), que nenhum botão ou campo fica cortado em telas menores.
 // O Vitest roda num navegador simulado que não calcula tamanhos: foi assim que o botão Link sumiu em
 // 1366 px na 3.4.0 sem nenhum teste perceber.
-// Confere também, em tela larga, que abrir uma seção do card do Pipeline não estica o Modo Estúdio e que
-// a Galeria abre espaço ao lado dele.
+// Confere também, em tela larga, que nada do card do Pipeline (modo, vídeo escolhido, aviso de IA fora do
+// PC, seção aberta) muda a altura do Modo Estúdio, e que a Galeria abre espaço ao lado dele.
 //
 // Precisa do app rodando com o build do frontend (o backend serve o frontend/dist):
 //   CLIPPRO_DATA_DIR=<pasta vazia> python -m uvicorn main:app --port 8765
@@ -25,6 +25,8 @@ const URL_APP = process.env.CLIPPRO_URL || 'http://127.0.0.1:8765';
 const LARGURAS = process.env.CLIPPRO_LARGURAS
   ? process.env.CLIPPRO_LARGURAS.split(',').map(Number)
   : [minimo - BORDAS_DA_JANELA, 1100, 1280, 1366];
+// Onde a altura dos cards muda (--altura-cards, no index.css) e as telas mais comuns: só as alturas.
+const LARGURAS_ALTURA = process.env.CLIPPRO_LARGURAS ? [] : [1440, 1536, 1620, 1880, 1920, 2560];
 const IDIOMAS = { 'pt-BR': pt, en };
 const ABAS = ['pipeline', 'revisao', 'marca', 'social', 'copyright', 'passos', 'comoUsar', 'novidades'];
 
@@ -69,7 +71,64 @@ function cards() {
     const r = document.querySelector(`[data-card="${nome}"]`).getBoundingClientRect();
     return { topo: r.top, base: r.bottom, esquerda: r.left, direita: r.right, altura: r.height };
   };
-  return { pipeline: caixa('pipeline'), estudio: caixa('estudio'), galeria: caixa('galeria') };
+  const iniciar = document.querySelector('[data-iniciar]').getBoundingClientRect().top;
+  return { pipeline: caixa('pipeline'), estudio: caixa('estudio'), galeria: caixa('galeria'), iniciar };
+}
+
+// O carrossel gira: o modo pode estar fora da vista, então o clique vai direto no elemento.
+async function escolherModo(pagina, nome) {
+  await pagina.getByRole('radio', { name: nome, exact: true }).first().evaluate(botao => botao.click());
+  await pagina.waitForTimeout(250);
+}
+
+// Tudo que pode aparecer no card fechado: a IA em uso (e o aviso dela), a origem do vídeo e o modo. A altura
+// dos dois cards é sempre a mesma, e o Iniciar não sai do lugar ao trocar de modo.
+const IAS = {
+  'IA local': { ollama_online: true, modelo_instalado: true },
+  'API Key': { servico: 'teste', pronto: true },
+  'conta do ChatGPT': { servico: 'teste', conta: true, pronto: true },
+};
+async function conferirAlturaFixa(contexto, idioma, textos) {
+  const problemas = [];
+  let referencia = null;
+  for (const [ia, estado] of Object.entries(IAS)) {
+    const pagina = await contexto.newPage();
+    // Cada IA começa do zero, sem o vídeo e a origem lembrados da anterior.
+    await pagina.addInitScript(() => { localStorage.clear(); localStorage.setItem('clippro_apoio_github', '1'); });
+    // Respostas de mentira: nada de abrir a janela de escolher arquivo nem de baixar o preview.
+    await pagina.route('**/api/ia/estado', rota => rota.fulfill({ json: estado }));
+    await pagina.route('**/api/selecionar-video', rota => rota.fulfill({ json: { caminho: 'C:/Videos/uma-live-com-nome-bem-comprido.mp4' } }));
+    await pagina.route('**/api/gerar-preview', rota => rota.fulfill({ json: {} }));
+    await pagina.goto(URL_APP, { waitUntil: 'networkidle' });
+    await pagina.locator(`button[lang="${idioma}"]`).first().click();
+    await pagina.waitForFunction(id => document.querySelector(`button[lang="${id}"]`)?.getAttribute('aria-pressed') === 'true', idioma);
+    const card = pagina.locator('[data-card="pipeline"]');
+    const origens = {
+      'sem vídeo': async () => {},
+      'arquivo escolhido': () => card.getByRole('button', { name: textos.pipeline.selecionarVideo, exact: true }).click(),
+      link: async () => {
+        await card.getByRole('button', { name: textos.pipeline.link, exact: true }).click();
+        await pagina.locator('#url-pipeline').fill('https://www.twitch.tv/videos/1');
+      },
+    };
+    for (const [origem, preparar] of Object.entries(origens)) {
+      await preparar();
+      let iniciar = null;
+      for (const modo of MODOS) {
+        const nome = textos.pipeline.modosCurtos[modo];
+        await escolherModo(pagina, nome);
+        const medida = await pagina.evaluate(cards);
+        const onde = `${ia}, ${origem}, ${nome}`;
+        referencia ??= medida.estudio.altura;
+        iniciar ??= medida.iniciar;
+        if (Math.abs(medida.estudio.altura - referencia) > 1) problemas.push(`${onde}: o Estúdio mudou de ${referencia} para ${medida.estudio.altura} px`);
+        if (Math.abs(medida.pipeline.altura - referencia) > 1) problemas.push(`${onde}: o conteúdo do Pipeline (${medida.pipeline.altura} px) não coube na altura dos cards (${referencia} px)`);
+        if (Math.abs(medida.iniciar - iniciar) > 1) problemas.push(`${onde}: o Iniciar geração saiu do lugar (${iniciar} para ${medida.iniciar} px)`);
+      }
+    }
+    await pagina.close();
+  }
+  return problemas;
 }
 
 // Com as seções fechadas, Pipeline e Estúdio têm a mesma altura e a Galeria ocupa a largura toda, embaixo.
@@ -83,9 +142,7 @@ async function conferirAlturas(pagina, textos) {
   };
   for (const modo of MODOS) {
     const nome = textos.pipeline.modosCurtos[modo];
-    // O carrossel gira: o modo pode estar fora da vista, então o clique vai direto no elemento.
-    await pagina.getByRole('radio', { name: nome, exact: true }).first().evaluate(botao => botao.click());
-    await pagina.waitForTimeout(400);
+    await escolherModo(pagina, nome);
     const antes = await pagina.evaluate(cards);
     if (Math.abs(antes.estudio.altura - antes.pipeline.altura) > 1) problemas.push(`${nome}: fechado, o Estúdio (${antes.estudio.altura}) e o Pipeline (${antes.pipeline.altura}) têm alturas diferentes`);
     if (antes.galeria.topo < antes.pipeline.base) problemas.push(`${nome}: fechado, a Galeria não está embaixo do Pipeline`);
@@ -103,7 +160,8 @@ async function conferirAlturas(pagina, textos) {
   return problemas;
 }
 
-const navegador = await chromium.launch({ channel: 'msedge', headless: true });
+// Com a barra de rolagem, como no app: ela estreita as colunas e muda onde os textos quebram.
+const navegador = await chromium.launch({ channel: 'msedge', headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] });
 const falhas = [];
 let conferidas = 0;
 try {
@@ -139,6 +197,12 @@ try {
         conferidas += 1;
         await contexto.close();
     }
+    for (const largura of [...LARGURAS.filter(largura => largura >= TELA_LARGA), ...LARGURAS_ALTURA]) {
+      const contexto = await navegador.newContext({ viewport: { width: largura, height: 950 } });
+      for (const problema of await conferirAlturaFixa(contexto, idioma, textos)) falhas.push(`${idioma} ${largura}px alturas: ${problema}`);
+      conferidas += 1;
+      await contexto.close();
+    }
   }
 } finally {
   await navegador.close();
@@ -148,4 +212,4 @@ if (falhas.length) {
   console.error(falhas.join('\n'));
   process.exit(1);
 }
-console.log(`larguras ok: ${conferidas} telas (${LARGURAS.join(', ')} px; PT e EN), nada cortado.`);
+console.log(`larguras ok: ${conferidas} telas (${[...LARGURAS, ...LARGURAS_ALTURA].join(', ')} px; PT e EN), nada cortado.`);

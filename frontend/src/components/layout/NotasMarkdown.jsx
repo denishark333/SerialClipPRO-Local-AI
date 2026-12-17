@@ -20,7 +20,7 @@ function emLinha(texto, chave) {
     if (achado.index > ultimo) partes.push(texto.slice(ultimo, achado.index));
     const trecho = achado[0];
     const id = `${chave}-${achado.index}`;
-    if (trecho.startsWith('**')) partes.push(<strong key={id} className="font-bold text-white">{trecho.slice(2, -2)}</strong>);
+    if (trecho.startsWith('**')) partes.push(<strong key={id} className="font-bold text-forte">{trecho.slice(2, -2)}</strong>);
     else if (trecho.startsWith('`')) partes.push(<code key={id} className="rounded bg-purple-950/60 px-1 font-mono text-cyan-200">{trecho.slice(1, -1)}</code>);
     else {
       // Link: só o texto. Âncoras internas (#english) não levam a lugar nenhum dentro do app.
@@ -46,7 +46,7 @@ export function NotasMarkdown({ texto, idioma }) {
   linhas.forEach((linha, n) => {
     if (linha.trim().startsWith('```')) {
       if (codigo) {
-        blocos.push(<pre key={`c${n}`} className="overflow-x-auto rounded-md bg-black/50 p-2 font-mono text-[11px] text-cyan-200">{codigo.join('\n')}</pre>);
+        blocos.push(<pre key={`c${n}`} className="overflow-x-auto rounded-md bg-recuo/50 p-2 font-mono text-[11px] text-cyan-200">{codigo.join('\n')}</pre>);
         codigo = null;
       } else { fecharLista(); codigo = []; }
       return;

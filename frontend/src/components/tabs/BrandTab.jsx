@@ -182,13 +182,13 @@ export function BrandTab() {
         <label><input type="checkbox" checked={config.ativo} disabled={!config.tem_imagem} onChange={e => setConfig({ ...config, ativo: e.target.checked })} /> {t('marca.aplicar')}</label>
         <div role="radiogroup" aria-label={t('marca.posicao')} className="flex flex-col gap-2">
           <span>{t('marca.posicao')}</span>
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
             {POSICOES.map(opcao => (
               <button key={opcao} type="button" role="radio" aria-checked={config.posicao === opcao}
                 onClick={() => setConfig({ ...config, posicao: opcao })}
                 className={`rounded-lg px-2 py-1.5 text-xs font-bold whitespace-nowrap transition ${config.posicao === opcao
-                  ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
-                  : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+                  ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
+                  : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
                 {t(`marca.${opcao}`)}
               </button>
             ))}
@@ -224,7 +224,7 @@ export function BrandTab() {
                 aria-label={t(`marca.coresLegenda.${id}`)} title={t(`marca.coresLegenda.${id}`)}
                 aria-checked={(config.cor_titulo || 'branco') === id}
                 onClick={() => salvarLegenda({ cor_titulo: id })}
-                className={`w-5 h-5 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_titulo || 'branco') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-[#151024]' : 'border-slate-900'}`}
+                className={`w-5 h-5 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_titulo || 'branco') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-realce' : 'border-slate-900'}`}
                 style={{ backgroundColor: cor }} />)}
             </div>
             <BrandRange label={t('marca.tamanhoTitulo')} min={50} max={130} step={5} value={tamanhoTitulo}
@@ -234,17 +234,17 @@ export function BrandTab() {
         </fieldset>
         <div className="3xl:order-4 3xl:mt-3.5">
         <div role="radiogroup" aria-label={t('marca.zonas.titulo')} className="max-w-72 mx-auto mb-2">
-          <div className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
+          <div className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
             {['', ...Object.keys(ZONAS_PLATAFORMAS)].map(id => <button key={id || 'nenhuma'} type="button" role="radio"
               aria-checked={zona === id} onClick={() => escolherZona(id)}
               className={`whitespace-nowrap rounded-lg px-1 py-1 text-[10px] font-bold leading-tight transition ${zona === id
-                ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
-                : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+                ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
+                : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
               {id ? ZONAS_PLATAFORMAS[id].rotulo : t('marca.zonas.nenhuma')}
             </button>)}
           </div>
         </div>
-        <div ref={simulacaoRef} style={{ containerType: 'inline-size' }} className="relative w-full max-w-72 mx-auto aspect-[9/16] bg-slate-900 overflow-hidden rounded-xl border border-purple-500/40 touch-none">
+        <div ref={simulacaoRef} style={{ containerType: 'inline-size' }} className="sempre-escuro relative w-full max-w-72 mx-auto aspect-[9/16] bg-slate-900 overflow-hidden rounded-xl border border-purple-500/40 touch-none">
           {config.posicao === 'divisao' && <div className="absolute top-0 w-full aspect-video bg-slate-700 flex items-center justify-center text-xs">{t('marca.webcamIlustrativa')}</div>}
           <span className="absolute bottom-1/3 w-full text-center text-slate-500 text-xs">{t('marca.conteudoCorte')}</span>
           {zonaAtual && <div data-testid="zonas-plataforma" aria-hidden="true" className="absolute inset-0 z-[5] pointer-events-none text-[9px] font-bold text-white/90">
@@ -304,13 +304,13 @@ export function BrandTab() {
         {!mostrarLegenda && <p role="status" className="text-xs text-amber-300 mb-3 font-semibold">{t('marca.semLegendaAviso')}</p>}
         <div className={`flex flex-col flex-1 ${mostrarLegenda ? '' : 'opacity-40'}`}>
         <p className="text-xs text-slate-400 mb-3">{t('marca.estiloTexto')}</p>
-        <div role="radiogroup" aria-label={t('marca.posicaoLegenda')} className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1 mb-4">
+        <div role="radiogroup" aria-label={t('marca.posicaoLegenda')} className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1 mb-4">
           {POSICOES_LEGENDA.map(id => <button key={id} type="button" role="radio"
             aria-checked={(config.posicao_legenda || 'automatica') === id}
             onClick={() => salvarLegenda({ posicao_legenda: id })}
             className={`rounded-lg px-2 py-2 text-xs font-bold transition ${(config.posicao_legenda || 'automatica') === id
-              ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
-              : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+              ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
+              : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
             {t(`marca.posicoesLegenda.${id}`)}
           </button>)}
         </div>
@@ -321,7 +321,7 @@ export function BrandTab() {
             aria-label={t(`marca.coresLegenda.${id}`)} title={t(`marca.coresLegenda.${id}`)}
             aria-checked={(config.cor_legenda || 'amarelo') === id}
             onClick={() => salvarLegenda({ cor_legenda: id })}
-            className={`w-6 h-6 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_legenda || 'amarelo') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-[#151024]' : 'border-slate-900'}`}
+            className={`w-6 h-6 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_legenda || 'amarelo') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-realce' : 'border-slate-900'}`}
             style={{ backgroundColor: cor }} />)}
         </div>
         <div className="w-[202px] max-w-full ml-auto">
@@ -334,7 +334,7 @@ export function BrandTab() {
           {FONTES.map(fonte => <div key={fonte.id} role="group" aria-label={fonte.nome} className="min-w-0">
             <div className="flex justify-center">
               <span style={{ fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso }} className={`inline-flex h-7 items-center rounded-full border px-3 text-sm ${(config.fonte_legenda || 'bangers') === fonte.id
-                ? 'border-cyan-400/70 bg-cyan-950/30 text-cyan-200' : 'border-purple-700/60 bg-[#151024] text-slate-300'}`}>
+                ? 'border-cyan-400/70 bg-cyan-950/30 text-cyan-200' : 'border-contorno-roxo/60 bg-realce text-slate-300'}`}>
                 {fonte.nome}
               </span>
             </div>
@@ -343,14 +343,14 @@ export function BrandTab() {
                 fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
             </svg>
             <div className="grid grid-cols-2 gap-2">
-            {[...ESTILOS_LEGENDA].reverse().map(id => <label key={id} title={t(`marca.estilos.${id}.descricao`)} className={`min-w-0 cursor-pointer rounded-lg border px-2 py-1.5 flex flex-col gap-1 ${config.estilo_legenda === id && (config.fonte_legenda || 'bangers') === fonte.id ? 'border-cyan-400 bg-cyan-950/30' : 'border-purple-700/60 bg-[#151024] hover:border-purple-500'}`}>
+            {[...ESTILOS_LEGENDA].reverse().map(id => <label key={id} title={t(`marca.estilos.${id}.descricao`)} className={`min-w-0 cursor-pointer rounded-lg border px-2 py-1.5 flex flex-col gap-1 ${config.estilo_legenda === id && (config.fonte_legenda || 'bangers') === fonte.id ? 'border-cyan-400 bg-cyan-950/30' : 'border-contorno-roxo/60 bg-realce hover:border-purple-500'}`}>
               <span className="flex items-center gap-1.5 text-xs font-semibold">
                 <input type="radio" name="fonte_estilo_legenda" value={`${fonte.id}-${id}`} aria-label={`${fonte.nome} · ${t(`marca.estilos.${id}.nome`)}`}
                   checked={config.estilo_legenda === id && (config.fonte_legenda || 'bangers') === fonte.id}
                   onChange={() => salvarLegenda({ fonte_legenda: fonte.id, estilo_legenda: id })} />
                 {t(`marca.estilos.${id}.nome`)}
               </span>
-              <span aria-hidden="true" className="flex items-center justify-center h-[72px] min-[1800px]:h-14 shrink-0 rounded-md bg-slate-800 px-1 py-1 text-center leading-[1.2]"
+              <span aria-hidden="true" className="sempre-escuro flex items-center justify-center h-[72px] min-[1800px]:h-14 shrink-0 rounded-md bg-slate-800 px-1 py-1 text-center leading-[1.2]"
                 style={{ ...estiloExemplo(fonte), fontSize: '17.6px' }}><span><ExemploLegenda id={id} t={t} /></span></span>
             </label>)}
             </div>

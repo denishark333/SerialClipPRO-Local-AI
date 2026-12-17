@@ -265,5 +265,7 @@ it('avisa perto do Iniciar só quando a IA em uso roda fora do PC', () => {
   expect(screen.getByRole('link', { name: t('passos.conta.gerenciar') }).href).toBe('https://chatgpt.com/settings/usage');
   cleanup();
   render(<Painel estadoOllama="chaveAtiva" inicial={{ modoCuradoria: 'manual' }} />);
-  expect(aviso('chaveAtiva')).toBeNull();
+  // Em Meus trechos a IA não participa: invisível, mas guardando o lugar (o Iniciar não pula).
+  expect(aviso('chaveAtiva').className).toContain('invisible');
+  expect(aviso('chaveAtiva').getAttribute('aria-hidden')).toBe('true');
 });

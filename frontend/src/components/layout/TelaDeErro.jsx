@@ -28,17 +28,17 @@ export class TelaDeErro extends Component {
     const daAba = this.props.onde && this.props.onde !== 'app';
     const recarregar = () => window.location.reload();
     return (
-      <div role="alert" className={`${daAba ? '' : 'm-auto mt-[12vh] '}w-full max-w-xl rounded-2xl border border-purple-500/40 bg-[#0e0a1a] p-6 text-slate-100 shadow-2xl`}>
+      <div role="alert" className={`${daAba ? '' : 'm-auto mt-[12vh] '}w-full max-w-xl rounded-2xl border border-purple-500/40 bg-card p-6 text-slate-100 shadow-2xl`}>
         <p className="mb-3 text-xs uppercase tracking-widest text-purple-400">Serial ClipPRO</p>
         <h2 className="text-xl font-bold">{t(daAba ? 'telaErro.tituloAba' : 'telaErro.titulo')}</h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-300">{t(daAba ? 'telaErro.textoAba' : 'telaErro.texto')}</p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           {/* Quem viu o erro é quem melhor conta o que fez antes; a versão já vai preenchida. */}
           <button type="button" onClick={() => relatarProblema().catch(() => {})} title={t('relatar.dica')}
-            className="mr-auto rounded-xl border border-slate-600 px-4 py-2 text-slate-300 hover:border-slate-400 hover:text-white">{t('relatar.botao')}</button>
+            className="mr-auto rounded-xl border border-slate-600 px-4 py-2 text-slate-300 hover:border-slate-400 hover:text-forte">{t('relatar.botao')}</button>
           {daAba && (
             <button type="button" onClick={() => this.setState({ erro: null })}
-              className="rounded-xl bg-[#1b1528] px-4 py-2">{t('telaErro.tentarDeNovo')}</button>
+              className="rounded-xl bg-chip px-4 py-2">{t('telaErro.tentarDeNovo')}</button>
           )}
           <button type="button" autoFocus onClick={recarregar}
             className="rounded-xl bg-purple-600 px-4 py-2 font-semibold">{t('telaErro.recarregar')}</button>

@@ -60,7 +60,7 @@ export function AtualizacaoDialog({ aberto, onFechar }) {
   return (
     <dialog ref={dialogo} onCancel={e => { e.preventDefault(); if (estado.fase !== 'instalando') onFechar(); }}
       aria-labelledby="titulo-atualizacao"
-      className="m-auto w-[94vw] max-w-[640px] max-h-[90vh] overflow-y-auto rounded-2xl border border-purple-500 bg-[#0e0a1a] text-white p-5 sm:p-6 shadow-2xl shadow-purple-950/60 backdrop:bg-black/80">
+      className="m-auto w-[94vw] max-w-[640px] max-h-[90vh] overflow-y-auto rounded-2xl border border-purple-500 bg-card text-forte p-5 sm:p-6 shadow-2xl shadow-sombra-roxa/60 backdrop:bg-black/80">
       <div className="flex items-center justify-between gap-3 mb-4 border-b border-purple-800/60 pb-3">
         <h3 id="titulo-atualizacao" className="text-lg font-bold">{t('atualizacao.titulo')}</h3>
       </div>
@@ -77,7 +77,7 @@ export function AtualizacaoDialog({ aberto, onFechar }) {
         <p className="mb-3 text-xs text-slate-400">{t('atualizacao.instalada', { versao: info.atual })}</p>
         {info.notas && <>
           <p className="text-sm font-semibold text-purple-200">{t('atualizacao.novidades')}</p>
-          <div className="mt-1 mb-4 max-h-[38vh] overflow-y-auto rounded-lg border border-purple-800/60 bg-[#090612] p-3 text-xs text-slate-200">
+          <div className="mt-1 mb-4 max-h-[38vh] overflow-y-auto rounded-lg border border-purple-800/60 bg-campo p-3 text-xs text-slate-200">
             <NotasMarkdown texto={info.notas} idioma={idioma} />
           </div>
         </>}
@@ -87,7 +87,7 @@ export function AtualizacaoDialog({ aberto, onFechar }) {
           <button onClick={abrirPagina} className={primario}>{t('atualizacao.abrirPagina')}</button>
         </> : estado.fase === 'baixando' ? <>
           <p role="status" className="text-sm text-cyan-300">{t('atualizacao.baixando', { pct })}</p>
-          <div className="my-2 h-2 overflow-hidden rounded-full bg-[#1b1528]">
+          <div className="my-2 h-2 overflow-hidden rounded-full bg-chip">
             <div className="h-full bg-gradient-to-r from-[#b3ff33] to-[#00ffcc] transition-all" style={{ width: `${pct}%` }} />
           </div>
           <button onClick={() => acao('/atualizacao/cancelar')} className={secundario}>{t('atualizacao.cancelar')}</button>
@@ -108,7 +108,7 @@ export function AtualizacaoDialog({ aberto, onFechar }) {
       {estado.fase !== 'instalando' && (
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-purple-800/60 pt-4">
           {!verificando && estado.fase !== 'baixando'
-            ? <button onClick={verificar} className={`${botao} border border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white`}>{t('atualizacao.verificarDeNovo')}</button>
+            ? <button onClick={verificar} className={`${botao} border border-slate-600 text-slate-300 hover:border-slate-400 hover:text-forte`}>{t('atualizacao.verificarDeNovo')}</button>
             : <span />}
           <button onClick={onFechar} className={secundario}>{t('atualizacao.fechar')}</button>
         </div>

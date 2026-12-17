@@ -109,13 +109,13 @@ export function IaPorConta({ conta, emUso, onMudou }) {
       {conta.conectado ? (
         <>
           <div role="radiogroup" aria-label={t('passos.chave.modelos', { nome: conta.nome })}
-            className="overflow-hidden rounded-lg border border-[#1f1633] divide-y divide-[#1f1633]">
+            className="overflow-hidden rounded-lg border border-linha divide-y divide-linha">
             {conta.modelos.map(m => (
               <LinhaModelo key={m.id} nome={m.nome} marcado={m.id === modelo} disabled={ocupado}
                 emUso={emUso && m.id === conta.modelo} onEscolher={() => { setEscolhido(m.id); setResultado(null); }} />
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#1f1633] px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-linha px-3 py-2">
             <span className="mr-auto text-slate-300">{t('passos.conta.conectada')}</span>
             <a href={USO_DO_CHATGPT} target="_blank" rel="noopener noreferrer" className={`${BOTAO} flex items-center`}>{t('passos.conta.gerenciar')} →</a>
             <button type="button" className={BOTAO} disabled={ocupado} onClick={sair}>{t('passos.conta.sair')}</button>
@@ -134,16 +134,16 @@ export function IaPorConta({ conta, emUso, onMudou }) {
           </button>
         ) : (
           <button type="button" disabled={esperando || ocupado} onClick={entrar}
-            className="flex h-10 items-center gap-2 rounded-full bg-white px-4 font-semibold text-black hover:bg-slate-200 disabled:opacity-50">
+            className="sempre-escuro flex h-10 items-center gap-2 rounded-full bg-white claro:ring-1 claro:ring-slate-300 px-4 font-semibold text-black hover:bg-slate-200 disabled:opacity-50">
             <LogoChatGPT /> {t('passos.conta.entrar')}
           </button>
         )}
         {esperando && <button type="button" className={BOTAO} onClick={cancelar}>{t('passos.chave.cancelar')}</button>}
-        <p role="status" className={`min-w-0 flex-1 empty:hidden ${resultado ? (resultado.certo ? 'text-[#b3ff33]' : 'text-amber-300') : 'text-slate-300'}`}>
+        <p role="status" className={`min-w-0 flex-1 empty:hidden ${resultado ? (resultado.certo ? 'text-lima' : 'text-amber-300') : 'text-slate-300'}`}>
           {resultado?.texto || (esperando ? t('passos.conta.esperando') : '')}
         </p>
       </div>
-      <details className="mt-auto text-slate-400 border border-[#1f1633] rounded-lg p-3">
+      <details className="mt-auto text-slate-400 border border-linha rounded-lg p-3">
         <summary className="cursor-pointer font-medium text-slate-300">{t('passos.notas')}</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           {['oQueMuda', 'ondeFica', 'limite', 'creditos', 'voltar'].map(nota => <li key={nota}>{t(`passos.conta.notas.${nota}`)}</li>)}

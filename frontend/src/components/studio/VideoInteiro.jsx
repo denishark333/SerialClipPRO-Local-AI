@@ -6,13 +6,13 @@ import { useI18n } from '../../i18n/useI18n';
 // com fundo desfocado ou preto (mesma montagem de compor_inteiro, em core/composition.py).
 
 const BOTAO = 'rounded-lg px-3 py-1.5 text-xs font-bold transition';
-const BOTAO_ATIVO = 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow';
-const BOTAO_INATIVO = 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200';
+const BOTAO_ATIVO = 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow';
+const BOTAO_INATIVO = 'text-slate-400 hover:bg-card hover:text-slate-200';
 
 function Opcoes({ rotulo, opcoes, valor, onEscolher, empilhado, pequeno = false }) {
   return (
     <div role="radiogroup" aria-label={rotulo}
-      className={`flex gap-1 rounded-xl border border-[#1b1528] bg-[#05070b]/80 p-1 ${empilhado ? 'flex-col' : 'items-center'}`}>
+      className={`flex gap-1 rounded-xl border border-linha-fraca bg-trilho/80 p-1 ${empilhado ? 'flex-col' : 'items-center'}`}>
       {opcoes.map(([chave, texto]) => (
         <button key={chave} type="button" role="radio" aria-checked={valor === chave} onClick={() => onEscolher(chave)}
           className={`${BOTAO} ${empilhado ? '' : 'flex-1'} ${pequeno ? 'py-1 text-[11px]' : ''} ${valor === chave ? BOTAO_ATIVO : BOTAO_INATIVO}`}>
@@ -49,7 +49,7 @@ export function CelularInteiro({ mostrarMidia, mediaUrl, onMediaError, videoRefs
   return (
     <div className="flex flex-col items-center gap-1">
       <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider whitespace-nowrap">{t('estudio.inteiro')}</span>
-      <div className={`relative ${larguraCelular ? '' : 'w-24 '}overflow-hidden rounded-[10px] bg-black outline outline-1 outline-white/70`}
+      <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-24 '}overflow-hidden rounded-[10px] bg-black outline outline-1 outline-white/70`}
         style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
         {mostrarMidia && fundo !== 'preto' && (
           <video ref={fundoRef} src={mediaUrl} autoPlay loop muted playsInline onError={onMediaError}

@@ -7,7 +7,7 @@ import { faixaDeTempo } from '../../estimativa';
 export function PainelMonitoramento({ statusInfo, carregando, estimativa = null }) {
   const { t } = useI18n();
   return (
-    <div className="bg-[#0a0712] border border-[#1b1528] p-5 rounded-2xl shadow-xl flex flex-col justify-between">
+    <div className="bg-barra border border-linha-fraca p-5 rounded-2xl shadow-xl flex flex-col justify-between">
       <div>
         {/* O diagnóstico fica à vista aqui, à direita do título, para quem travou pedir ajuda. */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -18,14 +18,14 @@ export function PainelMonitoramento({ statusInfo, carregando, estimativa = null 
         </div>
         {/* Altura fixa de três linhas, texto centralizado: trocar de etapa (ou um erro longo) não empurra o painel.
             Um texto maior é cortado com reticências; ele aparece inteiro em Detalhes da execução e ao passar o mouse. */}
-        <div className="h-[6.5rem] bg-[#0e0a1a] border border-[#1f1633] p-4 rounded-xl mb-4 flex items-center gap-3 justify-between text-sm font-mono">
-          <span role="status" title={statusInfo.status} className={`min-w-0 flex-1 text-center line-clamp-3 whitespace-pre-wrap break-words leading-relaxed ${(statusInfo.etapa === -1 && !statusInfo.cancelado) || statusInfo.semComunicacao ? 'text-rose-300' : 'text-[#b3ff33]'}`}>{carregando && <span aria-hidden="true" className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />}{carregando || statusInfo.etapa === -1 || statusInfo.semComunicacao ? statusInfo.status : statusInfo.progresso_pct === 100 ? t('pipeline.concluido') : t('pipeline.pronto')}</span>
-          <span className="shrink-0 font-bold text-white bg-[#1b1528] px-2.5 py-0.5 rounded-full border border-[#261b3d]">
+        <div className="h-[6.5rem] bg-card border border-linha p-4 rounded-xl mb-4 flex items-center gap-3 justify-between text-sm font-mono">
+          <span role="status" title={statusInfo.status} className={`min-w-0 flex-1 text-center line-clamp-3 whitespace-pre-wrap break-words leading-relaxed ${(statusInfo.etapa === -1 && !statusInfo.cancelado) || statusInfo.semComunicacao ? 'text-rose-300' : 'text-lima'}`}>{carregando && <span aria-hidden="true" className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />}{carregando || statusInfo.etapa === -1 || statusInfo.semComunicacao ? statusInfo.status : statusInfo.progresso_pct === 100 ? t('pipeline.concluido') : t('pipeline.pronto')}</span>
+          <span className="shrink-0 font-bold text-forte bg-chip px-2.5 py-0.5 rounded-full border border-contorno">
             {statusInfo.progresso_pct}%
           </span>
         </div>
 
-        <details className="my-4 rounded-xl border border-purple-900/60 bg-[#0e0a1a] p-3 text-sm">
+        <details className="my-4 rounded-xl border border-purple-900/60 bg-card p-3 text-sm">
           <summary className="cursor-pointer font-semibold text-cyan-300">{t('pipeline.detalhesExecucao')}</summary>
           <p className="mt-3 whitespace-pre-wrap break-words text-slate-300 leading-relaxed">{statusInfo.status}</p>
         {statusInfo.relatorio_curadoria && <a
@@ -49,7 +49,7 @@ export function PainelMonitoramento({ statusInfo, carregando, estimativa = null 
               statusInfo.resumo_curadoria.descartes[key] > 0 && <li key={key}>{t(`pipeline.descartes.${key}`)}: {statusInfo.resumo_curadoria.descartes[key]}</li>)}
           </ul>}
         </details>
-        <div className="w-full bg-[#0e0a1a] rounded-full h-2.5 overflow-hidden border border-[#1f1633] mb-4">
+        <div className="w-full bg-card rounded-full h-2.5 overflow-hidden border border-linha mb-4">
           <div 
             className="bg-gradient-to-r from-[#9333ea] via-[#b3ff33] to-[#00ffff] h-full transition-all duration-500 rounded-full" 
             style={{ width: `${statusInfo.progresso_pct}%` }}
@@ -58,21 +58,21 @@ export function PainelMonitoramento({ statusInfo, carregando, estimativa = null 
       </div>
 
       <div className="grid grid-cols-2 gap-3 mt-4">
-        <div className="bg-[#0e0a1a] border border-[#1f1633] p-3 rounded-xl flex flex-col">
+        <div className="bg-card border border-linha p-3 rounded-xl flex flex-col">
           <span className="text-[10px] font-mono text-slate-400 uppercase">{t('pipeline.decorrido')}</span>
-          <span className="text-sm font-mono font-bold text-white mt-0.5">{statusInfo.tempo_decorrido || '00:00'}</span>
+          <span className="text-sm font-mono font-bold text-forte mt-0.5">{statusInfo.tempo_decorrido || '00:00'}</span>
         </div>
         {/* Com histórico desta máquina, o segundo contador vira a previsão; na primeira vez, o Total registrado. */}
         {estimativa ? (
-          <div title={t('pipeline.estimadoDica')} className="bg-[#0e0a1a] border border-[#1f1633] p-3 rounded-xl flex flex-col">
+          <div title={t('pipeline.estimadoDica')} className="bg-card border border-linha p-3 rounded-xl flex flex-col">
             <span className="text-[10px] font-mono text-slate-400 uppercase">{t('pipeline.estimado')}</span>
-            <span className="text-sm font-mono font-bold text-[#00ffff] mt-0.5">{faixaDeTempo(estimativa)}</span>
+            <span className="text-sm font-mono font-bold text-ciano mt-0.5">{faixaDeTempo(estimativa)}</span>
             <span className="text-[10px] text-slate-500">{t('pipeline.estimadoCortes', { cortes: estimativa.cortes })}</span>
           </div>
         ) : (
-          <div className="bg-[#0e0a1a] border border-[#1f1633] p-3 rounded-xl flex flex-col">
+          <div className="bg-card border border-linha p-3 rounded-xl flex flex-col">
             <span className="text-[10px] font-mono text-slate-400 uppercase">{t('pipeline.totalRegistrado')}</span>
-            <span className="text-sm font-mono font-bold text-[#00ffff] mt-0.5">{statusInfo.tempo_total || '00:00'}</span>
+            <span className="text-sm font-mono font-bold text-ciano mt-0.5">{statusInfo.tempo_total || '00:00'}</span>
           </div>
         )}
       </div>

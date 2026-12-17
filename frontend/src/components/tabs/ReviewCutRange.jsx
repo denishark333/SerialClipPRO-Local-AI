@@ -146,7 +146,7 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
     onClick={() => boundary(edge, (edge === 'start' ? start : end) + delta)}><Icon kind={delta < 0 ? 'left' : 'right'} /></button>;
   const exato = (edge, valor, minimo, maximo, cor, rotulo) => <input type="number" min={minimo} max={maximo} step="0.01" value={valor}
     aria-label={t(rotulo)} onChange={e => { if (e.target.value !== '' && Number.isFinite(e.target.valueAsNumber)) boundary(edge, e.target.valueAsNumber); }}
-    className={`w-16 rounded border ${cor} bg-[#0e0a1a] px-1 py-0.5 text-[11px] text-cyan-300`} />;
+    className={`w-16 rounded border ${cor} bg-card px-1 py-0.5 text-[11px] text-cyan-300`} />;
   return <section className="review-cut-range min-w-0 rounded-xl border border-purple-500/50 bg-purple-950/20 p-3 sm:p-4" aria-label={t('revisao.limitesTitulo')}>
     {/* Título | legendas | (espaço para o que vier, como modelos de título) | prévia no canto direito, como o
         corte final, com os controles logo abaixo dela. */}
@@ -156,7 +156,7 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
     <div className="flex min-w-0 max-h-[520px] flex-col lg:h-0 lg:min-h-full lg:max-h-none">{legendas}</div>
     <div aria-hidden="true" className="hidden lg:block" />
     <div className="flex w-full flex-col gap-2 justify-self-center sm:w-[400px]">
-    <div ref={tela} data-testid="previa-corte" className="review-cut-range__previa review-reference-frame relative self-center overflow-hidden rounded-lg bg-black" style={{ aspectRatio: '9 / 16', containerType: 'inline-size' }}>
+    <div ref={tela} data-testid="previa-corte" className="sempre-escuro review-cut-range__previa review-reference-frame relative self-center overflow-hidden rounded-lg bg-black" style={{ aspectRatio: '9 / 16', containerType: 'inline-size' }}>
       {/* O player (som e tempo) fica escondido; a tela mostra o corte montado com o enquadramento. */}
       <video ref={el => { video.current = el; onPlayer(el); }} src={mediaUrl} preload="metadata" playsInline className="hidden"
         onLoadedMetadata={e => {
@@ -202,7 +202,7 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
         onChange(initialStart, corte.fim_inicial ?? duration); seek(initialStart);
       }}><Icon kind="reset" /></button>
       </div>
-      <div className="flex items-center gap-1">{exato('end', end, start + .01, duration, 'border-purple-700', 'revisao.fimExato')}
+      <div className="flex items-center gap-1">{exato('end', end, start + .01, duration, 'border-contorno-roxo', 'revisao.fimExato')}
         {arrow('end', -.1, 'revisao.anteciparFim')}{arrow('end', .1, 'revisao.avancarFim')}</div>
     </div>
     <p className="text-center text-[11px] leading-snug text-cyan-300">{t('revisao.posicaoAtual', { tempo: position.toFixed(2) })}<br />{t('revisao.duracaoSelecao', { duracao: (end-start).toFixed(2) })}</p>

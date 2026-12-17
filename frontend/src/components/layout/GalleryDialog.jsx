@@ -12,7 +12,7 @@ export function GalleryDialog({ dialog, busy, onClose, onConfirm }) {
   }, [dialog]);
   return <dialog ref={ref} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
     aria-labelledby={titleId}
-    className="m-auto w-[min(92vw,520px)] rounded-2xl border border-purple-500/40 bg-[#0e0a1a] p-6 text-slate-100 shadow-2xl backdrop:bg-black/75">
+    className="m-auto w-[min(92vw,520px)] rounded-2xl border border-purple-500/40 bg-card p-6 text-slate-100 shadow-2xl backdrop:bg-black/75">
     <p className="mb-3 text-xs uppercase tracking-widest text-purple-400">Serial ClipPRO · {dialog?.section || t('dialogo.secaoGaleria')}</p>
     <h2 id={titleId} className="text-xl font-bold">{busy ? t('dialogo.excluindo') : dialog?.title}</h2>
     <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-300" role="status">{busy ? t('dialogo.excluindoDetalhe') : dialog?.message}</p>
@@ -23,7 +23,7 @@ export function GalleryDialog({ dialog, busy, onClose, onConfirm }) {
       </ul>
     </details>}
     <div className="mt-6 flex justify-end gap-3">
-      <button autoFocus disabled={busy} onClick={onClose} className="rounded-xl bg-[#1b1528] px-4 py-2 disabled:opacity-40">{dialog?.confirm ? t('comum.cancelar') : t('comum.entendi')}</button>
+      <button autoFocus disabled={busy} onClick={onClose} className="rounded-xl bg-chip px-4 py-2 disabled:opacity-40">{dialog?.confirm ? t('comum.cancelar') : t('comum.entendi')}</button>
       {dialog?.confirm && <button disabled={busy} onClick={onConfirm} className="rounded-xl bg-rose-600 px-4 py-2 font-semibold disabled:opacity-40">{dialog.confirmLabel || t('dialogo.excluirCortes')}</button>}
     </div>
   </dialog>;

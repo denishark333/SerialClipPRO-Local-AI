@@ -43,9 +43,8 @@ export function PipelineTab({
   const telaLarga = useTelaLarga();
   const estudioHorizontal = telaLarga;
   const larguraGrade = useLargura(gradeRef, estudioHorizontal);
-  // O Estúdio tem a altura do card do Pipeline fechado. Com uma seção aberta, só o Pipeline cresce, e a
-  // Galeria passa para o lado dele.
-  const [alturaEstudio, setAlturaEstudio] = React.useState(0);
+  // O Estúdio e o card do Pipeline fechado seguem a mesma altura (--altura-cards, no index.css), e nenhum mede
+  // o outro. Com uma seção aberta, só o Pipeline cresce, e a Galeria passa para o lado dele.
   const [pipelineExpandido, setPipelineExpandido] = React.useState(false);
   const galeriaAoLado = estudioHorizontal && visao === 'completo' && pipelineExpandido;
   const iniciar = async () => {
@@ -160,19 +159,19 @@ export function PipelineTab({
         <CarrosselModos modoCuradoria={modoCuradoria} setModoCuradoria={setModoCuradoria} carregando={carregando} />
         {/* Quem prefere ir passo a passo volta às etapas por aqui. */}
         <button type="button" onClick={() => setVisao('etapas')} title={t('pipeline.etapas.dicaVerEtapas')}
-          className="max-md:order-first justify-self-end self-start md:col-start-2 xl:col-start-3 rounded-full border border-cyan-400/70 bg-cyan-950/30 px-3 py-1 text-xs font-bold text-cyan-200 hover:bg-cyan-900/50 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-400">
+          className="max-md:order-first justify-self-end self-start md:col-start-2 xl:col-start-3 rounded-full border border-cyan-400/70 bg-cyan-950/30 px-3 py-1 text-xs font-bold text-cyan-200 hover:bg-cyan-900/50 hover:text-forte focus-visible:outline-2 focus-visible:outline-cyan-400">
           {t('pipeline.etapas.verEtapas')}
         </button>
 
         {/* 1. CONFIGURAÇÕES */}
-        <PainelConfiguracoes {...propsConfiguracoes} onAlturaFechada={setAlturaEstudio} onExpandido={setPipelineExpandido} />
+        <PainelConfiguracoes {...propsConfiguracoes} onExpandido={setPipelineExpandido} />
 
         {/* 2. MONITORAMENTO EM TEMPO REAL */}
         <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} />
 
-        {/* 3. MODO ESTÚDIO COMPONENTIZADO (em tela larga, na horizontal: até metade da largura e a altura do
-            card do Pipeline fechado; abrir uma seção de outro card não muda a dele) */}
-        <div data-card="estudio" className="min-w-0 flex flex-col" style={estudioHorizontal && alturaEstudio ? { height: alturaEstudio } : undefined}>
+        {/* 3. MODO ESTÚDIO COMPONENTIZADO (em tela larga, na horizontal: até metade da largura e na altura
+            fixa da linha: nada que apareça no card do Pipeline muda a dele) */}
+        <div data-card="estudio" className="min-w-0 flex flex-col xl:h-[var(--altura-cards)]">
           <StudioCropper
             source={entrada}
             previewPronto={previewPronto}

@@ -31,7 +31,7 @@ export function CopiarDiagnostico({ soBotao = false }) {
       <button type="button" onClick={copiar} disabled={estado === 'copiando'} aria-live="polite"
         title={soBotao ? t('pipeline.diagnosticoDica') : undefined}
         className={`shrink-0 px-3 py-1.5 text-xs rounded-lg font-bold border transition-colors disabled:opacity-60 ${
-          estado === 'copiado' ? 'border-[#b3ff33]/70 text-[#b3ff33] bg-[#b3ff33]/10'
+          estado === 'copiado' ? 'border-lima/70 text-lima bg-lima/10'
             : estado === 'falhou' ? 'border-red-500/70 text-red-300 bg-red-500/10'
               : 'border-cyan-500/50 text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20'}`}>
         {rotulo}
@@ -70,23 +70,23 @@ export function PainelHardware({ statusInfo, estadoOllama }) {
 
   return (
     <div className="min-w-0 flex flex-col gap-3">
-    <div className="bg-[#0a0712] border border-[#1b1528] p-5 rounded-2xl shadow-xl flex flex-col justify-between">
+    <div className="bg-barra border border-linha-fraca p-5 rounded-2xl shadow-xl flex flex-col justify-between">
       <div>
         <h2 className="text-sm font-bold uppercase tracking-wider mb-3 text-slate-200 flex items-center gap-2">
           <span></span> {t('pipeline.hardwarePastas')}
         </h2>
         <div className="flex flex-col gap-2.5 text-xs font-mono">
-          <div className="bg-[#0e0a1a] border border-[#1f1633] p-2.5 rounded-xl flex justify-between items-center">
+          <div className="bg-card border border-linha p-2.5 rounded-xl flex justify-between items-center">
             <span className="text-slate-400">{t('pipeline.encoder')}</span>
-            <span className="text-[#b3ff33] font-bold text-right" role="status">{statusInfo.encoder_tentativa ? t('pipeline.testandoEncoder', { encoder: statusInfo.encoder_tentativa }) : statusInfo.encoder || t('pipeline.aguardandoRender')}</span>
+            <span className="text-lima font-bold text-right" role="status">{statusInfo.encoder_tentativa ? t('pipeline.testandoEncoder', { encoder: statusInfo.encoder_tentativa }) : statusInfo.encoder || t('pipeline.aguardandoRender')}</span>
           </div>
-          <div className="bg-[#0e0a1a] border border-[#1f1633] p-2.5 rounded-xl flex justify-between items-center">
+          <div className="bg-card border border-linha p-2.5 rounded-xl flex justify-between items-center">
             <span className="text-slate-400">{t('pipeline.iaEngine')}</span>
             <span className="text-cyan-400 font-bold text-right">{modeloIA || '—'}</span>
           </div>
           {/* Serviço indisponível em vermelho; modelo ausente em amarelo. */}
           <div title={indisponivel || modeloAusente ? t(`pipeline.ollamaDica.${estadoOllama}`) : undefined}
-            className={`bg-[#0e0a1a] border p-2.5 rounded-xl flex justify-between items-center ${modeloAusente ? 'border-amber-400/80' : indisponivel ? 'border-red-500/80' : 'border-[#1f1633]'}`}>
+            className={`bg-card border p-2.5 rounded-xl flex justify-between items-center ${modeloAusente ? 'border-amber-400/80' : indisponivel ? 'border-red-500/80' : 'border-linha'}`}>
             <span className="text-slate-400">{t(`pipeline.${servico}`)}</span>
             <span role="status" className={`font-bold text-right ${modeloAusente ? 'text-amber-300' : indisponivel ? 'text-red-300' : 'text-cyan-400'}`}>
               {estadoOllama ? t(`pipeline.ollamaEstado.${estadoOllama}`) : '—'}
@@ -95,7 +95,7 @@ export function PainelHardware({ statusInfo, estadoOllama }) {
         </div>
       </div>
 
-      <div className="bg-[#0e0a1a] border border-[#1f1633] p-3 rounded-xl flex items-center justify-between mt-4">
+      <div className="bg-card border border-linha p-3 rounded-xl flex items-center justify-between mt-4">
         <span className="text-xs font-mono text-slate-400">{t('pipeline.exportSeguro')}</span>
         <span className="text-xs font-mono font-bold text-cyan-400">Cortes_Exportados</span>
       </div>

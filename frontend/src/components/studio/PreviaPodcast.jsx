@@ -23,7 +23,7 @@ export function CelularesPodcast({
             <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider whitespace-nowrap">
               {t(tipo === 'close' ? 'estudio.montagemClose' : 'estudio.montagemDividida')}
             </span>
-            <div className={`relative ${larguraCelular ? '' : 'w-28 '}overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
+            <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-28 '}overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
               style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
               {tipo === 'dividido' ? ordemCorte.map(([lado, box], indice) => (
                 <div key={lado} className={`relative h-1/2 w-full overflow-hidden ring-2 ring-inset ${CORES_QUADRO[lado].anel}`}>
@@ -41,7 +41,7 @@ export function CelularesPodcast({
               <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300 ${tipo === 'close' ? 'bottom-3' : 'top-1/2 -translate-y-1/2'}`}>{t('estudio.legendaAqui')}</span>
             </div>
             {ativa && planoAtual && !ajustarAreas && (
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">{t('estudio.estePlano')}</span>
+              <span className="rounded-full bg-forte/10 px-2 py-0.5 text-[10px] font-bold text-forte">{t('estudio.estePlano')}</span>
             )}
           </div>
         );
@@ -77,7 +77,7 @@ export function ControlesPodcast({ planoAtual, planos, ajustarAreas, onAlternarA
 export function PreviaPodcast(props) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col items-center gap-2 bg-gradient-to-b from-[#070512] to-[#040308] border border-[#1b1528] p-2 rounded-2xl shadow-2xl">
+    <div className="flex flex-col items-center gap-2 bg-gradient-to-b from-moldura-topo to-moldura-base border border-linha-fraca p-2 rounded-2xl shadow-2xl">
       <BotaoComoFunciona secao="podcast" className="self-end" />
       <span className="text-center text-[11px] text-slate-400">{t('estudio.dicaPodcastRostos')}</span>
       <div className="w-full"><CelularesPodcast {...props} /></div>

@@ -9,8 +9,8 @@ import { IaPorConta } from './IaPorConta';
 import { CHIP, LinhaModelo } from './LinhaModelo';
 
 // Os dois cartões do topo seguem o mesmo molde: título, ações e notas retráteis.
-const CARTAO = 'bg-[#0e0a1a] border border-[#1f1633] p-5 rounded-xl text-sm flex flex-col gap-3';
-const NOTAS = 'text-slate-400 border border-[#1f1633] rounded-lg p-3';
+const CARTAO = 'bg-card border border-linha p-5 rounded-xl text-sm flex flex-col gap-3';
+const NOTAS = 'text-slate-400 border border-linha rounded-lg p-3';
 
 const ABAS = ['local', 'chave', 'conta'];
 /** A aba de cada provedor: a IA local, a conta do ChatGPT ou um serviço por API Key. */
@@ -31,14 +31,14 @@ function AbasIA({ aba, onAba, emUso }) {
   }
   return (
     <div role="tablist" aria-label={t('passos.modeloTitulo')} onKeyDown={teclado}
-      className="grid grid-cols-3 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
+      className="grid grid-cols-3 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
       {ABAS.map(id => {
         const ativa = aba === id;
         return <button key={id} id={`aba-ia-${id}`} type="button" role="tab" aria-selected={ativa} aria-controls={`painel-ia-${id}`}
           tabIndex={ativa ? 0 : -1} onClick={() => onAba(id)}
           className={`flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-bold whitespace-nowrap transition ${ativa
-            ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
-            : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+            ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
+            : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
           {t(`passos.abasIA.${id}`)}
           {emUso === id && <span className={`${CHIP} border-cyan-400/40 bg-cyan-950/40 text-cyan-200`}>{t('passos.emUsoCurto')}</span>}
         </button>;
@@ -180,7 +180,7 @@ function ModelCard() {
       )}
       {(!info || instalados.length > 0) && (
         <div role="radiogroup" aria-label={t('passos.modeloTitulo')}
-          className="flex flex-1 flex-col overflow-hidden rounded-lg border border-[#1f1633] divide-y divide-[#1f1633]">
+          className="flex flex-1 flex-col overflow-hidden rounded-lg border border-linha divide-y divide-linha">
           {!info && <p className="px-3 py-2.5 text-slate-400">{t('passos.consultandoOllama')}</p>}
           {/* Modelo configurado que saiu do Ollama: continua na lista, marcado, com o aviso. */}
           {info && !atual && (
@@ -248,9 +248,9 @@ export function StepsTab({ statusInfo = {}, estadoOllama = null }) {
     </div>
   );
   const checklist = (
-    <div className="bg-[#0e0a1a]/70 border border-[#1f1633] p-4 rounded-xl">
+    <div className="bg-card/70 border border-linha p-4 rounded-xl">
       <div className="flex items-center gap-2 text-slate-200 font-bold text-base mb-3">
-        <span className="text-[#00ffff]">✅</span> {t('passos.checklist')}
+        <span className="text-ciano">✅</span> {t('passos.checklist')}
       </div>
       <ul className="space-y-2 text-sm text-slate-400 list-disc list-inside">
         {['ffmpeg', 'ollama', 'modelo', 'entrada', 'preview'].map(item => <li key={item}>{t(`passos.itensChecklist.${item}`)}</li>)}
@@ -258,9 +258,9 @@ export function StepsTab({ statusInfo = {}, estadoOllama = null }) {
     </div>
   );
   const dicas = (
-    <div className="bg-[#0e0a1a]/70 border border-[#1f1633] p-4 rounded-xl">
+    <div className="bg-card/70 border border-linha p-4 rounded-xl">
       <div className="flex items-center gap-2 text-slate-200 font-bold text-base mb-3">
-        <span className="text-[#b3ff33]">💡</span> {t('passos.dicas')}
+        <span className="text-lima">💡</span> {t('passos.dicas')}
       </div>
       <ul className="space-y-2 text-sm text-slate-400 list-disc list-inside">
         {['hibrido', 'contexto', 'parar'].map(item => <li key={item}>{t(`passos.itensDicas.${item}`)}</li>)}

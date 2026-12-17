@@ -85,7 +85,7 @@ export function PlayerTrechos({ entrada, trechos, ativo, setAtivo, marcar, novoT
         className={`${botao} border-cyan-400/60 bg-cyan-950 text-cyan-100 hover:bg-cyan-900`}>{t('pipeline.manual.player.prepararCopia')}</button>}
     {copia?.estado === 'falhou' && <p className="text-amber-100">{copia.erro}</p>}
   </div>;
-  return <div className="mt-4 flex flex-col gap-2 rounded-xl border border-purple-700/60 bg-[#090612] p-3">
+  return <div className="mt-4 flex flex-col gap-2 rounded-xl border border-contorno-roxo/60 bg-campo p-3">
     {!url && <p className="py-6 text-center text-sm text-slate-400">{t('pipeline.manual.player.carregando')}</p>}
     {url && <video key={url} ref={video} src={url} controls preload="metadata" aria-label={t('pipeline.manual.player.video')}
       onLoadedMetadata={e => {
@@ -102,20 +102,20 @@ export function PlayerTrechos({ entrada, trechos, ativo, setAtivo, marcar, novoT
       <div ref={barra} data-testid="linha-do-tempo" title={t('pipeline.manual.player.dicaBarra')}
         onPointerDown={e => { e.currentTarget.setPointerCapture?.(e.pointerId); pularPelaBarra(e); }}
         onPointerMove={e => { if (e.buttons === 1) pularPelaBarra(e); }}
-        className="relative h-9 cursor-pointer touch-none overflow-hidden rounded-lg border border-purple-800/70 bg-[#151024]">
+        className="sempre-escuro relative h-9 cursor-pointer touch-none overflow-hidden rounded-lg border border-purple-800/70 bg-realce">
         {trechos.map((trecho, i) => {
           if (!trecho) return null;
           const inicio = lerTempo(trecho.inicio);
           const fim = lerTempo(trecho.fim);
           if (inicio === null || fim === null || fim <= inicio || inicio >= duracao) return null;
           const cor = i === ativo ? 'border-cyan-200 bg-cyan-400/70 text-[#05070b]'
-            : problemaDoTrecho(trecho) ? 'border-amber-300 bg-amber-500/50 text-amber-50' : 'border-purple-300/70 bg-purple-500/55 text-white';
+            : problemaDoTrecho(trecho) ? 'border-amber-300 bg-amber-500/50 text-amber-50' : 'border-purple-300/70 bg-purple-500/55 text-forte';
           return <button key={i} type="button" aria-label={t('pipeline.manual.trecho', { numero: i + 1 })} aria-pressed={i === ativo}
             onPointerDown={e => e.stopPropagation()} onClick={() => { setAtivo(i); irPara(inicio); }}
             style={{ left: `${inicio / duracao * 100}%`, width: `max(1.25rem, ${(Math.min(fim, duracao) - inicio) / duracao * 100}%)` }}
             className={`absolute inset-y-1 flex items-center justify-center overflow-hidden rounded border text-[10px] font-bold ${cor}`}>{i + 1}</button>;
         })}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-0.5 bg-lime-300 shadow-[0_0_6px_#bef264]" style={{ left: `${agora / duracao * 100}%` }} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-0.5 bg-agulha shadow-[0_0_6px_#bef264]" style={{ left: `${agora / duracao * 100}%` }} />
       </div>
       <div aria-hidden="true" className="flex justify-between font-mono text-[10px] text-slate-500">
         {[0, .25, .5, .75, 1].map(parte => <span key={parte}>{formatarTempo(Math.round(duracao * parte))}</span>)}

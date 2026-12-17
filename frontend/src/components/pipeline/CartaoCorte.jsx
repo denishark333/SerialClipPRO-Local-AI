@@ -14,15 +14,15 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
   const curadoria = detalhesClips[vidUrl];
   return (
     <div onClickCapture={event => cliqueNoCorte(event, vidUrl)} onMouseDown={semSelecionarTexto}
-      className={`bg-[#0e0a1a] border p-3 rounded-xl flex flex-col gap-2.5 shadow-lg transition-all group ${selecionados[vidUrl] ? 'border-[#b3ff33] bg-[#12101e]' : 'border-[#1b1528] hover:border-[#9333ea]'}`}>
+      className={`bg-card border p-3 rounded-xl flex flex-col gap-2.5 shadow-lg transition-all group ${selecionados[vidUrl] ? 'border-lima bg-selecionado' : 'border-linha-fraca hover:border-[#9333ea]'}`}>
       {curadoria && <button type="button" onClick={event => abrirPrevia(vidUrl, event.currentTarget.parentElement)}
         aria-haspopup="dialog" aria-label={`${rotuloDaAvaliacao(curadoria, t)}. ${t('pipeline.verAvaliacao')}`} title={t('pipeline.verAvaliacao')}
-        className="flex min-h-9 items-center justify-between gap-2 rounded-lg text-left text-xs font-bold text-slate-300 transition hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-400">
+        className="flex min-h-9 items-center justify-between gap-2 rounded-lg text-left text-xs font-bold text-slate-300 transition hover:text-forte focus-visible:outline-2 focus-visible:outline-cyan-400">
         {rotuloDaAvaliacao(curadoria, t)}
         <CirculoNota nota={notaDoCorte(curadoria)} t={t} />
       </button>}
       <div onPointerEnter={event => entrarNoVideo(event, vidUrl)} onPointerLeave={sairDoVideo}
-        className="relative rounded-lg overflow-hidden bg-black aspect-[9/16] shadow-inner w-full border border-[#1f1633]">
+        className="sempre-escuro relative rounded-lg overflow-hidden bg-black aspect-[9/16] shadow-inner w-full border border-linha">
         <video data-clip-url={vidUrl}
           controls 
           preload="metadata" 
@@ -38,7 +38,7 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
             checked={!!selecionados[vidUrl]} 
             onChange={() => marcarCorte(vidUrl)}
             aria-label={t('pipeline.selecionarCorte', { corte: `${clipIdentity(vidUrl, t).titulo} · ${clipIdentity(vidUrl, t).sessao}` })}
-            className="w-5 h-5 accent-[#b3ff33] cursor-pointer rounded shadow"
+            className="w-5 h-5 accent-lima cursor-pointer rounded shadow"
           />
         </div>
 
@@ -62,7 +62,7 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
           download
           target="_blank"
           rel="noreferrer"
-          className="text-[11px] bg-[#1b1528] hover:bg-[#9333ea] text-slate-200 hover:text-white px-2.5 py-1 rounded-md transition-all font-mono shadow"
+          className="text-[11px] bg-chip hover:bg-[#9333ea] text-slate-200 hover:text-white px-2.5 py-1 rounded-md transition-all font-mono shadow"
         >
            {t('pipeline.baixar')}
         </a>

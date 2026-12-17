@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./temas.css";
 
 /* 3xl (1700 px): Marca do Canal ganha a 4ª coluna (Título no vídeo entre a legenda e a simulação). */
 @theme { --breakpoint-3xl: 106.25rem; }
@@ -6,11 +7,11 @@
 /* Rolagem da página, modais e painéis internos. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #654384 #0e0a1a;
+  scrollbar-color: var(--color-rolagem) var(--color-card);
 }
 
 *:hover {
-  scrollbar-color: #9362b8 #0e0a1a;
+  scrollbar-color: var(--color-rolagem-ativa) var(--color-card);
 }
 
 /* Compatibilidade com versões do WebView2 sem as propriedades padrão. */
@@ -22,22 +23,22 @@
 
   ::-webkit-scrollbar-track,
   ::-webkit-scrollbar-corner {
-    background: #0e0a1a;
+    background: var(--color-card);
   }
 
   ::-webkit-scrollbar-thumb {
     min-height: 28px;
-    border: 2px solid #0e0a1a;
+    border: 2px solid var(--color-card);
     border-radius: 8px;
-    background: #654384;
+    background: var(--color-rolagem);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #9362b8;
+    background: var(--color-rolagem-ativa);
   }
 
   ::-webkit-scrollbar-thumb:active {
-    background: #22b8cf;
+    background: var(--color-rolagem-arrasto);
   }
 
   ::-webkit-scrollbar-button {
@@ -105,8 +106,8 @@
 
 body {
   margin: 0;
-  background-color: #020617; /* Fundo escuro padrão do slate-950 */
-  color: #f8fafc;
+  background-color: var(--color-pagina); /* Fundo escuro padrão do slate-950 */
+  color: var(--color-texto);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 }
 
@@ -122,17 +123,17 @@ body {
 @media (min-width: 1024px) { .review-cut-range__previa { height: clamp(280px, calc(100vh - 480px), 520px); } }
 
 .review-trim-timeline { position: relative; flex-shrink: 0; margin: 0 7px; }
-.review-trim-timeline__track { position: absolute; top: 9px; left: 0; right: 0; height: 4px; border-radius: 4px; background: #241831; }
+.review-trim-timeline__track { position: absolute; top: 9px; left: 0; right: 0; height: 4px; border-radius: 4px; background: var(--color-controle-corte); }
 .review-trim-timeline__selection { position: absolute; left: var(--trim-start); width: var(--trim-width); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0891b2, #9333ea); }
-.review-trim-timeline__position { position: absolute; left: var(--trim-position); top: -3px; height: 14px; width: 2px; background: #f8fafc; pointer-events: none; }
+.review-trim-timeline__position { position: absolute; left: var(--trim-position); top: -3px; height: 14px; width: 2px; background: var(--color-texto); pointer-events: none; }
 .review-trim-timeline__input { position: absolute; top: -3px; left: -7px; width: calc(100% + 14px); height: 28px; margin: 0; appearance: none; background: transparent; pointer-events: none; }
 .review-trim-timeline__input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
-.review-trim-timeline__input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 2px solid #67e8f9; border-radius: 3px; box-shadow: 0 0 7px #00d9ed55; background: #0e0a1a; pointer-events: auto; cursor: ew-resize; }
-.review-trim-timeline__input--end::-webkit-slider-thumb { border-color: #c084fc; }
+.review-trim-timeline__input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 2px solid var(--color-controle); border-radius: 3px; box-shadow: 0 0 7px #00d9ed55; background: var(--color-card); pointer-events: auto; cursor: ew-resize; }
+.review-trim-timeline__input--end::-webkit-slider-thumb { border-color: var(--color-controle-fim); }
 .review-trim-timeline__input::-moz-range-track { height: 4px; background: transparent; }
-.review-trim-timeline__input::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #67e8f9; border-radius: 3px; box-shadow: 0 0 7px #00d9ed55; background: #0e0a1a; pointer-events: auto; cursor: ew-resize; }
-.review-trim-timeline__input--end::-moz-range-thumb { border-color: #c084fc; }
-.review-trim-timeline__input:focus-visible { outline: 1px solid #67e8f9; outline-offset: 2px; border-radius: 4px; }
+.review-trim-timeline__input::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid var(--color-controle); border-radius: 3px; box-shadow: 0 0 7px #00d9ed55; background: var(--color-card); pointer-events: auto; cursor: ew-resize; }
+.review-trim-timeline__input--end::-moz-range-thumb { border-color: var(--color-controle-fim); }
+.review-trim-timeline__input:focus-visible { outline: 1px solid var(--color-controle); outline-offset: 2px; border-radius: 4px; }
 .review-trim-timeline__input:focus { z-index: 1; }
 
 .review-editor-panel {
@@ -165,24 +166,24 @@ body {
   padding: 8px 10px 6px;
 }
 .brand-range__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.brand-range__header label { color: #cbd5e1; font-size: 11px; line-height: 1.3; cursor: pointer; }
-.brand-range__value { color: #67e8f9; font: bold 13px ui-monospace, monospace; white-space: nowrap; }
-.brand-range__value > span { color: #94a3b8; font-size: 10px; padding-left: 2px; }
-.brand-range__track { position: relative; height: 6px; margin: 10px 7px 6px; border-radius: 4px; background: #1e293b; }
+.brand-range__header label { color: var(--color-controle-rotulo); font-size: 11px; line-height: 1.3; cursor: pointer; }
+.brand-range__value { color: var(--color-controle); font: bold 13px ui-monospace, monospace; white-space: nowrap; }
+.brand-range__value > span { color: var(--color-controle-unidade); font-size: 10px; padding-left: 2px; }
+.brand-range__track { position: relative; height: 6px; margin: 10px 7px 6px; border-radius: 4px; background: var(--color-controle-trilho); }
 .brand-range__fill { position: absolute; inset: 0 auto 0 0; width: var(--range-progress); border-radius: inherit; background: linear-gradient(90deg, #9333ea, #00d9ed); pointer-events: none; }
 .brand-range input { position: absolute; width: calc(100% + 14px); height: 24px; left: -7px; top: -9px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
 .brand-range input::-webkit-slider-runnable-track { height: 6px; background: transparent; }
-.brand-range input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -4px; border: 2px solid #67e8f9; border-radius: 3px; background: #0e0a1a; box-shadow: 0 0 7px #00d9ed55; }
+.brand-range input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -4px; border: 2px solid var(--color-controle); border-radius: 3px; background: var(--color-card); box-shadow: 0 0 7px #00d9ed55; }
 .brand-range input::-moz-range-track { height: 6px; background: transparent; }
-.brand-range input::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #67e8f9; border-radius: 3px; background: #0e0a1a; box-shadow: 0 0 7px #00d9ed55; }
-.brand-range input:focus-visible { outline: 1px solid #67e8f9; outline-offset: 3px; border-radius: 4px; }
-.brand-range__ticks { display: flex; justify-content: space-between; color: #64748b; font: 9px ui-monospace, monospace; }
+.brand-range input::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid var(--color-controle); border-radius: 3px; background: var(--color-card); box-shadow: 0 0 7px #00d9ed55; }
+.brand-range input:focus-visible { outline: 1px solid var(--color-controle); outline-offset: 3px; border-radius: 4px; }
+.brand-range__ticks { display: flex; justify-content: space-between; color: var(--color-controle-marcas); font: 9px ui-monospace, monospace; }
 .brand-range:has(input:disabled) { opacity: .4; }
 /* Orçamento de cortes no Pipeline: a barra preenchida toda em azul-claro, sem o degradê roxo. */
-.brand-range--azul .brand-range__fill { background: #7dd3fc; box-shadow: 0 0 8px #7dd3fc55; }
-.brand-range--azul input::-webkit-slider-thumb { border-color: #7dd3fc; box-shadow: 0 0 7px #7dd3fc66; }
-.brand-range--azul input::-moz-range-thumb { border-color: #7dd3fc; box-shadow: 0 0 7px #7dd3fc66; }
-.brand-range--azul input:focus-visible { outline-color: #7dd3fc; }
+.brand-range--azul .brand-range__fill { background: var(--color-controle-azul); box-shadow: 0 0 8px #7dd3fc55; }
+.brand-range--azul input::-webkit-slider-thumb { border-color: var(--color-controle-azul); box-shadow: 0 0 7px #7dd3fc66; }
+.brand-range--azul input::-moz-range-thumb { border-color: var(--color-controle-azul); box-shadow: 0 0 7px #7dd3fc66; }
+.brand-range--azul input:focus-visible { outline-color: var(--color-controle-azul); }
 .brand-range input:disabled { cursor: not-allowed; }
 
 /* Compact only the clip-review framing controls; Studio keeps its full-size editor. */
@@ -219,6 +220,16 @@ body {
 .review-framing-body .brand-range { padding: 2px 0; }
 
 /* Shared grid cell reserves space for either source without moving the controls below. */
+/* Altura da linha dos cards do Pipeline em tela larga: o card do Pipeline fechado e o Modo Estúdio usam esta
+   medida, e nenhum mede o outro. Ela depende só da largura da janela (colunas estreitas quebram mais linhas) e
+   já tem lugar para tudo que pode aparecer no card: o arquivo escolhido e o aviso de IA fora do PC. Se um texto
+   novo não couber, o check:larguras falha: aumente a medida aqui, sem ligar um card ao outro. */
+:root { --altura-cards: 676px; }
+@media (min-width: 1440px) { :root { --altura-cards: 644px; } }
+@media (min-width: 1536px) { :root { --altura-cards: 548px; } }
+@media (min-width: 1620px) { :root { --altura-cards: 520px; } }
+@media (min-width: 1880px) { :root { --altura-cards: 500px; } }
+
 .pipeline-source-panel {
   grid-area: 1 / 1;
   align-self: start;
@@ -310,10 +321,10 @@ input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
-  -webkit-text-fill-color: #fff;
-  caret-color: #fff;
-  -webkit-box-shadow: 0 0 0 1000px #0e0a1a inset;
-  box-shadow: 0 0 0 1000px #0e0a1a inset;
+  -webkit-text-fill-color: var(--color-forte);
+  caret-color: var(--color-forte);
+  -webkit-box-shadow: 0 0 0 1000px var(--color-card) inset;
+  box-shadow: 0 0 0 1000px var(--color-card) inset;
   transition: background-color 9999s ease-out 0s;
 }
 
@@ -348,17 +359,17 @@ select:-webkit-autofill {
 .botao-metal {
   border: 1px solid transparent;
   background:
-    linear-gradient(#151022, #151022) padding-box,
-    linear-gradient(135deg, #64748b, #e2e8f0 25%, #94a3b8 50%, #cbd5e1 72%, #64748b) border-box;
+    linear-gradient(var(--color-metal-fundo), var(--color-metal-fundo)) padding-box,
+    linear-gradient(135deg, var(--color-metal-1), var(--color-metal-2) 25%, var(--color-metal-4) 50%, var(--color-metal-5) 72%, var(--color-metal-1)) border-box;
   cursor: pointer;
   transition: color 0.15s, filter 0.15s;
 }
 
 .botao-metal:hover {
   background:
-    linear-gradient(#251c3b, #251c3b) padding-box,
-    linear-gradient(135deg, #94a3b8, #ffffff 25%, #cbd5e1 50%, #ffffff 72%, #94a3b8) border-box;
-  color: #ffffff;
+    linear-gradient(var(--color-metal-fundo-ativo), var(--color-metal-fundo-ativo)) padding-box,
+    linear-gradient(135deg, var(--color-metal-4), var(--color-metal-3) 25%, var(--color-metal-5) 50%, var(--color-metal-3) 72%, var(--color-metal-4)) border-box;
+  color: var(--color-forte);
 }
 
 .botao-metal:focus-visible {

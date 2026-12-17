@@ -27,7 +27,7 @@ export function QuadroLupa({
           ? 'bg-gradient-to-r from-pink-500 via-fuchsia-500 to-rose-500 scale-105'
           : 'bg-gradient-to-r from-[#b3ff33] via-[#00ffcc] to-[#7be619] shadow-[0_0_20px_rgba(179,255,51,0.25)]'
       }`}>
-        <div className={`${largura ? '' : 'w-36 '}rounded-[10px] overflow-hidden bg-black relative transition-[filter] ${cenaSemWebcam ? 'brightness-[.3] grayscale' : ''}`}
+        <div className={`${largura ? '' : 'w-36 '}sempre-escuro rounded-[10px] overflow-hidden bg-black relative transition-[filter] ${cenaSemWebcam ? 'brightness-[.3] grayscale' : ''}`}
           style={{ aspectRatio: 16 / 9, ...(largura ? { width: largura } : {}) }}>
           {isVideo ? (
             <>
@@ -64,7 +64,7 @@ export function StatusCena({ webcamMovida, cenaSemWebcam, compacto = false }) {
     <p role="status" className={`w-full flex items-center justify-center text-center text-[11px] rounded-lg border ${compacto ? 'h-full px-2 py-1 leading-tight' : 'min-h-[3.25rem] p-2'} ${
       webcamMovida || cenaSemWebcam
         ? 'font-bold text-fuchsia-300 bg-fuchsia-950/30 border-fuchsia-500/30'
-        : 'text-slate-400 bg-[#0e0a1a] border-[#1f1633]'}`}>
+        : 'text-slate-400 bg-card border-linha'}`}>
       {t(webcamMovida ? 'estudio.webcamReencontradaDica'
         : !cenaSemWebcam ? 'estudio.cenaWebcamDica'
           : cenaSemWebcam.perfil === 'close' ? 'estudio.cenaCloseDica' : 'estudio.cenaConteudoDica')}
@@ -104,7 +104,7 @@ export function LupaWebcam({
   const { t } = useI18n();
   return (
     <>
-      <div className="flex flex-col items-center justify-center bg-gradient-to-b from-[#070512] to-[#040308] border border-[#1b1528] p-2 rounded-2xl shadow-2xl">
+      <div className="flex flex-col items-center justify-center bg-gradient-to-b from-moldura-topo to-moldura-base border border-linha-fraca p-2 rounded-2xl shadow-2xl">
         <BotaoComoFunciona secao={secaoGuia} className="self-end mb-1" />
         {/* As montagens do corte à esquerda; a lupa, menor, à direita: confirma a webcam encontrada. */}
         <div className="flex w-full flex-wrap items-center justify-center gap-3">

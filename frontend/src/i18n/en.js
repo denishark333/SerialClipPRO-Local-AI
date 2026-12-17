@@ -49,6 +49,8 @@ export default {
     doacao: 'Donation',
     navegadorFalhou: 'Could not open the browser.',
     idiomaInterface: 'Interface language',
+    tema: 'App theme',
+    temas: { claro: 'Light theme', escuro: 'Dark theme', sistema: 'System theme (follows Windows)' },
     verificarAtualizacoes: 'Check for updates',
     atualizacaoDisponivel: 'Update {versao} available',
   },

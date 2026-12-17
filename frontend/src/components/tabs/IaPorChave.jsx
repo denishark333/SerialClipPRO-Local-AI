@@ -11,7 +11,7 @@ export const BOTAO = 'h-9 rounded-lg border border-slate-700 px-3 text-slate-200
 export function Passo({ numero, children }) {
   return (
     <div className="flex items-start gap-3">
-      <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-400 bg-gradient-to-br from-slate-100 via-slate-400 to-slate-200 text-xs font-black text-slate-900">{numero}</span>
+      <span aria-hidden="true" className="sempre-escuro mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-400 bg-gradient-to-br from-slate-100 via-slate-400 to-slate-200 text-xs font-black text-slate-900">{numero}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-2 text-slate-300">{children}</div>
     </div>
   );
@@ -81,7 +81,7 @@ export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
         <span>{t('passos.chave.paraQuem')}</span>
       </p>
       <div role="radiogroup" aria-label={t('passos.chave.modelos')}
-        className="overflow-hidden rounded-lg border border-[#1f1633] divide-y divide-[#1f1633]">
+        className="overflow-hidden rounded-lg border border-linha divide-y divide-linha">
         {servicos.flatMap(s => s.modelos.map(m => (
           <LinhaModelo key={m.id} nome={m.nome} perfil={m.perfil} dica={m.descricao} marcado={m.id === modelo} disabled={ocupado}
             emUso={provedor === s.id && m.id === s.modelo} detalhe={t(`passos.chave.servicos.${s.id}.preco`)}
@@ -91,7 +91,7 @@ export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
       <p className="-mt-2 text-slate-400">{servico.modelos.find(m => m.id === modelo)?.descricao}</p>
 
       {guardada ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#1f1633] px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-linha px-3 py-2">
           <span className="mr-auto text-slate-300">{t('passos.chave.guardada', { nome: servico.nome })} <code className="text-cyan-200">••••{servico.chave_final}</code></span>
           <button type="button" className={BOTAO} disabled={ocupado} onClick={() => { setTrocando(true); setResultado(null); }}>{t('passos.chave.trocar')}</button>
           <button type="button" className={BOTAO} disabled={ocupado} onClick={remover}>{t('passos.chave.remover')}</button>
@@ -110,7 +110,7 @@ export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
             <div className="flex gap-2">
               <input id={campo} type={visivel ? 'text' : 'password'} value={chave} disabled={ocupado} autoComplete="off" spellCheck="false"
                 onChange={e => { setChave(e.target.value); setResultado(null); }}
-                className="h-9 min-w-0 flex-1 rounded-lg border border-purple-500/60 bg-[#090612] px-3 font-mono text-cyan-200 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
+                className="h-9 min-w-0 flex-1 rounded-lg border border-purple-500/60 bg-campo px-3 font-mono text-cyan-200 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
               <button type="button" className={BOTAO} aria-pressed={visivel} onClick={() => setVisivel(v => !v)}>{t(visivel ? 'passos.chave.esconder' : 'passos.chave.mostrar')}</button>
               {trocando && <button type="button" className={BOTAO} onClick={() => { setTrocando(false); setChave(''); setResultado(null); }}>{t('passos.chave.cancelar')}</button>}
             </div>
@@ -124,9 +124,9 @@ export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
           className="h-9 rounded-lg bg-purple-700 px-4 font-semibold hover:bg-purple-600 disabled:opacity-50 disabled:hover:bg-purple-700">
           {t(ocupado ? 'passos.chave.testando' : semMudanca ? 'passos.chave.testarDeNovo' : 'passos.chave.testar')}
         </button>
-        <p role="status" className={`min-w-0 flex-1 empty:hidden ${resultado?.certo ? 'text-[#b3ff33]' : 'text-amber-300'}`}>{resultado?.texto}</p>
+        <p role="status" className={`min-w-0 flex-1 empty:hidden ${resultado?.certo ? 'text-lima' : 'text-amber-300'}`}>{resultado?.texto}</p>
       </div>
-      <details className="mt-auto text-slate-400 border border-[#1f1633] rounded-lg p-3">
+      <details className="mt-auto text-slate-400 border border-linha rounded-lg p-3">
         <summary className="cursor-pointer font-medium text-slate-300">{t('passos.notas')}</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           {['oQueMuda', 'ondeFica', 'voltar'].map(nota => <li key={nota}>{t(`passos.chave.notas.${nota}`)}</li>)}

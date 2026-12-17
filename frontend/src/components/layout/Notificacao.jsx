@@ -85,13 +85,13 @@ export function Notificacao() {
     <button ref={botao} type="button" title={t('notificacao.titulo')} aria-label={t('notificacao.titulo')}
       aria-haspopup="dialog" aria-expanded={aberto} aria-controls={aberto ? id : undefined}
       onClick={() => { setAutomatico(false); setAberto(value => !value); }}
-      className={`flex h-9 w-9 items-center justify-center rounded-xl border bg-[#0a0712] transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${aberto ? 'border-cyan-400/60' : 'border-[#1b1528] hover:border-purple-500/60'}`}>
+      className={`flex h-9 w-9 items-center justify-center rounded-xl border bg-barra transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${aberto ? 'border-cyan-400/60' : 'border-linha-fraca hover:border-purple-500/60'}`}>
       <span className={aberto && automatico ? 'notificacao-sino' : undefined}><BellIcon className="h-5 w-5" metallic /></span>
     </button>
     {aberto && <div ref={painel} id={id} role="dialog" aria-label={t('notificacao.titulo')} tabIndex={-1}
-      className="notificacao-painel absolute right-full top-0 z-40 mr-2 w-80 max-w-[calc(100vw-4rem)] rounded-xl border border-purple-500/50 bg-[#0e0a1a] p-4 shadow-xl shadow-black/50 outline-none">
+      className="notificacao-painel absolute right-full top-0 z-40 mr-2 w-80 max-w-[calc(100vw-4rem)] rounded-xl border border-purple-500/50 bg-card p-4 shadow-xl shadow-black/50 outline-none">
       <h2 className="text-sm font-bold text-purple-100">{t('notificacao.titulo')}</h2>
-      <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-purple-900/60 bg-black/30 px-3 py-2">
+      <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-purple-900/60 bg-recuo/30 px-3 py-2">
         <span className="text-[11px] leading-snug text-slate-400">{t('notificacao.dica')}</span>
         <BotaoEstrelaGithub />
       </div>

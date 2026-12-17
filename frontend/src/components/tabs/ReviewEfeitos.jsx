@@ -211,7 +211,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
   const opcoes = (rotulo, itens, atual, escolher, dica) => <div role="radiogroup" aria-label={rotulo} title={dica} className="flex flex-wrap items-center gap-1.5">
     <span className="mr-1 font-semibold text-slate-200">{rotulo}</span>
     {itens.map(([valor, texto]) => <button key={valor} type="button" role="radio" aria-checked={atual === valor} onClick={() => escolher(valor)}
-      className={`${botao} ${atual === valor ? 'border-cyan-300 bg-cyan-500/40 text-white' : 'border-purple-700 text-slate-300 hover:border-cyan-400'}`}>{texto}</button>)}
+      className={`${botao} ${atual === valor ? 'border-cyan-300 bg-cyan-500/40 text-forte' : 'border-contorno-roxo text-slate-300 hover:border-cyan-400'}`}>{texto}</button>)}
   </div>;
 
   const bloco = (efeito, i) => {
@@ -222,7 +222,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
     const ate = Math.min(Math.max(efeito.inicio, efeito.fim), fim);
     const comProblema = problema?.indice === i;
     // Selecionado: a cor do tipo continua, com contorno branco; com problema, âmbar.
-    const cor = comProblema ? 'border-amber-200 bg-amber-500/70 text-amber-50' : `${COR[efeito.tipo]} text-white`;
+    const cor = comProblema ? 'border-amber-200 bg-amber-500/70 text-amber-50' : `${COR[efeito.tipo]} text-forte`;
     const destaque = i === ativo ? 'z-10 ring-2 ring-white shadow-[0_0_10px_rgba(255,255,255,.45)]' : '';
     const detalhe = detalheDe(efeito);
     // O congelar é um instante: um marcador centrado no ponto, com a duração da pausa.
@@ -260,15 +260,15 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
   };
   const faixa = (tipos, rotulo, comOnda = false) => <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2">
     <span className="text-[10px] font-bold uppercase leading-tight tracking-wide text-slate-400">{rotulo}</span>
-    <div className={`relative overflow-hidden rounded-md border border-purple-800/70 bg-[#151024] ${comOnda ? 'h-14' : 'h-8'}`}>
+    <div className={`sempre-escuro relative overflow-hidden rounded-md border border-purple-800/70 bg-realce ${comOnda ? 'h-14' : 'h-8'}`}>
       {comOnda && <OndaDoAudio onda={onda} inicio={inicio} fim={fim} />}
       {efeitos.map((e, i) => tipos.includes(e.tipo) ? bloco(e, i) : null)}
     </div>
   </div>;
 
   return <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
-    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-purple-700/60 bg-[#090612] p-3">
-      <div className="relative overflow-hidden rounded-lg bg-black">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-contorno-roxo/60 bg-campo p-3">
+      <div className="sempre-escuro relative overflow-hidden rounded-lg bg-black">
         <video ref={video} src={mediaUrl} preload="metadata" aria-label={t('revisao.efeitos.video')}
           onLoadedMetadata={e => { e.currentTarget.currentTime = inicio; }}
           onSeeked={e => setAgora(e.currentTarget.currentTime)} onClick={() => (video.current?.paused ? tocar() : video.current.pause())}
@@ -301,7 +301,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
           {/* Montagem (Juntar os trechos): onde um trecho encontra o outro, bom lugar para uma transição. */}
           {emendas.map(emenda => <div key={emenda} data-testid="emenda" className="absolute inset-y-0 border-l-2 border-dashed border-amber-200/80"
             style={{ left: `${(emenda - inicio) / duracao * 100}%` }} />)}
-          <div className="absolute inset-y-0 w-0.5 bg-lime-300 shadow-[0_0_6px_#bef264]" style={{ left: `${(agora - inicio) / duracao * 100}%` }} />
+          <div className="absolute inset-y-0 w-0.5 bg-agulha shadow-[0_0_6px_#bef264]" style={{ left: `${(agora - inicio) / duracao * 100}%` }} />
         </div>
       </div>
 
@@ -343,7 +343,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
           {selecionado.tipo === 'zoom' && <div role="radiogroup" aria-label={t('revisao.efeitos.ponto')} title={t('revisao.efeitos.dicaPonto')} className="flex items-center gap-2">
             <span className="font-semibold text-slate-200">{t('revisao.efeitos.ponto')}</span>
             {/* Grade 3x3 da tela vertical: o zoom aproxima para o ponto escolhido. */}
-            <span className="grid grid-cols-3 gap-0.5 rounded-md border border-purple-700 bg-[#120d22] p-0.5">
+            <span className="grid grid-cols-3 gap-0.5 rounded-md border border-contorno-roxo bg-painel p-0.5">
               {PONTOS_ZOOM.flatMap(y => PONTOS_ZOOM.map(x => {
                 const marcado = (selecionado.x ?? 50) === x && (selecionado.y ?? 50) === y;
                 return <button key={`${x}-${y}`} type="button" role="radio" aria-checked={marcado} aria-label={t(`revisao.efeitos.pontos.${x}-${y}`)}
@@ -356,14 +356,14 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
       </div> : <p className="text-xs text-slate-400">{t(efeitos.length ? 'revisao.efeitos.escolhaBloco' : 'revisao.efeitos.nenhum')}</p>}
     </div>
 
-    <aside aria-labelledby="titulo-biblioteca" className="flex flex-col gap-2.5 rounded-xl border border-purple-700/60 bg-[#0b0816] p-3">
+    <aside aria-labelledby="titulo-biblioteca" className="flex flex-col gap-2.5 rounded-xl border border-contorno-roxo/60 bg-biblioteca p-3">
       <h4 id="titulo-biblioteca" className="text-sm font-bold text-purple-100">{t('revisao.efeitos.biblioteca')}</h4>
       {/* Uma caixa só de dica: a descrição do efeito sob o mouse ou com foco; sem nenhum, como a biblioteca funciona. */}
       {/* Altura fixa, a da dica mais longa: todas ficam na mesma célula, invisíveis, e a caixa não muda de
           tamanho ao passar o mouse (os botões embaixo pulavam). O texto delas vem do CSS, fora da leitura de tela. */}
-      <div className="grid rounded-lg border border-purple-800/60 bg-[#120d22] px-2.5 py-2 text-[11px] leading-snug text-slate-300 [&>*]:[grid-area:1/1]">
+      <div className="grid rounded-lg border border-purple-800/60 bg-painel px-2.5 py-2 text-[11px] leading-snug text-slate-300 [&>*]:[grid-area:1/1]">
         <p data-testid="dica-biblioteca">
-          {emDestaque ? <><span className="font-bold text-white">{nome(emDestaque)}: </span>{t(`revisao.efeitos.tipos.${emDestaque}.dica`)}</>
+          {emDestaque ? <><span className="font-bold text-forte">{nome(emDestaque)}: </span>{t(`revisao.efeitos.tipos.${emDestaque}.dica`)}</>
             : t('revisao.efeitos.dicaBiblioteca')}
         </p>
         {[t('revisao.efeitos.dicaBiblioteca'), ...BIBLIOTECA.flatMap(([, tipos]) => tipos)
@@ -376,10 +376,10 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
           {tipos.map(tipo => <button key={tipo} type="button" onClick={() => adicionar(tipo)} aria-describedby={`dica-efeito-${tipo}`}
             onMouseEnter={() => setEmDestaque(tipo)} onMouseLeave={() => setEmDestaque(null)}
             onFocus={() => setEmDestaque(tipo)} onBlur={() => setEmDestaque(null)}
-            className="flex min-w-0 items-center gap-2 rounded-lg border border-purple-700/70 bg-[#120d22] p-1.5 text-left transition hover:border-cyan-400 hover:bg-cyan-950/30 focus-visible:outline-2 focus-visible:outline-cyan-400">
+            className="flex min-w-0 items-center gap-2 rounded-lg border border-contorno-roxo/70 bg-painel p-1.5 text-left transition hover:border-cyan-400 hover:bg-cyan-950/30 focus-visible:outline-2 focus-visible:outline-cyan-400">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-500/40 bg-gradient-to-b from-slate-700/40 to-slate-950/60 shadow-[inset_0_1px_0_rgba(255,255,255,.12)]">
               <NavIcon nome={tipo} className="h-4 w-4" /></span>
-            <span className="text-[11px] font-bold leading-tight text-white">{nome(tipo)}</span>
+            <span className="text-[11px] font-bold leading-tight text-forte">{nome(tipo)}</span>
             <span id={`dica-efeito-${tipo}`} className="sr-only">{t(`revisao.efeitos.tipos.${tipo}.dica`)}</span>
           </button>)}
         </div>

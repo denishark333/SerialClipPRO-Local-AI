@@ -194,7 +194,7 @@ export function EditorEnquadramento({
     <div
       ref={containerRef}
       style={estilo}
-      className={`relative ${classe} bg-black outline outline-[#221838] rounded-xl overflow-hidden select-none flex items-center justify-center shadow-inner`}
+      className={`sempre-escuro relative ${classe} bg-black outline outline-[#221838] rounded-xl overflow-hidden select-none flex items-center justify-center shadow-inner`}
     >
       {isVideo ? (
         <video
@@ -258,12 +258,12 @@ export function EditorEnquadramento({
     </button>
   );
   const seletorLayout = ativo && (
-    <div role="radiogroup" aria-label={t('estudio.layout')} className="flex items-center justify-center gap-1 rounded-xl border border-[#1b1528] bg-[#05070b]/80 p-1">
+    <div role="radiogroup" aria-label={t('estudio.layout')} className="flex items-center justify-center gap-1 rounded-xl border border-linha-fraca bg-trilho/80 p-1">
       {['webcam', 'react', 'podcast'].map(opcao => (
         <button key={opcao} type="button" role="radio" aria-checked={layout === opcao} onClick={() => atualizar({ layout: opcao })}
           className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${layout === opcao
-            ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
-            : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+            ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
+            : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
           {t({ webcam: 'estudio.layoutWebcam', react: 'estudio.layoutReact', podcast: 'estudio.layoutPodcast' }[opcao])}
         </button>
       ))}

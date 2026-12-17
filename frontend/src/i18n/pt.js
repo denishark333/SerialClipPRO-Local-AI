@@ -49,6 +49,8 @@ export default {
     doacao: 'Doação',
     navegadorFalhou: 'Não foi possível abrir o navegador.',
     idiomaInterface: 'Idioma da interface',
+    tema: 'Tema do app',
+    temas: { claro: 'Tema claro', escuro: 'Tema escuro', sistema: 'Tema do sistema (acompanha o Windows)' },
     verificarAtualizacoes: 'Verificar atualizações',
     atualizacaoDisponivel: 'Atualização {versao} disponível',
   },

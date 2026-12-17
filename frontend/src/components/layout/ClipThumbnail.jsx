@@ -17,7 +17,7 @@ export function ClipThumbnail({ src }) {
     observer.observe(container.current);
     return () => observer.disconnect();
   }, []);
-  return <div ref={container} className="relative aspect-[9/16] w-full overflow-hidden bg-black">
+  return <div ref={container} className="sempre-escuro relative aspect-[9/16] w-full overflow-hidden bg-black">
     {visible && <video src={`${src}#t=0.1`} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1}
       onLoadedData={() => setState('ready')} onSeeked={() => setState('ready')} onError={() => setState('error')}
       className="pointer-events-none h-full w-full object-contain" />}

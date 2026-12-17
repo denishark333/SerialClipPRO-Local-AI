@@ -46,7 +46,7 @@ export function MontagensWebcam({
       {celulares.map(({ chave, rotulo, ativa }) => (
         <div key={chave} className={`flex flex-col items-center gap-1 transition-opacity ${ativa ? '' : 'opacity-40'}`}>
           <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider whitespace-nowrap">{rotulo}</span>
-          <div className={`relative ${larguraCelular ? '' : 'w-24 '}overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
+          <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-24 '}overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
             style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
             {chave === 'webcam' ? (
               <>
@@ -67,7 +67,7 @@ export function MontagensWebcam({
             <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300">{t('estudio.legendaAqui')}</span>
           </div>
           {ativa && planoAtual && (
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">{t('estudio.estePlano')}</span>
+            <span className="rounded-full bg-forte/10 px-2 py-0.5 text-[10px] font-bold text-forte">{t('estudio.estePlano')}</span>
           )}
         </div>
       ))}

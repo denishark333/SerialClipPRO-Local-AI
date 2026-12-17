@@ -3,14 +3,14 @@ import { apiFetch } from '../../api';
 import { BiliBiliIcon, KickIcon, TwitchIcon, TikTokIcon, InstagramIcon, YouTubeIcon } from '../icons/Icons';
 import { useI18n } from '../../i18n/useI18n';
 import { TituloCompacto } from '../layout/TituloCompacto';
-const colors = { kick: 'text-[#53fc18]', twitch: 'text-[#a970ff]', youtube: 'text-red-500', instagram: 'text-pink-400', tiktok: 'text-cyan-300' };
+const colors = { kick: 'text-kick', twitch: 'text-twitch', youtube: 'text-red-500', instagram: 'text-pink-400', tiktok: 'text-cyan-300' };
 const icons = { kick: KickIcon, twitch: TwitchIcon, tiktok: TikTokIcon, instagram: InstagramIcon, youtube: YouTubeIcon };
 // Ordem dos cartões: as plataformas que aceitam o corte como vídeo primeiro.
 const ORDEM = ['youtube', 'tiktok', 'instagram', 'kick', 'twitch'];
 const PASSOS = [
-  { chave: 'exportar', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-  { chave: 'abrir', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-  { chave: 'enviar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+  { chave: 'exportar', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+  { chave: 'abrir', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+  { chave: 'enviar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
 ];
 
 // Publicar: os sites oficiais numa janela do app (o login fica salvo); o envio é feito pelo próprio site.
@@ -72,7 +72,7 @@ export function SocialTab() {
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {platforms.map(platform => {
         const Icon = icons[platform.id];
-        return <div key={platform.id} className="bg-[#0e0a1a] border border-[#1f1633] p-5 rounded-xl flex flex-col gap-3">
+        return <div key={platform.id} className="bg-card border border-linha p-5 rounded-xl flex flex-col gap-3">
           <h3 className="font-bold flex items-center gap-2">{Icon && <Icon className={`w-8 h-8 shrink-0 ${colors[platform.id]}`} />}{platform.titulo}</h3>
           <p className="text-sm text-slate-300 leading-relaxed flex-1">{t(`social.resumos.${platform.id}`)}</p>
           <div className="flex items-center gap-3">
@@ -86,7 +86,7 @@ export function SocialTab() {
           </div>
         </div>;
       })}
-      <div className="bg-[#0e0a1a] border border-[#1f1633] p-5 rounded-xl"><h3 className="font-bold flex items-center gap-2"><BiliBiliIcon className="w-8 h-8 text-[#00a1d6]" />BiliBili</h3><p className="text-slate-400 text-sm mt-2">{t('social.emBreve')}</p></div>
+      <div className="bg-card border border-linha p-5 rounded-xl"><h3 className="font-bold flex items-center gap-2"><BiliBiliIcon className="w-8 h-8 text-[#00a1d6]" />BiliBili</h3><p className="text-slate-400 text-sm mt-2">{t('social.emBreve')}</p></div>
     </div>
   </section>;
 }

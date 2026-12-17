@@ -6,9 +6,9 @@ function GitHubIcon({ className }) {
 }
 
 const canais = [
-  { nome: 'Twitch', url: 'https://twitch.tv/serialhealer_', Icon: TwitchIcon, cor: 'text-[#b58aff]' },
-  { nome: 'Kick', url: 'https://kick.com/SerialHealer', Icon: KickIcon, cor: 'text-[#53fc18]' },
-  { nome: 'YouTube', url: 'https://youtube.com/@serialhealer', Icon: YouTubeIcon, cor: 'text-[#ff6068]' },
+  { nome: 'Twitch', url: 'https://twitch.tv/serialhealer_', Icon: TwitchIcon, cor: 'text-twitch-claro' },
+  { nome: 'Kick', url: 'https://kick.com/SerialHealer', Icon: KickIcon, cor: 'text-kick' },
+  { nome: 'YouTube', url: 'https://youtube.com/@serialhealer', Icon: YouTubeIcon, cor: 'text-youtube' },
   { nome: 'GitHub', url: 'https://github.com/denishark333/SerialClipPRO-Local-AI', Icon: GitHubIcon, cor: 'text-slate-200' },
 ];
 
@@ -25,7 +25,7 @@ export function Footer() {
           <div className="w-10 h-10 rounded-full p-[2px] bg-gradient-to-tr from-[#b3ff33] via-[#9333ea] to-[#00ffff] shadow-[0_0_16px_rgba(147,51,234,0.4)]">
             <img src="https://static-cdn.jtvnw.net/jtv_user_pictures/96fca220-b708-41a9-aef9-79acd713e459-profile_image-70x70.png" alt="SerialHealer" className="w-full h-full rounded-full object-cover bg-black" />
           </div>
-          <span className="text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#b3ff33] via-[#9333ea] to-[#00ffff]">Serial ClipPRO</span>
+          <span className="text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-marca-lima via-[#9333ea] to-marca-ciano">Serial ClipPRO</span>
         </div>
         <p className="mt-4 text-xs text-gray-400">{t('rodape.slogan')}</p>
         <p className="mt-7 text-xs font-bold tracking-wider text-gray-300">{t('rodape.acompanhe')}</p>
@@ -37,7 +37,7 @@ export function Footer() {
           ))}
         </nav>
       </div>
-      <div className="border-t border-white/5 pt-5 pb-2 text-xs text-gray-400">
+      <div className="border-t border-forte/5 pt-5 pb-2 text-xs text-gray-400">
         <p>Powered by <strong className="text-gray-300">Serial Healer</strong> © {ANO}</p>
         <p className="mt-3">{t('rodape.desenvolvimento')}</p>
       </div>

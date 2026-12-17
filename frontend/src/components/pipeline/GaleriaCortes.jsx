@@ -87,17 +87,17 @@ export function GaleriaCortes({
 
   return (
     // Com o card do Pipeline expandido, a Galeria abre espaço: fica ao lado dele, sob as outras duas colunas.
-    <div data-card="galeria" className={`min-w-0 ${aoLado ? 'col-start-2 col-end-4 row-start-3 self-stretch' : 'md:col-span-full mx-1 sm:mx-3'} bg-[#0a0712] border border-[#1b1528] p-4 sm:p-5 rounded-2xl shadow-xl flex flex-col gap-4`}>
+    <div data-card="galeria" className={`min-w-0 ${aoLado ? 'col-start-2 col-end-4 row-start-3 self-stretch' : 'md:col-span-full mx-1 sm:mx-3'} bg-barra border border-linha-fraca p-4 sm:p-5 rounded-2xl shadow-xl flex flex-col gap-4`}>
       {/* Dois blocos que quebram inteiros: título e ajuda à esquerda, seleção e ações à direita.
           Assim a arrumação é a mesma em qualquer idioma, mesmo com textos de tamanhos diferentes. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-[#1b1528] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-linha-fraca pb-3">
         <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-sm font-bold uppercase tracking-wide text-slate-200 flex items-center gap-2">
           <span></span> {t('pipeline.galeria')}
         </h2>
           <button type="button" aria-pressed={ordenarPorNota} onClick={() => setOrdenarPorNota(v => !v)}
             className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${ordenarPorNota
-              ? 'border-lime-400/70 bg-lime-950/40 text-lime-300' : 'border-slate-600 text-slate-300 hover:border-slate-400 hover:text-white'}`}>
+              ? 'border-lime-400/70 bg-lime-950/40 text-lime-300' : 'border-slate-600 text-slate-300 hover:border-slate-400 hover:text-forte'}`}>
             {t('pipeline.ordenarPorNota')}
           </button>
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'avaliacao' }))}
@@ -117,7 +117,7 @@ export function GaleriaCortes({
               type="button"
               onClick={selecionarTodos}
               disabled={statusInfo.videos.length === 0 || quantidadeSelecionada === statusInfo.videos.length}
-              className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="bg-chip hover:bg-[#9333ea] text-forte hover:text-white px-3 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t('pipeline.selecionarTodos')}
             </button>
@@ -125,7 +125,7 @@ export function GaleriaCortes({
               type="button"
               onClick={limparSelecao}
               disabled={quantidadeSelecionada === 0}
-              className="bg-[#1b1528] hover:bg-[#9333ea] text-white px-3 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="bg-chip hover:bg-[#9333ea] text-forte hover:text-white px-3 py-2 rounded-xl text-xs font-mono transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t('pipeline.limparSelecao')}
             </button>
@@ -140,7 +140,7 @@ export function GaleriaCortes({
               <button
                 type="button"
                 onClick={exportarSelecionados}
-                className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-black px-3 py-2 text-xs font-mono tracking-wide transition-all flex items-center gap-1.5 cursor-pointer"
+                className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-tinta font-black px-3 py-2 text-xs font-mono tracking-wide transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 {t('pipeline.exportarSelecionados')}
               </button>
@@ -148,7 +148,7 @@ export function GaleriaCortes({
                 type="button"
                 onClick={abrirPastaExportados}
                 title={t('pipeline.abrirPastaDica')}
-                className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:brightness-110 border-l border-slate-950/40 text-slate-950 font-black px-3 py-2 text-xs font-mono tracking-wide transition-all cursor-pointer"
+                className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:brightness-110 border-l border-tinta/40 text-tinta font-black px-3 py-2 text-xs font-mono tracking-wide transition-all cursor-pointer"
               >
                 {t('pipeline.abrirPasta')}
               </button>
@@ -164,7 +164,7 @@ export function GaleriaCortes({
             abrirPrevia={abrirPrevia} entrarNoVideo={entrarNoVideo} sairDoVideo={sairDaPrevia} />
         ))}
         {statusInfo.videos.length === 0 && (
-          <div className="text-center py-16 border border-dashed border-[#1b1528] rounded-xl col-span-full bg-[#0e0a1a]/50">
+          <div className="text-center py-16 border border-dashed border-linha-fraca rounded-xl col-span-full bg-card/50">
             <span className="text-4xl block mb-2 opacity-50"></span>
             <p className="text-xs text-slate-400 font-mono">{t('pipeline.galeriaVazia')}</p>
           </div>

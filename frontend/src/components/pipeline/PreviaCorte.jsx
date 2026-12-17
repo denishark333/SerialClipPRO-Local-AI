@@ -12,7 +12,7 @@ function Medidor({ rotulo, valor }) {
     <dt className="text-slate-300">{rotulo}</dt>
     <dd className="flex items-center gap-2">
       <span aria-hidden="true" className="flex gap-1">
-        {[1, 2, 3, 4, 5].map(n => <span key={n} className={`h-1.5 w-5 rounded-full ${n <= valor ? 'bg-gradient-to-r from-purple-500 to-cyan-400' : 'bg-[#231b38]'}`} />)}
+        {[1, 2, 3, 4, 5].map(n => <span key={n} className={`h-1.5 w-5 rounded-full ${n <= valor ? 'bg-gradient-to-r from-purple-500 to-cyan-400' : 'bg-medidor'}`} />)}
       </span>
       <span className="w-6 text-right font-mono text-slate-200">{valor}/5</span>
     </dd>
@@ -56,20 +56,20 @@ export function PreviaCorte({ url, curadoria, card, fixa, onEntrar, onSair, onFe
   return createPortal(
     <div ref={janela} role="dialog" aria-label={t('pipeline.previa', { corte: titulo })} tabIndex={-1} onPointerEnter={onEntrar} onPointerLeave={onSair}
       style={lugar || { left: 0, top: 0, visibility: 'hidden' }}
-      className="fixed z-40 flex max-h-[calc(100vh-24px)] max-w-[calc(100vw-24px)] gap-4 overflow-hidden rounded-2xl border border-purple-500/70 bg-[#0e0a1a] p-3 text-slate-100 shadow-2xl shadow-black/70 outline-none">
+      className="fixed z-40 flex max-h-[calc(100vh-24px)] max-w-[calc(100vw-24px)] gap-4 overflow-hidden rounded-2xl border border-purple-500/70 bg-card p-3 text-slate-100 shadow-2xl shadow-black/70 outline-none">
       <video key={url} src={`${MEDIA_BASE_URL}${url}`} autoPlay muted loop playsInline controls
-        className="aspect-[9/16] h-[min(540px,calc(100vh-48px))] shrink-0 rounded-lg border border-[#1f1633] bg-black object-contain" />
+        className="aspect-[9/16] h-[min(540px,calc(100vh-48px))] shrink-0 rounded-lg border border-linha bg-black object-contain" />
       {curadoria && <div className="flex w-64 min-w-0 flex-col gap-4 overflow-y-auto py-1 pr-1 text-xs">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white">{titulo}</p>
+            <p className="text-sm font-bold text-forte">{titulo}</p>
             <p className="text-[11px] text-slate-400">{quando}</p>
           </div>
           <button type="button" onClick={onFechar} aria-label={t('comum.fechar')} className="botao-metal grid h-6 w-6 shrink-0 place-items-center rounded-md text-slate-200">
             <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m2 2 8 8M10 2l-8 8" /></svg>
           </button>
         </div>
-        <div className="flex items-center gap-3 rounded-xl border border-[#231b38] bg-[#090612] p-3">
+        <div className="flex items-center gap-3 rounded-xl border border-medidor bg-campo p-3">
           <CirculoNota nota={nota} t={t} />
           <p className="font-semibold text-slate-100">{rotuloDaAvaliacao(curadoria, t)}</p>
         </div>

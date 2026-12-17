@@ -188,13 +188,13 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
       // Quem usa define a altura (no mínimo 470 px, confortável): o card a ocupa inteira (posição
       // absoluta), e o editor ajusta o vídeo para caber nela.
       <div className="relative h-full min-h-[470px] shrink-0" style={{ width: larguraEditor + MOLDURA_CARD }}>
-        <div className="absolute inset-0 bg-[#0a0712] border border-[#1b1528] p-4 rounded-2xl shadow-2xl flex flex-col gap-2 overflow-hidden text-slate-200">
+        <div className="absolute inset-0 bg-barra border border-linha-fraca p-4 rounded-2xl shadow-2xl flex flex-col gap-2 overflow-hidden text-slate-200">
           <div className="flex items-center gap-3">
             <h3 className="text-sm font-bold" title={t('estudio.instrucao')}>{t('estudio.titulo')}</h3>
             <label className="flex items-center gap-2 cursor-pointer">
               <span className="relative inline-flex items-center shrink-0">
                 <input type="checkbox" checked={enquadramento.ativo} onChange={handleToggleChange} className="sr-only peer" />
-                <span className="w-9 h-5 bg-[#1b1528] rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-[#b3ff33] peer-checked:to-[#00ffcc]"></span>
+                <span className="w-9 h-5 bg-interruptor rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-[#b3ff33] peer-checked:to-[#00ffcc]"></span>
               </span>
               <span className="text-[11px] font-mono text-slate-300">{enquadramento.ativo ? t('estudio.ativo') : t('estudio.desativado')}</span>
             </label>
@@ -249,13 +249,13 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
   }
 
   return (
-    <div className="bg-[#0a0712] border border-[#1b1528] p-4 rounded-2xl shadow-2xl w-full flex flex-col gap-2 text-slate-200">
+    <div className="bg-barra border border-linha-fraca p-4 rounded-2xl shadow-2xl w-full flex flex-col gap-2 text-slate-200">
 
       {/* Topo */}
       <div>
         <div className="flex justify-between items-center pb-2">
           <h3 className="text-sm font-bold flex items-center gap-2">
-            <span className="text-[#b3ff33]"></span> {t('estudio.titulo')}
+            <span className="text-lima"></span> {t('estudio.titulo')}
           </h3>
 
           {/* Badge Preview Pronto */}
@@ -265,7 +265,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
           </div>
         </div>
 
-        <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-[#1b1528] to-transparent mb-2"></div>
+        <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-linha-fraca to-transparent mb-2"></div>
 
         <p className="text-xs text-slate-400 text-center px-2 mb-2">
           {t('estudio.instrucao')}
@@ -283,7 +283,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         )}
 
         {/* Chavinha com Ativação */}
-        <div className="flex items-center justify-center gap-3 bg-gradient-to-r from-[#05070b]/90 via-[#0f0c1b]/90 to-[#05070b]/90 border border-[#1b1528] px-3 py-2.5 rounded-xl mb-2 shadow-inner">
+        <div className="flex items-center justify-center gap-3 bg-gradient-to-r from-trilho/90 via-trilho-meio/90 to-trilho/90 border border-linha-fraca px-3 py-2.5 rounded-xl mb-2 shadow-inner">
           <label className="relative inline-flex items-center cursor-pointer shrink-0">
             <input
               type="checkbox"
@@ -291,7 +291,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
               onChange={handleToggleChange}
               className="sr-only peer"
             />
-            <div className="w-9 h-5 bg-[#1b1528] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-[#b3ff33] peer-checked:to-[#00ffcc]"></div>
+            <div className="w-9 h-5 bg-interruptor peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-[#b3ff33] peer-checked:to-[#00ffcc]"></div>
           </label>
           <span className="text-[11px] font-mono text-slate-300">
             {enquadramento.ativo ? t('estudio.ativo') : t('estudio.desativado')}
@@ -303,7 +303,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
 
       {hasFrameError && <button onClick={loadConfigAndFrame} className="text-xs text-amber-400">{t('estudio.atualizarPreview')}</button>}
       {/* 🟢 BOTÃO DE SALVAR */}
-      <div className="pt-2 border-t border-[#1b1528] flex flex-col items-center gap-2">
+      <div className="pt-2 border-t border-linha-fraca flex flex-col items-center gap-2">
         {naoSalvo && !isSaving && (
           <p role="status" className="w-full text-center text-xs text-amber-300 p-2 bg-amber-950/30 rounded-lg border border-amber-500/20">
             {t('estudio.naoSalvo')}

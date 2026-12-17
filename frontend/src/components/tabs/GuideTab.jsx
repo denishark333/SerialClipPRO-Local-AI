@@ -10,9 +10,9 @@ const SECOES = [
     id: 'interface',
     grupo: 'comecar',
     etapas: [
-      { chave: 'barra', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'topo', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'tela', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'barra', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'topo', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'tela', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['etapas', 'antiga', 'lembra', 'hardware', 'diagnostico', 'novidades', 'telaPequena'],
   },
@@ -20,9 +20,9 @@ const SECOES = [
     id: 'curadoria',
     grupo: 'comecar',
     etapas: [
-      { chave: 'link', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'curadoria', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'galeria', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'link', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'curadoria', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'galeria', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['modos', 'demora', 'avaliacao', 'menosCortes', 'link', 'publicar'],
   },
@@ -31,9 +31,9 @@ const SECOES = [
     id: 'trechos',
     grupo: 'comecar',
     etapas: [
-      { chave: 'marcar', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'juntar', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'gerar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'marcar', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'juntar', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'gerar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['quando', 'juntar', 'link', 'amarelo', 'player', 'legenda', 'v360'],
   },
@@ -42,9 +42,9 @@ const SECOES = [
     id: 'marca',
     grupo: 'comecar',
     etapas: [
-      { chave: 'logo', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'posicao', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'estilo', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'logo', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'posicao', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'estilo', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['coberta', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar'],
   },
@@ -52,9 +52,9 @@ const SECOES = [
     id: 'webcam',
     grupo: 'estudio',
     etapas: [
-      { chave: 'quadro', cor: 'text-pink-300 border-pink-400/40 bg-pink-400/10' },
-      { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'reencontro', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'quadro', cor: 'text-pink-300 border-pink-400/40 bg-caixa-rosa' },
+      { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'reencontro', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['semWebcam', 'formato', 'deLado', 'react', 'jogo', 'telaCheia', 'previa'],
   },
@@ -63,9 +63,9 @@ const SECOES = [
     id: 'react',
     grupo: 'estudio',
     etapas: [
-      { chave: 'aba', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'webcam', cor: 'text-pink-300 border-pink-400/40 bg-pink-400/10' },
-      { chave: 'rosto', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'aba', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'webcam', cor: 'text-pink-300 border-pink-400/40 bg-caixa-rosa' },
+      { chave: 'rosto', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['quando', 'jogo', 'varios', 'semRosto', 'streamer', 'previa'],
   },
@@ -73,9 +73,9 @@ const SECOES = [
     id: 'podcast',
     grupo: 'estudio',
     etapas: [
-      { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'previa', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
-      { chave: 'dividida', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
+      { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'previa', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
+      { chave: 'dividida', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
     ],
     duvidas: ['previaFiel', 'soClose', 'semRosto', 'mesa', 'trechosCurtos', 'legenda'],
   },
@@ -84,9 +84,9 @@ const SECOES = [
     id: 'avaliacao',
     grupo: 'depois',
     etapas: [
-      { chave: 'nota', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'porque', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'ordenar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'nota', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'porque', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'ordenar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['calculo', 'semNota', 'notaBaixa', 'revisao', 'empate', 'confiar'],
   },
@@ -94,9 +94,9 @@ const SECOES = [
     id: 'revisao',
     grupo: 'depois',
     etapas: [
-      { chave: 'texto', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'enquadramento', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'aplicar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'texto', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'enquadramento', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'aplicar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['exportado', 'semBase', 'tempos', 'limites', 'titulo', 'espera'],
   },
@@ -105,9 +105,9 @@ const SECOES = [
     id: 'edicao',
     grupo: 'depois',
     etapas: [
-      { chave: 'abrir', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'efeitos', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'aplicar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'abrir', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'efeitos', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'aplicar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['ordem', 'intervalo', 'previa', 'emendas', 'exportado'],
   },
@@ -115,9 +115,9 @@ const SECOES = [
     id: 'publicar',
     grupo: 'depois',
     etapas: [
-      { chave: 'exportar', cor: 'text-cyan-300 border-cyan-400/40 bg-cyan-400/10' },
-      { chave: 'abrir', cor: 'text-lime-300 border-lime-400/40 bg-lime-400/10' },
-      { chave: 'enviar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-fuchsia-400/10' },
+      { chave: 'exportar', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'abrir', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'enviar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
     duvidas: ['texto', 'sessao', 'logado', 'janela', 'seletor', 'twitchKick', 'seguro'],
   },
@@ -166,7 +166,7 @@ export function GuideTab({ secao }) {
   return (
     // Sem card externo: o conteúdo fica direto na página (o título continua centralizado).
     <div ref={topo} className={`scroll-mt-4 flex flex-col gap-6 text-slate-300`}>
-      <div className="text-center border-b border-[#1b1528] pb-5">
+      <div className="text-center border-b border-linha-fraca pb-5">
         <h2 className="text-2xl font-bold text-slate-100">{t('guia.titulo')}</h2>
         <p className="text-sm text-slate-400 mt-1">{t('guia.subtitulo')}</p>
       </div>
@@ -184,7 +184,7 @@ export function GuideTab({ secao }) {
                     <button key={item.id} type="button" onClick={() => escolher(item.id)} aria-current={item.id === ativa ? 'page' : undefined}
                       className={`text-center rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${item.id === ativa
                         ? 'border-cyan-400/60 bg-cyan-950/40 text-cyan-100'
-                        : 'border-[#1f1633] bg-[#0e0a1a] text-slate-400 hover:text-white'}`}>
+                        : 'border-linha bg-card text-slate-400 hover:text-forte'}`}>
                       {t(`guia.${item.id}.menu`)}
                     </button>
                   ))}
@@ -204,11 +204,11 @@ export function GuideTab({ secao }) {
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4 items-start">
           {/* Imagem de exemplo, uma por idioma (public/guia/<id>.<idioma>.png): o recurso como está hoje. */}
           <button type="button" onClick={() => setAmpliada(true)} title={t('guia.ampliar')} disabled={semImagem}
-            className="group relative rounded-xl border border-[#2a2140] bg-[#0e0a1a] overflow-hidden cursor-zoom-in">
+            className="group relative rounded-xl border border-linha-forte bg-card overflow-hidden cursor-zoom-in">
             {semImagem
               ? <span className="flex aspect-video w-full items-center justify-center text-sm text-slate-500">{t('guia.imagemEmBreve')}</span>
               : <img key={idioma} src={imagem} alt={t(`guia.${id}.imagem`)} onError={() => setImagemQuebrada(imagem)} className="aspect-video w-full object-contain" />}
-            {!semImagem && <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-slate-200 opacity-80 group-hover:opacity-100">
+            {!semImagem && <span className="sempre-escuro absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-slate-200 opacity-80 group-hover:opacity-100">
               {t('guia.ampliar')}
             </span>}
           </button>
@@ -227,7 +227,7 @@ export function GuideTab({ secao }) {
           <div className="flex flex-col gap-2">
             <h4 className="text-center text-sm font-bold text-slate-200">{t('guia.duvidasSobre', { recurso })}</h4>
             {duvidas.map(chave => (
-              <details key={chave} className="rounded-lg border border-[#1f1633] bg-[#0e0a1a]/70 p-3 text-sm">
+              <details key={chave} className="rounded-lg border border-linha bg-card/70 p-3 text-sm">
                 <summary className="cursor-pointer font-medium text-slate-200">{t(`guia.${id}.duvidas.${chave}.pergunta`)}</summary>
                 <p className="mt-2 text-slate-400 leading-relaxed">{t(`guia.${id}.duvidas.${chave}.resposta`)}</p>
               </details>
@@ -246,9 +246,9 @@ export function GuideTab({ secao }) {
       {ampliada && (
         <div role="dialog" aria-modal="true" aria-label={t(`guia.${id}.imagem`)} onClick={() => setAmpliada(false)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 cursor-zoom-out">
-          <img src={imagem} alt={t(`guia.${id}.imagem`)} className="max-h-full max-w-full rounded-xl border border-[#2a2140]" />
+          <img src={imagem} alt={t(`guia.${id}.imagem`)} className="max-h-full max-w-full rounded-xl border border-linha-forte" />
           <button type="button" onClick={() => setAmpliada(false)} aria-label={t('guia.fechar')}
-            className="absolute top-4 right-4 rounded-full border border-slate-500 bg-black/70 px-3 py-1 text-sm font-bold text-slate-200 hover:text-white">
+            className="sempre-escuro absolute top-4 right-4 rounded-full border border-slate-500 bg-black/70 px-3 py-1 text-sm font-bold text-slate-200 hover:text-forte">
             ✕
           </button>
         </div>

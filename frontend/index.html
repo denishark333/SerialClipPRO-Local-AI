@@ -6,6 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Serial ClipPRO: cortes verticais de lives e VODs com IA local, no seu computador." />
     <title>frontend</title>
+    <!-- O tema antes da primeira pintura (mesma conta de src/tema.js): sem piscar escuro ao abrir no claro. -->
+    <script>
+      (function () {
+        var tema = null;
+        try { tema = localStorage.getItem('clippro_tema'); } catch (e) { /* sem armazenamento: vale o padrão */ }
+        var claro = tema === 'claro' || (tema === 'sistema' && matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.dataset.tema = claro ? 'claro' : 'escuro';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

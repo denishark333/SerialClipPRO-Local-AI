@@ -9,23 +9,25 @@ const GRADIENTE = 'text-transparent bg-clip-text bg-gradient-to-r';
 const LOGO_SERIAL = '/serial-healer.png';
 const ECOSSISTEMA = [
   { chave: 'serialhealer', url: 'https://serialhealer.com.br', logo: LOGO_SERIAL,
-    nome: <span className={`${GRADIENTE} from-[#b3ff33] to-[#ff5fd2]`}>Serial Healer</span> },
+    nome: <span className={`${GRADIENTE} from-marca-lima to-marca-rosa`}>Serial Healer</span> },
   { chave: 'clippro', url: 'https://serialclip.pro', logo: LOGO_SERIAL, aviso: 'desenvolvimento',
-    nome: <span className={`${GRADIENTE} from-[#b3ff33] via-[#9333ea] to-[#00ffff]`}>Serial ClipPRO</span> },
+    nome: <span className={`${GRADIENTE} from-marca-lima via-[#9333ea] to-marca-ciano`}>Serial ClipPRO</span> },
   { chave: 'creatorstudio', url: 'https://creatorstudio.serialhealer.com.br', logo: LOGO_SERIAL, aviso: 'desenvolvimento',
-    nome: <><span className="text-[#ff1f4f]">Serial</span> <span className="text-[#a78bfa]">Creator</span> <span className="text-[#53fc18]">Studio</span></> },
+    nome: <><span className="text-[#ff1f4f]">Serial</span> <span className="text-violeta">Creator</span> <span className="text-kick">Studio</span></> },
   { chave: 'chronoodyssey', url: 'https://chronoodyssey.com.br', logo: '/ecossistema/chronoodyssey.png',
     aviso: 'aguardandoDados',
-    nome: <span className="text-[#d4af37]">Chrono Odyssey | Interactive Map</span> },
+    nome: <span className="text-dourado">Chrono Odyssey | Interactive Map</span> },
 ];
 
 const LICENCAS_TERCEIROS = 'https://github.com/denishark333/SerialClipPRO-Local-AI/blob/main/THIRD_PARTY_LICENSES.md';
+/** A cor da rede com transparência; aceita também uma cor do tema (var). */
+const mistura = (cor, parte) => `color-mix(in srgb, ${cor} ${parte}%, transparent)`;
 const LINK = 'text-cyan-300 underline decoration-cyan-700 underline-offset-2 hover:text-cyan-200';
 
 const CANAIS = [
   { nome: 'YouTube', usuario: '@serialhealer', url: 'https://youtube.com/@serialhealer', cor: '#FF0000', Icone: YouTubeIcon },
   { nome: 'Twitch', usuario: 'serialhealer_', url: 'https://twitch.tv/serialhealer_', cor: '#9146FF', Icone: TwitchIcon },
-  { nome: 'Kick', usuario: 'SerialHealer', url: 'https://kick.com/SerialHealer', cor: '#53FC18', Icone: KickIcon },
+  { nome: 'Kick', usuario: 'SerialHealer', url: 'https://kick.com/SerialHealer', cor: 'var(--color-kick)', Icone: KickIcon },
   { nome: 'Instagram', usuario: '@serialhealer_', url: 'https://instagram.com/serialhealer_', cor: '#E1306C', Icone: InstagramIcon },
   { nome: 'TikTok', usuario: '@serialhealer_', url: 'https://www.tiktok.com/@serialhealer_', cor: '#ff0050', Icone: TikTokIcon },
 ];
@@ -36,10 +38,10 @@ export function CopyrightTab() {
     // Sem card externo: os cards de dentro ficam direto na página, com o título padrão.
     <div className={"flex flex-col gap-6"}>
       <TituloCompacto titulo={t('abas.copyright')} subtitulo={<>{t('copyright.versao', { versao: version })}{' '}
-          <span className="text-[#b3ff33] font-semibold">SerialHealer</span></>} />
+          <span className="text-lima font-semibold">SerialHealer</span></>} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <article className="rounded-xl border border-purple-800/60 bg-[#0e0a1a] p-5 space-y-3 text-sm text-slate-300 leading-relaxed">
+        <article className="rounded-xl border border-purple-800/60 bg-card p-5 space-y-3 text-sm text-slate-300 leading-relaxed">
           <h3 className="font-bold text-purple-200">{t('copyright.licencaTitulo')}</h3>
           <p>
             {t('copyright.licencaTexto')}
@@ -50,7 +52,7 @@ export function CopyrightTab() {
             <a href={LICENCAS_TERCEIROS} target="_blank" rel="noreferrer" className={LINK}>{t('copyright.terceirosLink')}</a>
           </p>
         </article>
-        <article className="rounded-xl border border-amber-600/30 bg-[#0e0a1a] p-5 space-y-3 text-sm text-slate-300 leading-relaxed">
+        <article className="rounded-xl border border-amber-600/30 bg-card p-5 space-y-3 text-sm text-slate-300 leading-relaxed">
           <h3 className="font-bold text-amber-200">{t('copyright.antesTitulo')}</h3>
           <p>{t('copyright.antesTexto')}</p>
           <ul className="list-disc pl-5 space-y-1.5">
@@ -84,10 +86,10 @@ export function CopyrightTab() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {CANAIS.map(({ nome, usuario, url, cor, Icone }) => (
             <a key={nome} href={url} target="_blank" rel="noreferrer"
-              className="group bg-[#0e0a1a] border border-[#1f1633] rounded-xl p-4 flex flex-col items-center gap-2 text-center transition hover:border-[var(--cor)]"
-              style={{ '--cor': `${cor}66` }}>
+              className="group bg-card border border-linha rounded-xl p-4 flex flex-col items-center gap-2 text-center transition hover:border-[var(--cor)]"
+              style={{ '--cor': mistura(cor, 40) }}>
               <span className="w-10 h-10 rounded-lg flex items-center justify-center border"
-                style={{ color: cor, backgroundColor: `${cor}1a`, borderColor: `${cor}33` }}>
+                style={{ color: cor, backgroundColor: mistura(cor, 10.2), borderColor: mistura(cor, 20) }}>
                 <Icone className="w-5 h-5" />
               </span>
               <span className="text-sm font-semibold text-slate-200">{nome}</span>

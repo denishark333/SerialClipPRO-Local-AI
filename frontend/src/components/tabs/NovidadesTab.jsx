@@ -83,18 +83,18 @@ export function NovidadesTab() {
   };
   const selo = (versao, nova) => (
     <>
-      {nova && <span className="rounded-full bg-lime-300/15 px-2 py-0.5 text-[11px] font-semibold text-lime-200">{t('novidades.nova')}</span>}
-      {versao === dados?.atual && <span className="rounded-full bg-cyan-400/15 px-2 py-0.5 text-[11px] font-semibold text-cyan-200">{t('novidades.instalada')}</span>}
+      {nova && <span className="rounded-full bg-lime-300/15 claro:bg-caixa-lima px-2 py-0.5 text-[11px] font-semibold text-lime-200">{t('novidades.nova')}</span>}
+      {versao === dados?.atual && <span className="rounded-full bg-cyan-400/15 claro:bg-caixa-ciano px-2 py-0.5 text-[11px] font-semibold text-cyan-200">{t('novidades.instalada')}</span>}
     </>
   );
   const marcadorEntre = (
     <button type="button" onClick={() => setTodas(true)}
-      className="w-full rounded-lg px-3 py-1.5 text-left text-xs text-slate-500 hover:bg-[#0e0a1a] hover:text-slate-300">
+      className="w-full rounded-lg px-3 py-1.5 text-left text-xs text-slate-500 hover:bg-card hover:text-slate-300">
       {t(entre === 1 ? 'novidades.entreUma' : 'novidades.entre', { quantas: entre })}
     </button>
   );
 
-  const CARTAO = 'rounded-2xl border border-[#1b1528] bg-[#0a0712] shadow-xl';
+  const CARTAO = 'rounded-2xl border border-linha-fraca bg-barra shadow-xl';
   const botaoTodas = classe => ocultas > 0 && (
     <button type="button" onClick={() => setTodas(true)}
       className={`rounded-lg border border-cyan-400/40 px-3 py-1.5 text-xs font-bold text-cyan-300 hover:bg-cyan-950/40 focus-visible:outline-2 focus-visible:outline-cyan-400 ${classe}`}>
@@ -112,7 +112,7 @@ export function NovidadesTab() {
     <TituloCompacto titulo={t('novidades.titulo')} subtitulo={subtitulo} />
     <div className="mx-auto flex w-full max-w-6xl items-start gap-5">
       <div className={`${CARTAO} flex min-w-0 flex-1 flex-col p-6`}>
-        {avisos && <div className="border-b border-[#1b1528] pb-4">
+        {avisos && <div className="border-b border-linha-fraca pb-4">
           {novas > 0 && (
             <p className={`rounded-xl border border-lime-300/40 bg-lime-950/30 px-3 py-2 text-sm text-lime-100`}>
               {t(novas === 1 ? 'novidades.umaNova' : 'novidades.variasNovas', { quantas: novas, versao: dados.ultima })}
@@ -125,10 +125,10 @@ export function NovidadesTab() {
 
         {visiveis.map(({ versao, texto, nova }, n) => (
           <React.Fragment key={versao}>
-            {entre > 0 && n === RECENTES && <div className="border-b border-dashed border-[#1b1528] py-2">{marcadorEntre}</div>}
+            {entre > 0 && n === RECENTES && <div className="border-b border-dashed border-linha-fraca py-2">{marcadorEntre}</div>}
             <section id={id(versao)} aria-labelledby={`${id(versao)}-titulo`}
-              className="scroll-mt-4 border-b border-[#1b1528] py-5 text-sm text-slate-300 last:border-b-0 last:pb-0">
-              <h3 id={`${id(versao)}-titulo`} className="mb-3 flex items-center gap-2.5 text-xl font-bold text-white">
+              className="scroll-mt-4 border-b border-linha-fraca py-5 text-sm text-slate-300 last:border-b-0 last:pb-0">
+              <h3 id={`${id(versao)}-titulo`} className="mb-3 flex items-center gap-2.5 text-xl font-bold text-forte">
                 Serial ClipPRO {versao}{selo(versao, nova)}
               </h3>
               <NotasMarkdown texto={texto} idioma={idioma} />
@@ -147,8 +147,8 @@ export function NovidadesTab() {
               {entre > 0 && n === RECENTES && marcadorEntre}
               <button type="button" onClick={() => irPara(versao)} aria-current={ativa === versao ? 'true' : undefined}
                 className={`flex w-full items-center gap-2 rounded-lg border-l-2 px-3 py-1.5 text-left text-[13px] transition-colors ${ativa === versao
-                  ? 'border-[#9333ea] bg-[#9333ea]/15 font-bold text-white'
-                  : 'border-transparent text-slate-300 hover:bg-[#0e0a1a] hover:text-white'}`}>
+                  ? 'border-[#9333ea] bg-[#9333ea]/15 font-bold text-forte'
+                  : 'border-transparent text-slate-300 hover:bg-card hover:text-forte'}`}>
                 <span className="whitespace-nowrap">Serial ClipPRO {versao}</span>
                 {selo(versao, nova)}
               </button>

@@ -14,7 +14,7 @@ import { estiloModo } from './coresModo';
 // Pontos de partida editáveis (pipeline.presets.*). A IA recebe o texto como prioridade, não como molde.
 const PRESETS = ['nenhum', 'mmorpg', 'fps', 'chatting', 'podcast'];
 
-const BORDAS_PLATAFORMA = { youtube: 'border-red-500/40 hover:border-red-400/70', twitch: 'border-purple-400/40 hover:border-purple-300/70', kick: 'border-[#53fc18]/35 hover:border-[#53fc18]/65' };
+const BORDAS_PLATAFORMA = { youtube: 'border-red-500/40 hover:border-red-400/70', twitch: 'border-purple-400/40 hover:border-purple-300/70', kick: 'border-kick/35 hover:border-kick/65' };
 
 const ICONES_PLATAFORMA = { youtube: YouTubeIcon, twitch: TwitchIcon, kick: KickIcon };
 
@@ -39,8 +39,8 @@ export function PainelConfiguracoes({
   carregando, iniciar, statusInfo, manual,
   // 'tudo' = o painel completo; 'origem', 'analise' e 'acoes' = um passo do Pipeline em etapas.
   parte = 'tudo',
-  // Painel completo: a altura do card com as seções fechadas (a do Modo Estúdio) e se há seção aberta.
-  onAlturaFechada, onExpandido,
+  // Painel completo: avisa se há seção aberta.
+  onExpandido,
   estadoOllama = null,
 }) {
   // "Eu marco os trechos": a IA não escolhe; o limite de cortes, o foco e a abertura não se aplicam.
@@ -63,17 +63,6 @@ export function PainelConfiguracoes({
     evento.preventDefault();
     setAbertas(atual => ({ ...atual, [secao]: !atual[secao] }));
   };
-  const cartaoRef = React.useRef(null);
-  // Só mede com tudo fechado: aberto, o card cresce sozinho e o Modo Estúdio fica como está.
-  React.useLayoutEffect(() => {
-    const elemento = cartaoRef.current;
-    if (expandido || !onAlturaFechada || !elemento || typeof ResizeObserver === 'undefined') return undefined;
-    const medir = () => onAlturaFechada(elemento.offsetHeight);
-    medir();
-    const observador = new ResizeObserver(medir);
-    observador.observe(elemento);
-    return () => observador.disconnect();
-  }, [expandido, onAlturaFechada]);
   React.useLayoutEffect(() => {
     onExpandido?.(expandido);
     return () => onExpandido?.(false);
@@ -133,16 +122,16 @@ export function PainelConfiguracoes({
   );
   // Peças do painel: o painel completo usa todas; o Pipeline em etapas usa uma parte por passo.
   const chaveFonte = <>
-          <div className={`flex shrink-0 whitespace-nowrap bg-[#05070b] rounded-lg border border-[#1b1528] gap-0.5 p-0.5`}>
+          <div className={`flex shrink-0 whitespace-nowrap bg-trilho rounded-lg border border-linha-fraca gap-0.5 p-0.5`}>
             <button 
               disabled={selecionandoArquivo} onClick={() => trocarModo('arquivo')}
-              className={`px-1.5 py-1 rounded-md text-[12px] font-medium transition-all ${modoInput === 'arquivo' ? 'bg-[#9333ea] text-white font-bold' : 'text-slate-400 hover:text-white'}`}
+              className={`px-1.5 py-1 rounded-md text-[12px] font-medium transition-all ${modoInput === 'arquivo' ? 'bg-[#9333ea] text-white font-bold' : 'text-slate-400 hover:text-forte'}`}
             >
               <span className="flex items-center justify-center gap-1.5"><FolderIcon metallic className="h-4 w-4 shrink-0" />{t('pipeline.arquivo')}</span>
             </button>
             <button 
               disabled={selecionandoArquivo} onClick={() => trocarModo('url')}
-              className={`px-1.5 py-1 rounded-md text-[12px] font-medium transition-all ${modoInput === 'url' ? 'bg-[#9333ea] text-white font-bold' : 'text-slate-400 hover:text-white'}`}
+              className={`px-1.5 py-1 rounded-md text-[12px] font-medium transition-all ${modoInput === 'url' ? 'bg-[#9333ea] text-white font-bold' : 'text-slate-400 hover:text-forte'}`}
             >
               <span className="flex items-center justify-center gap-1.5"><GlobeIcon metallic className="h-4 w-4 shrink-0" />{t('pipeline.link')}</span>
             </button>
@@ -154,16 +143,16 @@ export function PainelConfiguracoes({
             <div className="flex items-center gap-3">
             <button type="button" onClick={selecionarArquivo} disabled={selecionandoArquivo}
               title={entrada || t('pipeline.selecionarNoComputador')}
-              className="w-fit min-w-0 bg-[#0e0a1a] border border-purple-500/60 rounded-xl px-3 py-2.5 text-sm text-left text-white hover:bg-purple-950 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50">
+              className="w-fit min-w-0 bg-card border border-purple-500/60 rounded-xl px-3 py-2.5 text-sm text-left text-forte hover:bg-purple-950 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50">
               <span className="flex items-center gap-2 font-semibold text-cyan-200"><FolderIcon metallic className="h-4 w-4 shrink-0" />{selecionandoArquivo ? t('pipeline.aguardandoSelecao') : entrada ? t('pipeline.trocarVideo') : t('pipeline.selecionarVideo')}</span>
             </button>
             <ClickCursorIcon metallic className="h-6 w-6 shrink-0" />
             {/* Selo "informado", ao lado do botão. */}
             <div className="ml-auto">
                 {entrada && (
-                <div className="flex items-center gap-1 bg-[#b3ff33]/10 border border-[#b3ff33]/30 px-2 py-0.5 rounded-full" title={t('pipeline.caminhoInformado')}>
-                  <span className="w-3.5 h-3.5 rounded-full bg-[#b3ff33] flex items-center justify-center text-black text-[9px] font-bold">✓</span>
-                  <span className="text-[9px] font-mono text-[#b3ff33]">{t('pipeline.informado')}</span>
+                <div className="flex items-center gap-1 bg-lima/10 border border-lima/30 px-2 py-0.5 rounded-full" title={t('pipeline.caminhoInformado')}>
+                  <span className="w-3.5 h-3.5 rounded-full bg-lima flex items-center justify-center text-black text-[9px] font-bold">✓</span>
+                  <span className="text-[9px] font-mono text-lima">{t('pipeline.informado')}</span>
                 </div>
               )}
             </div>
@@ -172,10 +161,10 @@ export function PainelConfiguracoes({
             <span className="text-sm text-slate-400">{t('pipeline.dicaArquivo')}</span>
           </div>
           <div aria-hidden={modoInput !== 'url'} inert={modoInput !== 'url'} data-active={modoInput === 'url'} className={`pipeline-source-panel flex min-w-0 flex-col gap-2 relative mb-2`}>
-            <div role="group" aria-label={t('pipeline.plataforma')} className={`flex gap-1 rounded-xl border border-purple-800/60 bg-[#05070b] p-1`}>
+            <div role="group" aria-label={t('pipeline.plataforma')} className={`flex gap-1 rounded-xl border border-purple-800/60 bg-trilho p-1`}>
               {PLATAFORMAS.map(item => <button key={item.id} type="button" aria-pressed={plataforma === item.id}
                 onClick={() => trocarPlataforma(item.id)}
-                className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border ${BORDAS_PLATAFORMA[item.id]} px-2 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${plataforma === item.id ? 'bg-gradient-to-r from-purple-800/60 to-cyan-800/60 text-white' : 'text-slate-400 hover:text-white'}`}>
+                className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border ${BORDAS_PLATAFORMA[item.id]} px-2 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${plataforma === item.id ? 'bg-gradient-to-r from-purple-800/60 to-cyan-800/60 text-forte' : 'text-slate-400 hover:text-forte'}`}>
                 {React.createElement(ICONES_PLATAFORMA[item.id], { metallic: true, className: 'h-4 w-4 shrink-0 drop-shadow-[0_1px_1px_#0009]' })}
                 {item.nome}
               </button>)}
@@ -185,9 +174,9 @@ export function PainelConfiguracoes({
               <label htmlFor="url-pipeline" className="sr-only">{t('pipeline.urlPlataforma', { plataforma: origem.nome })}</label>
               {carregandoPreview && <span className="text-[10px] font-mono text-amber-400 animate-pulse">({t('pipeline.carregandoPreview')})</span>}
               {entrada && !carregandoPreview && (
-                <div className="flex items-center gap-1 bg-[#b3ff33]/10 border border-[#b3ff33]/30 px-2 py-0.5 rounded-full" title={t('pipeline.urlInformada')}>
-                  <span className="w-3.5 h-3.5 rounded-full bg-[#b3ff33] flex items-center justify-center text-black text-[9px] font-bold">✓</span>
-                  <span className="text-[9px] font-mono text-[#b3ff33]">{t('pipeline.informada')}</span>
+                <div className="flex items-center gap-1 bg-lima/10 border border-lima/30 px-2 py-0.5 rounded-full" title={t('pipeline.urlInformada')}>
+                  <span className="w-3.5 h-3.5 rounded-full bg-lima flex items-center justify-center text-black text-[9px] font-bold">✓</span>
+                  <span className="text-[9px] font-mono text-lima">{t('pipeline.informada')}</span>
                 </div>
               )}
             </div>
@@ -203,7 +192,7 @@ export function PainelConfiguracoes({
                 setEntrada(valor);
               }}
               placeholder={origem.exemplo}
-              className={`w-full bg-[#0e0a1a] border border-[#1f1633] rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#9333ea] pr-28`}
+              className={`w-full bg-card border border-linha rounded-xl p-3 text-xs text-forte focus:outline-none focus:border-[#9333ea] pr-28`}
             />
             {/* Sem dica embaixo: o exemplo de link já está dentro do campo. */}
           </div>
@@ -231,7 +220,7 @@ export function PainelConfiguracoes({
               </div>
               <div className="brand-range__ticks" aria-hidden="true">{[1, 13, 25, 38, 50].map(n => <span key={n}>{n}</span>)}</div>
             </div>
-            <span className="shrink-0 font-mono text-xs text-[#b3ff33] font-bold whitespace-nowrap">{t('pipeline.ateCortes', { total: maxCortes })}</span>
+            <span className="shrink-0 font-mono text-xs text-lima font-bold whitespace-nowrap">{t('pipeline.ateCortes', { total: maxCortes })}</span>
           </div>
         </div>}
   </>;
@@ -243,12 +232,12 @@ export function PainelConfiguracoes({
       </label>
   </>;
   const analiseAvancada = <>
-      {modoCuradoria === 'hibrido' && <details open={abertas.analise} className="text-sm text-slate-400 mb-3 border border-[#1f1633] rounded-lg p-3">
+      {modoCuradoria === 'hibrido' && <details open={abertas.analise} className="text-sm text-slate-400 mb-3 border border-linha rounded-lg p-3">
         <summary onClick={alternar('analise')} className="cursor-pointer font-medium text-slate-300">{t('pipeline.analiseAvancada')}</summary>
         <label className="mt-3 flex flex-col gap-2">
           {t('pipeline.limiteAmostras')}
           <input type="number" min="10" max="80" value={limiteAmostras} disabled={carregando}
-            onChange={e => setLimiteAmostras(e.target.value)} className="bg-[#0e0a1a] border border-[#1f1633] rounded p-2" />
+            onChange={e => setLimiteAmostras(e.target.value)} className="bg-card border border-linha rounded p-2" />
           <span>{t('pipeline.dicaAmostras')}</span>
           <span>{t('pipeline.dicaMinutos', { minutos: Number(limiteAmostras) * 1.5 })}</span>
         </label>
@@ -256,7 +245,7 @@ export function PainelConfiguracoes({
   </>;
   const avancadas = <>
       {/* Idioma e foco ficam salvos entre execuções: o título mostra o idioma e o que está fora do padrão. */}
-      <details open={abertas.avancadas} className="text-sm text-slate-400 mb-3 border border-[#1f1633] rounded-lg p-3">
+      <details open={abertas.avancadas} className="text-sm text-slate-400 mb-3 border border-linha rounded-lg p-3">
         <summary onClick={alternar('avancadas')} className="cursor-pointer font-medium text-slate-300">
           {t('pipeline.configuracoesAvancadas')}
           {resumoAvancado && <span className="ml-2 text-xs font-normal text-cyan-300/80">· {resumoAvancado}</span>}
@@ -265,7 +254,7 @@ export function PainelConfiguracoes({
       <label className="text-sm text-slate-400 mb-3 flex flex-col gap-1">
         {t('pipeline.idiomaLive')}
         <select value={idioma} onChange={e => setIdioma(e.target.value)} disabled={carregando}
-          className="bg-[#0e0a1a] border border-[#1f1633] rounded p-2">
+          className="bg-card border border-linha rounded p-2">
           {IDIOMAS_LIVE.map(codigo => <option key={codigo} value={codigo}>{t(`pipeline.idiomasLive.${codigo}`)}</option>)}
         </select>
         <span>{t('pipeline.dicaIdiomaLive')}</span>
@@ -274,26 +263,26 @@ export function PainelConfiguracoes({
         {t('pipeline.oQueProcurar')}
         <select value={presetAtual} disabled={carregando}
           onChange={e => { if (e.target.value !== 'personalizado') setFoco(t(`pipeline.presets.${e.target.value}.texto`)); }}
-          className="bg-[#0e0a1a] border border-[#1f1633] rounded p-2">
+          className="bg-card border border-linha rounded p-2">
           {PRESETS.map(chave => <option key={chave} value={chave}>{t(`pipeline.presets.${chave}.rotulo`)}</option>)}
           {presetAtual === 'personalizado' && <option value="personalizado">{t('pipeline.personalizado')}</option>}
         </select>
         <textarea value={foco} onChange={e => setFoco(e.target.value)} maxLength={500} disabled={carregando} rows={2}
           placeholder={t('pipeline.placeholderFoco')}
-          className="bg-[#0e0a1a] border border-[#1f1633] rounded p-2" />
+          className="bg-card border border-linha rounded p-2" />
         <span>{t('pipeline.dicaFoco')}</span>
       </label>}
       <label className="text-sm text-slate-400 mb-3 flex flex-col gap-1">
         {t('pipeline.termos')}
         <input value={termosJogo} onChange={e => setTermosJogo(e.target.value)} maxLength={500} disabled={carregando}
           placeholder={t('pipeline.placeholderTermos')}
-          className="bg-[#0e0a1a] border border-[#1f1633] rounded p-2" />
+          className="bg-card border border-linha rounded p-2" />
       </label>
       {!marcaManual && <label className="text-sm text-slate-400 mb-3 flex flex-col gap-1">
         {t('pipeline.ignorarAbertura')}
         <input type="number" min="0" value={ignorarInicio}
           onChange={e => setIgnorarInicio(e.target.value)}
-          className="bg-[#0e0a1a] border border-[#1f1633] rounded p-2" />
+          className="bg-card border border-linha rounded p-2" />
         <span>{t('pipeline.dicaAbertura')}</span>
       </label>}
         </div>
@@ -302,7 +291,7 @@ export function PainelConfiguracoes({
   const botoes = <>
       {/* BOTÕES DE CONTROLE: INICIAR E PARAR */}
       <div className="flex flex-col gap-2.5 mt-2">
-        <button 
+        <button data-iniciar
           onClick={iniciar}
           disabled={carregando}
           // Na cor do modo escolhido (as variáveis vêm de estiloModo, no card ou nas etapas).
@@ -312,12 +301,13 @@ export function PainelConfiguracoes({
         >
           {carregando ? t('pipeline.processando') : t('pipeline.iniciar')}
         </button>
-        {/* Só quando a IA em uso roda fora do PC. Em Meus trechos, a IA não participa. */}
-        {!marcaManual && ['chaveAtiva', 'nuvemAtiva', 'contaAtiva'].includes(estadoOllama) &&
-          <p className="text-center text-xs text-amber-200/90">
+        {/* Só quando a IA em uso roda fora do PC. Em Meus trechos a IA não participa: o aviso fica invisível,
+            mas guarda o lugar, para o Iniciar não pular ao trocar de modo. */}
+        {['chaveAtiva', 'nuvemAtiva', 'contaAtiva'].includes(estadoOllama) &&
+          <p aria-hidden={marcaManual} inert={marcaManual} className={`text-center text-xs text-amber-200/90 ${marcaManual ? 'invisible' : ''}`}>
             {t(`pipeline.iaForaDoPc.${estadoOllama}`)}
             {estadoOllama === 'contaAtiva' && <>{' '}<a href={USO_DO_CHATGPT} target="_blank" rel="noopener noreferrer"
-              className="underline hover:text-white">{t('passos.conta.gerenciar')}</a></>}
+              className="underline hover:text-forte">{t('passos.conta.gerenciar')}</a></>}
           </p>}
 
         <button 
@@ -334,7 +324,7 @@ export function PainelConfiguracoes({
       </div>
   </>;
 
-  const cartao = 'min-w-0 bg-[#0a0712] border border-[#1b1528] p-4 rounded-2xl shadow-xl relative overflow-hidden';
+  const cartao = 'min-w-0 bg-barra border border-linha-fraca p-4 rounded-2xl shadow-xl relative overflow-hidden';
   if (parte === 'origem') return <div className={`${cartao} flex flex-col gap-3`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200">{t('pipeline.etapas.origem.titulo')}</h2>
@@ -357,15 +347,15 @@ export function PainelConfiguracoes({
   </div>;
   if (parte === 'acoes') return <div style={estiloModo(modoCuradoria)} className="flex flex-col gap-2.5">{botoes}</div>;
 
-  // Em tela larga o card tem a própria altura (no mínimo 470 px, a do Modo Estúdio) e só ele cresce ao abrir
-  // uma seção; nas menores, estica até a altura da linha. O carrossel de modos fica acima da grade
+  // Em tela larga o card fechado tem a altura fixa da linha (--altura-cards, a mesma do Modo Estúdio) e só ele
+  // cresce ao abrir uma seção; nas menores, estica até a altura da linha. O carrossel de modos fica acima da grade
   // (PipelineTab); o contorno do card e o Iniciar ficam na cor do modo.
   return (
-    <div ref={cartaoRef} data-card="pipeline" style={estiloModo(modoCuradoria)} className={`min-w-0 p-4 rounded-2xl relative overflow-hidden border-2 border-transparent self-stretch xl:self-start xl:min-h-[470px] xl:col-start-1 xl:row-start-2 ${expandido ? 'xl:row-span-2' : ''} flex flex-col justify-between [background:linear-gradient(#0a0712,#0a0712)_padding-box,linear-gradient(135deg,var(--cor),var(--cor2))_border-box] shadow-[0_0_28px_-8px_var(--brilho)]`}>
+    <div data-card="pipeline" style={estiloModo(modoCuradoria)} className={`min-w-0 p-4 rounded-2xl relative overflow-hidden border-2 border-transparent self-stretch xl:self-start xl:min-h-[var(--altura-cards)] xl:col-start-1 xl:row-start-2 ${expandido ? 'xl:row-span-2' : ''} flex flex-col justify-between [background:linear-gradient(var(--color-barra),var(--color-barra))_padding-box,linear-gradient(135deg,var(--cor),var(--cor2))_border-box] shadow-[0_0_28px_-8px_var(--brilho)]`}>
       <div>
         {/* Quebra de linha: em janelas estreitas o seletor Arquivo | Link desce para
             baixo do título em vez de ser cortado pela borda do card (overflow-hidden). */}
-        <div className={`flex flex-wrap justify-between items-center border-b border-[#1b1528] pb-3 mb-4 gap-y-2 gap-x-1.5`}>
+        <div className={`flex flex-wrap justify-between items-center border-b border-linha-fraca pb-3 mb-4 gap-y-2 gap-x-1.5`}>
           {/* O título fica só para leitores de tela; a Seleção dos cortes está no carrossel, acima do card. */}
           <div className="flex items-center gap-1.5">
             <h2 className="sr-only">{t('pipeline.configuracoes')}</h2>
@@ -426,8 +416,8 @@ function CartoesModo({ modoCuradoria, setModoCuradoria, carregando }) {
       return <button key={modo} type="button" role="radio" aria-checked={ativo} disabled={carregando} onClick={() => setModoCuradoria(modo)}
         className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50 ${ativo
           ? 'border-cyan-400/70 bg-gradient-to-br from-purple-900/50 to-cyan-900/30'
-          : 'border-[#1f1633] bg-[#0e0a1a] hover:border-purple-500/60'}`}>
-        <span className={`text-sm font-bold ${ativo ? 'text-white' : 'text-slate-200'}`}>{t(`pipeline.modosCurtos.${modo}`)}</span>
+          : 'border-linha bg-card hover:border-purple-500/60'}`}>
+        <span className={`text-sm font-bold ${ativo ? 'text-forte' : 'text-slate-200'}`}>{t(`pipeline.modosCurtos.${modo}`)}</span>
         <span className="text-xs leading-snug text-slate-400">{t(`pipeline.etapas.modos.${modo}`)}</span>
       </button>;
     })}

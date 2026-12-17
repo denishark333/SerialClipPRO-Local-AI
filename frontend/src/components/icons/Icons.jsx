@@ -6,12 +6,12 @@ function PlatformSvg({ className, metallic, children, stroked = false, espessura
   return <svg className={className} viewBox={viewBox} style={{ '--icon-fill': color }} fill={stroked ? 'none' : color}
     stroke={stroked ? color : undefined} strokeWidth={stroked ? espessura : undefined} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     {metallic && <defs><linearGradient id={id} x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stopColor="#64748b" />
-      <stop offset="0.25" stopColor="#e2e8f0" />
-      <stop offset="0.46" stopColor="#ffffff" />
-      <stop offset="0.5" stopColor="#94a3b8" />
-      <stop offset="0.72" stopColor="#cbd5e1" />
-      <stop offset="1" stopColor="#64748b" />
+      <stop offset="0" stopColor="var(--color-metal-1)" />
+      <stop offset="0.25" stopColor="var(--color-metal-2)" />
+      <stop offset="0.46" stopColor="var(--color-metal-3)" />
+      <stop offset="0.5" stopColor="var(--color-metal-4)" />
+      <stop offset="0.72" stopColor="var(--color-metal-5)" />
+      <stop offset="1" stopColor="var(--color-metal-1)" />
     </linearGradient></defs>}
     {children}
   </svg>;

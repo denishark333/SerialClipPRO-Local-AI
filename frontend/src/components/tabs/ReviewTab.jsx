@@ -27,7 +27,7 @@ function TempoLegenda({ label, value, onChange }) {
       }
     }}
     onBlur={() => setDraft(null)}
-    className="block w-20 rounded-md border border-purple-500/60 bg-[#090612] px-2 py-1 text-sm font-semibold text-cyan-200 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />;
+    className="block w-20 rounded-md border border-purple-500/60 bg-campo px-2 py-1 text-sm font-semibold text-cyan-200 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />;
 }
 
 /** O que o usuário edita num corte, para saber se há algo a perder ao fechar. */
@@ -50,15 +50,15 @@ function EtapasCorte({ etapa, onEtapa, enquadramentoAlterado }) {
     document.getElementById(`aba-etapa-${proxima}`)?.focus();
   }
   return <div role="tablist" aria-label={t('revisao.etapas.titulo')} onKeyDown={teclado}
-    className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
+    className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
     {etapas.map(([id, numero]) => {
       const ativa = etapa === id;
       return <button key={id} id={`aba-etapa-${id}`} type="button" role="tab" aria-selected={ativa}
         aria-controls={`etapa-${id}`} tabIndex={ativa ? 0 : -1}
         onClick={() => onEtapa(id)}
         className={`flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition ${ativa
-          ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
-          : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+          ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
+          : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
         <span aria-hidden="true">{numero}</span>{t(`revisao.etapas.${id}`)}
         {id === 'enquadramento' && enquadramentoAlterado && <span className="text-[10px] font-normal text-cyan-300">· {t('revisao.enquadramentoAlterado')}</span>}
       </button>;
@@ -226,7 +226,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       <button onClick={carregar} className={`justify-self-start rounded-lg border px-3 py-1.5 text-sm font-bold hover:brightness-110 focus-visible:outline-2 focus-visible:outline-cyan-400 ${naEdicao
         ? 'border-cyan-400/60 bg-gradient-to-r from-cyan-700 to-blue-700' : 'border-purple-400/60 bg-gradient-to-r from-purple-600 to-cyan-700'}`}>{t('revisao.atualizarLista')}</button>
       <span />
-      <label className="flex items-center gap-2 justify-self-end text-sm">{t('revisao.exibir')} <select value={origem} onChange={e => setOrigem(e.target.value)} className="bg-[#0e0a1a] border border-purple-900 rounded p-1.5">
+      <label className="flex items-center gap-2 justify-self-end text-sm">{t('revisao.exibir')} <select value={origem} onChange={e => setOrigem(e.target.value)} className="bg-card border border-purple-900 rounded p-1.5">
         <option value="salvos">{t('revisao.filtroSalvos')}</option>
         <option value="exportados">{t('revisao.filtroExportados')}</option>
       </select></label>
@@ -241,7 +241,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
         const lista = clips.filter(c => origem === 'salvos' ? c.origens.includes('salvo') : !c.origens.includes('salvo'));
         return origem === 'salvos' && ordenarPorNota ? ordenarPelaNota(lista, c => detalhesClips[`/videos/${c.nome}`]) : lista;
       })().map(c => <article key={c.nome} data-renderizando={(c.id && c.id === renderizando) || undefined}
-        className={`overflow-hidden rounded-xl border border-[#1f1633] bg-[#0e0a1a] transition-colors ${naEdicao ? 'hover:border-cyan-500/60' : 'hover:border-purple-500/60'} ${c.id && c.id === renderizando ? 'corte-renderizando' : ''}`}>
+        className={`overflow-hidden rounded-xl border border-linha bg-card transition-colors ${naEdicao ? 'hover:border-cyan-500/60' : 'hover:border-purple-500/60'} ${c.id && c.id === renderizando ? 'corte-renderizando' : ''}`}>
         <button disabled={!c.id || busy} onClick={() => abrir(c.id)} aria-label={t(`${pagina}.abrirDe`, { nome: c.nome })} className="block w-full focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-[-2px]">
           <ClipThumbnail src={`${MEDIA_BASE_URL}/${c.origens.includes('salvo') ? 'videos' : 'exportados'}/${encodeURIComponent(c.nome)}`} />
         </button>
@@ -262,9 +262,9 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       </article>)}
     </div>
     <dialog ref={modal} onCancel={e => { e.preventDefault(); fechar(); }} aria-labelledby="titulo-revisao"
-      className={`m-auto overflow-y-auto rounded-2xl ${horizontal ? 'h-[96vh] max-h-[96vh] w-[98vw] max-w-none flex-col open:flex' : 'w-[97vw] max-w-[1440px] max-h-[95vh]'} border ${naEdicao ? 'border-cyan-500 shadow-cyan-950/60' : 'border-purple-500 shadow-purple-950/60'} bg-[#0e0a1a] text-white p-4 sm:p-6 shadow-2xl backdrop:bg-black/80`}>
+      className={`m-auto overflow-y-auto rounded-2xl ${horizontal ? 'h-[96vh] max-h-[96vh] w-[98vw] max-w-none flex-col open:flex' : 'w-[97vw] max-w-[1440px] max-h-[95vh]'} border ${naEdicao ? 'border-cyan-500 shadow-sombra-ciano/60' : 'border-purple-500 shadow-sombra-roxa/60'} bg-card text-forte p-4 sm:p-6 shadow-2xl backdrop:bg-black/80`}>
       {corte && <>
-        <div className="sticky -top-4 sm:-top-6 z-30 -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-3 sm:pt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-5 border-b border-purple-800/60 bg-[#0e0a1a] pb-3">
+        <div className="sticky -top-4 sm:-top-6 z-30 -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-3 sm:pt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-5 border-b border-purple-800/60 bg-card pb-3">
           {/* Voltar à esquerda: fecha o editor (pergunta só se houver mudança não aplicada). */}
           <button type="button" onClick={fechar}
             className="flex items-center gap-1.5 justify-self-start rounded-lg border border-purple-400/50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-200 hover:bg-purple-900/40 focus-visible:outline-2 focus-visible:outline-cyan-400">
@@ -314,7 +314,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
                   <span className="font-mono font-normal text-slate-400">{corte.titulo.length}/{LIMITE_TITULO}</span></span>
                 <input type="text" value={corte.titulo} maxLength={LIMITE_TITULO} placeholder={t('revisao.tituloPlaceholder')}
                   onChange={e => { const titulo = limparTitulo(e.target.value); setCorte(prev => ({ ...prev, titulo })); }}
-                  className="mt-1 w-full rounded-lg border border-purple-500/60 bg-[#090612] px-2 py-2 text-sm text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
+                  className="mt-1 w-full rounded-lg border border-purple-500/60 bg-campo px-2 py-2 text-sm text-forte outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
                 <span className={`mt-1 block font-normal ${aparencia && !aparencia.mostrar_titulo ? 'text-amber-300' : 'text-slate-400'}`}>
                   {t(aparencia && !aparencia.mostrar_titulo ? 'revisao.tituloDesligado' : 'revisao.tituloDica')}
                 </span>
@@ -339,7 +339,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
             legendas={<>
               <h4 className="mb-2 shrink-0 text-sm font-bold text-purple-200">{t('revisao.textoSincronizacao')}</h4>
               <div className="min-h-0 flex-1 overflow-y-auto space-y-2 pr-2">
-              {corte.legendas.map((g,i) => <div key={i} className={`rounded-xl border p-2 ${atual === g ? 'border-cyan-400 bg-cyan-950/30' : 'border-purple-700/60 bg-[#151024]'}`}>
+              {corte.legendas.map((g,i) => <div key={i} className={`rounded-xl border p-2 ${atual === g ? 'border-cyan-400 bg-cyan-950/30' : 'border-contorno-roxo/60 bg-realce'}`}>
                 <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-200">
                   <p className="mr-auto font-bold uppercase tracking-wide text-cyan-300">{t('revisao.legenda', { numero: i + 1 })}</p>
                   <label className="flex items-center gap-1.5">{t('revisao.inicio')}<TempoLegenda label={t('revisao.inicioDe', { numero: i + 1 })} value={g.start} onChange={value => alterar(i,'start',value)} /></label>
@@ -357,7 +357,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
                   <button className="ml-1 rounded-lg border border-rose-400/50 bg-rose-950/60 px-2 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900 focus-visible:outline-2 focus-visible:outline-rose-400" onClick={() => setCorte(prev => ({ ...prev, legendas: prev.legendas.filter((_,n) => n !== i) }))}>{t('revisao.excluir')}</button>
                 </div>
                 <label className="block text-xs font-semibold text-purple-200">{t('revisao.texto')}
-                  <textarea rows={1} aria-label={t('revisao.textoDe', { numero: i + 1 })} maxLength={500} value={g.text} onChange={e => alterar(i,'text',e.target.value.replace(/[\r\n]+/g, ' '))} className="mt-1 w-full resize-y rounded-lg border border-purple-500/60 bg-[#090612] px-2 py-2 text-sm leading-5 text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
+                  <textarea rows={1} aria-label={t('revisao.textoDe', { numero: i + 1 })} maxLength={500} value={g.text} onChange={e => alterar(i,'text',e.target.value.replace(/[\r\n]+/g, ' '))} className="mt-1 w-full resize-y rounded-lg border border-purple-500/60 bg-campo px-2 py-2 text-sm leading-5 text-forte outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
                 </label>
               </div>)}
               <button className="w-full rounded-lg border border-dashed border-cyan-400/70 bg-cyan-950/40 px-4 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-900/50 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => setCorte(prev => ({ ...prev, legendas: [...prev.legendas, { start: time, end: Math.min(prev.duracao,time+1), text: t('revisao.novaLegenda') }].sort((a,b) => a.start-b.start) }))}>+ {t('revisao.adicionar')}</button>

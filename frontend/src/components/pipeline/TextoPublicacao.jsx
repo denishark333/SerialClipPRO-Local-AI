@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { LIMITE_DESCRICAO, LIMITE_TITULO, listaDeHashtags, textoCompleto, textoDeHashtags } from '../../textoPublicacao';
 
 const VAZIO = { titulo: '', descricao: '', hashtags: '' };
-const campo = 'w-full rounded-lg border border-[#2a2140] bg-[#090612] px-3 py-2 text-sm text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30';
+const campo = 'w-full rounded-lg border border-linha-forte bg-campo px-3 py-2 text-sm text-forte outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30';
 
 /**
  * Texto da publicação de um corte da Galeria: título, descrição e hashtags para colar no YouTube,
@@ -85,7 +85,7 @@ export function TextoPublicacao({ nome, rotulo }) {
 
   const botaoCopiar = (qual, valor) => (
     <button type="button" disabled={!valor.trim()} onClick={() => copiar(qual, valor)}
-      className="shrink-0 rounded-md border border-[#2a2140] px-2.5 py-1 text-[11px] font-bold text-slate-200 transition hover:border-cyan-400 hover:text-cyan-200 disabled:opacity-40">
+      className="shrink-0 rounded-md border border-linha-forte px-2.5 py-1 text-[11px] font-bold text-slate-200 transition hover:border-cyan-400 hover:text-cyan-200 disabled:opacity-40">
       {copiado === qual ? t('publicacao.copiado') : t('publicacao.copiar')}
     </button>
   );
@@ -100,7 +100,7 @@ export function TextoPublicacao({ nome, rotulo }) {
         {t('publicacao.abrir')}
       </button>
       <dialog ref={janela} onCancel={e => { e.preventDefault(); salvar(); setAberto(false); }} aria-labelledby={`${id}-janela`}
-        className="m-auto w-[94vw] max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border border-purple-500 bg-[#0e0a1a] p-4 text-white shadow-2xl shadow-purple-950/60 backdrop:bg-black/80 sm:p-6">
+        className="m-auto w-[94vw] max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border border-purple-500 bg-card p-4 text-forte shadow-2xl shadow-sombra-roxa/60 backdrop:bg-black/80 sm:p-6">
         {aberto && <div className="flex flex-col gap-4">
           <div>
             <h3 id={`${id}-janela`} className="text-lg font-black">{t('publicacao.titulo')}</h3>
@@ -138,7 +138,7 @@ export function TextoPublicacao({ nome, rotulo }) {
             <input id={`${id}-hashtags`} value={texto.hashtags} disabled={ocupado} placeholder={t('publicacao.exemploHashtags')} onChange={e => alterar('hashtags', e.target.value)} onBlur={() => salvar()} className={campo} />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1b1528] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linha-fraca pt-4">
             <span aria-live="polite" className="text-xs text-slate-400">
               {copiado === 'falhou' ? t('publicacao.copiaFalhou') : copiado === 'tudo' ? t('publicacao.tudoCopiado') : estado === 'salvo' ? t('publicacao.salvo') : ''}
             </span>
@@ -148,7 +148,7 @@ export function TextoPublicacao({ nome, rotulo }) {
                 {t('publicacao.copiarTudo')}
               </button>
               <button type="button" onClick={() => { salvar(); setAberto(false); }}
-                className="rounded-lg border border-[#2a2140] px-4 py-2 text-sm font-bold text-slate-200 transition hover:border-purple-400">
+                className="rounded-lg border border-linha-forte px-4 py-2 text-sm font-bold text-slate-200 transition hover:border-purple-400">
                 {t('comum.fechar')}
               </button>
             </div>

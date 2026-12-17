@@ -47,10 +47,10 @@ export function CarrosselModos({ modoCuradoria, setModoCuradoria, carregando }) 
           {MODOS_CURADORIA.map((modo, i) => {
             const p = posicao(i);
             const ativo = p === 0;
-            const { cor, brilho } = CORES_MODO[modo];
+            const { brilho } = CORES_MODO[modo];
             return <button key={modo} type="button" role="radio" aria-checked={ativo} tabIndex={ativo ? 0 : -1}
               disabled={carregando} onClick={() => setModoCuradoria(modo)}
-              style={{ ...POSICOES[p], ...(ativo ? { color: cor, filter: `drop-shadow(0 0 10px ${brilho})` } : {}) }}
+              style={{ ...POSICOES[p], ...(ativo ? { color: `var(--color-modo-${modo})`, filter: `drop-shadow(0 0 10px ${brilho})` } : {}) }}
               className={`absolute top-1/2 flex flex-col items-center gap-0.5 rounded-lg px-1 transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:cursor-not-allowed ${
                 ativo ? 'z-10' : p === 2 ? 'pointer-events-none' : 'text-slate-300 hover:opacity-100!'}`}>
               <ModoIcon modo={modo} metallic={!ativo} className="h-6 w-6" />
@@ -62,7 +62,7 @@ export function CarrosselModos({ modoCuradoria, setModoCuradoria, carregando }) 
       </div>
       <div aria-hidden="true" className="flex justify-center gap-1.5">
         {MODOS_CURADORIA.map((modo, i) => <i key={modo}
-          className={`h-1.5 rounded-full transition-all duration-300 ${i === atual ? 'w-4 bg-[var(--cor)]' : 'w-1.5 bg-[#2a2340]'}`} />)}
+          className={`h-1.5 rounded-full transition-all duration-300 ${i === atual ? 'w-4 bg-[var(--cor)]' : 'w-1.5 bg-ponto'}`} />)}
       </div>
     </div>
   );

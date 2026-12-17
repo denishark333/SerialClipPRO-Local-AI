@@ -1,0 +1,405 @@
+/* As cores do app num lugar só. Para ajustar um tom, mude aqui.
+   O nome vira classe do Tailwind: --color-card é bg-card, border-card, text-card.
+   - @theme: o tema escuro, o padrão.
+   - data-tema="claro" no <html> (src/tema.js): o tema claro.
+   - .sempre-escuro: vídeos, simulações e linhas do tempo, que ficam escuros nos dois temas.
+   Cor nova no claro entra também no .sempre-escuro (o teste temas.test.js confere). */
+
+@theme static {
+  /* Fundos. */
+  --color-pagina: #020617;
+  --color-fundo: #05070b;
+  --color-barra: #0a0712;
+  --color-card: #0e0a1a;
+  --color-campo: #090612;
+  --color-realce: #151024;
+  --color-painel: #120d22;
+  --color-biblioteca: #0b0816;
+  --color-selecionado: #12101e;
+  --color-chip: #1b1528;
+  --color-trilho: #05070b;
+  --color-trilho-meio: #0f0c1b;
+  --color-moldura-topo: #070512;
+  --color-moldura-base: #040308;
+  --color-recuo: #000000;
+  --color-interruptor: #1b1528;
+  --color-medidor: #231b38;
+  --color-ponto: #2a2340;
+  /* Bordas. */
+  --color-linha-fraca: #1b1528;
+  --color-linha: #1f1633;
+  --color-linha-forte: #2a2140;
+  --color-contorno: #261b3d;
+  --color-contorno-roxo: oklch(49.6% 0.265 301.924);
+  /* Sombras das janelas e agulha da linha do tempo. */
+  --color-sombra-roxa: oklch(29.1% 0.149 302.717);
+  --color-sombra-ciano: oklch(30.2% 0.056 229.695);
+  --color-agulha: oklch(89.7% 0.196 126.665);
+  /* Texto. */
+  --color-texto: #f8fafc;
+  --color-forte: #ffffff;
+  --color-tinta: oklch(12.9% 0.042 264.695);
+  /* Destaques: o neon não dá leitura no branco, então o claro usa a versão mais escura. */
+  --color-lima: #b3ff33;
+  --color-ciano: #00ffff;
+  --color-marca-lima: #b3ff33;
+  --color-marca-ciano: #00ffff;
+  --color-marca-rosa: #ff5fd2;
+  --color-violeta: #a78bfa;
+  --color-dourado: #d4af37;
+  --color-kick: #53fc18;
+  --color-twitch: #a970ff;
+  --color-twitch-claro: #b58aff;
+  --color-youtube: #ff6068;
+  /* Nome do modo escolhido no carrossel (as mesmas cores de coresModo.js). */
+  --color-modo-hibrido: #e879f9;
+  --color-modo-contexto: #a855f7;
+  --color-modo-picos: #a3e635;
+  --color-modo-manual: #22d3ee;
+  /* Caixas dos passos 1, 2 e 3. */
+  --color-caixa-ciano: color-mix(in oklab, oklch(78.9% 0.154 211.53) 10%, transparent);
+  --color-caixa-lima: color-mix(in oklab, oklch(84.1% 0.238 128.85) 10%, transparent);
+  --color-caixa-fucsia: color-mix(in oklab, oklch(74% 0.238 322.16) 10%, transparent);
+  --color-caixa-rosa: color-mix(in oklab, oklch(71.8% 0.202 349.761) 10%, transparent);
+  /* Prata metálico dos ícones e dos botões neutros. */
+  --color-metal-1: #64748b;
+  --color-metal-2: #e2e8f0;
+  --color-metal-3: #ffffff;
+  --color-metal-4: #94a3b8;
+  --color-metal-5: #cbd5e1;
+  --color-metal-fundo: #151022;
+  --color-metal-fundo-ativo: #251c3b;
+  /* Barras de rolagem e controles deslizantes. */
+  --color-rolagem: #654384;
+  --color-rolagem-ativa: #9362b8;
+  --color-rolagem-arrasto: #22b8cf;
+  --color-controle: #67e8f9;
+  --color-controle-fim: #c084fc;
+  --color-controle-azul: #7dd3fc;
+  --color-controle-rotulo: #cbd5e1;
+  --color-controle-unidade: #94a3b8;
+  --color-controle-marcas: #64748b;
+  --color-controle-trilho: #1e293b;
+  --color-controle-corte: #241831;
+}
+
+/* Só no tema claro: claro:ring-1. */
+@custom-variant claro (&:is([data-tema="claro"] *));
+
+@layer base {
+  :root[data-tema="claro"] {
+    /* Fundos. */
+    --color-pagina: #d9d2e7;
+    --color-fundo: #d9d2e7;
+    --color-barra: #ebe7f3;
+    --color-card: #e5e0ef;
+    --color-campo: #f0edf6;
+    --color-realce: #dfd8eb;
+    --color-painel: #e2dced;
+    --color-biblioteca: #ebe7f3;
+    --color-selecionado: #e2ead2;
+    --color-chip: #d2c8e3;
+    --color-trilho: #cfc5e2;
+    --color-trilho-meio: #d9d1e8;
+    --color-moldura-topo: #e3deee;
+    --color-moldura-base: #d9d1e8;
+    --color-recuo: #b0a1d0;
+    --color-interruptor: #a594c6;
+    --color-medidor: #c9bdde;
+    --color-ponto: #b4a5d3;
+    /* Bordas. */
+    --color-linha-fraca: #cabfe0;
+    --color-linha: #c2b5db;
+    --color-linha-forte: #ad9dce;
+    --color-contorno: #baacd6;
+    --color-contorno-roxo: #b18fe3;
+    /* Sombras das janelas e agulha da linha do tempo. */
+    --color-sombra-roxa: #3b1d6e;
+    --color-sombra-ciano: #164e63;
+    --color-agulha: #65a30d;
+    /* Texto. */
+    --color-texto: #1e1633;
+    --color-forte: #1e1633;
+    /* Destaques. */
+    --color-lima: #3a640a;
+    --color-ciano: #0b6478;
+    --color-marca-lima: #5b9a0b;
+    --color-marca-ciano: #0891b2;
+    --color-marca-rosa: #db2777;
+    --color-violeta: #6d28d9;
+    --color-dourado: #6f5005;
+    --color-kick: #1c6107;
+    --color-twitch: #6d28d9;
+    --color-twitch-claro: #6d28d9;
+    --color-youtube: #ab1212;
+    /* Nome do modo escolhido no carrossel (as mesmas cores de coresModo.js). */
+    --color-modo-hibrido: #8f1a9b;
+    --color-modo-contexto: #7e22ce;
+    --color-modo-picos: #3a640a;
+    --color-modo-manual: #0b6478;
+    /* Caixas dos passos 1, 2 e 3. */
+    --color-caixa-ciano: #cfe4ec;
+    --color-caixa-lima: #dde8c8;
+    --color-caixa-fucsia: #e9d8ee;
+    --color-caixa-rosa: #ecd7e2;
+    /* Prata metálico dos ícones e dos botões neutros. */
+    --color-metal-1: #475569;
+    --color-metal-2: #94a3b8;
+    --color-metal-3: #64748b;
+    --color-metal-4: #334155;
+    --color-metal-5: #64748b;
+    --color-metal-fundo: #eeebf5;
+    --color-metal-fundo-ativo: #d9d1e8;
+    /* Barras de rolagem e controles deslizantes. */
+    --color-rolagem: #b7a3d9;
+    --color-rolagem-ativa: #9362b8;
+    --color-rolagem-arrasto: #0891b2;
+    --color-controle: #0b6478;
+    --color-controle-fim: #9333ea;
+    --color-controle-azul: #0284c7;
+    --color-controle-rotulo: #334155;
+    --color-controle-unidade: #475569;
+    --color-controle-marcas: #4f5b72;
+    --color-controle-trilho: #bfb1db;
+    --color-controle-corte: #bfb1db;
+
+    /* Paleta do Tailwind invertida: o texto claro escurece e o fundo escuro clareia, na mesma cor.
+       Os tons 500, 600 e 700 dos botões cheios continuam iguais. */
+    --color-slate-50: --theme(--color-slate-950 inline);
+    --color-slate-100: --theme(--color-slate-900 inline);
+    --color-slate-200: --theme(--color-slate-800 inline);
+    --color-slate-300: --theme(--color-slate-700 inline);
+    --color-slate-400: --theme(--color-slate-600 inline);
+    --color-slate-500: --theme(--color-slate-600 inline);
+    --color-slate-600: --theme(--color-slate-400 inline);
+    --color-slate-700: --theme(--color-slate-300 inline);
+    --color-slate-800: --theme(--color-slate-200 inline);
+    --color-slate-900: --theme(--color-slate-100 inline);
+    --color-slate-950: --theme(--color-slate-50 inline);
+    --color-gray-300: --theme(--color-gray-700 inline);
+    --color-gray-400: --theme(--color-gray-600 inline);
+    --color-purple-50: --theme(--color-purple-950 inline);
+    --color-purple-100: --theme(--color-purple-900 inline);
+    --color-purple-200: --theme(--color-purple-800 inline);
+    --color-purple-300: --theme(--color-purple-700 inline);
+    --color-purple-400: --theme(--color-purple-600 inline);
+    --color-purple-800: --theme(--color-purple-300 inline);
+    --color-purple-900: --theme(--color-purple-200 inline);
+    --color-purple-950: --theme(--color-purple-100 inline);
+    --color-fuchsia-50: --theme(--color-fuchsia-950 inline);
+    --color-fuchsia-100: --theme(--color-fuchsia-900 inline);
+    --color-fuchsia-200: --theme(--color-fuchsia-800 inline);
+    --color-fuchsia-300: --theme(--color-fuchsia-700 inline);
+    --color-fuchsia-400: --theme(--color-fuchsia-600 inline);
+    --color-fuchsia-800: --theme(--color-fuchsia-300 inline);
+    --color-fuchsia-900: --theme(--color-fuchsia-200 inline);
+    --color-fuchsia-950: --theme(--color-fuchsia-100 inline);
+    --color-pink-50: --theme(--color-pink-950 inline);
+    --color-pink-100: --theme(--color-pink-900 inline);
+    --color-pink-200: --theme(--color-pink-800 inline);
+    --color-pink-300: --theme(--color-pink-700 inline);
+    --color-pink-400: --theme(--color-pink-600 inline);
+    --color-pink-800: --theme(--color-pink-300 inline);
+    --color-pink-900: --theme(--color-pink-200 inline);
+    --color-pink-950: --theme(--color-pink-100 inline);
+    --color-cyan-50: --theme(--color-cyan-950 inline);
+    --color-cyan-100: --theme(--color-cyan-900 inline);
+    --color-cyan-200: --theme(--color-cyan-800 inline);
+    --color-cyan-300: --theme(--color-cyan-800 inline);
+    --color-cyan-400: #006580;
+    --color-cyan-800: --theme(--color-cyan-300 inline);
+    --color-cyan-900: --theme(--color-cyan-200 inline);
+    --color-cyan-950: --theme(--color-cyan-100 inline);
+    --color-sky-100: --theme(--color-sky-800 inline);
+    --color-sky-300: --theme(--color-sky-600 inline);
+    --color-lime-50: --theme(--color-lime-950 inline);
+    --color-lime-100: --theme(--color-lime-900 inline);
+    --color-lime-200: --theme(--color-lime-900 inline);
+    --color-lime-300: --theme(--color-lime-800 inline);
+    --color-lime-400: --theme(--color-lime-700 inline);
+    --color-lime-800: --theme(--color-lime-300 inline);
+    --color-lime-900: --theme(--color-lime-200 inline);
+    --color-lime-950: --theme(--color-lime-100 inline);
+    --color-emerald-300: --theme(--color-emerald-700 inline);
+    --color-amber-50: --theme(--color-amber-950 inline);
+    --color-amber-100: --theme(--color-amber-900 inline);
+    --color-amber-200: --theme(--color-amber-800 inline);
+    --color-amber-300: --theme(--color-amber-800 inline);
+    --color-amber-400: --theme(--color-amber-700 inline);
+    --color-amber-800: --theme(--color-amber-300 inline);
+    --color-amber-900: --theme(--color-amber-300 inline);
+    --color-amber-950: --theme(--color-amber-200 inline);
+    --color-yellow-300: --theme(--color-yellow-700 inline);
+    --color-violet-300: --theme(--color-violet-700 inline);
+    --color-rose-50: --theme(--color-rose-950 inline);
+    --color-rose-100: --theme(--color-rose-900 inline);
+    --color-rose-200: --theme(--color-rose-800 inline);
+    --color-rose-300: --theme(--color-rose-700 inline);
+    --color-rose-400: --theme(--color-rose-600 inline);
+    --color-rose-800: --theme(--color-rose-300 inline);
+    --color-rose-900: --theme(--color-rose-200 inline);
+    --color-rose-950: --theme(--color-rose-100 inline);
+    --color-red-50: --theme(--color-red-950 inline);
+    --color-red-100: --theme(--color-red-900 inline);
+    --color-red-200: --theme(--color-red-800 inline);
+    --color-red-300: --theme(--color-red-700 inline);
+    --color-red-400: --theme(--color-red-600 inline);
+    --color-red-800: --theme(--color-red-300 inline);
+    --color-red-900: --theme(--color-red-200 inline);
+    --color-red-950: --theme(--color-red-100 inline);
+  }
+
+  :root[data-tema="claro"] .sempre-escuro {
+    --color-pagina: --theme(--color-pagina inline);
+    --color-fundo: --theme(--color-fundo inline);
+    --color-barra: --theme(--color-barra inline);
+    --color-card: --theme(--color-card inline);
+    --color-campo: --theme(--color-campo inline);
+    --color-realce: --theme(--color-realce inline);
+    --color-painel: --theme(--color-painel inline);
+    --color-biblioteca: --theme(--color-biblioteca inline);
+    --color-selecionado: --theme(--color-selecionado inline);
+    --color-chip: --theme(--color-chip inline);
+    --color-trilho: --theme(--color-trilho inline);
+    --color-trilho-meio: --theme(--color-trilho-meio inline);
+    --color-moldura-topo: --theme(--color-moldura-topo inline);
+    --color-moldura-base: --theme(--color-moldura-base inline);
+    --color-recuo: --theme(--color-recuo inline);
+    --color-interruptor: --theme(--color-interruptor inline);
+    --color-medidor: --theme(--color-medidor inline);
+    --color-ponto: --theme(--color-ponto inline);
+    --color-linha-fraca: --theme(--color-linha-fraca inline);
+    --color-linha: --theme(--color-linha inline);
+    --color-linha-forte: --theme(--color-linha-forte inline);
+    --color-contorno: --theme(--color-contorno inline);
+    --color-contorno-roxo: --theme(--color-contorno-roxo inline);
+    --color-sombra-roxa: --theme(--color-sombra-roxa inline);
+    --color-sombra-ciano: --theme(--color-sombra-ciano inline);
+    --color-agulha: --theme(--color-agulha inline);
+    --color-texto: --theme(--color-texto inline);
+    --color-forte: --theme(--color-forte inline);
+    --color-lima: --theme(--color-lima inline);
+    --color-ciano: --theme(--color-ciano inline);
+    --color-marca-lima: --theme(--color-marca-lima inline);
+    --color-marca-ciano: --theme(--color-marca-ciano inline);
+    --color-marca-rosa: --theme(--color-marca-rosa inline);
+    --color-violeta: --theme(--color-violeta inline);
+    --color-dourado: --theme(--color-dourado inline);
+    --color-kick: --theme(--color-kick inline);
+    --color-twitch: --theme(--color-twitch inline);
+    --color-twitch-claro: --theme(--color-twitch-claro inline);
+    --color-youtube: --theme(--color-youtube inline);
+    --color-modo-hibrido: --theme(--color-modo-hibrido inline);
+    --color-modo-contexto: --theme(--color-modo-contexto inline);
+    --color-modo-picos: --theme(--color-modo-picos inline);
+    --color-modo-manual: --theme(--color-modo-manual inline);
+    --color-caixa-ciano: --theme(--color-caixa-ciano inline);
+    --color-caixa-lima: --theme(--color-caixa-lima inline);
+    --color-caixa-fucsia: --theme(--color-caixa-fucsia inline);
+    --color-caixa-rosa: --theme(--color-caixa-rosa inline);
+    --color-metal-1: --theme(--color-metal-1 inline);
+    --color-metal-2: --theme(--color-metal-2 inline);
+    --color-metal-3: --theme(--color-metal-3 inline);
+    --color-metal-4: --theme(--color-metal-4 inline);
+    --color-metal-5: --theme(--color-metal-5 inline);
+    --color-metal-fundo: --theme(--color-metal-fundo inline);
+    --color-metal-fundo-ativo: --theme(--color-metal-fundo-ativo inline);
+    --color-rolagem: --theme(--color-rolagem inline);
+    --color-rolagem-ativa: --theme(--color-rolagem-ativa inline);
+    --color-rolagem-arrasto: --theme(--color-rolagem-arrasto inline);
+    --color-controle: --theme(--color-controle inline);
+    --color-controle-fim: --theme(--color-controle-fim inline);
+    --color-controle-azul: --theme(--color-controle-azul inline);
+    --color-controle-rotulo: --theme(--color-controle-rotulo inline);
+    --color-controle-unidade: --theme(--color-controle-unidade inline);
+    --color-controle-marcas: --theme(--color-controle-marcas inline);
+    --color-controle-trilho: --theme(--color-controle-trilho inline);
+    --color-controle-corte: --theme(--color-controle-corte inline);
+    --color-slate-50: --theme(--color-slate-50 inline);
+    --color-slate-100: --theme(--color-slate-100 inline);
+    --color-slate-200: --theme(--color-slate-200 inline);
+    --color-slate-300: --theme(--color-slate-300 inline);
+    --color-slate-400: --theme(--color-slate-400 inline);
+    --color-slate-500: --theme(--color-slate-500 inline);
+    --color-slate-600: --theme(--color-slate-600 inline);
+    --color-slate-700: --theme(--color-slate-700 inline);
+    --color-slate-800: --theme(--color-slate-800 inline);
+    --color-slate-900: --theme(--color-slate-900 inline);
+    --color-slate-950: --theme(--color-slate-950 inline);
+    --color-gray-300: --theme(--color-gray-300 inline);
+    --color-gray-400: --theme(--color-gray-400 inline);
+    --color-purple-50: --theme(--color-purple-50 inline);
+    --color-purple-100: --theme(--color-purple-100 inline);
+    --color-purple-200: --theme(--color-purple-200 inline);
+    --color-purple-300: --theme(--color-purple-300 inline);
+    --color-purple-400: --theme(--color-purple-400 inline);
+    --color-purple-800: --theme(--color-purple-800 inline);
+    --color-purple-900: --theme(--color-purple-900 inline);
+    --color-purple-950: --theme(--color-purple-950 inline);
+    --color-fuchsia-50: --theme(--color-fuchsia-50 inline);
+    --color-fuchsia-100: --theme(--color-fuchsia-100 inline);
+    --color-fuchsia-200: --theme(--color-fuchsia-200 inline);
+    --color-fuchsia-300: --theme(--color-fuchsia-300 inline);
+    --color-fuchsia-400: --theme(--color-fuchsia-400 inline);
+    --color-fuchsia-800: --theme(--color-fuchsia-800 inline);
+    --color-fuchsia-900: --theme(--color-fuchsia-900 inline);
+    --color-fuchsia-950: --theme(--color-fuchsia-950 inline);
+    --color-pink-50: --theme(--color-pink-50 inline);
+    --color-pink-100: --theme(--color-pink-100 inline);
+    --color-pink-200: --theme(--color-pink-200 inline);
+    --color-pink-300: --theme(--color-pink-300 inline);
+    --color-pink-400: --theme(--color-pink-400 inline);
+    --color-pink-800: --theme(--color-pink-800 inline);
+    --color-pink-900: --theme(--color-pink-900 inline);
+    --color-pink-950: --theme(--color-pink-950 inline);
+    --color-cyan-50: --theme(--color-cyan-50 inline);
+    --color-cyan-100: --theme(--color-cyan-100 inline);
+    --color-cyan-200: --theme(--color-cyan-200 inline);
+    --color-cyan-300: --theme(--color-cyan-300 inline);
+    --color-cyan-400: --theme(--color-cyan-400 inline);
+    --color-cyan-800: --theme(--color-cyan-800 inline);
+    --color-cyan-900: --theme(--color-cyan-900 inline);
+    --color-cyan-950: --theme(--color-cyan-950 inline);
+    --color-sky-100: --theme(--color-sky-100 inline);
+    --color-sky-300: --theme(--color-sky-300 inline);
+    --color-lime-50: --theme(--color-lime-50 inline);
+    --color-lime-100: --theme(--color-lime-100 inline);
+    --color-lime-200: --theme(--color-lime-200 inline);
+    --color-lime-300: --theme(--color-lime-300 inline);
+    --color-lime-400: --theme(--color-lime-400 inline);
+    --color-lime-800: --theme(--color-lime-800 inline);
+    --color-lime-900: --theme(--color-lime-900 inline);
+    --color-lime-950: --theme(--color-lime-950 inline);
+    --color-emerald-300: --theme(--color-emerald-300 inline);
+    --color-amber-50: --theme(--color-amber-50 inline);
+    --color-amber-100: --theme(--color-amber-100 inline);
+    --color-amber-200: --theme(--color-amber-200 inline);
+    --color-amber-300: --theme(--color-amber-300 inline);
+    --color-amber-400: --theme(--color-amber-400 inline);
+    --color-amber-800: --theme(--color-amber-800 inline);
+    --color-amber-900: --theme(--color-amber-900 inline);
+    --color-amber-950: --theme(--color-amber-950 inline);
+    --color-yellow-300: --theme(--color-yellow-300 inline);
+    --color-violet-300: --theme(--color-violet-300 inline);
+    --color-rose-50: --theme(--color-rose-50 inline);
+    --color-rose-100: --theme(--color-rose-100 inline);
+    --color-rose-200: --theme(--color-rose-200 inline);
+    --color-rose-300: --theme(--color-rose-300 inline);
+    --color-rose-400: --theme(--color-rose-400 inline);
+    --color-rose-800: --theme(--color-rose-800 inline);
+    --color-rose-900: --theme(--color-rose-900 inline);
+    --color-rose-950: --theme(--color-rose-950 inline);
+    --color-red-50: --theme(--color-red-50 inline);
+    --color-red-100: --theme(--color-red-100 inline);
+    --color-red-200: --theme(--color-red-200 inline);
+    --color-red-300: --theme(--color-red-300 inline);
+    --color-red-400: --theme(--color-red-400 inline);
+    --color-red-800: --theme(--color-red-800 inline);
+    --color-red-900: --theme(--color-red-900 inline);
+    --color-red-950: --theme(--color-red-950 inline);
+    color: var(--color-slate-100);
+  }
+
+  /* Botões de cor cheia sem cor de texto própria: no claro, herdariam o texto escuro da página. */
+  :root[data-tema="claro"] :is(.bg-purple-600, .bg-purple-700, .bg-rose-600, .from-purple-600, .from-cyan-600, .from-cyan-700) { color: #ffffff; }
+}

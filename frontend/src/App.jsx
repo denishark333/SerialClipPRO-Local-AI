@@ -345,7 +345,7 @@ function App() {
 
   // Uma interface só (a que se chamava Compacto): barra superior fina, barra lateral e uma página por vez.
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#05070b] font-sans text-slate-100 selection:bg-[#9333ea] selection:text-white">
+    <div className="flex h-screen flex-col overflow-hidden bg-fundo font-sans text-slate-100 selection:bg-[#9333ea] selection:text-white">
       <BarraSuperior estadoOllama={estadoOllama} abrirHardware={() => setAbaAtiva('passos')} />
       <div className="flex min-h-0 flex-1">
         <BarraLateral abaAtiva={abaAtiva} setAbaAtiva={id => { setCorteParaAbrir(null); setAbaAtiva(id); }} limparCache={limparCache} descartavel={descartavel} disco={disco} />
