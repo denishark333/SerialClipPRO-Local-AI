@@ -26,8 +26,10 @@ def ambiente():
             checks[command] = tr('ambiente.falha')
     modelo, servico = ia.carregar().modelo, ia.servico()
     if servico:
-        guardada = ia.final_da_chave(ia.carregar().provedor)
-        checks[tr('ambiente.chave_servico', nome=servico)] = tr('ambiente.chave_guardada' if guardada else 'ambiente.chave_ausente')
+        provedor = ia.carregar().provedor
+        tipo = 'conta' if ia.por_conta(provedor) else 'chave'
+        checks[tr(f'ambiente.{tipo}_servico', nome=servico)] = tr(
+            f"ambiente.{tipo}_{'guardada' if ia.pronto(provedor) else 'ausente'}")
     try:
         instalados = ia.modelos_instalados()
         checks['ollama'] = tr('ambiente.disponivel')

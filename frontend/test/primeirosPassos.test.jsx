@@ -304,11 +304,121 @@ describe('Primeiros Passos: IA por API Key', () => {
     await screen.findByText('••••7890');
     aba('chave').focus();
     fireEvent.keyDown(aba('chave'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(aba('conta'));
+    fireEvent.keyDown(aba('conta'), { key: 'ArrowRight' });
     expect(document.activeElement).toBe(aba('local'));
+    fireEvent.keyDown(aba('local'), { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(aba('conta'));
     expect(trocas(pedidos)).toEqual([]);
     fireEvent.click(aba('local'));
     expect((await screen.findByRole('alert')).textContent).toBe('Há uma geração em andamento');
     expect(aba('chave').textContent).toContain(t('passos.emUsoCurto'));
+  });
+});
+
+describe('Primeiros Passos: conta do ChatGPT', () => {
+  const MODELOS = [{ id: 'gpt-a', nome: 'GPT A' }, { id: 'gpt-b', nome: 'GPT B' }];
+  const FORA = { id: 'chatgpt', nome: 'ChatGPT', conectado: false, modelos: [], modelo: '', entrando: false };
+  const DENTRO = { ...FORA, conectado: true, modelos: MODELOS, modelo: 'gpt-a' };
+  const aba = id => screen.getByRole('tab', { name: new RegExp(t(`passos.abasIA.${id}`)) });
+
+  /** Backend falso: o login termina quando o teste chama `terminar`. */
+  function conta({ conectado = false, emUso = false } = {}) {
+    let atual = { ...IA, provedor: emUso ? 'chatgpt' : 'ollama', servicos: [], chatgpt: conectado ? DENTRO : FORA };
+    let login = { situacao: 'parado', mensagem: '' };
+    const pedidos = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, { method = 'GET', body } = {}) => {
+      const caminho = String(url).replace(/^\/api/, '');
+      if (method !== 'GET') pedidos.push([method, caminho, body && JSON.parse(body)].filter(Boolean));
+      if (caminho === '/ia/chatgpt/login') {
+        if (method !== 'GET') login = { situacao: method === 'POST' ? 'esperando' : 'parado', mensagem: '' };
+        return { ok: true, status: 200, json: async () => login };
+      }
+      if (caminho === '/ia/provedor') atual = { ...atual, provedor: JSON.parse(body).provedor };
+      else if (method === 'PUT') atual = { ...atual, provedor: 'chatgpt', chatgpt: { ...DENTRO, modelo: JSON.parse(body).modelo } };
+      if (method === 'DELETE') atual = { ...atual, provedor: 'ollama', chatgpt: FORA };
+      return { ok: true, status: 200, json: async () => atual };
+    }));
+    return { pedidos, terminar: (situacao, mensagem = '') => {
+      login = { situacao, mensagem };
+      if (situacao === 'pronto') atual = { ...atual, chatgpt: DENTRO };
+    } };
+  }
+  async function abrir(opcoes) {
+    renderizar(<StepsTab />, opcoes);
+    await waitFor(() => expect(marcada()).toBeTruthy());
+    fireEvent.click(aba('conta'));
+  }
+  const ENTRAR = { name: t('passos.conta.entrar') };
+  const depois = { timeout: 4000 };
+
+  it('sem login mostra os passos e o aviso, e a IA local continua em uso', async () => {
+    const { pedidos } = conta();
+    await abrir();
+    expect(screen.getByText(t('passos.conta.aviso'))).toBeTruthy();
+    expect(screen.getByRole('button', ENTRAR)).toBeTruthy();
+    expect(aba('local').textContent).toContain(t('passos.emUsoCurto'));
+    expect(pedidos).toEqual([]);
+  });
+
+  it('depois do login testa o primeiro modelo, passa a usar a conta e explica o plano', async () => {
+    const { pedidos, terminar } = conta();
+    const notify = vi.fn();
+    await abrir({ notify });
+    fireEvent.click(screen.getByRole('button', ENTRAR));
+    expect(await screen.findByText(t('passos.conta.esperando'))).toBeTruthy();
+    expect(screen.getByRole('button', ENTRAR).disabled).toBe(true);
+    terminar('pronto');
+    expect(await screen.findByText(t('passos.chave.funcionou', { modelo: 'GPT A' }), {}, depois)).toBeTruthy();
+    expect(pedidos).toEqual([['POST', '/ia/chatgpt/login'], ['PUT', '/ia/chatgpt', { modelo: 'gpt-a' }]]);
+    expect(aba('conta').textContent).toContain(t('passos.emUsoCurto'));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(t('passos.conta.bemVindo')));
+    expect(screen.getByRole('link', { name: new RegExp(t('passos.conta.gerenciar')) }).href).toBe('https://chatgpt.com/settings/usage');
+  });
+
+  it('login recusado mostra o motivo e deixa tentar de novo', async () => {
+    const { pedidos, terminar } = conta();
+    await abrir();
+    fireEvent.click(screen.getByRole('button', ENTRAR));
+    await screen.findByText(t('passos.conta.esperando'));
+    terminar('erro', 'A OpenAI não liberou esta conta');
+    expect(await screen.findByText('A OpenAI não liberou esta conta', {}, depois)).toBeTruthy();
+    expect(screen.getByRole('button', ENTRAR).disabled).toBe(false);
+    expect(pedidos).toHaveLength(1);
+  });
+
+  it('cancelar para de esperar', async () => {
+    const { pedidos } = conta();
+    await abrir();
+    fireEvent.click(screen.getByRole('button', ENTRAR));
+    fireEvent.click(await screen.findByRole('button', { name: t('passos.chave.cancelar') }));
+    await waitFor(() => expect(pedidos.at(-1)).toEqual(['DELETE', '/ia/chatgpt/login']));
+    expect(screen.queryByText(t('passos.conta.esperando'))).toBeNull();
+  });
+
+  it('conectado: abrir a aba já usa a conta, e outro modelo é testado antes de valer', async () => {
+    const { pedidos } = conta({ conectado: true });
+    await abrir();
+    await waitFor(() => expect(aba('conta').textContent).toContain(t('passos.emUsoCurto')));
+    escolher('GPT B');
+    fireEvent.click(screen.getByRole('button', { name: t('passos.chave.testar') }));
+    expect(await screen.findByText(t('passos.chave.funcionou', { modelo: 'GPT B' }))).toBeTruthy();
+    expect(pedidos).toEqual([['PUT', '/ia/provedor', { provedor: 'chatgpt' }], ['PUT', '/ia/chatgpt', { modelo: 'gpt-b' }]]);
+  });
+
+  it('sair pergunta antes e volta para a IA local', async () => {
+    const { pedidos } = conta({ conectado: true, emUso: true });
+    const ask = vi.fn(async () => false);
+    renderizar(<StepsTab />, { ask });
+    const sair = await screen.findByRole('button', { name: t('passos.conta.sair') });
+    fireEvent.click(sair);
+    await waitFor(() => expect(ask).toHaveBeenCalledWith(t('passos.conta.sairEmUso'), t('passos.conta.sair')));
+    expect(pedidos).toEqual([]);
+    ask.mockResolvedValue(true);
+    fireEvent.click(sair);
+    expect(await screen.findByText(t('passos.conta.saiu'))).toBeTruthy();
+    expect(pedidos).toEqual([['DELETE', '/ia/chatgpt']]);
+    expect(aba('local').textContent).toContain(t('passos.emUsoCurto'));
   });
 });
 

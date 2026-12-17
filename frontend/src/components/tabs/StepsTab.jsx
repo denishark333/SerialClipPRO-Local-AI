@@ -5,29 +5,33 @@ import { TituloCompacto } from '../layout/TituloCompacto';
 import { PainelHardware } from '../pipeline/PainelHardware';
 import { avisarMudancaDaIA } from '../../useEstadoOllama';
 import { IaPorChave } from './IaPorChave';
+import { IaPorConta } from './IaPorConta';
 import { CHIP, LinhaModelo } from './LinhaModelo';
 
 // Os dois cartões do topo seguem o mesmo molde: título, ações e notas retráteis.
 const CARTAO = 'bg-[#0e0a1a] border border-[#1f1633] p-5 rounded-xl text-sm flex flex-col gap-3';
 const NOTAS = 'text-slate-400 border border-[#1f1633] rounded-lg p-3';
 
-const ABAS = ['local', 'chave'];
+const ABAS = ['local', 'chave', 'conta'];
+/** A aba de cada provedor: a IA local, a conta do ChatGPT ou um serviço por API Key. */
+const abaDe = provedor => (!provedor || provedor === 'ollama' ? 'local' : provedor === 'chatgpt' ? 'conta' : 'chave');
 
 /**
- * As duas IAs possíveis da curadoria, no mesmo card: a local (Ollama) e a do serviço por API Key. Abrir uma aba
- * já usa aquela IA; por isso as setas do teclado só levam o foco, e Enter abre.
+ * As IAs possíveis da curadoria, no mesmo card: a local (Ollama), a do serviço por API Key e a da conta do
+ * ChatGPT. Abrir uma aba já usa aquela IA; por isso as setas do teclado só levam o foco, e Enter abre.
  */
 function AbasIA({ aba, onAba, emUso }) {
   const { t } = useI18n();
   function teclado(event) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     event.preventDefault();
-    const outra = ABAS.find(id => `aba-ia-${id}` !== document.activeElement?.id);
-    document.getElementById(`aba-ia-${outra}`)?.focus();
+    const atual = ABAS.findIndex(id => `aba-ia-${id}` === document.activeElement?.id);
+    const proxima = ABAS[(atual + (event.key === 'ArrowRight' ? 1 : -1) + ABAS.length) % ABAS.length];
+    document.getElementById(`aba-ia-${proxima}`)?.focus();
   }
   return (
     <div role="tablist" aria-label={t('passos.modeloTitulo')} onKeyDown={teclado}
-      className="grid grid-cols-2 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
+      className="grid grid-cols-3 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
       {ABAS.map(id => {
         const ativa = aba === id;
         return <button key={id} id={`aba-ia-${id}`} type="button" role="tab" aria-selected={ativa} aria-controls={`painel-ia-${id}`}
@@ -44,8 +48,8 @@ function AbasIA({ aba, onAba, emUso }) {
 }
 
 /**
- * Painel de uma aba. Os dois ficam sempre montados, um sobre o outro: o card tem a altura do maior e não
- * salta ao trocar de aba. O escondido sai do teclado e do leitor de tela (visibility).
+ * Painel de uma aba. Todos ficam sempre montados, um sobre o outro: o card tem a altura do maior e não
+ * salta ao trocar de aba. Os escondidos saem do teclado e do leitor de tela (visibility).
  */
 function PainelIA({ id, aba, children }) {
   return (
@@ -86,12 +90,13 @@ function ModelCard() {
 
   useEffect(() => { atualRef.current = info; }, [info]);
 
-  /** Abrir uma aba passa a usar a IA dela. Sem chave guardada, a aba só mostra como criar uma. */
+  /** Abrir uma aba passa a usar a IA dela. Sem chave ou conta guardada, a aba só mostra como começar. */
   function abrirAba(id) {
     setAba(id); setErroTroca(''); setMensagem('');
     filaRef.current = filaRef.current.then(async () => {
       const dados = atualRef.current;
-      const provedor = id === 'local' ? 'ollama' : dados?.servicos?.find(s => s.chave_final)?.id;
+      const provedor = { local: 'ollama', chave: dados?.servicos?.find(s => s.chave_final)?.id,
+        conta: dados?.chatgpt?.conectado && dados.chatgpt.id }[id];
       if (!dados || !provedor || provedor === dados.provedor) return;
       try {
         const novo = await (await apiFetch('/ia/provedor', {
@@ -123,9 +128,10 @@ function ModelCard() {
   const instalados = info?.instalados || [];
   const selecionado = instalados.find(m => m.id === escolhido);
   const atual = instalados.find(m => m.id === info?.modelo_id);
-  const porChave = Boolean(info?.provedor && info.provedor !== 'ollama');
-  const semMudanca = escolhido === info?.modelo_id && !porChave;
-  const aba = abaEscolhida || (porChave ? 'chave' : 'local');
+  const abaEmUso = abaDe(info?.provedor);
+  const local = abaEmUso === 'local';
+  const semMudanca = escolhido === info?.modelo_id && local;
+  const aba = abaEscolhida || abaEmUso;
   const botaoAtualizar = (
     <button onClick={carregar} disabled={atualizando} aria-label={t('passos.atualizarModelos')} title={t('passos.atualizarModelos')}
       className="h-9 w-9 flex items-center justify-center border border-slate-700 rounded-lg hover:border-purple-500 disabled:opacity-70">
@@ -148,7 +154,7 @@ function ModelCard() {
         </button>
         {botaoAtualizar}</>}
       </div>
-      <AbasIA aba={aba} onAba={abrirAba} emUso={info ? (porChave ? 'chave' : 'local') : null} />
+      <AbasIA aba={aba} onAba={abrirAba} emUso={info ? abaEmUso : null} />
       <p role="alert" className="text-amber-400 empty:hidden">{erroTroca}</p>
       <div className="grid">
         <PainelIA id="chave" aba={aba}>
@@ -156,6 +162,10 @@ function ModelCard() {
             <IaPorChave key={servico.id} servico={servico} emUso={info.provedor === servico.id}
               onMudou={dados => { setAba('chave'); setInfo(dados); setMensagem(''); avisarMudancaDaIA(); }} />
           ))}
+        </PainelIA>
+        <PainelIA id="conta" aba={aba}>
+          {info?.chatgpt && <IaPorConta conta={info.chatgpt} emUso={info.provedor === info.chatgpt.id}
+            onMudou={dados => { setInfo(dados); setMensagem(''); avisarMudancaDaIA(); }} />}
         </PainelIA>
         <PainelIA id="local" aba={aba}>
       {/* Quem nunca usou o Ollama costuma achar que precisa entrar numa conta (como no Claude ou no
@@ -179,7 +189,7 @@ function ModelCard() {
           )}
           {instalados.map(m => (
             <LinhaModelo key={m.id} nome={m.nome} marcado={m.id === escolhido} onEscolher={() => setEscolhido(m.id)}
-              dica={m.descricao} perfil={m.perfil} emUso={m.id === info?.modelo_id && !porChave}
+              dica={m.descricao} perfil={m.perfil} emUso={m.id === info?.modelo_id && local}
               aviso={m.nuvem ? t('passos.nuvem') : m.cabe_na_gpu === false ? t('passos.naoCabe') : ''}
               detalhe={m.nuvem ? '' : m.memoria_gb ? t('passos.gbVideo', { gb: num(m.memoria_gb) }) : t('passos.gbDisco', { gb: num(m.tamanho_gb) })} />
           ))}
@@ -198,7 +208,7 @@ function ModelCard() {
         <summary className="cursor-pointer font-medium text-slate-300">{t('passos.notas')}</summary>
         {selecionado && <p className="mt-2 text-slate-300">{selecionado.descricao}</p>}
         <p className="mt-2">
-          {!porChave && <>{t('passos.emUso')} <span className="text-slate-200">{atual?.nome || info?.modelo || '—'}</span>
+          {local && <>{t('passos.emUso')} <span className="text-slate-200">{atual?.nome || info?.modelo || '—'}</span>
           {info?.memoria_gpu_gb ? ` · ${t('passos.suaPlaca', { gb: num(info.memoria_gpu_gb) })}` : ''}.{' '}</>}
           {t('passos.instalarOutro')} <code>ollama pull {t('passos.nomeModelo')}</code> {t('passos.instalarOutroFim')}
         </p>

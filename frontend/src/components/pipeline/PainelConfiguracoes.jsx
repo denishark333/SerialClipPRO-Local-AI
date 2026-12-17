@@ -1,6 +1,7 @@
 import React from 'react';
 import { YouTubeIcon, TwitchIcon, KickIcon, FolderIcon, GlobeIcon, ClickCursorIcon } from '../icons/Icons';
 import { useDialog } from '../layout/useDialog';
+import { USO_DO_CHATGPT } from '../tabs/IaPorConta';
 import { apiFetch, escolherVideo } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { IDIOMAS as IDIOMAS_INTERFACE, traduzir } from '../../i18n/traduzir';
@@ -312,8 +313,12 @@ export function PainelConfiguracoes({
           {carregando ? t('pipeline.processando') : t('pipeline.iniciar')}
         </button>
         {/* Só quando a IA em uso roda fora do PC. Em Meus trechos, a IA não participa. */}
-        {!marcaManual && ['chaveAtiva', 'nuvemAtiva'].includes(estadoOllama) &&
-          <p className="text-center text-xs text-amber-200/90">{t(`pipeline.iaForaDoPc.${estadoOllama}`)}</p>}
+        {!marcaManual && ['chaveAtiva', 'nuvemAtiva', 'contaAtiva'].includes(estadoOllama) &&
+          <p className="text-center text-xs text-amber-200/90">
+            {t(`pipeline.iaForaDoPc.${estadoOllama}`)}
+            {estadoOllama === 'contaAtiva' && <>{' '}<a href={USO_DO_CHATGPT} target="_blank" rel="noopener noreferrer"
+              className="underline hover:text-white">{t('passos.conta.gerenciar')}</a></>}
+          </p>}
 
         <button 
           onClick={pararPipeline}

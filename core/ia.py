@@ -15,7 +15,7 @@ import httpx
 import ollama
 from pydantic import BaseModel, Field, field_validator
 
-from core import cofre, provedores, registro
+from core import chatgpt, cofre, provedores, registro
 from core.config import DATA_DIR
 from core.textos import tr
 
@@ -51,10 +51,17 @@ def carregar():
             return ConfigIA()
 
 
+def _modelo_do_servico(config, provedor):
+    """O modelo escolhido no serviço, ou o primeiro que ele oferece ("" na conta ainda sem login)."""
+    if not por_conta(provedor):
+        return config.modelos.get(provedor) or next(iter(provedores.PROVEDORES[provedor]["modelos"]))
+    oferecidos = [m["id"] for m in chatgpt.modelos()]
+    escolhido = config.modelos.get(provedor)
+    return escolhido if escolhido in oferecidos else next(iter(oferecidos), "")
+
+
 def _modelo_de(config):
-    if config.provedor == LOCAL:
-        return config.modelo
-    return config.modelos.get(config.provedor) or next(iter(provedores.PROVEDORES[config.provedor]["modelos"]))
+    return config.modelo if config.provedor == LOCAL else _modelo_do_servico(config, config.provedor)
 
 
 def modelo():
@@ -63,8 +70,18 @@ def modelo():
 
 
 def servico():
-    """Nome do serviço por API Key em uso ("Gemini"), ou None com a IA local."""
+    """Nome do serviço em uso, por API Key ou conta ("Gemini", "ChatGPT"), ou None com a IA local."""
     return provedores.PROVEDORES.get(carregar().provedor, {}).get("nome")
+
+
+def por_conta(provedor):
+    """Se o serviço usa o login da pessoa (ChatGPT) no lugar de uma API Key."""
+    return bool(provedores.PROVEDORES.get(provedor, {}).get("conta"))
+
+
+def pronto(provedor):
+    """Se há chave guardada ou conta conectada neste PC. Não chama o serviço."""
+    return chatgpt.conectado() if por_conta(provedor) else bool(final_da_chave(provedor))
 
 
 def final_da_chave(provedor):
@@ -81,11 +98,17 @@ def descrever_servicos():
     """Os serviços por API Key para a tela: modelos, o escolhido em cada um e o final da chave."""
     config = carregar()
     return [{"id": id_servico, "nome": dados["nome"], "chave_final": final_da_chave(id_servico),
-             "modelo": config.modelos.get(id_servico) or next(iter(dados["modelos"])),
+             "modelo": _modelo_do_servico(config, id_servico),
              "modelos": [{"id": id_modelo, "nome": nome, "perfil": tr(f"modelo.perfil.{perfil}"),
                           "descricao": tr(f"modelo.{id_modelo}")}
                          for id_modelo, (nome, perfil) in dados["modelos"].items()]}
-            for id_servico, dados in provedores.PROVEDORES.items()]
+            for id_servico, dados in provedores.PROVEDORES.items() if not por_conta(id_servico)]
+
+
+def descrever_chatgpt():
+    """A conta do ChatGPT para a tela: se está conectada, os modelos dela e o escolhido."""
+    return {"id": chatgpt.ID, "nome": chatgpt.NOME, "conectado": chatgpt.conectado(), "modelos": chatgpt.modelos(),
+            "modelo": _modelo_do_servico(carregar(), chatgpt.ID)}
 
 
 def em_nuvem(nome):
@@ -106,10 +129,12 @@ def cliente(timeout, **opcoes_ollama):
     if provedor == LOCAL:
         classe = provedores.ClienteNuvemOllama if em_nuvem(modelo()) else ollama.Client
         return classe(timeout=timeout, **opcoes_ollama)
-    return cliente_do_servico(provedor, cofre.ler(provedor), timeout)
+    return cliente_do_servico(provedor, None if por_conta(provedor) else cofre.ler(provedor), timeout)
 
 
 def cliente_do_servico(provedor, chave, timeout):
+    if por_conta(provedor):
+        return chatgpt.Cliente(timeout)
     dados = provedores.PROVEDORES[provedor]
     if not chave:
         raise provedores.ErroProvedor("sem_chave", dados["nome"])

@@ -260,6 +260,9 @@ it('avisa perto do Iniciar só quando a IA em uso roda fora do PC', () => {
   expect(aviso('chaveAtiva')).toBeTruthy();
   rerender(<Painel estadoOllama="nuvemAtiva" />);
   expect(aviso('nuvemAtiva')).toBeTruthy();
+  rerender(<Painel estadoOllama="contaAtiva" />);
+  expect(screen.getByText(new RegExp(t('pipeline.iaForaDoPc.contaAtiva')))).toBeTruthy();
+  expect(screen.getByRole('link', { name: t('passos.conta.gerenciar') }).href).toBe('https://chatgpt.com/settings/usage');
   cleanup();
   render(<Painel estadoOllama="chaveAtiva" inicial={{ modoCuradoria: 'manual' }} />);
   expect(aviso('chaveAtiva')).toBeNull();

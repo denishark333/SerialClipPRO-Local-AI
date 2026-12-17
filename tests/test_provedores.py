@@ -356,6 +356,7 @@ class ServicoNaApiTests(unittest.TestCase):
         def cliente(nome, endereco, chave, timeout):
             return ClienteCompativel(nome, endereco, chave, timeout, httpx.MockTransport(responder))
         for alvo in (patch.object(ia, 'CONFIG_PATH', Path(pasta.name) / 'config_ia.json'),
+                     patch.object(ia.chatgpt, 'ARQUIVO', Path(pasta.name) / 'conta.bin'),
                      patch.object(ia, 'memoria_gpu_gb', return_value=8.0),
                      patch.object(ia, 'modelos_instalados', return_value=[{'nome': 'gemma4:12b', 'tamanho_gb': 8.0,
                                                                           'parametros': '12B', 'quantizacao': 'Q4_K_M'}]),
@@ -383,7 +384,7 @@ class ServicoNaApiTests(unittest.TestCase):
         self.assertEqual(resposta.json()['servicos'][0]['chave_final'], CHAVE[-4:])
         self.assertEqual(self.guardadas, {'gemini': CHAVE})
         self.assertEqual(self.client.get('/api/ia/estado').json(),
-                         {'servico': 'Gemini', 'modelo': 'gemini-3.1-flash-lite', 'chave_guardada': True})
+                         {'servico': 'Gemini', 'modelo': 'gemini-3.1-flash-lite', 'conta': False, 'pronto': True})
 
     def test_chave_recusada_nao_troca_nada(self):
         self.guardadas['gemini'] = 'chave-antiga-que-funciona'

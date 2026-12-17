@@ -14,15 +14,16 @@ export function ouvirMudancaDaIA(aoMudar) {
   return () => window.removeEventListener(MUDOU, aoMudar);
 }
 
-// IA por API Key: aqui só se sabe se há chave guardada; chamar o serviço gastaria a cota da pessoa.
+// IA por API Key ou conta: aqui só se sabe se ela está guardada; chamar o serviço gastaria a cota da pessoa.
 function situacao(dados) {
-  if (dados.servico) return dados.chave_guardada ? 'chaveAtiva' : 'semChave';
+  if (dados.servico) return dados.conta ? (dados.pronto ? 'contaAtiva' : 'semConta') : dados.pronto ? 'chaveAtiva' : 'semChave';
   return !dados.ollama_online ? 'fechado' : !dados.modelo_instalado ? 'modeloAusente' : dados.nuvem ? 'nuvemAtiva' : 'ativo';
 }
 
 /**
  * Se a curadoria tem como rodar: 'ativo' (Ollama responde e o modelo escolhido está instalado),
- * 'fechado', 'modeloAusente', 'nuvemAtiva' (modelo da nuvem do Ollama), 'chaveAtiva' ou 'semChave' (IA por API Key), ou null enquanto a primeira consulta não volta (ou o backend está fora).
+ * 'fechado', 'modeloAusente', 'nuvemAtiva' (modelo da nuvem do Ollama), 'chaveAtiva' ou 'semChave' (IA por API Key),
+ * 'contaAtiva' ou 'semConta' (plano do ChatGPT), ou null enquanto a primeira consulta não volta (ou o backend está fora).
  * Uma fonte só para o cabeçalho e o painel Hardware & Pastas, para os dois nunca se contradizerem.
  */
 export function useEstadoOllama() {

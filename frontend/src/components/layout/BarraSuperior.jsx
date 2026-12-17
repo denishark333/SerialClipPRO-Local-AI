@@ -13,9 +13,10 @@ export function BarraSuperior({ estadoOllama = null, abrirHardware }) {
   const [atualizacaoAberta, setAtualizacaoAberta] = useState(false);
   const novaVersao = useNovaVersao();
   const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
-  const modeloAusente = estadoOllama === 'modeloAusente' || estadoOllama === 'semChave';
-  const ativo = ['ativo', 'nuvemAtiva', 'chaveAtiva'].includes(estadoOllama);
-  const texto = { ativo: 'motorAtivo', nuvemAtiva: 'motorNuvem', chaveAtiva: 'motorPorChave', semChave: 'motorSemChave' }[estadoOllama];
+  const modeloAusente = ['modeloAusente', 'semChave', 'semConta'].includes(estadoOllama);
+  const ativo = ['ativo', 'nuvemAtiva', 'chaveAtiva', 'contaAtiva'].includes(estadoOllama);
+  const texto = { ativo: 'motorAtivo', nuvemAtiva: 'motorNuvem', chaveAtiva: 'motorPorChave', semChave: 'motorSemChave',
+    contaAtiva: 'motorPorConta', semConta: 'motorSemConta' }[estadoOllama];
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[#1b1528] bg-[#0a0712] px-4">
       <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-[#b3ff33] via-[#9333ea] to-[#00ffff] p-[2px]">

@@ -50,16 +50,16 @@ export function CopiarDiagnostico({ soBotao = false }) {
 export function PainelHardware({ statusInfo, estadoOllama }) {
   const { t } = useI18n();
   const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
-  const modeloAusente = estadoOllama === 'modeloAusente' || estadoOllama === 'semChave';
-  const porChave = estadoOllama === 'chaveAtiva' || estadoOllama === 'semChave';
+  const modeloAusente = ['modeloAusente', 'semChave', 'semConta'].includes(estadoOllama);
+  const servico = { chaveAtiva: 'apiKey', semChave: 'apiKey', contaAtiva: 'conta', semConta: 'conta' }[estadoOllama] || 'ollama';
   // Modelo da curadoria em uso (escolhido em Primeiros Passos); a aba é remontada ao voltar para ela.
   const [modeloIA, setModeloIA] = React.useState('');
   useEffect(() => {
     let ativo = true;
     const consultar = () => apiFetch('/ia').then(r => r.json()).then(dados => {
       if (!ativo) return;
-      const servico = dados.servicos?.find(s => s.id === dados.provedor);
-      if (servico) return setModeloIA(servico.modelos.find(m => m.id === servico.modelo)?.nome || servico.modelo);
+      const emUso = [...(dados.servicos || []), dados.chatgpt].find(s => s?.id === dados.provedor);
+      if (emUso) return setModeloIA(emUso.modelos.find(m => m.id === emUso.modelo)?.nome || emUso.modelo);
       const instalado = dados.instalados?.find(m => m.id === dados.modelo_id);
       setModeloIA(instalado?.nome || dados.modelo);
     }).catch(() => { /* backend fora do ar: o card fica com o traço */ });
@@ -85,9 +85,9 @@ export function PainelHardware({ statusInfo, estadoOllama }) {
             <span className="text-cyan-400 font-bold text-right">{modeloIA || '—'}</span>
           </div>
           {/* Serviço indisponível em vermelho; modelo ausente em amarelo. */}
-          <div title={indisponivel || estadoOllama === 'semChave' ? t(`pipeline.ollamaDica.${estadoOllama}`) : undefined}
+          <div title={indisponivel || modeloAusente ? t(`pipeline.ollamaDica.${estadoOllama}`) : undefined}
             className={`bg-[#0e0a1a] border p-2.5 rounded-xl flex justify-between items-center ${modeloAusente ? 'border-amber-400/80' : indisponivel ? 'border-red-500/80' : 'border-[#1f1633]'}`}>
-            <span className="text-slate-400">{t(porChave ? 'pipeline.apiKey' : 'pipeline.ollama')}</span>
+            <span className="text-slate-400">{t(`pipeline.${servico}`)}</span>
             <span role="status" className={`font-bold text-right ${modeloAusente ? 'text-amber-300' : indisponivel ? 'text-red-300' : 'text-cyan-400'}`}>
               {estadoOllama ? t(`pipeline.ollamaEstado.${estadoOllama}`) : '—'}
             </span>

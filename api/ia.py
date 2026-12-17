@@ -4,7 +4,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, SecretStr
 
-from core import cofre, ia, registro
+from core import chatgpt, cofre, ia, registro
 from core.config import estado_lock, estado_pipeline
 from core.curation import testar_servico
 from core.provedores import PROVEDORES, ErroProvedor
@@ -14,6 +14,8 @@ router = APIRouter(prefix='/ia')
 ORDEM_PERFIL = {'Recomendado': 0, 'Leve': 1, 'Intermediário': 2, 'Experimental': 3}
 #: Serviço lotado no teste de conexão: espera (s) antes da única nova tentativa.
 ESPERA_NOVO_TESTE = 2
+#: O login do ChatGPT em andamento, ou o último que terminou.
+_login = {'entrada': None}
 
 
 class EscolhaServico(BaseModel):
@@ -25,6 +27,10 @@ class EscolhaServico(BaseModel):
 
 class EscolhaProvedor(BaseModel):
     provedor: str
+
+
+class EscolhaModelo(BaseModel):
+    modelo: str
 
 
 def _recusar_durante_geracao():
@@ -50,19 +56,21 @@ def obter():
             'instalados': sorted((ia.descrever(m, memoria) for m in instalados),
                                  key=lambda m: (ORDEM_PERFIL.get(m['perfil_id'], len(ORDEM_PERFIL)), m['nome'])),
             'modelo_instalado': correspondente is not None,
-            'provedor': config.provedor, 'servicos': ia.descrever_servicos()}
+            'provedor': config.provedor, 'servicos': ia.descrever_servicos(),
+            'chatgpt': {**ia.descrever_chatgpt(), 'entrando': situacao_do_login()['situacao'] == 'esperando'}}
 
 
 @router.get('/estado')
 def estado():
-    """Se a curadoria tem como rodar: o Ollama responde com o modelo escolhido, ou o serviço tem chave guardada.
+    """Se a curadoria tem como rodar: o Ollama responde com o modelo escolhido, ou o serviço tem chave ou conta guardada.
 
     Consulta leve (só a lista de modelos, sem medir a GPU), para a interface repetir de tempos em tempos.
-    O serviço por API Key não é chamado aqui: gastaria a cota da pessoa a cada consulta.
+    O serviço não é chamado aqui: gastaria a cota da pessoa a cada consulta.
     """
     config = ia.carregar()
     if config.provedor != ia.LOCAL:
-        return {'servico': ia.servico(), 'modelo': ia.modelo(), 'chave_guardada': bool(ia.final_da_chave(config.provedor))}
+        return {'servico': ia.servico(), 'modelo': ia.modelo(), 'conta': ia.por_conta(config.provedor),
+                'pronto': ia.pronto(config.provedor)}
     atual = config.modelo
     try:
         instalados = ia.modelos_instalados(timeout=2)
@@ -96,13 +104,14 @@ def alternar(escolha: EscolhaProvedor):
     if escolha.provedor != ia.LOCAL:
         if escolha.provedor not in PROVEDORES:
             raise HTTPException(422, tr('provedor.desconhecido'))
-        if not ia.final_da_chave(escolha.provedor):
-            raise HTTPException(422, tr('provedor.sem_chave', nome=PROVEDORES[escolha.provedor]['nome']))
+        if not ia.pronto(escolha.provedor):
+            falta = 'provedor.login' if ia.por_conta(escolha.provedor) else 'provedor.sem_chave'
+            raise HTTPException(422, tr(falta, nome=PROVEDORES[escolha.provedor]['nome']))
     ia.salvar(ia.carregar().model_copy(update={'provedor': escolha.provedor}))
     return obter()
 
 
-def _testar(provedor, modelo, chave):
+def _testar(provedor, modelo, chave=None):
     try:
         testar_servico(provedor, modelo, chave)
     except ErroProvedor as erro:
@@ -131,24 +140,77 @@ def usar_servico(escolha: EscolhaServico):
     except cofre.ErroCofre as erro:
         registro.aviso('ia', str(erro))
         raise HTTPException(500, tr('provedor.cofre')) from erro
+    return _ativar(escolha.provedor, escolha.modelo)
+
+
+def _ativar(provedor, modelo):
     config = ia.carregar()
-    ia.salvar(config.model_copy(update={'provedor': escolha.provedor,
-                                        'modelos': {**config.modelos, escolha.provedor: escolha.modelo}}))
+    ia.salvar(config.model_copy(update={'provedor': provedor, 'modelos': {**config.modelos, provedor: modelo}}))
     return obter()
+
+
+def _voltar_para_local(provedor):
+    """Se o serviço que saiu estava em uso, a curadoria volta para a IA local."""
+    config = ia.carregar()
+    if config.provedor == provedor:
+        ia.salvar(config.model_copy(update={'provedor': ia.LOCAL}))
+    return obter()
+
+
+@router.post('/chatgpt/login')
+def entrar_no_chatgpt():
+    """Abre a página da OpenAI no navegador; a tela acompanha pelo GET. Um login novo cancela o anterior."""
+    _recusar_durante_geracao()
+    cancelar_login()
+    _login['entrada'] = chatgpt.Entrada().iniciar()
+    return situacao_do_login()
+
+
+@router.get('/chatgpt/login')
+def situacao_do_login():
+    entrada = _login['entrada']
+    return {'situacao': entrada.situacao if entrada else 'parado', 'mensagem': entrada.mensagem if entrada else ''}
+
+
+@router.delete('/chatgpt/login')
+def cancelar_login():
+    if _login['entrada']:
+        _login['entrada'].cancelar()
+        _login['entrada'] = None
+    return situacao_do_login()
+
+
+@router.put('/chatgpt')
+def usar_chatgpt(escolha: EscolhaModelo):
+    """Testa um modelo da conta com o formato da curadoria; só o que funcionou passa a valer."""
+    _recusar_durante_geracao()
+    try:
+        if escolha.modelo not in [m['id'] for m in chatgpt.atualizar_modelos()]:
+            raise HTTPException(422, tr('provedor.modelo', nome=chatgpt.NOME, modelo=escolha.modelo))
+        _testar(chatgpt.ID, escolha.modelo)
+    except ErroProvedor as erro:
+        raise HTTPException(503 if erro.passageira else 422, str(erro)) from erro
+    return _ativar(chatgpt.ID, escolha.modelo)
+
+
+@router.delete('/chatgpt')
+def sair_do_chatgpt():
+    """Sai da conta neste PC."""
+    _recusar_durante_geracao()
+    cancelar_login()
+    chatgpt.sair()
+    return _voltar_para_local(chatgpt.ID)
 
 
 @router.delete('/servico/{provedor}')
 def remover_chave(provedor: str):
     """Apaga a chave do cofre. Se o serviço estava em uso, a curadoria volta para a IA local."""
     _recusar_durante_geracao()
-    if provedor not in PROVEDORES:
+    if provedor not in PROVEDORES or ia.por_conta(provedor):
         raise HTTPException(422, tr('provedor.desconhecido'))
     try:
         cofre.apagar(provedor)
     except cofre.ErroCofre as erro:
         registro.aviso('ia', str(erro))
         raise HTTPException(500, tr('provedor.cofre')) from erro
-    config = ia.carregar()
-    if config.provedor == provedor:
-        ia.salvar(config.model_copy(update={'provedor': ia.LOCAL}))
-    return obter()
+    return _voltar_para_local(provedor)

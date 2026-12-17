@@ -6,12 +6,12 @@ import { LinhaModelo } from './LinhaModelo';
 
 // Página oficial de cada serviço onde a pessoa cria a própria chave.
 const CRIAR_CHAVE = { gemini: 'https://aistudio.google.com/apikey' };
-const BOTAO = 'h-9 rounded-lg border border-slate-700 px-3 text-slate-200 hover:border-purple-500 disabled:opacity-50';
+export const BOTAO = 'h-9 rounded-lg border border-slate-700 px-3 text-slate-200 hover:border-purple-500 disabled:opacity-50';
 
-function Passo({ numero, children }) {
+export function Passo({ numero, children }) {
   return (
     <div className="flex items-start gap-3">
-      <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#b3ff33] text-xs font-black text-black">{numero}</span>
+      <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-400 bg-gradient-to-br from-slate-100 via-slate-400 to-slate-200 text-xs font-black text-slate-900">{numero}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-2 text-slate-300">{children}</div>
     </div>
   );
@@ -110,7 +110,6 @@ export function IaPorChave({ servico, emUso, onMudou }) {
         </>
       )}
 
-      <p className="rounded-lg border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-amber-100">{t('passos.chave.aviso')}</p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={ocupado}
           className="h-9 rounded-lg bg-purple-700 px-4 font-semibold hover:bg-purple-600 disabled:opacity-50 disabled:hover:bg-purple-700">
@@ -124,6 +123,7 @@ export function IaPorChave({ servico, emUso, onMudou }) {
           {['oQueMuda', 'ondeFica', 'custo', 'voltar'].map(nota => <li key={nota}>{t(`passos.chave.notas.${nota}`)}</li>)}
         </ul>
       </details>
+      <p className="rounded-lg border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-amber-100">{t('passos.chave.aviso')}</p>
     </form>
   );
 }

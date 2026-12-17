@@ -19,12 +19,15 @@ PROVEDORES = {
     'gemini': {'nome': 'Gemini', 'endereco': 'https://generativelanguage.googleapis.com/v1beta/openai',
                'modelos': {'gemini-3.1-flash-lite': ('Gemini 3.1 Flash-Lite', 'Recomendado'),
                            'gemini-3.5-flash-lite': ('Gemini 3.5 Flash-Lite', 'Seletivo')}},
+    # Login com a conta, sem chave (core/chatgpt.py): os modelos são os que a conta da pessoa oferece.
+    'chatgpt': {'nome': 'ChatGPT', 'conta': True, 'modelos': {}},
 }
 
 #: Falhas que costumam passar sozinhas, numa nova tentativa.
 PASSAGEIRAS = frozenset({'limite', 'lotado', 'conexao'})
 #: Falhas que se repetem em todo pedido até a pessoa agir: insistir só gasta o tempo dela.
-DEFINITIVAS = frozenset({'sem_chave', 'chave', 'conta', 'sem_saldo', 'limite_dia', 'modelo'})
+DEFINITIVAS = frozenset({'sem_chave', 'chave', 'conta', 'sem_saldo', 'limite_dia', 'modelo',
+                          'login', 'sem_plano', 'limite_plano'})
 #: Nome mostrado para os modelos que o Ollama roda na nuvem dele.
 NUVEM_OLLAMA = 'Ollama Cloud'
 
@@ -33,6 +36,7 @@ class ErroProvedor(ErroEsperado):
     """Falha do serviço de IA, com a frase para a tela. ``detalhe`` é o texto técnico, sem a chave.
 
     tipo: sem_chave, chave, conta, sem_saldo, limite, limite_dia, lotado, modelo, conexao, sem_resposta, formato ou recusou.
+    Só da conta do ChatGPT: login, sem_plano, limite_plano, entrada, nao_autorizado, navegador ou demorou.
     ``esperar`` é quantos segundos o serviço pediu antes da próxima tentativa, quando ele diz.
     """
 

@@ -374,7 +374,7 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
             if servico:
                 atualizar_estado(tr('status.verificando_servico', nome=servico, modelo=modelo_llm), 1, 1)
                 conferir_servico(execucao)
-                registro.atividade('ia', f'[Curadoria] {servico} em uso por API Key, modelo {modelo_llm}. Iniciando preparação da mídia.')
+                registro.atividade('ia', f'[Curadoria] {servico} em uso, modelo {modelo_llm}. Iniciando preparação da mídia.')
             else:
                 atualizar_estado(tr('status.verificando_ollama', modelo=modelo_llm), 1, 1)
                 verificar_ollama(execucao, modelo_llm)

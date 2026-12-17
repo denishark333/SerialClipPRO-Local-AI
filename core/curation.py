@@ -141,7 +141,7 @@ def _pedido_de_teste(cliente, modelo):
                         messages=[{"role": "user", "content": "Teste de conexão. Responda no schema com a lista momentos vazia."}])
 
 
-def testar_servico(provedor, modelo, chave):
+def testar_servico(provedor, modelo, chave=None):
     """Levanta ErroProvedor se o serviço não serve para a curadoria.
 
     Um modelo que não respeita o formato é recusado aqui, e não no meio de uma geração.
@@ -169,7 +169,8 @@ def _conferir(teste, execucao):
 
 def conferir_servico(execucao):
     config = ia.carregar()
-    _conferir(lambda: testar_servico(config.provedor, ia.modelo(), ia.cofre.ler(config.provedor)), execucao)
+    chave = None if ia.por_conta(config.provedor) else ia.cofre.ler(config.provedor)
+    _conferir(lambda: testar_servico(config.provedor, ia.modelo(), chave), execucao)
 
 
 def conferir_nuvem(execucao, modelo):

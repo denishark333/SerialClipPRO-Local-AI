@@ -99,3 +99,36 @@ def apagar(provedor):
         codigo = ctypes.get_last_error()
         if codigo != _NAO_ENCONTRADA:
             raise ErroCofre('remover a chave', codigo)
+
+
+# ---------------------------------------------------------------- arquivo cifrado
+# O Gerenciador de Credenciais para em 2,5 KB, pouco para um login. A DPAPI cifra dados de qualquer tamanho para o
+# usuário atual do Windows; quem chama guarda o resultado num arquivo.
+class _Bloco(ctypes.Structure):
+    _fields_ = [('tamanho', wintypes.DWORD), ('dados', ctypes.POINTER(ctypes.c_char))]
+
+
+_SEM_JANELA = 1
+
+
+def _dpapi(funcao, dados, acao):
+    if os.name != 'nt':
+        raise ErroCofre('abrir o cofre fora do Windows')
+    crypt32, kernel32 = ctypes.WinDLL('crypt32', use_last_error=True), ctypes.WinDLL('kernel32')
+    kernel32.LocalFree.argtypes, kernel32.LocalFree.restype = [ctypes.c_void_p], ctypes.c_void_p
+    conteudo = ctypes.create_string_buffer(dados, len(dados))
+    entrada, saida = _Bloco(len(dados), ctypes.cast(conteudo, ctypes.POINTER(ctypes.c_char))), _Bloco()
+    if not getattr(crypt32, funcao)(ctypes.byref(entrada), None, None, None, None, _SEM_JANELA, ctypes.byref(saida)):
+        raise ErroCofre(acao, ctypes.get_last_error())
+    try:
+        return ctypes.string_at(saida.dados, saida.tamanho)
+    finally:
+        kernel32.LocalFree(ctypes.cast(saida.dados, ctypes.c_void_p))
+
+
+def cifrar(dados):
+    return _dpapi('CryptProtectData', dados, 'cifrar a conta')
+
+
+def decifrar(dados):
+    return _dpapi('CryptUnprotectData', dados, 'abrir a conta')
