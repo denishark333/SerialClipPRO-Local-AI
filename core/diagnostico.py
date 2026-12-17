@@ -109,6 +109,9 @@ def placas_de_video():
 
 def modelo_de_ia():
     modelo = ia.modelo()
+    if ia.servico():
+        # A chave nunca entra no diagnóstico, nem o final dela.
+        return f'{modelo} ({ia.servico()} API key, {"saved" if ia.final_da_chave(ia.carregar().provedor) else "NOT saved"})'
     try:
         instalados = ia.modelos_instalados()
     except (httpx.HTTPError, ValueError):

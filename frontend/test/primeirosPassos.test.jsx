@@ -149,6 +149,118 @@ describe('Primeiros Passos: modelo de IA', () => {
   });
 });
 
+describe('Primeiros Passos: IA por API Key', () => {
+  const CHAVE = 'chave-falsa-1234567890';
+  const GEMINI = { id: 'gemini', nome: 'Gemini', chave_final: null, modelo: 'g-31', modelos: [
+    { id: 'g-31', nome: 'Gemini 3.1', perfil: 'Recomendado', descricao: 'Bons cortes.' },
+    { id: 'g-35', nome: 'Gemini 3.5', perfil: 'Mais seletivo', descricao: 'Poucos cortes.' }] };
+  const aba = id => screen.getByRole('tab', { name: new RegExp(t(`passos.abasIA.${id}`)) });
+
+  /** Backend falso do serviço: guarda a chave no PUT e apaga no DELETE; `erro` recusa o teste. */
+  function servico({ guardada = null, emUso = false, erro = null } = {}) {
+    let atual = { ...IA, provedor: emUso ? 'gemini' : 'ollama', servicos: [{ ...GEMINI, chave_final: guardada }] };
+    const pedidos = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, { method = 'GET', body } = {}) => {
+      const caminho = String(url).replace(/^\/api/, '');
+      if (method !== 'GET') pedidos.push({ metodo: method, caminho, corpo: body && JSON.parse(body) });
+      if (method === 'PUT' && erro) return { ok: false, status: 422, json: async () => ({ detail: erro }) };
+      if (method === 'PUT') {
+        const { modelo, chave } = JSON.parse(body);
+        atual = { ...atual, provedor: 'gemini', servicos: [{ ...GEMINI, modelo, chave_final: chave ? chave.slice(-4) : guardada }] };
+      }
+      if (method === 'DELETE') atual = { ...atual, provedor: 'ollama', servicos: [GEMINI] };
+      return { ok: true, status: 200, json: async () => atual };
+    }));
+    return pedidos;
+  }
+  async function abrir(opcoes) {
+    renderizar(<StepsTab />, opcoes);
+    await waitFor(() => expect(marcada()).toBeTruthy());
+    fireEvent.click(aba('chave'));
+  }
+
+  it('abre na IA local e mostra os passos da chave na outra aba, com o aviso de privacidade', async () => {
+    servico();
+    await abrir();
+    expect(aba('local').textContent).toContain(t('passos.emUsoCurto'));
+    expect(screen.getByText(t('passos.chave.aviso'))).toBeTruthy();
+    expect(screen.getByRole('link', { name: new RegExp(t('passos.chave.criar', { nome: 'Gemini' })) }).href).toBe('https://aistudio.google.com/apikey');
+    expect(screen.getByLabelText(t('passos.chave.passoColar')).type).toBe('password');
+    expect(linhas().map(l => l.textContent)).toHaveLength(2);
+  });
+
+  it('testa, guarda e some com a chave digitada; o cabeçalho é avisado', async () => {
+    const pedidos = servico();
+    const avisado = vi.fn();
+    window.addEventListener('clippro:ia-mudou', avisado);
+    await abrir();
+    fireEvent.change(screen.getByLabelText(t('passos.chave.passoColar')), { target: { value: ` ${CHAVE} ` } });
+    fireEvent.click(screen.getByRole('button', { name: t('passos.chave.testar') }));
+    expect(await screen.findByText(t('passos.chave.funcionou', { modelo: 'Gemini 3.1' }))).toBeTruthy();
+    window.removeEventListener('clippro:ia-mudou', avisado);
+    expect(pedidos).toEqual([{ metodo: 'PUT', caminho: '/ia/servico', corpo: { provedor: 'gemini', modelo: 'g-31', chave: CHAVE } }]);
+    expect(avisado).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('••••7890')).toBeTruthy();
+    expect(screen.queryByLabelText(t('passos.chave.passoColar'))).toBeNull();
+    expect(aba('chave').textContent).toContain(t('passos.emUsoCurto'));
+  });
+
+  it('sem chave não chama o serviço; chave recusada mostra o motivo e continua no campo', async () => {
+    const pedidos = servico({ erro: 'A chave não foi aceita' });
+    await abrir();
+    const testar = screen.getByRole('button', { name: t('passos.chave.testar') });
+    fireEvent.click(testar);
+    expect(screen.getByText(t('passos.chave.falta'))).toBeTruthy();
+    expect(pedidos).toEqual([]);
+    const campo = screen.getByLabelText(t('passos.chave.passoColar'));
+    fireEvent.change(campo, { target: { value: CHAVE } });
+    fireEvent.click(testar);
+    expect(await screen.findByText('A chave não foi aceita')).toBeTruthy();
+    expect(campo.value).toBe(CHAVE);
+  });
+
+  it('com a chave guardada, trocar de modelo não pede a chave de novo', async () => {
+    const pedidos = servico({ guardada: '7890', emUso: true });
+    renderizar(<StepsTab />);
+    expect(await screen.findByText('••••7890')).toBeTruthy();
+    escolher('Gemini 3.5');
+    fireEvent.click(screen.getByRole('button', { name: t('passos.chave.testar') }));
+    expect(await screen.findByText(t('passos.chave.funcionou', { modelo: 'Gemini 3.5' }))).toBeTruthy();
+    expect(pedidos[0].corpo).toEqual({ provedor: 'gemini', modelo: 'g-35' });
+  });
+
+  it('remover pergunta antes e avisa que a curadoria volta para a IA local', async () => {
+    const pedidos = servico({ guardada: '7890', emUso: true });
+    const ask = vi.fn(async () => false);
+    renderizar(<StepsTab />, { ask });
+    fireEvent.click(await screen.findByRole('button', { name: t('passos.chave.remover') }));
+    await waitFor(() => expect(ask).toHaveBeenCalledWith(t('passos.chave.removerEmUso', { nome: 'Gemini' }), t('passos.chave.remover')));
+    expect(pedidos).toEqual([]);
+    ask.mockResolvedValue(true);
+    fireEvent.click(screen.getByRole('button', { name: t('passos.chave.remover') }));
+    await waitFor(() => expect(pedidos).toEqual([{ metodo: 'DELETE', caminho: '/ia/servico/gemini', corpo: undefined }]));
+    expect(await screen.findByText(t('passos.chave.removida'))).toBeTruthy();
+  });
+
+  it('as duas abas ficam montadas, para o card manter a altura, e só a aberta é alcançável', async () => {
+    servico();
+    await abrir();
+    const painel = id => document.getElementById(`painel-ia-${id}`);
+    expect([painel('local').style.visibility, painel('chave').style.visibility]).toEqual(['hidden', '']);
+    expect(screen.getAllByRole('tabpanel')).toEqual([painel('chave')]);
+    fireEvent.click(aba('local'));
+    expect([painel('local').style.visibility, painel('chave').style.visibility]).toEqual(['', 'hidden']);
+  });
+
+  it('com a API Key em uso, dá para voltar ao mesmo modelo local', async () => {
+    servico({ guardada: '7890', emUso: true });
+    renderizar(<StepsTab />);
+    await screen.findByText('••••7890');
+    fireEvent.click(aba('local'));
+    expect(screen.getByRole('button', { name: t('passos.selecionar') }).disabled).toBe(false);
+  });
+});
+
 it('o botão do próximo passo abre o Como Usar na Curadoria', () => {
   backend();
   const ouvinte = vi.fn();

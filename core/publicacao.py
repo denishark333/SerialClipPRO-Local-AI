@@ -17,6 +17,7 @@ from core import ia
 from core import registro as registro_log
 from core.config import PASTA_DESTINO, estado_lock, estado_pipeline
 from core.erros import ErroEsperado
+from core.provedores import ErroProvedor
 from core.textos import tr
 
 LIMITE_TITULO, LIMITE_DESCRICAO, LIMITE_HASHTAGS = 100, 500, 8
@@ -140,7 +141,7 @@ def fala_do_corte(nome):
 
 
 def sugerir(nome, termos=''):
-    """Pede ao Ollama o texto do corte e o salva. Recusa sem fala ou com a geração rodando."""
+    """Pede à IA em uso o texto do corte e o salva. Recusa sem fala ou com a geração rodando."""
     with estado_lock:
         if estado_pipeline.get('executando'):
             raise ErroEsperado(tr('publicacao.ocupado'), 'ia')
@@ -151,11 +152,14 @@ def sugerir(nome, termos=''):
                            'termos_do_criador': (termos or '')[:300]}, ensure_ascii=False)
     modelo = ia.modelo()
     try:
-        with ollama.Client(timeout=120, trust_env=False) as cliente:
+        with ia.cliente(timeout=120, trust_env=False) as cliente:
             resposta = cliente.chat(model=modelo, format=Sugestao.model_json_schema(), think=False, options=OPCOES,
                                     messages=[{'role': 'system', 'content': PROMPT},
                                               {'role': 'user', 'content': mensagem}])
         sugestao = Sugestao.model_validate_json(resposta['message']['content'])
+    except ErroProvedor as erro:
+        registro_log.aviso('ia', f'Texto da publicação: {erro}')
+        raise
     except ollama.ResponseError as erro:
         registro_log.aviso('ia', f'Texto da publicação: o Ollama recusou ({erro}).')
         raise ErroEsperado(tr('ollama.nao_instalado', modelo=modelo) if getattr(erro, 'status_code', 0) == 404

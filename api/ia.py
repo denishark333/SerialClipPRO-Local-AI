@@ -1,17 +1,32 @@
+import time
+
 import httpx
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, SecretStr
 
-from core import ia
+from core import cofre, ia, registro
+from core.curation import testar_servico
+from core.provedores import PROVEDORES, ErroProvedor
 from core.textos import tr
 
 router = APIRouter(prefix='/ia')
 ORDEM_PERFIL = {'Recomendado': 0, 'Leve': 1, 'Intermediário': 2, 'Experimental': 3}
+#: Serviço lotado no teste de conexão: espera (s) antes da única nova tentativa.
+ESPERA_NOVO_TESTE = 2
+
+
+class EscolhaServico(BaseModel):
+    """Sem ``chave``, vale a que já está guardada. SecretStr: um erro de validação não devolve a chave."""
+    provedor: str
+    modelo: str
+    chave: SecretStr | None = None
 
 
 @router.get('')
 def obter():
-    """Modelo configurado e modelos instalados no Ollama local."""
-    atual = ia.carregar().modelo
+    """IA em uso, modelos instalados no Ollama local e os serviços por API Key."""
+    config = ia.carregar()
+    atual = config.modelo
     try:
         instalados, online = ia.modelos_instalados(), True
     except (httpx.HTTPError, ValueError):
@@ -22,16 +37,21 @@ def obter():
             'memoria_gpu_gb': memoria,
             'instalados': sorted((ia.descrever(m, memoria) for m in instalados),
                                  key=lambda m: (ORDEM_PERFIL.get(m['perfil_id'], len(ORDEM_PERFIL)), m['nome'])),
-            'modelo_instalado': correspondente is not None}
+            'modelo_instalado': correspondente is not None,
+            'provedor': config.provedor, 'servicos': ia.descrever_servicos()}
 
 
 @router.get('/estado')
 def estado():
-    """Se a curadoria tem como rodar: o Ollama responde e o modelo escolhido está instalado.
+    """Se a curadoria tem como rodar: o Ollama responde com o modelo escolhido, ou o serviço tem chave guardada.
 
     Consulta leve (só a lista de modelos, sem medir a GPU), para a interface repetir de tempos em tempos.
+    O serviço por API Key não é chamado aqui: gastaria a cota da pessoa a cada consulta.
     """
-    atual = ia.carregar().modelo
+    config = ia.carregar()
+    if config.provedor != ia.LOCAL:
+        return {'servico': ia.servico(), 'modelo': ia.modelo(), 'chave_guardada': bool(ia.final_da_chave(config.provedor))}
+    atual = config.modelo
     try:
         instalados = ia.modelos_instalados(timeout=2)
     except (httpx.HTTPError, ValueError):
@@ -41,12 +61,63 @@ def estado():
 
 
 @router.put('')
-def salvar(config: ia.ConfigIA):
+def salvar(config: ia.ModeloLocal):
+    """Usa um modelo do Ollama. As chaves dos serviços continuam guardadas."""
     try:
         instalados = ia.modelos_instalados()
     except (httpx.HTTPError, ValueError) as erro:
         raise HTTPException(503, tr('ollama.offline_escolha')) from erro
     if not any(ia.mesmo_modelo(m['nome'], config.modelo) for m in instalados):
         raise HTTPException(422, tr('ollama.nao_instalado', modelo=config.modelo))
-    ia.salvar(config)
+    ia.salvar(ia.carregar().model_copy(update={'modelo': config.modelo, 'provedor': ia.LOCAL}))
+    return obter()
+
+
+def _testar(provedor, modelo, chave):
+    try:
+        testar_servico(provedor, modelo, chave)
+    except ErroProvedor as erro:
+        if erro.tipo != 'lotado':
+            raise
+        time.sleep(ESPERA_NOVO_TESTE)
+        testar_servico(provedor, modelo, chave)
+
+
+@router.put('/servico')
+def usar_servico(escolha: EscolhaServico):
+    """Testa a chave com o modelo escolhido; só o que funcionou é guardado e passa a valer."""
+    if escolha.modelo not in PROVEDORES.get(escolha.provedor, {}).get('modelos', ()):
+        raise HTTPException(422, tr('provedor.desconhecido'))
+    try:
+        nova = cofre.limpar(escolha.chave.get_secret_value()) if escolha.chave else None
+    except ValueError as erro:
+        raise HTTPException(422, tr('provedor.chave_formato')) from erro
+    try:
+        _testar(escolha.provedor, escolha.modelo, nova or cofre.ler(escolha.provedor))
+        if nova:
+            cofre.guardar(escolha.provedor, nova)
+    except ErroProvedor as erro:
+        raise HTTPException(503 if erro.passageira else 422, str(erro)) from erro
+    except cofre.ErroCofre as erro:
+        registro.aviso('ia', str(erro))
+        raise HTTPException(500, tr('provedor.cofre')) from erro
+    config = ia.carregar()
+    ia.salvar(config.model_copy(update={'provedor': escolha.provedor,
+                                        'modelos': {**config.modelos, escolha.provedor: escolha.modelo}}))
+    return obter()
+
+
+@router.delete('/servico/{provedor}')
+def remover_chave(provedor: str):
+    """Apaga a chave do cofre. Se o serviço estava em uso, a curadoria volta para a IA local."""
+    if provedor not in PROVEDORES:
+        raise HTTPException(422, tr('provedor.desconhecido'))
+    try:
+        cofre.apagar(provedor)
+    except cofre.ErroCofre as erro:
+        registro.aviso('ia', str(erro))
+        raise HTTPException(500, tr('provedor.cofre')) from erro
+    config = ia.carregar()
+    if config.provedor == provedor:
+        ia.salvar(config.model_copy(update={'provedor': ia.LOCAL}))
     return obter()

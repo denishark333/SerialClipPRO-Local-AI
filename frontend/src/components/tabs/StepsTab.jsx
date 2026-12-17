@@ -3,10 +3,56 @@ import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { PainelHardware } from '../pipeline/PainelHardware';
+import { avisarMudancaDaIA } from '../../useEstadoOllama';
+import { IaPorChave } from './IaPorChave';
+import { CHIP, LinhaModelo } from './LinhaModelo';
 
 // Os dois cartões do topo seguem o mesmo molde: título, ações e notas retráteis.
 const CARTAO = 'bg-[#0e0a1a] border border-[#1f1633] p-5 rounded-xl text-sm flex flex-col gap-3';
 const NOTAS = 'text-slate-400 border border-[#1f1633] rounded-lg p-3';
+
+const ABAS = ['local', 'chave'];
+
+/** As duas IAs possíveis da curadoria, no mesmo card: a local (Ollama) e a do serviço por API Key. */
+function AbasIA({ aba, onAba, emUso }) {
+  const { t } = useI18n();
+  function teclado(event) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const outra = ABAS.find(id => id !== aba);
+    onAba(outra);
+    document.getElementById(`aba-ia-${outra}`)?.focus();
+  }
+  return (
+    <div role="tablist" aria-label={t('passos.modeloTitulo')} onKeyDown={teclado}
+      className="grid grid-cols-2 gap-1 rounded-xl border border-purple-800/60 bg-[#05070b]/80 p-1">
+      {ABAS.map(id => {
+        const ativa = aba === id;
+        return <button key={id} id={`aba-ia-${id}`} type="button" role="tab" aria-selected={ativa} aria-controls={`painel-ia-${id}`}
+          tabIndex={ativa ? 0 : -1} onClick={() => onAba(id)}
+          className={`flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-bold whitespace-nowrap transition ${ativa
+            ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-white shadow'
+            : 'text-slate-400 hover:bg-[#0e0a1a] hover:text-slate-200'}`}>
+          {t(`passos.abasIA.${id}`)}
+          {emUso === id && <span className={`${CHIP} border-cyan-400/40 bg-cyan-950/40 text-cyan-200`}>{t('passos.emUsoCurto')}</span>}
+        </button>;
+      })}
+    </div>
+  );
+}
+
+/**
+ * Painel de uma aba. Os dois ficam sempre montados, um sobre o outro: o card tem a altura do maior e não
+ * salta ao trocar de aba. O escondido sai do teclado e do leitor de tela (visibility).
+ */
+function PainelIA({ id, aba, children }) {
+  return (
+    <div id={`painel-ia-${id}`} role="tabpanel" aria-labelledby={`aba-ia-${id}`} style={aba === id ? undefined : { visibility: 'hidden' }}
+      className="col-start-1 row-start-1 flex min-w-0 flex-col gap-3">
+      {children}
+    </div>
+  );
+}
 
 function ModelCard() {
   const { t, idioma } = useI18n();
@@ -17,6 +63,8 @@ function ModelCard() {
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState('');
   const [atualizando, setAtualizando] = useState(false);
+  // Sem escolha da pessoa, abre na IA que está em uso.
+  const [abaEscolhida, setAba] = useState(null);
 
   async function carregar() {
     setAtualizando(true);
@@ -40,6 +88,7 @@ function ModelCard() {
       setEscolhido(dados.modelo_id);
       const salvo = dados.instalados.find(m => m.id === dados.modelo_id);
       setMensagem(t('passos.modeloSalvo', { nome: salvo?.nome || dados.modelo }));
+      avisarMudancaDaIA();
     } catch (e) { setMensagem(e.message); }
     finally { setSalvando(false); }
   }
@@ -47,7 +96,9 @@ function ModelCard() {
   const instalados = info?.instalados || [];
   const selecionado = instalados.find(m => m.id === escolhido);
   const atual = instalados.find(m => m.id === info?.modelo_id);
-  const semMudanca = escolhido === info?.modelo_id;
+  const porChave = Boolean(info?.provedor && info.provedor !== 'ollama');
+  const semMudanca = escolhido === info?.modelo_id && !porChave;
+  const aba = abaEscolhida || (porChave ? 'chave' : 'local');
   const botaoAtualizar = (
     <button onClick={carregar} disabled={atualizando} aria-label={t('passos.atualizarModelos')} title={t('passos.atualizarModelos')}
       className="h-9 w-9 flex items-center justify-center border border-slate-700 rounded-lg hover:border-purple-500 disabled:opacity-70">
@@ -58,19 +109,27 @@ function ModelCard() {
       </svg>
     </button>
   );
-  const chip = 'rounded-full border px-2 py-0.5 text-[10px] font-semibold';
   // Lista aberta, uma linha por modelo instalado (como um gerenciador de modelos): clique para
   // escolher e confirme em Selecionar. O que cada um é fica na dica e nas Notas.
   return (
     <div className={CARTAO}>
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-9 items-center gap-2">
         <h3 className="mr-auto text-base font-bold text-slate-200">{t('passos.modeloTitulo')}</h3>
-        <button disabled={!info || salvando || semMudanca} onClick={salvar}
+        {aba === 'local' && <><button disabled={!info || salvando || semMudanca} onClick={salvar}
           className="h-9 rounded-lg bg-purple-700 px-4 font-semibold hover:bg-purple-600 disabled:opacity-50 disabled:hover:bg-purple-700">
           {salvando ? t('passos.salvando') : !info || semMudanca ? t('passos.selecionado') : t('passos.selecionar')}
         </button>
-        {botaoAtualizar}
+        {botaoAtualizar}</>}
       </div>
+      <AbasIA aba={aba} onAba={setAba} emUso={info ? (porChave ? 'chave' : 'local') : null} />
+      <div className="grid">
+        <PainelIA id="chave" aba={aba}>
+          {(info?.servicos || []).map(servico => (
+            <IaPorChave key={servico.id} servico={servico} emUso={info.provedor === servico.id}
+              onMudou={dados => { setAba('chave'); setInfo(dados); setMensagem(''); avisarMudancaDaIA(); }} />
+          ))}
+        </PainelIA>
+        <PainelIA id="local" aba={aba}>
       {/* Quem nunca usou o Ollama costuma achar que precisa entrar numa conta (como no Claude ou no
           ChatGPT) ou deixar a janela dele aberta. Nada disso: ele só precisa estar rodando. */}
       <p className="flex items-start gap-2 rounded-lg border border-cyan-400/30 bg-cyan-950/20 px-3 py-2 text-slate-300">
@@ -83,39 +142,21 @@ function ModelCard() {
       )}
       {(!info || instalados.length > 0) && (
         <div role="radiogroup" aria-label={t('passos.modeloTitulo')}
-          className="overflow-hidden rounded-lg border border-[#1f1633] divide-y divide-[#1f1633]">
+          className="flex flex-1 flex-col overflow-hidden rounded-lg border border-[#1f1633] divide-y divide-[#1f1633]">
           {!info && <p className="px-3 py-2.5 text-slate-400">{t('passos.consultandoOllama')}</p>}
           {/* Modelo configurado que saiu do Ollama: continua na lista, marcado, com o aviso. */}
           {info && !atual && (
-            <button type="button" role="radio" aria-checked={escolhido === info.modelo_id} onClick={() => setEscolhido(info.modelo_id)}
-              className={`flex w-full items-center gap-3 border-l-2 px-3 py-2.5 text-left ${escolhido === info.modelo_id ? 'border-l-[#9333ea] bg-[#9333ea]/15' : 'border-l-transparent hover:bg-[#151024]'}`}>
-              <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${escolhido === info.modelo_id ? 'border-[#b3ff33]' : 'border-slate-600'}`}>
-                {escolhido === info.modelo_id && <span className="h-2 w-2 rounded-full bg-[#b3ff33]" />}
-              </span>
-              <span className="font-semibold text-slate-100">{info.modelo_id}</span>
-              <span className={`${chip} border-amber-500/40 bg-amber-950/30 text-amber-200`}>{t('passos.naoInstalado')}</span>
-            </button>
+            <LinhaModelo nome={info.modelo_id} marcado={escolhido === info.modelo_id} onEscolher={() => setEscolhido(info.modelo_id)}
+              aviso={t('passos.naoInstalado')} />
           )}
-          {instalados.map(m => {
-            const marcado = m.id === escolhido;
-            const memoria = m.memoria_gb ? t('passos.gbVideo', { gb: num(m.memoria_gb) }) : t('passos.gbDisco', { gb: num(m.tamanho_gb) });
-            return (
-              <button key={m.id} type="button" role="radio" aria-checked={marcado} title={m.descricao}
-                onClick={() => setEscolhido(m.id)}
-                className={`flex w-full items-center gap-3 border-l-2 px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-400 ${marcado
-                  ? 'border-l-[#9333ea] bg-[#9333ea]/15'
-                  : 'border-l-transparent hover:bg-[#151024]'}`}>
-                <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${marcado ? 'border-[#b3ff33]' : 'border-slate-600'}`}>
-                  {marcado && <span className="h-2 w-2 rounded-full bg-[#b3ff33]" />}
-                </span>
-                <span className="font-semibold text-slate-100">{m.nome}</span>
-                {m.perfil && <span className={`${chip} border-purple-500/40 bg-purple-950/40 text-purple-200`}>{m.perfil}</span>}
-                {m.id === info?.modelo_id && <span className={`${chip} border-cyan-400/40 bg-cyan-950/40 text-cyan-200`}>{t('passos.emUsoCurto')}</span>}
-                {m.cabe_na_gpu === false && <span className={`${chip} border-amber-500/40 bg-amber-950/30 text-amber-200`}>{t('passos.naoCabe')}</span>}
-                <span className="ml-auto shrink-0 font-mono text-[11px] text-slate-400">{memoria}</span>
-              </button>
-            );
-          })}
+          {instalados.map(m => (
+            <LinhaModelo key={m.id} nome={m.nome} marcado={m.id === escolhido} onEscolher={() => setEscolhido(m.id)}
+              dica={m.descricao} perfil={m.perfil} emUso={m.id === info?.modelo_id && !porChave}
+              aviso={m.cabe_na_gpu === false ? t('passos.naoCabe') : ''}
+              detalhe={m.memoria_gb ? t('passos.gbVideo', { gb: num(m.memoria_gb) }) : t('passos.gbDisco', { gb: num(m.tamanho_gb) })} />
+          ))}
+          {/* Espaço que sobra: fecha a linha do último modelo. Sem sobra, a margem evita a borda dupla. */}
+          <div aria-hidden="true" className="-mt-px flex-1" />
         </div>
       )}
       {selecionado?.cabe_na_gpu === false && (
@@ -128,11 +169,13 @@ function ModelCard() {
         <summary className="cursor-pointer font-medium text-slate-300">{t('passos.notas')}</summary>
         {selecionado && <p className="mt-2 text-slate-300">{selecionado.descricao}</p>}
         <p className="mt-2">
-          {t('passos.emUso')} <span className="text-slate-200">{atual?.nome || info?.modelo || '—'}</span>
-          {info?.memoria_gpu_gb ? ` · ${t('passos.suaPlaca', { gb: num(info.memoria_gpu_gb) })}` : ''}.
-          {' '}{t('passos.instalarOutro')} <code>ollama pull {t('passos.nomeModelo')}</code> {t('passos.instalarOutroFim')}
+          {!porChave && <>{t('passos.emUso')} <span className="text-slate-200">{atual?.nome || info?.modelo || '—'}</span>
+          {info?.memoria_gpu_gb ? ` · ${t('passos.suaPlaca', { gb: num(info.memoria_gpu_gb) })}` : ''}.{' '}</>}
+          {t('passos.instalarOutro')} <code>ollama pull {t('passos.nomeModelo')}</code> {t('passos.instalarOutroFim')}
         </p>
       </details>
+        </PainelIA>
+      </div>
     </div>
   );
 }

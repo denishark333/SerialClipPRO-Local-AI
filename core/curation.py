@@ -12,6 +12,7 @@ from core.execution import PipelineCancelado
 from core.curation_status import resumir_curadoria, tipo_falha
 from core.boundaries import refinar
 from core import ia, transcription
+from core.provedores import PROVEDORES, ErroProvedor
 from core import registro as registro_log
 from core.idiomas import nome as nome_idioma
 
@@ -24,11 +25,13 @@ INTERVALO_CANCELAMENTO = 0.5
 
 
 def falha_passageira(erro):
-    """Erros do Ollama que costumam passar numa nova tentativa.
+    """Erros da IA que costumam passar numa nova tentativa.
 
     Resposta inválida do modelo não entra: com temperatura baixa, ele tende a repetir o mesmo erro.
     """
     import httpx
+    if isinstance(erro, ErroProvedor):
+        return erro.passageira
     if isinstance(erro, ollama.ResponseError):
         return getattr(erro, 'status_code', -1) in (500, 502, 503, 504)
     return isinstance(erro, (ConnectionError, httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError))
@@ -100,6 +103,35 @@ class Momento(BaseModel):
 
 class Resposta(BaseModel):
     momentos: list[Momento] = Field(max_length=3)
+
+
+def testar_servico(provedor, modelo, chave):
+    """Um pedido mínimo, com o formato real da curadoria e sem nada da pessoa. Levanta ErroProvedor se não serve.
+
+    Um modelo que não respeita o formato é recusado aqui, e não no meio de uma geração.
+    """
+    with ia.cliente_do_servico(provedor, chave, timeout=40) as cliente:
+        resposta = cliente.chat(model=modelo, format=Resposta.model_json_schema(), think=False,
+                                options={"temperature": 0, "num_predict": 200},
+                                messages=[{"role": "user", "content": "Teste de conexão. Responda no schema com a lista momentos vazia."}])
+    try:
+        Resposta.model_validate_json(resposta["message"]["content"])
+    except ValueError as erro:
+        raise ErroProvedor("formato", PROVEDORES[provedor]["nome"], modelo) from erro
+
+
+def conferir_servico(execucao):
+    """Antes de baixar e transcrever: a chave, o saldo e o modelo do serviço em uso.
+
+    Uma falha que costuma passar (serviço lotado) não impede a geração: até a curadoria, ele pode ter voltado.
+    """
+    config = ia.carregar()
+    try:
+        _aguardar(lambda: testar_servico(config.provedor, ia.modelo(), ia.cofre.ler(config.provedor)), execucao)
+    except ErroProvedor as erro:
+        if not erro.passageira:
+            raise
+        registro_log.aviso('ia', f"Conferência antes de gerar: {erro}")
 
 
 PROMPT_VERSAO = 6
@@ -401,11 +433,11 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
         janelas = list(criar_janelas(segmentos))
     # Para ampliar momentos curtos: onde cada segmento está no seu trecho contínuo de fala.
     posicao = {s["id"]: (n, k) for n, grupo in enumerate(trechos) for k, s in enumerate(grupo)}
-    modelo_llm = ia.modelo()
+    modelo_llm, identificador = ia.modelo(), ia.identificador()
     relatorio = {"modo": "contexto", "modelo": modelo_llm, "prompt_versao": PROMPT_VERSAO,
                  "abertura_ignorada": limite_inicio, "duracao": duracao, "janelas": [], "candidatos": [], "selecionados": []}
     sugestoes = []
-    cliente = ollama.Client(timeout=180)
+    cliente = ia.cliente(timeout=180)
     falhas_consecutivas = 0
     for indice, janela in enumerate(janelas):
         execucao.verificar()
@@ -421,7 +453,7 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
             cache, conteudo = None, None
             if usar_cache:
                 cache = transcription.CACHE_DIR / "curadoria" / (
-                    transcription.chave("curadoria", modelo_llm, PROMPT, OPCOES_LLM, mensagem) + ".json")
+                    transcription.chave("curadoria", identificador, PROMPT, OPCOES_LLM, mensagem) + ".json")
                 salvo = transcription.ler_json(cache)
                 if isinstance(salvo, dict) and isinstance(salvo.get("conteudo"), str):
                     conteudo = salvo["conteudo"]

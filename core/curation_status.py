@@ -1,6 +1,7 @@
 """Diagnóstico técnico da curadoria, separado das notas editoriais."""
 import httpx
 import ollama
+from core.provedores import ErroProvedor
 from core.textos import tr
 
 
@@ -24,6 +25,8 @@ def verificar_ollama(execucao, modelo=None):
 
 
 def tipo_falha(erro):
+    if isinstance(erro, ErroProvedor):
+        return 'resposta_invalida' if erro.tipo == 'sem_resposta' else 'falha_provedor'
     if isinstance(erro, (ConnectionError, httpx.HTTPError, ollama.ResponseError)):
         return 'falha_ollama'
     if isinstance(erro, (ValueError, KeyError, TypeError)):

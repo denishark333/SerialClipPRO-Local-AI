@@ -1,0 +1,353 @@
+"""IA por API Key: erros do serviço, formato do pedido, cofre do Windows e a curadoria usando o serviço."""
+import contextlib
+import io
+import json
+import logging
+import os
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from api import environment
+from api import ia as api_ia
+from core import cofre, curation, diagnostico, ia, publicacao
+from core.curation_status import tipo_falha
+from core.erros import ErroEsperado
+from core.execution import Execucao
+from core.provedores import ClienteCompativel, ErroProvedor
+
+CHAVE = 'chave-falsa-1234567890'
+VAZIO = json.dumps({'momentos': []})
+
+
+def resposta_ok(conteudo=VAZIO, **escolha):
+    return httpx.Response(200, json={'choices': [{'message': {'content': conteudo}, 'finish_reason': 'stop', **escolha}]})
+
+
+def cliente_com(responder):
+    return ClienteCompativel('Gemini', 'https://ia.example/v1/', CHAVE, timeout=5, transporte=httpx.MockTransport(responder))
+
+
+class ClienteTests(unittest.TestCase):
+    def falha(self, *args, **kwargs):
+        with cliente_com(lambda _: httpx.Response(*args, **kwargs)) as cliente, self.assertRaises(ErroProvedor) as erro:
+            cliente.chat(model='m', messages=[])
+        return erro.exception
+
+    def test_pedido_leva_o_schema_e_as_opcoes_e_devolve_como_o_ollama(self):
+        pedidos = []
+
+        def responder(pedido):
+            pedidos.append(pedido)
+            return resposta_ok('{"ok": true}')
+        with cliente_com(responder) as cliente:
+            resposta = cliente.chat(model='m', messages=[{'role': 'user', 'content': 'oi'}], format={'type': 'object'},
+                                    options={'temperature': 0.1, 'num_predict': 2048, 'num_ctx': 8192}, think=False)
+        self.assertEqual(resposta['message']['content'], '{"ok": true}')
+        self.assertEqual(str(pedidos[0].url), 'https://ia.example/v1/chat/completions')
+        self.assertEqual(pedidos[0].headers['authorization'], f'Bearer {CHAVE}')
+        self.assertEqual(json.loads(pedidos[0].content), {
+            'model': 'm', 'messages': [{'role': 'user', 'content': 'oi'}], 'temperature': 0.1, 'max_tokens': 2048,
+            'response_format': {'type': 'json_schema', 'json_schema': {'name': 'resposta', 'schema': {'type': 'object'}}}})
+
+    def test_cada_resposta_de_erro_vira_o_tipo_certo(self):
+        casos = [
+            # O Google responde 400 a uma chave errada (conferido em 17/12/2026).
+            ('chave', 400, 'Please pass a valid API key'), ('chave', 400, 'Missing or invalid Authorization header.'),
+            ('chave', 401, ''), ('chave', 403, 'API key is blocked'), ('recusou', 400, 'invalid schema'),
+            ('recusou', 403, 'region not supported'), ('sem_saldo', 402, ''), ('sem_saldo', 429, 'insufficient_quota'),
+            ('limite', 429, 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'),
+            ('limite_dia', 429, 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'), ('modelo', 404, ''),
+            ('lotado', 500, ''), ('lotado', 503, 'high demand'),
+        ]
+        for tipo, status, texto in casos:
+            with self.subTest(status=status, texto=texto):
+                erro = self.falha(status, text=texto)
+                self.assertEqual((erro.tipo, erro.status_code), (tipo, status))
+                self.assertIn('Gemini', str(erro))
+                self.assertEqual(curation.falha_passageira(erro), tipo in ('limite', 'lotado'))
+                self.assertEqual(tipo_falha(erro), 'falha_provedor')
+
+    def test_espera_pedida_pelo_servico(self):
+        self.assertEqual(self.falha(429, headers={'Retry-After': '12'}).esperar, 12)
+        self.assertEqual(self.falha(429, text='{"retryDelay": "37.5s"}').esperar, 37.5)
+        self.assertIsNone(self.falha(429, headers={'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT'}).esperar)
+
+    def test_queda_da_rede_e_passageira(self):
+        def cair(pedido):
+            raise httpx.ConnectError('sem rede', request=pedido)
+        with cliente_com(cair) as cliente, self.assertRaises(ErroProvedor) as erro:
+            cliente.chat(model='m', messages=[])
+        self.assertEqual(erro.exception.tipo, 'conexao')
+        self.assertTrue(curation.falha_passageira(erro.exception))
+
+    def test_resposta_sem_texto_nao_e_tentada_de_novo(self):
+        for resposta in (resposta_ok(None, finish_reason='content_filter'), httpx.Response(200, json={'choices': []}),
+                         httpx.Response(200, text='<html>')):
+            with cliente_com(lambda _, r=resposta: r) as cliente, self.assertRaises(ErroProvedor) as erro:
+                cliente.chat(model='m', messages=[])
+            self.assertEqual(erro.exception.tipo, 'sem_resposta')
+            self.assertFalse(curation.falha_passageira(erro.exception))
+            self.assertEqual(tipo_falha(erro.exception), 'resposta_invalida')
+
+    def test_redirecionamento_nao_leva_a_chave_para_outro_endereco(self):
+        visitados = []
+
+        def responder(pedido):
+            visitados.append(pedido.url.host)
+            return httpx.Response(307, headers={'Location': 'https://outro.example/'})
+        with cliente_com(responder) as cliente, self.assertRaises(ErroProvedor):
+            cliente.chat(model='m', messages=[])
+        self.assertEqual(visitados, ['ia.example'])
+
+    def test_a_chave_nao_aparece_no_erro_nem_no_log(self):
+        linhas = []
+
+        class Coletor(logging.Handler):
+            def emit(self, registro):
+                linhas.append(registro.getMessage())
+        registro, coletor = logging.getLogger('clippro.ia'), Coletor()
+        nivel = registro.level
+        registro.addHandler(coletor)
+        registro.setLevel(logging.DEBUG)
+        self.addCleanup(registro.setLevel, nivel)
+        self.addCleanup(registro.removeHandler, coletor)
+        erro = self.falha(400, text=f'recusado: {CHAVE}')
+        self.assertTrue(linhas)
+        self.assertNotIn(CHAVE, ' '.join([str(erro), erro.detalhe, repr(erro), *linhas]))
+
+
+class CofreTests(unittest.TestCase):
+    def test_chave_fora_do_formato_e_recusada_sem_tocar_no_windows(self):
+        with patch.object(cofre, '_api', side_effect=AssertionError('não chega ao Windows')):
+            for chave in ('', '   ', 'curta', 'com espaço no meio', 'linha1\nlinha2-comprida', 'x' * 1001, None):
+                with self.subTest(chave=chave), self.assertRaises(ValueError):
+                    cofre.guardar('gemini', chave)
+        self.assertEqual(cofre.limpar(f'  {CHAVE}\r\n'), CHAVE)
+
+    def test_a_pasta_de_teste_nao_usa_a_credencial_do_app_instalado(self):
+        with patch.object(cofre, 'DATA_DIR', cofre.PASTA_APP_INSTALADO.resolve()):
+            instalado = cofre._alvo('gemini')
+        with patch.object(cofre, 'DATA_DIR', Path('C:/outra')):
+            self.assertNotEqual(cofre._alvo('gemini'), instalado)
+        self.assertEqual(instalado, 'Serial ClipPRO/gemini')
+
+    @unittest.skipUnless(os.name == 'nt', 'cofre do Windows')
+    def test_guardar_ler_trocar_e_apagar_no_windows(self):
+        nome = 'teste-' + uuid.uuid4().hex
+        self.addCleanup(cofre.apagar, nome)
+        self.assertIsNone(cofre.ler(nome))
+        cofre.guardar(nome, CHAVE)
+        self.assertEqual(cofre.ler(nome), CHAVE)
+        cofre.guardar(nome, 'k' * 1000)
+        self.assertEqual(cofre.ler(nome), 'k' * 1000)
+        cofre.apagar(nome)
+        self.assertIsNone(cofre.ler(nome))
+        cofre.apagar(nome)
+
+
+class EscolhaTests(unittest.TestCase):
+    def setUp(self):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        self.arquivo = Path(pasta.name) / 'config_ia.json'
+        for alvo, valor in ((ia, {'CONFIG_PATH': self.arquivo}),
+                            (curation.transcription, {'CACHE_DIR': Path(pasta.name) / 'cache'})):
+            troca = patch.multiple(alvo, **valor)
+            troca.start()
+            self.addCleanup(troca.stop)
+
+    def analisar(self):
+        segmentos = [{'id': f's{i:06d}', 'start': i * 10.0, 'end': i * 10.0 + 9, 'text': f'fala {i}'} for i in range(4)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            return curation.analisar_contexto({'duracao': 40, 'segmentos': segmentos}, 1, Execucao(), usar_cache=True)
+
+    def usar_gemini(self, responder):
+        ia.salvar(ia.ConfigIA(modelo='gemma4:12b', provedor='gemini'))
+        for alvo in (patch.object(ia.cofre, 'ler', return_value=CHAVE),
+                     patch.object(ia.provedores, 'ClienteCompativel', lambda *_: cliente_com(responder))):
+            alvo.start()
+            self.addCleanup(alvo.stop)
+
+    def test_config_antiga_continua_na_ia_local(self):
+        self.arquivo.write_text('{"modelo": "gemma4:12b"}', encoding='utf-8')
+        self.assertEqual((ia.carregar().provedor, ia.modelo(), ia.identificador()), ('ollama', 'gemma4:12b', 'gemma4:12b'))
+        with patch.object(ia.ollama, 'Client') as ollama:
+            self.assertIs(ia.cliente(timeout=180), ollama.return_value)
+        ollama.assert_called_once_with(timeout=180)
+
+    def test_provedor_desconhecido_volta_para_a_ia_local_sem_perder_o_modelo(self):
+        self.arquivo.write_text('{"modelo": "gemma4:12b", "provedor": "do-futuro"}', encoding='utf-8')
+        self.assertEqual((ia.carregar().provedor, ia.modelo()), ('ollama', 'gemma4:12b'))
+
+    def test_modelo_do_servico_nao_apaga_o_modelo_local(self):
+        ia.salvar(ia.ConfigIA(modelo='gemma4:12b', provedor='gemini'))
+        self.assertEqual(ia.modelo(), 'gemini-3.1-flash-lite')
+        ia.salvar(ia.carregar().model_copy(update={'modelos': {'gemini': 'gemini-3.5-flash-lite'}}))
+        self.assertEqual((ia.modelo(), ia.identificador()), ('gemini-3.5-flash-lite', 'gemini:gemini-3.5-flash-lite'))
+        self.assertEqual(ia.carregar().modelo, 'gemma4:12b')
+
+    def test_sem_chave_guardada_avisa_o_que_falta(self):
+        ia.salvar(ia.ConfigIA(provedor='gemini'))
+        with patch.object(ia.cofre, 'ler', return_value=None), self.assertRaises(ErroProvedor) as erro:
+            ia.cliente(timeout=5)
+        self.assertEqual(erro.exception.tipo, 'sem_chave')
+
+    def test_curadoria_usa_o_servico_e_guarda_num_cache_so_dele(self):
+        pedidos = []
+
+        def responder(pedido):
+            pedidos.append(json.loads(pedido.content))
+            return resposta_ok()
+        self.usar_gemini(responder)
+        relatorio = self.analisar()
+        self.assertEqual(relatorio['modelo'], 'gemini-3.1-flash-lite')
+        self.assertEqual(relatorio['resumo_curadoria']['situacao'], 'completa')
+        enviados = len(pedidos)
+        self.assertGreater(enviados, 0)
+        self.assertEqual(pedidos[0]['response_format']['json_schema']['schema'], curation.Resposta.model_json_schema())
+        self.analisar()
+        self.assertEqual(len(pedidos), enviados, 'a segunda análise vem do cache')
+        # Um modelo local com o mesmo nome não reaproveita a avaliação do serviço.
+        ia.salvar(ia.ConfigIA(modelo='gemini-3.1-flash-lite'))
+        with patch.object(curation.ollama, 'Client') as local:
+            local.return_value.chat.return_value = {'message': {'content': VAZIO}}
+            self.analisar()
+            local.return_value.chat.assert_called()
+
+    def test_servico_lotado_e_tentado_de_novo(self):
+        respostas = iter([httpx.Response(503)])
+        self.usar_gemini(lambda _: next(respostas, None) or resposta_ok())
+        with patch.object(curation, 'ESPERAS_NOVA_TENTATIVA', (0, 0)):
+            self.assertEqual(self.analisar()['resumo_curadoria']['falhas_tentadas'], 0)
+
+    def test_texto_para_publicar_mostra_a_frase_do_servico(self):
+        self.usar_gemini(lambda _: httpx.Response(401))
+        with patch.object(publicacao, 'fala_do_corte', return_value=('uma fala com mais de quatro palavras', '')), \
+                patch.dict('core.publicacao.estado_pipeline', {'executando': False}), \
+                self.assertRaises(ErroEsperado) as erro:
+            publicacao.sugerir('corte_1.mp4')
+        self.assertIn('Gemini', str(erro.exception))
+
+    def test_a_chave_nunca_vai_para_o_arquivo_de_configuracao(self):
+        ia.salvar(ia.ConfigIA(provedor='gemini'))
+        self.assertEqual(set(json.loads(self.arquivo.read_text(encoding='utf-8'))), {'modelo', 'provedor', 'modelos'})
+
+
+class ServicoNaApiTests(unittest.TestCase):
+    """Testar, guardar, trocar e remover a chave pela tela, com o serviço e o cofre falsos."""
+
+    def setUp(self):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        self.guardadas, self.respostas, self.pedidos = {}, [], []
+
+        def responder(pedido):
+            self.pedidos.append(pedido)
+            return self.respostas.pop(0) if self.respostas else resposta_ok()
+
+        def cliente(nome, endereco, chave, timeout):
+            return ClienteCompativel(nome, endereco, chave, timeout, httpx.MockTransport(responder))
+        for alvo in (patch.object(ia, 'CONFIG_PATH', Path(pasta.name) / 'config_ia.json'),
+                     patch.object(ia, 'memoria_gpu_gb', return_value=8.0),
+                     patch.object(ia, 'modelos_instalados', return_value=[{'nome': 'gemma4:12b', 'tamanho_gb': 8.0,
+                                                                          'parametros': '12B', 'quantizacao': 'Q4_K_M'}]),
+                     patch.object(ia.provedores, 'ClienteCompativel', cliente),
+                     patch.object(cofre, 'ler', self.guardadas.get),
+                     patch.object(cofre, 'guardar', self.guardadas.__setitem__),
+                     patch.object(cofre, 'apagar', lambda nome: self.guardadas.pop(nome, None)),
+                     patch.object(api_ia, 'ESPERA_NOVO_TESTE', 0)):
+            alvo.start()
+            self.addCleanup(alvo.stop)
+        ia.salvar(ia.ConfigIA(modelo='gemma4:12b'))
+        app = FastAPI()
+        app.include_router(api_ia.router, prefix='/api')
+        app.include_router(environment.router, prefix='/api')
+        self.client = TestClient(app)
+
+    def usar(self, modelo='gemini-3.1-flash-lite', provedor='gemini', **extra):
+        return self.client.put('/api/ia/servico', json={'provedor': provedor, 'modelo': modelo, **extra})
+
+    def test_chave_que_funciona_e_guardada_e_passa_a_valer(self):
+        resposta = self.usar(chave=f' {CHAVE} ')
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertNotIn(CHAVE, resposta.text)
+        self.assertEqual(resposta.json()['provedor'], 'gemini')
+        self.assertEqual(resposta.json()['servicos'][0]['chave_final'], CHAVE[-4:])
+        self.assertEqual(self.guardadas, {'gemini': CHAVE})
+        self.assertEqual(self.client.get('/api/ia/estado').json(),
+                         {'servico': 'Gemini', 'modelo': 'gemini-3.1-flash-lite', 'chave_guardada': True})
+
+    def test_chave_recusada_nao_troca_nada(self):
+        self.guardadas['gemini'] = 'chave-antiga-que-funciona'
+        self.respostas = [httpx.Response(400, text='Please pass a valid API key')]
+        resposta = self.usar(chave=CHAVE)
+        self.assertEqual(resposta.status_code, 422)
+        self.assertNotIn(CHAVE, resposta.text)
+        self.assertEqual(self.guardadas, {'gemini': 'chave-antiga-que-funciona'})
+        self.assertEqual(ia.carregar().provedor, ia.LOCAL)
+
+    def test_modelo_que_nao_respeita_o_formato_e_recusado(self):
+        self.respostas = [resposta_ok('Claro! Aqui estão os momentos:')]
+        self.assertEqual(self.usar(chave=CHAVE).status_code, 422)
+        self.assertEqual(self.guardadas, {})
+
+    def test_servico_lotado_ganha_uma_segunda_tentativa(self):
+        self.respostas = [httpx.Response(503)]
+        self.assertEqual(self.usar(chave=CHAVE).status_code, 200)
+        self.respostas = [httpx.Response(503), httpx.Response(503)]
+        self.assertEqual(self.usar().status_code, 503)
+
+    def test_trocar_so_o_modelo_usa_a_chave_guardada(self):
+        self.assertEqual(self.usar().status_code, 422, 'sem chave nenhuma')
+        self.guardadas['gemini'] = CHAVE
+        self.assertEqual(self.usar('gemini-3.5-flash-lite').status_code, 200)
+        self.assertEqual(self.pedidos[-1].headers['authorization'], f'Bearer {CHAVE}')
+        self.assertEqual(ia.modelo(), 'gemini-3.5-flash-lite')
+
+    def test_pedido_invalido_nao_chega_ao_servico_nem_devolve_a_chave(self):
+        for extra in ({'modelo': 'outro'}, {'provedor': 'do-futuro'}, {'chave': 'com espaço no meio dela'}, {'chave': [CHAVE]}):
+            with self.subTest(extra=extra):
+                resposta = self.usar(**{'chave': CHAVE, **extra})
+                self.assertEqual(resposta.status_code, 422)
+        self.assertEqual((self.pedidos, self.guardadas), ([], {}))
+
+    def test_remover_a_chave_volta_para_a_ia_local(self):
+        self.usar(chave=CHAVE)
+        resposta = self.client.delete('/api/ia/servico/gemini')
+        self.assertEqual((resposta.status_code, resposta.json()['provedor'], self.guardadas), (200, 'ollama', {}))
+        self.assertEqual(ia.modelo(), 'gemma4:12b')
+        self.assertEqual(self.client.delete('/api/ia/servico/do-futuro').status_code, 422)
+
+    def test_escolher_um_modelo_local_mantem_a_chave(self):
+        self.usar(chave=CHAVE)
+        self.assertEqual(self.client.put('/api/ia', json={'modelo': 'gemma4:12b'}).json()['provedor'], 'ollama')
+        self.assertEqual(self.guardadas, {'gemini': CHAVE})
+
+    def test_dependencias_e_diagnostico_dizem_se_ha_chave_sem_mostrar_nada_dela(self):
+        self.usar(chave=CHAVE)
+        ambiente = self.client.get('/api/ambiente').json()['dependencias']
+        self.assertIn('Gemini', ' '.join(ambiente))
+        texto = diagnostico.gerar()
+        self.assertIn('Gemini API key, saved', texto)
+        for trecho in (CHAVE, CHAVE[-4:]):
+            self.assertNotIn(trecho, texto + json.dumps(ambiente))
+
+    def test_conferencia_antes_de_gerar_para_so_no_que_nao_passa_sozinho(self):
+        self.usar(chave=CHAVE)
+        self.respostas = [httpx.Response(503)]
+        curation.conferir_servico(Execucao())
+        self.respostas = [httpx.Response(401)]
+        with self.assertRaises(ErroProvedor) as erro:
+            curation.conferir_servico(Execucao())
+        self.assertEqual(erro.exception.tipo, 'chave')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -27,7 +27,8 @@ from core.planos import segmentos_do_corte
 from core.review import guardar as guardar_base_revisao
 from core.curation_status import verificar_ollama, mensagem_conclusao
 from core.encoders import renderizar, medir_volume, args_audio
-from core.ia import modelo as modelo_ia
+from core.curation import conferir_servico
+from core.ia import modelo as modelo_ia, servico as servico_ia
 from core.erros import ErroEsperado, ErroFFmpeg
 from core import cores, registro
 from core.audio import medir_duracao
@@ -369,10 +370,15 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
             # Trechos marcados à mão: a IA não escolhe nada, então o Ollama nem precisa estar aberto.
             registro.atividade('pipeline', f'[Manual] {len(trechos or [])} trecho(s) marcado(s); curadoria da IA desligada.')
         else:
-            modelo_llm = modelo_ia()
-            atualizar_estado(tr('status.verificando_ollama', modelo=modelo_llm), 1, 1)
-            verificar_ollama(execucao, modelo_llm)
-            registro.atividade('ia', f'[Curadoria] Ollama respondeu e {modelo_llm} está instalado. Iniciando preparação da mídia.')
+            modelo_llm, servico = modelo_ia(), servico_ia()
+            if servico:
+                atualizar_estado(tr('status.verificando_servico', nome=servico, modelo=modelo_llm), 1, 1)
+                conferir_servico(execucao)
+                registro.atividade('ia', f'[Curadoria] {servico} em uso por API Key, modelo {modelo_llm}. Iniciando preparação da mídia.')
+            else:
+                atualizar_estado(tr('status.verificando_ollama', modelo=modelo_llm), 1, 1)
+                verificar_ollama(execucao, modelo_llm)
+                registro.atividade('ia', f'[Curadoria] Ollama respondeu e {modelo_llm} está instalado. Iniciando preparação da mídia.')
         # Rascunhos existentes permanecem disponíveis até exclusão explícita.
         # -------------------------------------------------------------
         # PASSO 1: Obtenção inteligente (Áudio leve para YT / CDN / Local)

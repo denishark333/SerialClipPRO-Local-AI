@@ -1,4 +1,4 @@
-"""Modelo de IA local (Ollama) usado na curadoria, escolhido pelo usuário.
+"""IA usada na curadoria, escolhida pelo usuário: um modelo local do Ollama (padrão) ou um serviço por API Key.
 
 O padrão é o llama3.1, o mais leve. O instalador baixa os modelos marcados e
 grava aqui o mais forte entre eles. Qualquer modelo já instalado no Ollama pode
@@ -12,19 +12,35 @@ import threading
 import uuid
 
 import httpx
-from pydantic import BaseModel, Field
+import ollama
+from pydantic import BaseModel, Field, field_validator
 
+from core import cofre, provedores, registro
 from core.config import DATA_DIR
 from core.textos import tr
 
 PADRAO = "llama3.1"
+LOCAL = "ollama"
 CONFIG_PATH = DATA_DIR / "config_ia.json"
 URL_OLLAMA = "http://127.0.0.1:11434"
 _lock = threading.Lock()
 
 
-class ConfigIA(BaseModel):
+class ModeloLocal(BaseModel):
     modelo: str = Field(default=PADRAO, min_length=1, max_length=200, pattern=r"^[A-Za-z0-9._:/-]+$")
+
+
+class ConfigIA(ModeloLocal):
+    """``modelo`` é sempre o local: usar uma API Key não faz esquecer o modelo do Ollama."""
+    provedor: str = LOCAL
+    #: Modelo escolhido em cada serviço por API Key. A chave fica no cofre do Windows, nunca aqui.
+    modelos: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("provedor")
+    @classmethod
+    def _provedor_conhecido(cls, valor):
+        # Arquivo de uma versão mais nova: segue com a IA local, sem perder o modelo escolhido.
+        return valor if valor in provedores.PROVEDORES else LOCAL
 
 
 def carregar():
@@ -35,9 +51,63 @@ def carregar():
             return ConfigIA()
 
 
+def _modelo_de(config):
+    if config.provedor == LOCAL:
+        return config.modelo
+    return config.modelos.get(config.provedor) or next(iter(provedores.PROVEDORES[config.provedor]["modelos"]))
+
+
 def modelo():
-    """Nome do modelo configurado para a curadoria."""
-    return carregar().modelo
+    """Nome do modelo em uso, local ou do serviço escolhido."""
+    return _modelo_de(carregar())
+
+
+def servico():
+    """Nome do serviço por API Key em uso ("Gemini"), ou None com a IA local."""
+    return provedores.PROVEDORES.get(carregar().provedor, {}).get("nome")
+
+
+def final_da_chave(provedor):
+    """Os 4 últimos caracteres da chave guardada, só para a pessoa reconhecê-la; None sem chave."""
+    try:
+        chave = cofre.ler(provedor)
+    except cofre.ErroCofre as erro:
+        registro.aviso("ia", str(erro))
+        return None
+    return chave[-4:] if chave else None
+
+
+def descrever_servicos():
+    """Os serviços por API Key para a tela: modelos, o escolhido em cada um e o final da chave."""
+    config = carregar()
+    return [{"id": id_servico, "nome": dados["nome"], "chave_final": final_da_chave(id_servico),
+             "modelo": config.modelos.get(id_servico) or next(iter(dados["modelos"])),
+             "modelos": [{"id": id_modelo, "nome": nome, "perfil": tr(f"modelo.perfil.{perfil}"),
+                          "descricao": tr(f"modelo.{id_modelo}")}
+                         for id_modelo, (nome, perfil) in dados["modelos"].items()]}
+            for id_servico, dados in provedores.PROVEDORES.items()]
+
+
+def identificador():
+    """O modelo em uso para a chave do cache: o mesmo nome em outro serviço é outra avaliação."""
+    config = carregar()
+    nome = _modelo_de(config)
+    return nome if config.provedor == LOCAL else f"{config.provedor}:{nome}"
+
+
+def cliente(timeout, **opcoes_ollama):
+    """Cliente da IA em uso: o do Ollama ou o do serviço por API Key, com o mesmo ``chat``."""
+    provedor = carregar().provedor
+    if provedor == LOCAL:
+        return ollama.Client(timeout=timeout, **opcoes_ollama)
+    return cliente_do_servico(provedor, cofre.ler(provedor), timeout)
+
+
+def cliente_do_servico(provedor, chave, timeout):
+    dados = provedores.PROVEDORES[provedor]
+    if not chave:
+        raise provedores.ErroProvedor("sem_chave", dados["nome"])
+    return provedores.ClienteCompativel(dados["nome"], dados["endereco"], chave, timeout)
 
 
 def salvar(config):

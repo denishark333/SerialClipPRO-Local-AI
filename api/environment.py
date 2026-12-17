@@ -24,7 +24,10 @@ def ambiente():
             checks[command] = tr('ambiente.disponivel') if result.returncode == 0 else tr('ambiente.falha')
         except (OSError, subprocess.TimeoutExpired):
             checks[command] = tr('ambiente.falha')
-    modelo = ia.modelo()
+    modelo, servico = ia.carregar().modelo, ia.servico()
+    if servico:
+        guardada = ia.final_da_chave(ia.carregar().provedor)
+        checks[tr('ambiente.chave_servico', nome=servico)] = tr('ambiente.chave_guardada' if guardada else 'ambiente.chave_ausente')
     try:
         instalados = ia.modelos_instalados()
         checks['ollama'] = tr('ambiente.disponivel')

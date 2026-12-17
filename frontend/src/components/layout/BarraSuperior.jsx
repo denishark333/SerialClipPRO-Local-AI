@@ -13,7 +13,9 @@ export function BarraSuperior({ estadoOllama = null, abrirHardware }) {
   const [atualizacaoAberta, setAtualizacaoAberta] = useState(false);
   const novaVersao = useNovaVersao();
   const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
-  const modeloAusente = estadoOllama === 'modeloAusente';
+  const modeloAusente = estadoOllama === 'modeloAusente' || estadoOllama === 'semChave';
+  const ativo = estadoOllama === 'ativo' || estadoOllama === 'chaveAtiva';
+  const texto = { ativo: 'motorAtivo', chaveAtiva: 'motorPorChave', semChave: 'motorSemChave' }[estadoOllama];
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[#1b1528] bg-[#0a0712] px-4">
       <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-[#b3ff33] via-[#9333ea] to-[#00ffff] p-[2px]">
@@ -40,8 +42,8 @@ export function BarraSuperior({ estadoOllama = null, abrirHardware }) {
       {/* O estado da IA leva aos Primeiros Passos: modelo, hardware e dependências. */}
       <button type="button" onClick={abrirHardware} title={t('compacto.verHardware')}
         className={`flex items-center gap-2 rounded-full border border-transparent px-2.5 py-1 font-mono text-xs transition-colors hover:border-[#1b1528] hover:bg-[#0e0a1a] focus-visible:outline-2 focus-visible:outline-cyan-400 ${modeloAusente ? 'text-amber-300' : indisponivel ? 'text-red-300' : 'text-slate-300'}`}>
-        <span className={`h-2 w-2 rounded-full ${estadoOllama === 'ativo' ? 'animate-pulse bg-[#b3ff33]' : modeloAusente ? 'bg-amber-400' : indisponivel ? 'bg-red-500' : 'bg-slate-500'}`} />
-        <span role="status">{t(estadoOllama === 'ativo' ? 'cabecalho.motorAtivo' : indisponivel ? 'cabecalho.motorIndisponivel' : 'cabecalho.motorVerificando')}</span>
+        <span className={`h-2 w-2 rounded-full ${ativo ? 'animate-pulse bg-[#b3ff33]' : modeloAusente ? 'bg-amber-400' : indisponivel ? 'bg-red-500' : 'bg-slate-500'}`} />
+        <span role="status">{t(texto ? `cabecalho.${texto}` : indisponivel ? 'cabecalho.motorIndisponivel' : 'cabecalho.motorVerificando')}</span>
       </button>
       <SeletorIdioma />
       <Notificacao />
