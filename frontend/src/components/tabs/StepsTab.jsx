@@ -6,19 +6,21 @@ import { PainelHardware } from '../pipeline/PainelHardware';
 import { avisarMudancaDaIA } from '../../useEstadoOllama';
 import { IaPorChave } from './IaPorChave';
 import { IaPorConta } from './IaPorConta';
+import { EnderecoProprio, PROPRIO } from './EnderecoProprio';
 import { CHIP, LinhaModelo } from './LinhaModelo';
 
 // Os dois cartões do topo seguem o mesmo molde: título, ações e notas retráteis.
 const CARTAO = 'bg-card border border-linha p-5 rounded-xl text-sm flex flex-col gap-3';
 const NOTAS = 'text-slate-400 border border-linha rounded-lg p-3';
 
-const ABAS = ['local', 'chave', 'conta'];
-/** A aba de cada provedor: a IA local, a conta do ChatGPT ou um serviço por API Key. */
-const abaDe = provedor => (!provedor || provedor === 'ollama' ? 'local' : provedor === 'chatgpt' ? 'conta' : 'chave');
+const ABAS = ['local', 'chave', 'conta', 'avancado'];
+/** A aba de cada provedor: a IA local, a conta do ChatGPT, o endereço próprio (Avançado) ou um serviço por API Key. */
+const abaDe = provedor => (!provedor || provedor === 'ollama' ? 'local' : provedor === 'chatgpt' ? 'conta'
+  : provedor === PROPRIO ? 'avancado' : 'chave');
 
 /**
- * As IAs possíveis da curadoria, no mesmo card: a local (Ollama), a do serviço por API Key e a da conta do
- * ChatGPT. Abrir uma aba já usa aquela IA; por isso as setas do teclado só levam o foco, e Enter abre.
+ * As IAs possíveis da curadoria, no mesmo card: a local (Ollama), a do serviço por API Key, a da conta do
+ * ChatGPT e, em Avançado, a de um endereço próprio. Abrir uma aba já usa aquela IA; por isso as setas do teclado só levam o foco, e Enter abre.
  */
 function AbasIA({ aba, onAba, emUso }) {
   const { t } = useI18n();
@@ -31,7 +33,7 @@ function AbasIA({ aba, onAba, emUso }) {
   }
   return (
     <div role="tablist" aria-label={t('passos.modeloTitulo')} onKeyDown={teclado}
-      className="grid grid-cols-3 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
+      className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
       {ABAS.map(id => {
         const ativa = aba === id;
         return <button key={id} id={`aba-ia-${id}`} type="button" role="tab" aria-selected={ativa} aria-controls={`painel-ia-${id}`}
@@ -95,10 +97,12 @@ function ModelCard() {
     setAba(id); setErroTroca(''); setMensagem('');
     filaRef.current = filaRef.current.then(async () => {
       const dados = atualRef.current;
-      // Com chave em mais de um serviço, volta o último usado.
-      const comChave = (dados?.servicos || []).filter(s => s.chave_final);
+      // Com chave em mais de um serviço, volta o último usado. O endereço próprio vale só na aba Avançado.
+      const servicos = dados?.servicos || [];
+      const comChave = servicos.filter(s => s.chave_final && s.id !== PROPRIO);
       const provedor = { local: 'ollama', chave: (comChave.find(s => s.id === dados.servico_chave) || comChave[0])?.id,
-        conta: dados?.chatgpt?.conectado && dados.chatgpt.id }[id];
+        conta: dados?.chatgpt?.conectado && dados.chatgpt.id,
+        avancado: servicos.find(s => s.id === PROPRIO && s.endereco)?.id }[id];
       if (!dados || !provedor || provedor === dados.provedor) return;
       try {
         const novo = await (await apiFetch('/ia/provedor', {
@@ -128,6 +132,8 @@ function ModelCard() {
   }
 
   const instalados = info?.instalados || [];
+  const porChave = (info?.servicos || []).filter(s => s.id !== PROPRIO);
+  const proprio = info?.servicos?.find(s => s.id === PROPRIO);
   const selecionado = instalados.find(m => m.id === escolhido);
   const atual = instalados.find(m => m.id === info?.modelo_id);
   const abaEmUso = abaDe(info?.provedor);
@@ -160,8 +166,12 @@ function ModelCard() {
       <p role="alert" className="text-amber-400 empty:hidden">{erroTroca}</p>
       <div className="grid">
         <PainelIA id="chave" aba={aba}>
-          {info?.servicos?.length > 0 && <IaPorChave servicos={info.servicos} inicial={info.servico_chave} provedor={info.provedor}
+          {porChave.length > 0 && <IaPorChave servicos={porChave} inicial={info.servico_chave} provedor={info.provedor}
             onMudou={dados => { setAba('chave'); setInfo(dados); setMensagem(''); avisarMudancaDaIA(); }} />}
+        </PainelIA>
+        <PainelIA id="avancado" aba={aba}>
+          {proprio && <EnderecoProprio servico={proprio} emUso={info.provedor === PROPRIO}
+            onMudou={dados => { setAba('avancado'); setInfo(dados); setMensagem(''); avisarMudancaDaIA(); }} />}
         </PainelIA>
         <PainelIA id="conta" aba={aba}>
           {info?.chatgpt && <IaPorConta conta={info.chatgpt} emUso={info.provedor === info.chatgpt.id}

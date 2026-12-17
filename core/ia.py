@@ -37,6 +37,8 @@ class ConfigIA(ModeloLocal):
     modelos: dict[str, str] = Field(default_factory=dict)
     #: O último serviço por API Key usado: com chave em mais de um, é ele que volta ao abrir a aba.
     servico_chave: str = ""
+    #: Endereço do serviço "personalizado" (opção avançada), gravado só depois de passar no teste.
+    endereco: str = Field(default="", max_length=300)
 
     @field_validator("provedor")
     @classmethod
@@ -55,6 +57,8 @@ def carregar():
 
 def _modelo_do_servico(config, provedor):
     """O modelo escolhido no serviço, ou o primeiro que ele oferece ("" na conta ainda sem login)."""
+    if personalizado(provedor):
+        return config.modelos.get(provedor, "")
     if not por_conta(provedor):
         return config.modelos.get(provedor) or next(iter(provedores.PROVEDORES[provedor]["modelos"]))
     oferecidos = [m["id"] for m in chatgpt.modelos()]
@@ -73,7 +77,20 @@ def modelo():
 
 def servico():
     """Nome do serviço em uso, por API Key ou conta ("Gemini", "ChatGPT"), ou None com a IA local."""
-    return provedores.PROVEDORES.get(carregar().provedor, {}).get("nome")
+    config = carregar()
+    return nome_do_servico(config.provedor, config)
+
+
+def nome_do_servico(provedor, config=None):
+    """O nome nas mensagens; no endereço personalizado, o servidor e a porta dele."""
+    if personalizado(provedor):
+        return provedores.nome_do_endereco((config or carregar()).endereco)
+    return provedores.PROVEDORES.get(provedor, {}).get("nome")
+
+
+def personalizado(provedor):
+    """Se é o endereço informado pela própria pessoa (opção avançada), com chave opcional."""
+    return bool(provedores.PROVEDORES.get(provedor, {}).get("personalizado"))
 
 
 def por_conta(provedor):
@@ -82,7 +99,13 @@ def por_conta(provedor):
 
 
 def pronto(provedor):
-    """Se há chave guardada ou conta conectada neste PC. Não chama o serviço."""
+    """Se há chave guardada ou conta conectada neste PC. Não chama o serviço.
+
+    No endereço personalizado a chave é opcional: basta o endereço que passou no teste.
+    """
+    if personalizado(provedor):
+        config = carregar()
+        return bool(config.endereco and config.modelos.get(provedor))
     return chatgpt.conectado() if por_conta(provedor) else bool(final_da_chave(provedor))
 
 
@@ -106,8 +129,9 @@ def usar_provedor(config, provedor, **mudancas):
 def descrever_servicos():
     """Os serviços por API Key para a tela: modelos, o escolhido em cada um e o final da chave."""
     config = carregar()
-    return [{"id": id_servico, "nome": dados["nome"], "chave_final": final_da_chave(id_servico),
+    return [{"id": id_servico, "nome": nome_do_servico(id_servico, config), "chave_final": final_da_chave(id_servico),
              "modelo": _modelo_do_servico(config, id_servico),
+             **({"personalizado": True, "endereco": config.endereco} if personalizado(id_servico) else {}),
              "modelos": [{"id": id_modelo, "nome": nome, "perfil": tr(f"modelo.perfil.{perfil}"),
                           "descricao": tr(f"modelo.{id_modelo}")}
                          for id_modelo, (nome, perfil) in dados["modelos"].items()]}
@@ -141,10 +165,16 @@ def cliente(timeout, **opcoes_ollama):
     return cliente_do_servico(provedor, None if por_conta(provedor) else cofre.ler(provedor), timeout)
 
 
-def cliente_do_servico(provedor, chave, timeout):
+def cliente_do_servico(provedor, chave, timeout, endereco=None):
+    """``endereco`` só vale no personalizado, para testar um endereço ainda não gravado."""
     if por_conta(provedor):
         return chatgpt.Cliente(timeout)
     dados = provedores.PROVEDORES[provedor]
+    if personalizado(provedor):
+        endereco = endereco or carregar().endereco
+        if not endereco:
+            raise provedores.ErroProvedor("sem_endereco", nome_do_servico(provedor))
+        return provedores.ClienteCompativel(provedores.nome_do_endereco(endereco), endereco, chave, timeout, proprio=True)
     if not chave:
         raise provedores.ErroProvedor("sem_chave", dados["nome"])
     return provedores.ClienteCompativel(dados["nome"], dados["endereco"], chave, timeout, extra=dados.get("extra"),

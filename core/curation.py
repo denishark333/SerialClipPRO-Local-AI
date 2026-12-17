@@ -141,17 +141,18 @@ def _pedido_de_teste(cliente, modelo):
                         messages=[{"role": "user", "content": "Teste de conexão. Responda no schema com a lista momentos vazia."}])
 
 
-def testar_servico(provedor, modelo, chave=None):
+def testar_servico(provedor, modelo, chave=None, endereco=None):
     """Levanta ErroProvedor se o serviço não serve para a curadoria.
 
     Um modelo que não respeita o formato é recusado aqui, e não no meio de uma geração.
     """
-    with ia.cliente_do_servico(provedor, chave, timeout=40) as cliente:
+    with ia.cliente_do_servico(provedor, chave, timeout=40, endereco=endereco) as cliente:
         resposta = _pedido_de_teste(cliente, modelo)
+        nome = getattr(cliente, "nome", None) or PROVEDORES[provedor]["nome"]
     try:
         Resposta.model_validate_json(resposta["message"]["content"])
     except ValueError as erro:
-        raise ErroProvedor("formato", PROVEDORES[provedor]["nome"], modelo) from erro
+        raise ErroProvedor("formato", nome, modelo) from erro
 
 
 def _conferir(teste, execucao):

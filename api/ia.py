@@ -4,9 +4,10 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, SecretStr
 
-from core import chatgpt, cofre, ia, registro
+from core import chatgpt, cofre, ia, provedores, registro
 from core.config import estado_lock, estado_pipeline
 from core.curation import testar_servico
+from core.erros import ErroEsperado
 from core.provedores import PROVEDORES, ErroProvedor
 from core.textos import tr
 
@@ -19,9 +20,18 @@ _login = {'entrada': None}
 
 
 class EscolhaServico(BaseModel):
-    """Sem ``chave``, vale a que já está guardada. SecretStr: um erro de validação não devolve a chave."""
+    """Sem ``chave``, vale a que já está guardada. SecretStr: um erro de validação não devolve a chave.
+
+    ``endereco`` só no personalizado; nele o modelo é o nome que o serviço usa, digitado ou escolhido da lista.
+    """
     provedor: str
     modelo: str
+    chave: SecretStr | None = None
+    endereco: str | None = None
+
+
+class EnderecoProprio(BaseModel):
+    endereco: str
     chave: SecretStr | None = None
 
 
@@ -105,32 +115,46 @@ def alternar(escolha: EscolhaProvedor):
         if escolha.provedor not in PROVEDORES:
             raise HTTPException(422, tr('provedor.desconhecido'))
         if not ia.pronto(escolha.provedor):
-            falta = 'provedor.login' if ia.por_conta(escolha.provedor) else 'provedor.sem_chave'
+            falta = ('provedor.login' if ia.por_conta(escolha.provedor) else 'provedor.sem_endereco'
+                     if ia.personalizado(escolha.provedor) else 'provedor.sem_chave')
             raise HTTPException(422, tr(falta, nome=PROVEDORES[escolha.provedor]['nome']))
     ia.salvar(ia.usar_provedor(ia.carregar(), escolha.provedor))
     return obter()
 
 
-def _testar(provedor, modelo, chave=None):
+def _testar(provedor, modelo, chave=None, endereco=None):
     try:
-        testar_servico(provedor, modelo, chave)
+        testar_servico(provedor, modelo, chave, endereco)
     except ErroProvedor as erro:
         if erro.tipo != 'lotado':
             raise
         time.sleep(ESPERA_NOVO_TESTE)
-        testar_servico(provedor, modelo, chave)
+        testar_servico(provedor, modelo, chave, endereco)
+
+
+def _chave_digitada(chave):
+    try:
+        return cofre.limpar(chave.get_secret_value()) if chave else None
+    except ValueError as erro:
+        raise HTTPException(422, tr('provedor.chave_formato')) from erro
+
+
+def _endereco(texto):
+    try:
+        return provedores.normalizar_endereco(texto)
+    except ErroEsperado as erro:
+        raise HTTPException(422, str(erro)) from erro
 
 
 @router.put('/servico')
 def usar_servico(escolha: EscolhaServico):
     """Testa a chave com o modelo escolhido; só o que funcionou é guardado e passa a valer."""
     _recusar_durante_geracao()
+    if ia.personalizado(escolha.provedor):
+        return _usar_endereco_proprio(escolha)
     if escolha.modelo not in PROVEDORES.get(escolha.provedor, {}).get('modelos', ()):
         raise HTTPException(422, tr('provedor.desconhecido'))
-    try:
-        nova = cofre.limpar(escolha.chave.get_secret_value()) if escolha.chave else None
-    except ValueError as erro:
-        raise HTTPException(422, tr('provedor.chave_formato')) from erro
+    nova = _chave_digitada(escolha.chave)
     try:
         _testar(escolha.provedor, escolha.modelo, nova or cofre.ler(escolha.provedor))
         if nova:
@@ -143,9 +167,53 @@ def usar_servico(escolha: EscolhaServico):
     return _ativar(escolha.provedor, escolha.modelo)
 
 
-def _ativar(provedor, modelo):
+def _usar_endereco_proprio(escolha):
+    """Testa o endereço, o modelo e a chave (opcional) juntos; só o que respondeu fica guardado.
+
+    Sem chave digitada, vale a guardada, se houver. A chave antiga só é usada no mesmo endereço:
+    nunca vai para um servidor novo sem a pessoa colar de novo.
+    """
+    modelo = escolha.modelo.strip()
+    if not modelo or len(modelo) > 200 or any(c.isspace() for c in modelo):
+        raise HTTPException(422, tr('provedor.modelo_invalido'))
+    endereco = _endereco(escolha.endereco)
+    nova = _chave_digitada(escolha.chave)
+    try:
+        mesmo_endereco = endereco == ia.carregar().endereco
+        chave = nova or (cofre.ler(escolha.provedor) if mesmo_endereco else None)
+        _testar(escolha.provedor, modelo, chave, endereco)
+        if nova:
+            cofre.guardar(escolha.provedor, nova)
+        elif not mesmo_endereco:
+            cofre.apagar(escolha.provedor)
+    except ErroProvedor as erro:
+        raise HTTPException(503 if erro.passageira else 422, str(erro)) from erro
+    except cofre.ErroCofre as erro:
+        registro.aviso('ia', str(erro))
+        raise HTTPException(500, tr('provedor.cofre')) from erro
+    return _ativar(escolha.provedor, modelo, endereco=endereco)
+
+
+@router.post('/personalizado/modelos')
+def modelos_do_endereco(pedido: EnderecoProprio):
+    """Os modelos que o endereço lista, para a pessoa escolher sem digitar. Não muda nada no app."""
+    endereco = _endereco(pedido.endereco)
+    chave = _chave_digitada(pedido.chave)
+    try:
+        if not chave and endereco == ia.carregar().endereco:
+            chave = cofre.ler('personalizado')
+        with ia.cliente_do_servico('personalizado', chave, timeout=15, endereco=endereco) as cliente:
+            return {'modelos': cliente.modelos()}
+    except ErroProvedor as erro:
+        raise HTTPException(503 if erro.passageira else 422, str(erro)) from erro
+    except cofre.ErroCofre as erro:
+        registro.aviso('ia', str(erro))
+        raise HTTPException(500, tr('provedor.cofre')) from erro
+
+
+def _ativar(provedor, modelo, **mudancas):
     config = ia.carregar()
-    ia.salvar(ia.usar_provedor(config, provedor, modelos={**config.modelos, provedor: modelo}))
+    ia.salvar(ia.usar_provedor(config, provedor, modelos={**config.modelos, provedor: modelo}, **mudancas))
     return obter()
 
 
@@ -213,4 +281,9 @@ def remover_chave(provedor: str):
     except cofre.ErroCofre as erro:
         registro.aviso('ia', str(erro))
         raise HTTPException(500, tr('provedor.cofre')) from erro
+    if ia.personalizado(provedor):
+        # No personalizado, remover esquece tudo: endereço, modelo e chave.
+        config = ia.carregar()
+        modelos = {k: v for k, v in config.modelos.items() if k != provedor}
+        ia.salvar(config.model_copy(update={'endereco': '', 'modelos': modelos}))
     return _voltar_para_local(provedor)

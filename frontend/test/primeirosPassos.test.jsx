@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { StepsTab } from '../src/components/tabs/StepsTab';
 import { renderizar, simularNavegador, t } from './telas';
 
@@ -345,13 +345,117 @@ describe('Primeiros Passos: IA por API Key', () => {
     fireEvent.keyDown(aba('chave'), { key: 'ArrowRight' });
     expect(document.activeElement).toBe(aba('conta'));
     fireEvent.keyDown(aba('conta'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(aba('avancado'));
+    fireEvent.keyDown(aba('avancado'), { key: 'ArrowRight' });
     expect(document.activeElement).toBe(aba('local'));
     fireEvent.keyDown(aba('local'), { key: 'ArrowLeft' });
-    expect(document.activeElement).toBe(aba('conta'));
+    expect(document.activeElement).toBe(aba('avancado'));
     expect(trocas(pedidos)).toEqual([]);
     fireEvent.click(aba('local'));
     expect((await screen.findByRole('alert')).textContent).toBe('Há uma geração em andamento');
     expect(aba('chave').textContent).toContain(t('passos.emUsoCurto'));
+  });
+});
+
+describe('Primeiros Passos: endereço próprio (avançado)', () => {
+  const GEMINI = { id: 'gemini', nome: 'Gemini', chave_final: null, modelo: 'g-31', modelos: [
+    { id: 'g-31', nome: 'Gemini 3.1', perfil: 'Recomendado', descricao: 'Bons cortes.' }] };
+  const VAZIO = { id: 'personalizado', nome: 'Endpoint', personalizado: true, endereco: '', modelo: '', chave_final: null, modelos: [] };
+  const aba = id => screen.getByRole('tab', { name: new RegExp(t(`passos.abasIA.${id}`)) });
+  const campo = nome => screen.getByLabelText(t(`passos.chave.proprio.${nome}`));
+
+  /** Backend falso: o PUT grava o endereço, o POST lista os modelos e o DELETE esquece tudo. */
+  function backendProprio({ guardado = null, emUso = false, erro = null } = {}) {
+    let atual = { ...IA, provedor: emUso ? 'personalizado' : 'ollama', servicos: [GEMINI, guardado || VAZIO],
+      servico_chave: emUso ? 'personalizado' : '' };
+    const pedidos = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, { method = 'GET', body } = {}) => {
+      const caminho = String(url).replace(/^\/api/, '');
+      if (method !== 'GET') pedidos.push({ metodo: method, caminho, corpo: body && JSON.parse(body) });
+      if (method !== 'GET' && erro) return { ok: false, status: 503, json: async () => ({ detail: erro }) };
+      if (caminho === '/ia/personalizado/modelos') return { ok: true, status: 200, json: async () => ({ modelos: ['cc/claude', 'kr/minimax'] }) };
+      if (caminho === '/ia/provedor') atual = { ...atual, provedor: JSON.parse(body).provedor };
+      else if (method === 'PUT') {
+        const { modelo, endereco, chave } = JSON.parse(body);
+        atual = { ...atual, provedor: 'personalizado', servicos: [GEMINI, { ...VAZIO, nome: 'localhost:20128', endereco, modelo, chave_final: chave ? chave.slice(-4) : null }] };
+      }
+      if (method === 'DELETE') atual = { ...atual, provedor: 'ollama', servicos: [GEMINI, VAZIO] };
+      return { ok: true, status: 200, json: async () => atual };
+    }));
+    return pedidos;
+  }
+
+  it('fica numa aba própria, a última, e a API Key continua só com os serviços', async () => {
+    const pedidos = backendProprio();
+    renderizar(<StepsTab />);
+    await waitFor(() => expect(marcada()).toBeTruthy());
+    expect(screen.getAllByRole('tab').map(a => a.id)).toEqual(['aba-ia-local', 'aba-ia-chave', 'aba-ia-conta', 'aba-ia-avancado']);
+    fireEvent.click(aba('chave'));
+    expect(screen.queryByRole('radio', { name: new RegExp(t('passos.chave.proprio.nome')) })).toBeNull();
+    fireEvent.click(aba('avancado'));
+    expect(campo('endereco')).toBeTruthy();
+    expect(screen.getByText(t('passos.chave.proprio.aviso'))).toBeTruthy();
+    await Promise.resolve();
+    expect(pedidos, 'sem endereço guardado, abrir a aba não troca a IA').toEqual([]);
+  });
+
+  it('busca os modelos, testa sem chave e passa a valer', async () => {
+    const pedidos = backendProprio();
+    renderizar(<StepsTab />);
+    await waitFor(() => expect(marcada()).toBeTruthy());
+    fireEvent.click(aba('avancado'));
+    const testar = () => fireEvent.click(within(document.getElementById('painel-ia-avancado')).getByRole('button', { name: t('passos.chave.testar') }));
+    testar();
+    expect(screen.getByText(t('passos.chave.proprio.falta.endereco'))).toBeTruthy();
+    fireEvent.change(campo('endereco'), { target: { value: 'http://localhost:20128/v1' } });
+    fireEvent.click(screen.getByRole('button', { name: t('passos.chave.proprio.buscar') }));
+    expect(await screen.findByText(t('passos.chave.proprio.achados', { n: 2 }))).toBeTruthy();
+    const opcoes = () => screen.queryAllByRole('option').map(o => o.textContent);
+    expect(opcoes()).toEqual(['cc/claude', 'kr/minimax']);
+    fireEvent.click(screen.getByRole('option', { name: 'kr/minimax' }));
+    expect((campo('modelo').value)).toBe('kr/minimax');
+    expect(opcoes()).toEqual([]);
+    fireEvent.change(campo('modelo'), { target: { value: 'cla' } });
+    expect(opcoes(), 'digitar filtra a lista').toEqual(['cc/claude']);
+    fireEvent.keyDown(campo('modelo'), { key: 'ArrowDown' });
+    fireEvent.keyDown(campo('modelo'), { key: 'Enter' });
+    expect(campo('modelo').value).toBe('cc/claude');
+    expect(opcoes()).toEqual([]);
+    testar();
+    expect(await screen.findByText(t('passos.chave.funcionou', { modelo: 'cc/claude' }))).toBeTruthy();
+    expect(pedidos).toEqual([
+      { metodo: 'POST', caminho: '/ia/personalizado/modelos', corpo: { endereco: 'http://localhost:20128/v1' } },
+      { metodo: 'PUT', caminho: '/ia/servico', corpo: { provedor: 'personalizado', modelo: 'cc/claude', endereco: 'http://localhost:20128/v1' } }]);
+    expect(aba('avancado').textContent).toContain(t('passos.emUsoCurto'));
+  });
+
+  it('guardado, abre com o endereço e a chave mascarada; remover pergunta antes', async () => {
+    const guardado = { ...VAZIO, nome: 'localhost:20128', endereco: 'http://localhost:20128/v1', modelo: 'cc/claude', chave_final: '7890' };
+    const pedidos = backendProprio({ guardado, emUso: true });
+    const ask = vi.fn(async () => true);
+    renderizar(<StepsTab />, { ask });
+    await waitFor(() => expect(campo('endereco').value).toBe('http://localhost:20128/v1'));
+    expect(campo('modelo').value).toBe('cc/claude');
+    expect(campo('chave').placeholder).toBe(t('passos.chave.proprio.chaveGuardada', { final: '7890' }));
+    fireEvent.change(campo('endereco'), { target: { value: 'http://127.0.0.1:1234/v1' } });
+    expect(campo('chave').placeholder).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: t('passos.chave.remover') }));
+    await waitFor(() => expect(ask).toHaveBeenCalledWith(t('passos.chave.proprio.removerEmUso'), t('passos.chave.remover')));
+    expect(await screen.findByText(t('passos.chave.proprio.removido'))).toBeTruthy();
+    expect(pedidos.at(-1)).toEqual({ metodo: 'DELETE', caminho: '/ia/servico/personalizado', corpo: undefined });
+    expect(campo('endereco').value).toBe('');
+  });
+
+  it('com o endereço guardado, abrir a aba Avançado passa a usá-lo mesmo sem chave', async () => {
+    const guardado = { ...VAZIO, nome: 'localhost:20128', endereco: 'http://localhost:20128/v1', modelo: 'cc/claude' };
+    const pedidos = backendProprio({ guardado });
+    renderizar(<StepsTab />);
+    await waitFor(() => expect(marcada()).toBeTruthy());
+    fireEvent.click(aba('chave'));
+    await Promise.resolve();
+    expect(pedidos, 'a API Key sem chave guardada não usa o endereço próprio').toEqual([]);
+    fireEvent.click(aba('avancado'));
+    await waitFor(() => expect(pedidos).toEqual([{ metodo: 'PUT', caminho: '/ia/provedor', corpo: { provedor: 'personalizado' } }]));
   });
 });
 

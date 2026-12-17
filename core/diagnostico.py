@@ -112,6 +112,9 @@ def modelo_de_ia():
     if ia.servico():
         # A chave nunca entra no diagnóstico, nem o final dela.
         provedor = ia.carregar().provedor
+        if ia.personalizado(provedor):
+            # O endereço fica de fora: o diagnóstico costuma ir para uma Issue pública.
+            return f'{modelo or "?"} (custom endpoint, {"saved" if ia.pronto(provedor) else "NOT saved"})'
         if ia.por_conta(provedor):
             return f'{modelo or "?"} ({ia.servico()} account, {"connected" if ia.pronto(provedor) else "NOT connected"})'
         return f'{modelo} ({ia.servico()} API key, {"saved" if ia.pronto(provedor) else "NOT saved"})'

@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from api import environment
 from api import ia as api_ia
-from core import cofre, curation, diagnostico, ia, publicacao
+from core import cofre, curation, diagnostico, ia, provedores, publicacao
 from core.curation_status import tipo_falha, verificar_ollama
 from core.erros import ErroEsperado
 from core.execution import Execucao
@@ -154,6 +154,79 @@ class ClienteTests(unittest.TestCase):
         erro = self.falha(400, text=f'recusado: {CHAVE}')
         self.assertTrue(linhas)
         self.assertNotIn(CHAVE, ' '.join([str(erro), erro.detalhe, repr(erro), *linhas]))
+
+
+class EnderecoProprioTests(unittest.TestCase):
+    """Opção avançada: o endereço que a pessoa informa (9Router, LM Studio...)."""
+
+    def test_aceita_https_e_http_so_neste_pc_ou_na_rede_da_casa(self):
+        for texto, esperado in ((' http://localhost:20128/v1/ ', 'http://localhost:20128/v1'),
+                                ('http://127.0.0.1:1234/v1/chat/completions', 'http://127.0.0.1:1234/v1'),
+                                ('http://192.168.0.10:20128/v1', 'http://192.168.0.10:20128/v1'),
+                                ('http://[::1]:8080/v1', 'http://[::1]:8080/v1'),
+                                ('https://meu-roteador.example.com/v1', 'https://meu-roteador.example.com/v1')):
+            with self.subTest(texto=texto):
+                self.assertEqual(provedores.normalizar_endereco(texto), esperado)
+
+    def test_recusa_o_que_nao_serve_ou_levaria_a_chave_aberta(self):
+        for texto in ('', 'localhost:20128', 'ftp://localhost/v1', 'http://usuario:senha@localhost/v1',
+                      'http://localhost:99999/v1', 'https://x.example/v1?chave=1', 'http://exemplo.com/v1',
+                      'http://8.8.8.8/v1', 'https://com espaço.example/v1'):
+            with self.subTest(texto=texto), self.assertRaises(ErroEsperado):
+                provedores.normalizar_endereco(texto)
+
+    def test_sem_chave_o_pedido_vai_sem_autorizacao_e_lista_os_modelos(self):
+        pedidos = []
+
+        def responder(pedido):
+            pedidos.append(pedido)
+            if pedido.url.path.endswith('/models'):
+                return httpx.Response(200, json={'data': [{'id': 'b-modelo'}, {'id': 'A-modelo'}, {'id': ''}, {'x': 1}]})
+            return resposta_ok()
+        with ClienteCompativel('localhost:20128', 'http://localhost:20128/v1', None, timeout=5,
+                               transporte=httpx.MockTransport(responder), proprio=True) as cliente:
+            self.assertEqual(cliente.chat('cc/claude', [{'role': 'user', 'content': 'oi'}])['message']['content'], VAZIO)
+            self.assertEqual(cliente.modelos(), ['A-modelo', 'b-modelo'])
+        self.assertTrue(all('authorization' not in p.headers for p in pedidos))
+        self.assertEqual(str(pedidos[0].url), 'http://localhost:20128/v1/chat/completions')
+
+    def proprio_com(self, responder):
+        return ClienteCompativel('localhost:11434', 'http://localhost:11434/v1', None, timeout=5,
+                                 transporte=httpx.MockTransport(responder), proprio=True)
+
+    def test_desliga_o_raciocinio_e_desiste_se_o_programa_recusar(self):
+        corpos = []
+
+        def responder(pedido):
+            corpos.append(json.loads(pedido.content))
+            if len(corpos) == 1:
+                return httpx.Response(400, text='{"error": "Unrecognized request argument: reasoning_effort"}')
+            return resposta_ok()
+        with self.proprio_com(responder) as cliente:
+            cliente.chat('m', [], think=False)
+            cliente.chat('m', [], think=False)
+        self.assertEqual([c.get('reasoning_effort') for c in corpos], ['none', None, None])
+        with cliente_com(lambda p: corpos.append(json.loads(p.content)) or resposta_ok()) as cliente:
+            cliente.chat('m', [], think=False)
+        self.assertNotIn('reasoning_effort', corpos[-1], 'os serviços conhecidos não recebem o campo')
+
+    def test_modelo_que_so_pensou_tem_frase_propria(self):
+        resposta = resposta_ok('', message={'content': '', 'reasoning': 'Vamos ver...'}, finish_reason='length')
+        with self.proprio_com(lambda _: resposta) as cliente, self.assertRaises(ErroProvedor) as erro:
+            cliente.chat('gemma4:12b', [], think=False)
+        self.assertEqual(erro.exception.tipo, 'pensando')
+        self.assertIn('gemma4:12b', str(erro.exception))
+
+    def test_programa_fechado_tem_frase_propria_e_passageira(self):
+        def cair(pedido):
+            raise httpx.ConnectError('recusada', request=pedido)
+        with ClienteCompativel('localhost:20128', 'http://localhost:20128/v1', None, timeout=5,
+                               transporte=httpx.MockTransport(cair), proprio=True) as cliente, \
+                self.assertRaises(ErroProvedor) as erro:
+            cliente.chat('m', [])
+        self.assertEqual(erro.exception.tipo, 'conexao_endereco')
+        self.assertTrue(erro.exception.passageira)
+        self.assertIn('localhost:20128', str(erro.exception))
 
 
 class CofreTests(unittest.TestCase):
@@ -330,7 +403,7 @@ class EscolhaTests(unittest.TestCase):
 
     def test_a_chave_nunca_vai_para_o_arquivo_de_configuracao(self):
         ia.salvar(ia.ConfigIA(provedor='gemini'))
-        self.assertEqual(set(json.loads(self.arquivo.read_text(encoding='utf-8'))), {'modelo', 'provedor', 'modelos', 'servico_chave'})
+        self.assertEqual(set(json.loads(self.arquivo.read_text(encoding='utf-8'))), {'modelo', 'provedor', 'modelos', 'servico_chave', 'endereco'})
 
 
 class NuvemDoOllamaTests(unittest.TestCase):
@@ -521,6 +594,72 @@ class ServicoNaApiTests(unittest.TestCase):
         self.assertIn('Gemini API key, saved', texto)
         for trecho in (CHAVE, CHAVE[-4:]):
             self.assertNotIn(trecho, texto + json.dumps(ambiente))
+
+    def proprio(self, modelo='cc/claude-sonnet', endereco='http://localhost:20128/v1', **extra):
+        return self.usar(modelo, 'personalizado', endereco=endereco, **extra)
+
+    def test_endereco_proprio_sem_chave_funciona_e_aparece_pelo_servidor(self):
+        resposta = self.proprio(endereco=' http://localhost:20128/v1/chat/completions ')
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertEqual((resposta.json()['provedor'], self.guardadas), ('personalizado', {}))
+        servico = next(s for s in resposta.json()['servicos'] if s['id'] == 'personalizado')
+        self.assertEqual((servico['nome'], servico['endereco'], servico['modelo'], servico['chave_final']),
+                         ('localhost:20128', 'http://localhost:20128/v1', 'cc/claude-sonnet', None))
+        self.assertEqual(str(self.pedidos[-1].url), 'http://localhost:20128/v1/chat/completions')
+        self.assertEqual(json.loads(self.pedidos[-1].content)['model'], 'cc/claude-sonnet')
+        self.assertEqual(self.client.get('/api/ia/estado').json(),
+                         {'servico': 'localhost:20128', 'modelo': 'cc/claude-sonnet', 'conta': False, 'pronto': True})
+        self.assertEqual(ia.identificador(), 'personalizado:cc/claude-sonnet')
+        self.assertIn('custom endpoint, saved', diagnostico.gerar())
+        self.assertNotIn('20128', diagnostico.modelo_de_ia())
+
+    def test_endereco_proprio_com_chave_guarda_no_cofre(self):
+        self.assertEqual(self.proprio(chave=CHAVE).status_code, 200)
+        self.assertEqual(self.pedidos[-1].headers['authorization'], f'Bearer {CHAVE}')
+        self.assertEqual(self.guardadas, {'personalizado': CHAVE})
+        self.assertNotIn(CHAVE, ia.CONFIG_PATH.read_text(encoding='utf-8'))
+        self.assertEqual(self.proprio('outro-modelo').status_code, 200, 'trocar o modelo usa a chave guardada')
+        self.assertEqual(self.pedidos[-1].headers['authorization'], f'Bearer {CHAVE}')
+
+    def test_a_chave_guardada_nunca_vai_para_um_endereco_novo(self):
+        self.proprio(chave=CHAVE)
+        self.assertEqual(self.proprio(endereco='http://127.0.0.1:1234/v1').status_code, 200)
+        self.assertNotIn('authorization', self.pedidos[-1].headers)
+        self.assertEqual(self.guardadas, {}, 'a chave do endereço antigo sai junto com ele')
+
+    def test_endereco_proprio_invalido_nao_chama_nada(self):
+        for extra in ({'endereco': 'http://exemplo.com/v1'}, {'endereco': 'localhost'}, {'endereco': None},
+                      {'modelo': 'com espaço'}, {'modelo': ''}):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.proprio(**extra).status_code, 422)
+        self.assertEqual((self.pedidos, ia.carregar().provedor), ([], ia.LOCAL))
+
+    def test_endereco_que_nao_responde_nao_troca_nada(self):
+        def cair(pedido):
+            raise httpx.ConnectError('recusada', request=pedido)
+        with patch.object(ia.provedores, 'ClienteCompativel',
+                lambda nome, endereco, chave, timeout, **o: ClienteCompativel(nome, endereco, chave, timeout, httpx.MockTransport(cair), **o)):
+            resposta = self.proprio()
+        self.assertEqual(resposta.status_code, 503)
+        self.assertIn('localhost:20128', resposta.json()['detail'])
+        self.assertEqual((ia.carregar().provedor, ia.carregar().endereco), (ia.LOCAL, ''))
+        self.assertEqual(self.alternar('personalizado').status_code, 422)
+
+    def test_lista_os_modelos_do_endereco_sem_mudar_nada(self):
+        self.respostas = [httpx.Response(200, json={'data': [{'id': 'kr/minimax'}, {'id': 'cc/claude'}]})]
+        resposta = self.client.post('/api/ia/personalizado/modelos', json={'endereco': 'http://localhost:20128/v1'})
+        self.assertEqual(resposta.json(), {'modelos': ['cc/claude', 'kr/minimax']})
+        self.assertEqual(str(self.pedidos[-1].url), 'http://localhost:20128/v1/models')
+        self.assertEqual(ia.carregar().provedor, ia.LOCAL)
+        self.assertEqual(self.client.post('/api/ia/personalizado/modelos', json={'endereco': 'http://exemplo.com'}).status_code, 422)
+
+    def test_remover_o_endereco_proprio_esquece_tudo(self):
+        self.proprio(chave=CHAVE)
+        resposta = self.client.delete('/api/ia/servico/personalizado')
+        self.assertEqual((resposta.status_code, resposta.json()['provedor'], self.guardadas), (200, 'ollama', {}))
+        config = ia.carregar()
+        self.assertEqual((config.endereco, config.modelos.get('personalizado')), ('', None))
+        self.assertEqual(self.alternar('personalizado').status_code, 422)
 
     def test_conferencia_antes_de_gerar_para_so_no_que_nao_passa_sozinho(self):
         self.usar(chave=CHAVE)
