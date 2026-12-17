@@ -32,6 +32,15 @@ export default {
     irGithub: 'Go to GitHub',
     jaApoiei: 'I already did',
     dica: 'On GitHub, it is this button at the top of the page:',
+    fork: {
+      titulo: 'Help Serial ClipPRO get a code signature',
+      texto: 'A fork is free, takes one click and needs no coding. Forks and stars show the project is used, and that counts in the code signing application, which helps remove the Windows warning on install.',
+      codigo: 'If you ever want to change the code, your copy is ready.',
+      conta: 'Needs a GitHub account (free).',
+      botao: 'Make a fork',
+      jaFiz: 'I already did',
+      naoMostrar: "Don't show again",
+    },
   },
   cabecalho: {
     versao: 'Version {versao}',

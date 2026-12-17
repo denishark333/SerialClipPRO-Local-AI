@@ -81,11 +81,14 @@ class DesktopSocial:
             raise ValueError(tr('social.metodo'))
         return webbrowser.open(DOACOES[metodo])
 
-    def abrir_github(self):
-        """Página do repositório no navegador do usuário (o aviso de apoio com uma estrela)."""
+    def abrir_github(self, pagina=''):
+        """Página do repositório no navegador do usuário (o aviso de apoio com uma estrela).
+
+        ``pagina='fork'`` abre a página de criar um fork; qualquer outro valor abre o repositório.
+        """
         import webbrowser
         from core.atualizacao import REPOSITORIO
-        return webbrowser.open(f'https://github.com/{REPOSITORIO}')
+        return webbrowser.open(f'https://github.com/{REPOSITORIO}' + ('/fork' if pagina == 'fork' else ''))
 
     def abrir_releases(self, url=''):
         """Página de Releases no navegador; só aceita páginas do próprio repositório."""

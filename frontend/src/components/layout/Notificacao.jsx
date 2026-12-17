@@ -5,6 +5,9 @@ import { BellIcon } from '../icons/Icons';
 
 // Marcado em "Já apoiei": o aviso deixa de abrir sozinho ao abrir o app (o sino continua abrindo).
 const CHAVE_APOIOU = 'clippro_apoio_github';
+// O convite do fork: "feito" (Já fiz), "dispensado" (Não mostrar mais) ou "visto". Quem já deu a estrela vê o
+// painel abrir sozinho uma única vez por causa dele; quem resolveu (fez ou dispensou) não o vê abrir de novo.
+const CHAVE_FORK = 'clippro_fork_github';
 const URL_GITHUB = 'https://github.com/denishark333/SerialClipPRO-Local-AI';
 // Espera a tela montar antes de abrir sozinho, para a animação ser vista.
 const ESPERA_ABERTURA = 1200;
@@ -23,9 +26,23 @@ function BotaoEstrelaGithub() {
   </span>;
 }
 
-function lerApoiou() {
-  try { return localStorage.getItem(CHAVE_APOIOU) === '1'; } catch { return false; }
+// Desenho do botão Fork da página do GitHub, pelo mesmo motivo do da estrela.
+function BotaoForkGithub() {
+  return <span aria-hidden="true" className="notificacao-estrela inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#3d444d] bg-[#212830] px-2.5 py-1 text-xs font-semibold text-[#f0f6fc]">
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor"><path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z" /></svg>
+    Fork
+  </span>;
 }
+
+function ler(chave) {
+  try { return localStorage.getItem(chave); } catch { return null; }
+}
+
+function gravar(chave, valor) {
+  try { localStorage.setItem(chave, valor); } catch { /* sem armazenamento: vale só nesta sessão */ }
+}
+
+const lerApoiou = () => ler(CHAVE_APOIOU) === '1';
 
 export function Notificacao() {
   const { t } = useI18n();
@@ -33,14 +50,19 @@ export function Notificacao() {
   const [aberto, setAberto] = useState(false);
   const [automatico, setAutomatico] = useState(false);
   const [apoiou, setApoiou] = useState(lerApoiou);
+  const [fork, setFork] = useState(() => ler(CHAVE_FORK) || '');
   const raiz = useRef(null);
   const botao = useRef(null);
   const painel = useRef(null);
   const id = useId();
 
   useEffect(() => {
-    if (lerApoiou()) return undefined;
-    const espera = setTimeout(() => { setAutomatico(true); setAberto(true); }, ESPERA_ABERTURA);
+    const forkPendente = !ler(CHAVE_FORK);
+    if (lerApoiou() && !forkPendente) return undefined;
+    const espera = setTimeout(() => {
+      setAutomatico(true); setAberto(true);
+      if (forkPendente) { gravar(CHAVE_FORK, 'visto'); setFork('visto'); }
+    }, ESPERA_ABERTURA);
     return () => clearTimeout(espera);
   }, []);
 
@@ -68,16 +90,21 @@ export function Notificacao() {
 
   function marcarApoio(valor) {
     setApoiou(valor);
-    try { localStorage.setItem(CHAVE_APOIOU, valor ? '1' : '0'); } catch { /* sem armazenamento: vale só nesta sessão */ }
+    gravar(CHAVE_APOIOU, valor ? '1' : '0');
   }
 
-  async function irParaGithub() {
+  function marcarFork(valor) {
+    setFork(valor);
+    gravar(CHAVE_FORK, valor);
+  }
+
+  async function irParaGithub(pagina = '') {
     if (!window.pywebview?.api?.abrir_github) {
-      window.open(URL_GITHUB, '_blank', 'noopener');
+      window.open(pagina ? `${URL_GITHUB}/${pagina}` : URL_GITHUB, '_blank', 'noopener');
       return;
     }
     try {
-      if (!await window.pywebview.api.abrir_github()) notify(t('cabecalho.navegadorFalhou'), t('notificacao.titulo'));
+      if (!await window.pywebview.api.abrir_github(pagina)) notify(t('cabecalho.navegadorFalhou'), t('notificacao.titulo'));
     } catch (error) { notify(error.message, t('notificacao.titulo')); }
   }
 
@@ -104,11 +131,41 @@ export function Notificacao() {
             {t('notificacao.jaApoiei')}
           </label>
         </div>
-        <button type="button" onClick={irParaGithub}
+        <button type="button" onClick={() => irParaGithub()}
           className="shrink-0 rounded-lg border border-purple-400/60 bg-purple-700 px-3 py-2 text-xs font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-cyan-400">
           {t('notificacao.irGithub')}
         </button>
       </div>
+
+      <section aria-labelledby={`${id}-fork`} className="mt-4 border-t border-purple-900/60 pt-4">
+        <h3 id={`${id}-fork`} className="text-sm font-bold text-purple-100">{t('notificacao.fork.titulo')}</h3>
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-purple-900/60 bg-recuo/30 px-3 py-2">
+          <span className="text-[11px] leading-snug text-slate-400">{t('notificacao.dica')}</span>
+          <BotaoForkGithub />
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-slate-300">{t('notificacao.fork.texto')}</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-300">{t('notificacao.fork.codigo')}</p>
+        <p className="mt-2 text-[11px] text-slate-400">{t('notificacao.fork.conta')}</p>
+        <div className="mt-3 flex items-end gap-3">
+          <div className="flex flex-1 flex-col items-start gap-2">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <input type="checkbox" checked={fork === 'feito'} onChange={e => marcarFork(e.target.checked ? 'feito' : 'visto')}
+                className="h-4 w-4 accent-cyan-400" />
+              {t('notificacao.fork.jaFiz')}
+            </label>
+            {fork !== 'feito' && fork !== 'dispensado' && (
+              <button type="button" onClick={() => { marcarFork('dispensado'); setAberto(false); botao.current?.focus(); }}
+                className="text-[11px] text-slate-400 underline underline-offset-2 hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-cyan-400">
+                {t('notificacao.fork.naoMostrar')}
+              </button>
+            )}
+          </div>
+          <button type="button" onClick={() => irParaGithub('fork')}
+            className="shrink-0 rounded-lg border border-purple-400/60 bg-purple-700 px-3 py-2 text-xs font-bold text-white hover:bg-purple-600 focus-visible:outline-2 focus-visible:outline-cyan-400">
+            {t('notificacao.fork.botao')}
+          </button>
+        </div>
+      </section>
     </div>}
   </div>;
 }

@@ -51,3 +51,7 @@ class DesktopDownloadTests(unittest.TestCase):
         with patch('webbrowser.open', return_value=True) as open_url:
             self.assertTrue(DesktopSocial().abrir_github())
             open_url.assert_called_once_with('https://github.com/denishark333/SerialClipPRO-Local-AI')
+            self.assertTrue(DesktopSocial().abrir_github('fork'))
+            open_url.assert_called_with('https://github.com/denishark333/SerialClipPRO-Local-AI/fork')
+            DesktopSocial().abrir_github('https://example.com')
+            open_url.assert_called_with('https://github.com/denishark333/SerialClipPRO-Local-AI')

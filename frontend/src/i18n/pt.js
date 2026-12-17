@@ -32,6 +32,15 @@ export default {
     irGithub: 'Ir para o GitHub',
     jaApoiei: 'Já apoiei',
     dica: 'No GitHub, é este botão, no topo da página:',
+    fork: {
+      titulo: 'Ajude o Serial ClipPRO a ganhar a assinatura digital',
+      texto: 'Um fork é grátis, leva um clique e não exige programar. Forks e estrelas mostram que o projeto é usado, e isso conta no pedido da assinatura digital, que ajuda a tirar o aviso do Windows na instalação.',
+      codigo: 'Se um dia quiser mexer no código, a sua cópia já está pronta.',
+      conta: 'Precisa de uma conta no GitHub (grátis).',
+      botao: 'Fazer um fork',
+      jaFiz: 'Já fiz',
+      naoMostrar: 'Não mostrar mais',
+    },
   },
   cabecalho: {
     versao: 'Versão {versao}',
