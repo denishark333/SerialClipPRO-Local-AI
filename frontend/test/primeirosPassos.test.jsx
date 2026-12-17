@@ -169,8 +169,8 @@ describe('Primeiros Passos: IA por API Key', () => {
   const aba = id => screen.getByRole('tab', { name: new RegExp(t(`passos.abasIA.${id}`)) });
 
   /** Backend falso do serviço: guarda a chave no PUT e apaga no DELETE; `erro` recusa o teste. */
-  function servico({ guardada = null, emUso = false, erro = null } = {}) {
-    let atual = { ...IA, provedor: emUso ? 'gemini' : 'ollama', servicos: [{ ...GEMINI, chave_final: guardada }] };
+  function servico({ guardada = null, emUso = false, erro = null, outros = [], ultimo = '' } = {}) {
+    let atual = { ...IA, provedor: emUso ? 'gemini' : 'ollama', servicos: [{ ...GEMINI, chave_final: guardada }, ...outros], servico_chave: ultimo };
     const pedidos = [];
     vi.stubGlobal('fetch', vi.fn(async (url, { method = 'GET', body } = {}) => {
       const caminho = String(url).replace(/^\/api/, '');
@@ -196,7 +196,7 @@ describe('Primeiros Passos: IA por API Key', () => {
     servico();
     await abrir();
     expect(aba('local').textContent).toContain(t('passos.emUsoCurto'));
-    expect(screen.getByText(t('passos.chave.aviso'))).toBeTruthy();
+    expect(screen.getByText(t('passos.chave.servicos.gemini.aviso'))).toBeTruthy();
     expect(screen.getByRole('link', { name: new RegExp(t('passos.chave.criar', { nome: 'Gemini' })) }).href).toBe('https://aistudio.google.com/apikey');
     expect(screen.getByLabelText(t('passos.chave.passoColar')).type).toBe('password');
     expect(linhas().map(l => l.textContent)).toHaveLength(2);
@@ -263,6 +263,45 @@ describe('Primeiros Passos: IA por API Key', () => {
     expect(screen.getAllByRole('tabpanel')).toEqual([painel('chave')]);
     fireEvent.click(aba('local'));
     expect([painel('local').style.visibility, painel('chave').style.visibility]).toEqual(['', 'hidden']);
+  });
+
+  describe('com o Nemotron na lista', () => {
+    const NVIDIA = { id: 'nvidia', nome: 'NVIDIA', chave_final: null, modelo: 'nemo', modelos: [
+      { id: 'nemo', nome: 'Nemotron 3', perfil: 'Experimental', descricao: 'Para testar.' }] };
+    const campo = () => screen.getByLabelText(t('passos.chave.passoColar'));
+
+    it('um modelo só marcado por vez, com a página e o aviso do serviço dele', async () => {
+      servico({ outros: [NVIDIA] });
+      await abrir();
+      expect(linhas().map(l => l.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
+      escolher('Nemotron 3');
+      expect(linhas().map(l => l.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true']);
+      expect(screen.getByText(t('passos.chave.servicos.nvidia.aviso'))).toBeTruthy();
+      expect(screen.queryByText(t('passos.chave.servicos.gemini.aviso'))).toBeNull();
+      expect(screen.getByRole('link', { name: new RegExp(t('passos.chave.criar', { nome: 'NVIDIA' })) }).href)
+        .toBe('https://build.nvidia.com/settings/api-keys');
+    });
+
+    it('a chave digitada para um serviço não passa para o outro', async () => {
+      const pedidos = servico({ outros: [NVIDIA] });
+      await abrir();
+      fireEvent.change(campo(), { target: { value: CHAVE } });
+      escolher('Gemini 3.5');
+      expect(campo().value).toBe(CHAVE);
+      escolher('Nemotron 3');
+      expect(campo().value).toBe('');
+      fireEvent.click(screen.getByRole('button', { name: t('passos.chave.testar') }));
+      expect(screen.getByText(t('passos.chave.falta'))).toBeTruthy();
+      expect(pedidos).toEqual([]);
+    });
+
+    it('com chave nos dois, a aba volta para o último usado', async () => {
+      const pedidos = servico({ guardada: '7890', outros: [{ ...NVIDIA, chave_final: '4321' }], ultimo: 'nvidia' });
+      await abrir();
+      await waitFor(() => expect(trocas(pedidos)).toEqual(['nvidia']));
+      expect(marcada().textContent).toContain('Nemotron 3');
+      expect(screen.getByText('••••4321')).toBeTruthy();
+    });
   });
 
   const trocas = pedidos => pedidos.filter(p => p.caminho === '/ia/provedor').map(p => p.corpo.provedor);

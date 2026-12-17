@@ -35,6 +35,8 @@ class ConfigIA(ModeloLocal):
     provedor: str = LOCAL
     #: Modelo escolhido em cada serviço por API Key. A chave fica no cofre do Windows, nunca aqui.
     modelos: dict[str, str] = Field(default_factory=dict)
+    #: O último serviço por API Key usado: com chave em mais de um, é ele que volta ao abrir a aba.
+    servico_chave: str = ""
 
     @field_validator("provedor")
     @classmethod
@@ -94,6 +96,13 @@ def final_da_chave(provedor):
     return chave[-4:] if chave else None
 
 
+def usar_provedor(config, provedor, **mudancas):
+    """``config`` com este provedor em uso, lembrando o último serviço por API Key."""
+    if provedor != LOCAL and not por_conta(provedor):
+        mudancas["servico_chave"] = provedor
+    return config.model_copy(update={"provedor": provedor, **mudancas})
+
+
 def descrever_servicos():
     """Os serviços por API Key para a tela: modelos, o escolhido em cada um e o final da chave."""
     config = carregar()
@@ -138,7 +147,7 @@ def cliente_do_servico(provedor, chave, timeout):
     dados = provedores.PROVEDORES[provedor]
     if not chave:
         raise provedores.ErroProvedor("sem_chave", dados["nome"])
-    return provedores.ClienteCompativel(dados["nome"], dados["endereco"], chave, timeout)
+    return provedores.ClienteCompativel(dados["nome"], dados["endereco"], chave, timeout, extra=dados.get("extra"))
 
 
 def salvar(config):

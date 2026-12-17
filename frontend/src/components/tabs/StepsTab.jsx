@@ -95,7 +95,9 @@ function ModelCard() {
     setAba(id); setErroTroca(''); setMensagem('');
     filaRef.current = filaRef.current.then(async () => {
       const dados = atualRef.current;
-      const provedor = { local: 'ollama', chave: dados?.servicos?.find(s => s.chave_final)?.id,
+      // Com chave em mais de um serviço, volta o último usado.
+      const comChave = (dados?.servicos || []).filter(s => s.chave_final);
+      const provedor = { local: 'ollama', chave: (comChave.find(s => s.id === dados.servico_chave) || comChave[0])?.id,
         conta: dados?.chatgpt?.conectado && dados.chatgpt.id }[id];
       if (!dados || !provedor || provedor === dados.provedor) return;
       try {
@@ -158,10 +160,8 @@ function ModelCard() {
       <p role="alert" className="text-amber-400 empty:hidden">{erroTroca}</p>
       <div className="grid">
         <PainelIA id="chave" aba={aba}>
-          {(info?.servicos || []).map(servico => (
-            <IaPorChave key={servico.id} servico={servico} emUso={info.provedor === servico.id}
-              onMudou={dados => { setAba('chave'); setInfo(dados); setMensagem(''); avisarMudancaDaIA(); }} />
-          ))}
+          {info?.servicos?.length > 0 && <IaPorChave servicos={info.servicos} inicial={info.servico_chave} provedor={info.provedor}
+            onMudou={dados => { setAba('chave'); setInfo(dados); setMensagem(''); avisarMudancaDaIA(); }} />}
         </PainelIA>
         <PainelIA id="conta" aba={aba}>
           {info?.chatgpt && <IaPorConta conta={info.chatgpt} emUso={info.provedor === info.chatgpt.id}

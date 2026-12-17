@@ -56,7 +56,7 @@ def obter():
             'instalados': sorted((ia.descrever(m, memoria) for m in instalados),
                                  key=lambda m: (ORDEM_PERFIL.get(m['perfil_id'], len(ORDEM_PERFIL)), m['nome'])),
             'modelo_instalado': correspondente is not None,
-            'provedor': config.provedor, 'servicos': ia.descrever_servicos(),
+            'provedor': config.provedor, 'servicos': ia.descrever_servicos(), 'servico_chave': config.servico_chave,
             'chatgpt': {**ia.descrever_chatgpt(), 'entrando': situacao_do_login()['situacao'] == 'esperando'}}
 
 
@@ -107,7 +107,7 @@ def alternar(escolha: EscolhaProvedor):
         if not ia.pronto(escolha.provedor):
             falta = 'provedor.login' if ia.por_conta(escolha.provedor) else 'provedor.sem_chave'
             raise HTTPException(422, tr(falta, nome=PROVEDORES[escolha.provedor]['nome']))
-    ia.salvar(ia.carregar().model_copy(update={'provedor': escolha.provedor}))
+    ia.salvar(ia.usar_provedor(ia.carregar(), escolha.provedor))
     return obter()
 
 
@@ -145,7 +145,7 @@ def usar_servico(escolha: EscolhaServico):
 
 def _ativar(provedor, modelo):
     config = ia.carregar()
-    ia.salvar(config.model_copy(update={'provedor': provedor, 'modelos': {**config.modelos, provedor: modelo}}))
+    ia.salvar(ia.usar_provedor(config, provedor, modelos={**config.modelos, provedor: modelo}))
     return obter()
 
 

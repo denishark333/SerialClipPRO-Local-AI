@@ -5,7 +5,7 @@ import { useDialog } from '../layout/useDialog';
 import { LinhaModelo } from './LinhaModelo';
 
 // Página oficial de cada serviço onde a pessoa cria a própria chave.
-const CRIAR_CHAVE = { gemini: 'https://aistudio.google.com/apikey' };
+const CRIAR_CHAVE = { gemini: 'https://aistudio.google.com/apikey', nvidia: 'https://build.nvidia.com/settings/api-keys' };
 export const BOTAO = 'h-9 rounded-lg border border-slate-700 px-3 text-slate-200 hover:border-purple-500 disabled:opacity-50';
 
 export function Passo({ numero, children }) {
@@ -18,21 +18,30 @@ export function Passo({ numero, children }) {
 }
 
 /**
- * Usar a IA de um serviço (Gemini) com a chave da pessoa: escolher o modelo, criar e colar a chave e testar.
- * O backend só guarda e ativa o que respondeu ao teste. A chave digitada some da tela assim que é guardada.
+ * Usar a IA de um serviço (Gemini, NVIDIA) com a chave da pessoa: escolher o modelo, criar e colar a chave e
+ * testar. Os modelos de todos os serviços ficam numa lista só; a chave, os passos e o aviso são os do serviço do
+ * modelo marcado. O backend só guarda e ativa o que respondeu ao teste.
  */
-export function IaPorChave({ servico, emUso, onMudou }) {
+export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
   const { t } = useI18n();
   const { ask } = useDialog();
   const campo = useId();
-  const [modelo, setModelo] = useState(servico.modelo);
+  const [modelo, setModelo] = useState((servicos.find(s => s.id === inicial) || servicos[0]).modelo);
   const [chave, setChave] = useState('');
   const [visivel, setVisivel] = useState(false);
   const [trocando, setTrocando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [resultado, setResultado] = useState(null);
+  const servico = servicos.find(s => s.modelos.some(m => m.id === modelo));
+  const emUso = provedor === servico.id;
   const guardada = servico.chave_final && !trocando;
   const nomeModelo = id => servico.modelos.find(m => m.id === id)?.nome || id;
+
+  /** Outro serviço começa do zero: a chave digitada para um nunca é enviada ao outro. */
+  function escolher(novo, dono) {
+    if (dono.id !== servico.id) { setChave(''); setVisivel(false); setTrocando(false); }
+    setModelo(novo); setResultado(null);
+  }
 
   async function pedir(caminho, opcoes, aoDarCerto) {
     setOcupado(true); setResultado(null);
@@ -71,26 +80,26 @@ export function IaPorChave({ servico, emUso, onMudou }) {
         <span aria-hidden="true" className="font-bold text-cyan-300">i</span>
         <span>{t('passos.chave.paraQuem')}</span>
       </p>
-      <div role="radiogroup" aria-label={t('passos.chave.modelos', { nome: servico.nome })}
+      <div role="radiogroup" aria-label={t('passos.chave.modelos')}
         className="overflow-hidden rounded-lg border border-[#1f1633] divide-y divide-[#1f1633]">
-        {servico.modelos.map(m => (
+        {servicos.flatMap(s => s.modelos.map(m => (
           <LinhaModelo key={m.id} nome={m.nome} perfil={m.perfil} dica={m.descricao} marcado={m.id === modelo} disabled={ocupado}
-            emUso={emUso && m.id === servico.modelo} detalhe={t('passos.chave.comecoGratis')}
-            onEscolher={() => { setModelo(m.id); setResultado(null); }} />
-        ))}
+            emUso={provedor === s.id && m.id === s.modelo} detalhe={t(`passos.chave.servicos.${s.id}.preco`)}
+            onEscolher={() => escolher(m.id, s)} />
+        )))}
       </div>
       <p className="-mt-2 text-slate-400">{servico.modelos.find(m => m.id === modelo)?.descricao}</p>
 
       {guardada ? (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#1f1633] px-3 py-2">
-          <span className="mr-auto text-slate-300">{t('passos.chave.guardada')} <code className="text-cyan-200">••••{servico.chave_final}</code></span>
+          <span className="mr-auto text-slate-300">{t('passos.chave.guardada', { nome: servico.nome })} <code className="text-cyan-200">••••{servico.chave_final}</code></span>
           <button type="button" className={BOTAO} disabled={ocupado} onClick={() => { setTrocando(true); setResultado(null); }}>{t('passos.chave.trocar')}</button>
           <button type="button" className={BOTAO} disabled={ocupado} onClick={remover}>{t('passos.chave.remover')}</button>
         </div>
       ) : (
         <>
           <Passo numero="1">
-            <p>{t('passos.chave.passoCriar')}</p>
+            <p>{t(`passos.chave.servicos.${servico.id}.criar`)}</p>
             <a href={CRIAR_CHAVE[servico.id]} target="_blank" rel="noopener noreferrer"
               className="self-start rounded-lg border border-cyan-400/60 bg-cyan-950/50 px-3 py-1.5 font-semibold text-cyan-200 hover:bg-cyan-900/60">
               {t('passos.chave.criar', { nome: servico.nome })} →
@@ -120,10 +129,11 @@ export function IaPorChave({ servico, emUso, onMudou }) {
       <details className="mt-auto text-slate-400 border border-[#1f1633] rounded-lg p-3">
         <summary className="cursor-pointer font-medium text-slate-300">{t('passos.notas')}</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {['oQueMuda', 'ondeFica', 'custo', 'voltar'].map(nota => <li key={nota}>{t(`passos.chave.notas.${nota}`)}</li>)}
+          {['oQueMuda', 'ondeFica', 'voltar'].map(nota => <li key={nota}>{t(`passos.chave.notas.${nota}`)}</li>)}
+          <li>{t(`passos.chave.servicos.${servico.id}.limite`)}</li>
         </ul>
       </details>
-      <p className="rounded-lg border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-amber-100">{t('passos.chave.aviso')}</p>
+      <p className="rounded-lg border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-amber-100">{t(`passos.chave.servicos.${servico.id}.aviso`)}</p>
     </form>
   );
 }

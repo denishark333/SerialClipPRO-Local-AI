@@ -15,10 +15,16 @@ from core.erros import ErroEsperado
 from core.textos import tr
 
 #: Endereço e modelos avaliados de cada serviço, com o nome e o perfil de cada um. O primeiro modelo é o padrão.
+#: ``extra`` vai em todo pedido do serviço.
 PROVEDORES = {
     'gemini': {'nome': 'Gemini', 'endereco': 'https://generativelanguage.googleapis.com/v1beta/openai',
                'modelos': {'gemini-3.1-flash-lite': ('Gemini 3.1 Flash-Lite', 'Recomendado'),
                            'gemini-3.5-flash-lite': ('Gemini 3.5 Flash-Lite', 'Seletivo')}},
+    # Acesso grátis só para teste e avaliação (NVIDIA API Trial Terms, 19/09/2025): por isso, sempre Experimental.
+    # Sem desligar o raciocínio, o modelo gasta a resposta pensando e demora bem mais.
+    'nvidia': {'nome': 'NVIDIA', 'endereco': 'https://integrate.api.nvidia.com/v1',
+               'extra': {'chat_template_kwargs': {'enable_thinking': False}},
+               'modelos': {'nvidia/nemotron-3-ultra-550b-a55b': ('Nemotron 3 Ultra', 'Experimental')}},
     # Login com a conta, sem chave (core/chatgpt.py): os modelos são os que a conta da pessoa oferece.
     'chatgpt': {'nome': 'ChatGPT', 'conta': True, 'modelos': {}},
 }
@@ -54,9 +60,9 @@ class ErroProvedor(ErroEsperado):
 
 
 def _tipo(status, texto):
-    """O que o código HTTP e o corpo dizem. O Google responde 400, e não 401, a uma chave errada."""
+    """O que o código HTTP e o corpo dizem. A uma chave errada, o Google responde 400 e a NVIDIA, 403."""
     texto = texto.lower()
-    if status == 401 or (status in (400, 403) and re.search(r'api[ _]key|authorization header', texto)):
+    if status == 401 or (status in (400, 403) and re.search(r'api[ _]key|authorization (header|failed)', texto)):
         return 'chave'
     if status == 402 or 'insufficient_quota' in texto:
         return 'sem_saldo'
@@ -99,8 +105,8 @@ class ClienteNuvemOllama(ollama.Client):
 class ClienteCompativel:
     """Cliente de um serviço com o formato de chat da OpenAI, com a interface que o app usa do Ollama."""
 
-    def __init__(self, nome, endereco, chave, timeout=180, transporte=None):
-        self.nome, self._chave = nome, chave
+    def __init__(self, nome, endereco, chave, timeout=180, transporte=None, extra=None):
+        self.nome, self._chave, self._extra = nome, chave, extra or {}
         # Sem seguir redirecionamento (padrão do httpx): a chave só vai para o endereço configurado.
         self._http = httpx.Client(timeout=timeout, transport=transporte, follow_redirects=False)
         self._url = endereco.rstrip('/') + '/chat/completions'
@@ -122,7 +128,7 @@ class ClienteCompativel:
     def chat(self, model, messages, format=None, options=None, think=None):  # noqa: A002 - nomes do cliente do Ollama
         """Como ``ollama.Client.chat``; ``num_ctx`` e ``think`` são do Ollama e não têm uso aqui."""
         opcoes = options or {}
-        corpo = {'model': model, 'messages': messages}
+        corpo = {'model': model, 'messages': messages, **self._extra}
         if 'temperature' in opcoes:
             corpo['temperature'] = opcoes['temperature']
         if 'num_predict' in opcoes:

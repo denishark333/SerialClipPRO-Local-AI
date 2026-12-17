@@ -154,6 +154,9 @@ TEXTOS = {
                                      'In our tests, it made good clips from both a podcast and a game stream.'),
     'modelo.gemini-3.5-flash-lite': ('Escolhe poucos momentos. Serve para quem quer revisar menos cortes.',
                                      'Picks few moments. Good if you want fewer clips to review.'),
+    'modelo.nvidia/nemotron-3-ultra-550b-a55b': (
+        'Escolhe menos cortes que os outros. Em português, confira bem os títulos.',
+        'Picks fewer clips than the others. In Portuguese, check the titles carefully.'),
     'modelo.perfil.Recomendado': ('Recomendado', 'Recommended'),
     'modelo.perfil.Leve': ('Leve', 'Light'),
     'modelo.perfil.Intermediário': ('Intermediário', 'Intermediate'),

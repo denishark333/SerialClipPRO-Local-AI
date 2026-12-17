@@ -61,6 +61,8 @@ class ClienteTests(unittest.TestCase):
         casos = [
             # O Google responde 400 a uma chave errada (conferido em 17/12/2026).
             ('chave', 400, 'Please pass a valid API key'), ('chave', 400, 'Missing or invalid Authorization header.'),
+            # A NVIDIA responde 403 (conferido em 17/12/2026).
+            ('chave', 403, '{"status":403,"title":"Forbidden","detail":"Authorization failed"}'),
             ('chave', 401, ''), ('chave', 403, 'API key is blocked'), ('recusou', 400, 'invalid schema'),
             ('recusou', 403, 'region not supported'), ('sem_saldo', 402, ''), ('sem_saldo', 429, 'insufficient_quota'),
             ('limite', 429, 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'),
@@ -172,7 +174,7 @@ class EscolhaTests(unittest.TestCase):
     def usar_gemini(self, responder):
         ia.salvar(ia.ConfigIA(modelo='gemma4:12b', provedor='gemini'))
         for alvo in (patch.object(ia.cofre, 'ler', return_value=CHAVE),
-                     patch.object(ia.provedores, 'ClienteCompativel', lambda *_: cliente_com(responder))):
+                     patch.object(ia.provedores, 'ClienteCompativel', lambda *_, **__: cliente_com(responder))):
             alvo.start()
             self.addCleanup(alvo.stop)
 
@@ -258,7 +260,7 @@ class EscolhaTests(unittest.TestCase):
             def contado(pedido):
                 pedidos.append(pedido)
                 return responder(pedido)
-            with patch.object(ia.provedores, 'ClienteCompativel', lambda *_: cliente_com(contado)), \
+            with patch.object(ia.provedores, 'ClienteCompativel', lambda *_, **__: cliente_com(contado)), \
                     contextlib.redirect_stdout(io.StringIO()):
                 return curation.analisar_contexto({'duracao': 600, 'segmentos': segmentos}, 1, Execucao(), usar_cache=True)
         self.usar_gemini(lambda _: resposta_ok())
@@ -298,7 +300,7 @@ class EscolhaTests(unittest.TestCase):
 
     def test_a_chave_nunca_vai_para_o_arquivo_de_configuracao(self):
         ia.salvar(ia.ConfigIA(provedor='gemini'))
-        self.assertEqual(set(json.loads(self.arquivo.read_text(encoding='utf-8'))), {'modelo', 'provedor', 'modelos'})
+        self.assertEqual(set(json.loads(self.arquivo.read_text(encoding='utf-8'))), {'modelo', 'provedor', 'modelos', 'servico_chave'})
 
 
 class NuvemDoOllamaTests(unittest.TestCase):
@@ -353,8 +355,8 @@ class ServicoNaApiTests(unittest.TestCase):
             self.pedidos.append(pedido)
             return self.respostas.pop(0) if self.respostas else resposta_ok()
 
-        def cliente(nome, endereco, chave, timeout):
-            return ClienteCompativel(nome, endereco, chave, timeout, httpx.MockTransport(responder))
+        def cliente(nome, endereco, chave, timeout, extra=None):
+            return ClienteCompativel(nome, endereco, chave, timeout, httpx.MockTransport(responder), extra)
         for alvo in (patch.object(ia, 'CONFIG_PATH', Path(pasta.name) / 'config_ia.json'),
                      patch.object(ia.chatgpt, 'ARQUIVO', Path(pasta.name) / 'conta.bin'),
                      patch.object(ia, 'memoria_gpu_gb', return_value=8.0),
@@ -434,6 +436,26 @@ class ServicoNaApiTests(unittest.TestCase):
         self.assertEqual(ia.modelo(), 'gemini-3.5-flash-lite')
         self.assertEqual(self.alternar('do-futuro').status_code, 422)
         self.assertEqual(self.pedidos, [])
+
+    def test_nemotron_vai_para_a_nvidia_sem_raciocinio_e_com_a_propria_chave(self):
+        nemotron = 'nvidia/nemotron-3-ultra-550b-a55b'
+        self.usar(chave=CHAVE)
+        self.assertNotIn('chat_template_kwargs', json.loads(self.pedidos[-1].content))
+        self.assertEqual(self.usar(nemotron, 'nvidia').status_code, 422, 'a chave do Gemini não vale para a NVIDIA')
+        self.assertEqual(len(self.pedidos), 1)
+        resposta = self.usar(nemotron, 'nvidia', chave='nvapi-falsa-0987654321')
+        self.assertEqual((resposta.status_code, resposta.json()['provedor'], resposta.json()['servico_chave']), (200, 'nvidia', 'nvidia'))
+        self.assertEqual(self.guardadas, {'gemini': CHAVE, 'nvidia': 'nvapi-falsa-0987654321'})
+        pedido = self.pedidos[-1]
+        self.assertEqual((pedido.url.host, pedido.headers['authorization']), ('integrate.api.nvidia.com', 'Bearer nvapi-falsa-0987654321'))
+        self.assertEqual(json.loads(pedido.content)['chat_template_kwargs'], {'enable_thinking': False})
+        self.assertEqual(ia.identificador(), f'nvidia:{nemotron}')
+
+    def test_lembra_o_ultimo_servico_por_chave_ao_passar_pela_ia_local(self):
+        self.usar('nvidia/nemotron-3-ultra-550b-a55b', 'nvidia', chave='nvapi-falsa-0987654321')
+        self.assertEqual(self.alternar('ollama').json()['servico_chave'], 'nvidia')
+        self.usar(chave=CHAVE)
+        self.assertEqual(self.alternar('ollama').json()['servico_chave'], 'gemini')
 
     def test_volta_para_a_ia_local_mesmo_com_o_ollama_fechado(self):
         self.usar(chave=CHAVE)
