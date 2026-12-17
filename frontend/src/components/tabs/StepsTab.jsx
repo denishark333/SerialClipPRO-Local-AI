@@ -152,8 +152,8 @@ function ModelCard() {
           {instalados.map(m => (
             <LinhaModelo key={m.id} nome={m.nome} marcado={m.id === escolhido} onEscolher={() => setEscolhido(m.id)}
               dica={m.descricao} perfil={m.perfil} emUso={m.id === info?.modelo_id && !porChave}
-              aviso={m.cabe_na_gpu === false ? t('passos.naoCabe') : ''}
-              detalhe={m.memoria_gb ? t('passos.gbVideo', { gb: num(m.memoria_gb) }) : t('passos.gbDisco', { gb: num(m.tamanho_gb) })} />
+              aviso={m.nuvem ? t('passos.nuvem') : m.cabe_na_gpu === false ? t('passos.naoCabe') : ''}
+              detalhe={m.nuvem ? '' : m.memoria_gb ? t('passos.gbVideo', { gb: num(m.memoria_gb) }) : t('passos.gbDisco', { gb: num(m.tamanho_gb) })} />
           ))}
           {/* Espaço que sobra: fecha a linha do último modelo. Sem sobra, a margem evita a borda dupla. */}
           <div aria-hidden="true" className="-mt-px flex-1" />
@@ -164,6 +164,7 @@ function ModelCard() {
           {t('passos.memoriaInsuficiente', { gb: num(info.memoria_gpu_gb) })}
         </p>
       )}
+      {selecionado?.nuvem && <p className="text-amber-400">{t('passos.avisoNuvem')}</p>}
       <p role="status" className="text-slate-300 empty:hidden">{mensagem}</p>
       <details className={NOTAS}>
         <summary className="cursor-pointer font-medium text-slate-300">{t('passos.notas')}</summary>

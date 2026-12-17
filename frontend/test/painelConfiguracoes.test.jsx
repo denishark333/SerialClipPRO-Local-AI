@@ -13,7 +13,7 @@ import { traduzir } from '../src/i18n/traduzir';
 
 const t = (chave, variaveis) => traduzir('pt-BR', chave, variaveis);
 
-function Painel({ notify = vi.fn(), iniciar = vi.fn(), carregando = false, inicial = {} }) {
+function Painel({ notify = vi.fn(), iniciar = vi.fn(), carregando = false, inicial = {}, estadoOllama = 'ativo' }) {
   const [modoInput, setModoInput] = useState(inicial.modoInput ?? 'url');
   const [entrada, setEntrada] = useState(inicial.entrada ?? '');
   const [maxCortes, setMaxCortes] = useState(10);
@@ -38,7 +38,7 @@ function Painel({ notify = vi.fn(), iniciar = vi.fn(), carregando = false, inici
           termosJogo={termosJogo} setTermosJogo={setTermosJogo} idioma={idioma} setIdioma={setIdioma}
           foco={foco} setFoco={setFoco} limiteAmostras={limiteAmostras} setLimiteAmostras={setLimiteAmostras}
           carregando={carregando} iniciar={iniciar} statusInfo={{ cancelando: false }}
-          manual={{ trechos, setTrechos, aberto, setAberto }}
+          manual={{ trechos, setTrechos, aberto, setAberto }} estadoOllama={estadoOllama}
         />
       </DialogContext.Provider>
     </I18nContext.Provider>
@@ -250,4 +250,17 @@ describe('Configurações do Pipeline: Iniciar e Parar', () => {
     await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
     expect(notify.mock.calls[0][0]).toMatch(/^Erro ao solicitar cancelamento: /);
   });
+});
+
+it('avisa perto do Iniciar só quando a IA em uso roda fora do PC', () => {
+  const aviso = estado => screen.queryByText(t(`pipeline.iaForaDoPc.${estado}`));
+  const { rerender } = render(<Painel estadoOllama="ativo" />);
+  expect(aviso('chaveAtiva') || aviso('nuvemAtiva')).toBeNull();
+  rerender(<Painel estadoOllama="chaveAtiva" />);
+  expect(aviso('chaveAtiva')).toBeTruthy();
+  rerender(<Painel estadoOllama="nuvemAtiva" />);
+  expect(aviso('nuvemAtiva')).toBeTruthy();
+  cleanup();
+  render(<Painel estadoOllama="chaveAtiva" inicial={{ modoCuradoria: 'manual' }} />);
+  expect(aviso('chaveAtiva')).toBeNull();
 });

@@ -8,6 +8,7 @@ import math
 import re
 
 import httpx
+import ollama
 
 from core import registro
 from core.erros import ErroEsperado
@@ -22,22 +23,30 @@ PROVEDORES = {
 
 #: Falhas que costumam passar sozinhas, numa nova tentativa.
 PASSAGEIRAS = frozenset({'limite', 'lotado', 'conexao'})
+#: Falhas que se repetem em todo pedido até a pessoa agir: insistir só gasta o tempo dela.
+DEFINITIVAS = frozenset({'sem_chave', 'chave', 'conta', 'sem_saldo', 'limite_dia', 'modelo'})
+#: Nome mostrado para os modelos que o Ollama roda na nuvem dele.
+NUVEM_OLLAMA = 'Ollama Cloud'
 
 
 class ErroProvedor(ErroEsperado):
     """Falha do serviço de IA, com a frase para a tela. ``detalhe`` é o texto técnico, sem a chave.
 
-    tipo: chave, sem_saldo, limite, limite_dia, lotado, modelo, conexao, sem_resposta, formato ou recusou.
+    tipo: sem_chave, chave, conta, sem_saldo, limite, limite_dia, lotado, modelo, conexao, sem_resposta, formato ou recusou.
     ``esperar`` é quantos segundos o serviço pediu antes da próxima tentativa, quando ele diz.
     """
 
     def __init__(self, tipo, nome, modelo='', status=0, detalhe='', esperar=None):
         super().__init__(tr(f'provedor.{tipo}', nome=nome, modelo=modelo, status=status), 'ia')
-        self.tipo, self.status_code, self.detalhe, self.esperar = tipo, status, detalhe, esperar
+        self.tipo, self.nome, self.status_code, self.detalhe, self.esperar = tipo, nome, status, detalhe, esperar
 
     @property
     def passageira(self):
         return self.tipo in PASSAGEIRAS
+
+    @property
+    def definitiva(self):
+        return self.tipo in DEFINITIVAS
 
 
 def _tipo(status, texto):
@@ -65,6 +74,22 @@ def _espera_pedida(resposta, texto):
         if math.isfinite(segundos) and segundos >= 0:
             return segundos
     return None
+
+
+class ClienteNuvemOllama(ollama.Client):
+    """O Ollama do PC usando um modelo da nuvem dele: conta, saldo e limite viram ErroProvedor, com a frase certa."""
+
+    def chat(self, model='', *args, **kwargs):
+        try:
+            return super().chat(model, *args, **kwargs)
+        except ollama.ResponseError as erro:
+            status, texto = erro.status_code, str(erro.error or '')
+            if status not in (401, 402, 403, 429) and status < 500:
+                raise
+            tipo = ('conta' if status == 401 else 'sem_saldo' if re.search(r'subscri|credit|upgrade', texto, re.I)
+                    else _tipo(status, texto))
+            registro.atividade('ia', f'{NUVEM_OLLAMA}: {tipo} (HTTP {status}, modelo {model}). {texto[:300]}')
+            raise ErroProvedor(tipo, NUVEM_OLLAMA, model, status, texto[:300]) from erro
 
 
 class ClienteCompativel:

@@ -1,6 +1,7 @@
 """Curadoria textual com contexto sobreposto e decisões auditáveis."""
 from itertools import pairwise
 import json
+import math
 from core.textos import tr
 import re
 from typing import Literal
@@ -12,7 +13,8 @@ from core.execution import PipelineCancelado
 from core.curation_status import resumir_curadoria, tipo_falha
 from core.boundaries import refinar
 from core import ia, transcription
-from core.provedores import PROVEDORES, ErroProvedor
+from core.erros import ErroEsperado
+from core.provedores import PROVEDORES, ClienteNuvemOllama, ErroProvedor
 from core import registro as registro_log
 from core.idiomas import nome as nome_idioma
 
@@ -20,6 +22,10 @@ OPCOES_LLM = {"temperature": 0.1, "num_predict": 2048, "num_ctx": 8192}
 #: Espera (s) antes de cada nova tentativa de um bloco que falhou por um motivo passageiro do Ollama
 #: (o modelo carregando, a memória de vídeo apertada, o servidor reiniciando).
 ESPERAS_NOVA_TENTATIVA = (3, 10)
+#: O mesmo para um serviço pela internet, que leva mais tempo para desafogar. Se ele disser quanto
+#: esperar, vale o que ele pediu, até ESPERA_MAXIMA_SERVICO.
+ESPERAS_SERVICO = (5, 20, 60)
+ESPERA_MAXIMA_SERVICO = 120
 #: De quanto em quanto tempo (s) o cancelamento é conferido enquanto o Ollama responde.
 INTERVALO_CANCELAMENTO = 0.5
 
@@ -61,23 +67,46 @@ def _aguardar(funcao, execucao):
     return resultado['valor']
 
 
-def conversar(cliente, execucao, rotulo, **pedido):
+def _proxima_espera(erro, tentativa):
+    """Segundos até a próxima tentativa, ou None para desistir."""
+    do_servico = isinstance(erro, ErroProvedor)
+    esperas = ESPERAS_SERVICO if do_servico else ESPERAS_NOVA_TENTATIVA
+    if tentativa > len(esperas) or not falha_passageira(erro):
+        return None
+    pedida = erro.esperar if do_servico else None
+    if pedida is None:
+        return esperas[tentativa-1]
+    # Uma espera longa demais é um limite que não volta logo: melhor avisar do que prender a pessoa.
+    return math.ceil(pedida) + 1 if pedida <= ESPERA_MAXIMA_SERVICO else None
+
+
+def conversar(cliente, execucao, rotulo, ao_esperar=None, **pedido):
     """``cliente.chat(**pedido)`` com cancelamento imediato e novas tentativas nas falhas passageiras.
 
     Cada falha passageira vai para o errors.log (responsabilidade ia); a última sobe para quem chamou.
+    ``ao_esperar(erro, segundos)`` é chamada a cada segundo de espera por um serviço, para a tela contar.
     """
-    for tentativa, espera in enumerate((*ESPERAS_NOVA_TENTATIVA, None), 1):
+    tentativa = 0
+    while True:
+        tentativa += 1
         try:
             return _aguardar(lambda: cliente.chat(**pedido), execucao)
         except PipelineCancelado:
             raise
         except Exception as erro:
-            if espera is None or not falha_passageira(erro):
+            espera = _proxima_espera(erro, tentativa)
+            if espera is None:
                 raise
-            registro_log.aviso('ia', f"{rotulo} falhou ({erro}); nova tentativa em {espera} s "
-                                     f"({tentativa}/{len(ESPERAS_NOVA_TENTATIVA)}).")
+            registro_log.aviso('ia', f"{rotulo} falhou ({erro}); nova tentativa em {espera} s ({tentativa}/"
+                                     f"{len(ESPERAS_SERVICO if isinstance(erro, ErroProvedor) else ESPERAS_NOVA_TENTATIVA)}).")
             # A espera também atende o cancelamento na hora.
-            execucao.cancelamento.wait(espera)
+            if ao_esperar and isinstance(erro, ErroProvedor):
+                for restante in range(espera, 0, -1):
+                    ao_esperar(erro, restante)
+                    if execucao.cancelamento.wait(1):
+                        break
+            else:
+                execucao.cancelamento.wait(espera)
             execucao.verificar()
 # As chamadas usam think=False: modelos com modo de raciocínio (Qwen 3) ficariam bem mais
 # lentos e podem atrapalhar o JSON; nos demais modelos o parâmetro não muda nada.
@@ -105,33 +134,47 @@ class Resposta(BaseModel):
     momentos: list[Momento] = Field(max_length=3)
 
 
+def _pedido_de_teste(cliente, modelo):
+    """Um pedido mínimo, com o formato real da curadoria e sem nada da pessoa."""
+    return cliente.chat(model=modelo, format=Resposta.model_json_schema(), think=False,
+                        options={"temperature": 0, "num_predict": 200},
+                        messages=[{"role": "user", "content": "Teste de conexão. Responda no schema com a lista momentos vazia."}])
+
+
 def testar_servico(provedor, modelo, chave):
-    """Um pedido mínimo, com o formato real da curadoria e sem nada da pessoa. Levanta ErroProvedor se não serve.
+    """Levanta ErroProvedor se o serviço não serve para a curadoria.
 
     Um modelo que não respeita o formato é recusado aqui, e não no meio de uma geração.
     """
     with ia.cliente_do_servico(provedor, chave, timeout=40) as cliente:
-        resposta = cliente.chat(model=modelo, format=Resposta.model_json_schema(), think=False,
-                                options={"temperature": 0, "num_predict": 200},
-                                messages=[{"role": "user", "content": "Teste de conexão. Responda no schema com a lista momentos vazia."}])
+        resposta = _pedido_de_teste(cliente, modelo)
     try:
         Resposta.model_validate_json(resposta["message"]["content"])
     except ValueError as erro:
         raise ErroProvedor("formato", PROVEDORES[provedor]["nome"], modelo) from erro
 
 
-def conferir_servico(execucao):
-    """Antes de baixar e transcrever: a chave, o saldo e o modelo do serviço em uso.
+def _conferir(teste, execucao):
+    """Antes de baixar e transcrever: a conta, o saldo e o modelo da IA que roda fora do PC.
 
     Uma falha que costuma passar (serviço lotado) não impede a geração: até a curadoria, ele pode ter voltado.
     """
-    config = ia.carregar()
     try:
-        _aguardar(lambda: testar_servico(config.provedor, ia.modelo(), ia.cofre.ler(config.provedor)), execucao)
+        _aguardar(teste, execucao)
     except ErroProvedor as erro:
         if not erro.passageira:
             raise
         registro_log.aviso('ia', f"Conferência antes de gerar: {erro}")
+
+
+def conferir_servico(execucao):
+    config = ia.carregar()
+    _conferir(lambda: testar_servico(config.provedor, ia.modelo(), ia.cofre.ler(config.provedor)), execucao)
+
+
+def conferir_nuvem(execucao, modelo):
+    """O mesmo para um modelo da nuvem do Ollama, que aparece como instalado mesmo sem conta ou saldo."""
+    _conferir(lambda: _pedido_de_teste(ClienteNuvemOllama(timeout=40, trust_env=False), modelo), execucao)
 
 
 PROMPT_VERSAO = 6
@@ -412,6 +455,19 @@ def sugestao_revisao(janela, janela_id, duracao_total, termos="", foco=""):
             "amostra": janela[primeiro].get("amostra")}
 
 
+def _parar_se_nao_adianta(erro, falhas_consecutivas, relatorio, guardados):
+    """Encerra a geração quando o serviço não vai responder aos próximos blocos, em vez de entregar cortes pela metade.
+
+    Os blocos prontos estão no cache: gerar de novo o mesmo vídeo, com a mesma IA, continua deles.
+    """
+    if not isinstance(erro, ErroProvedor) or not (erro.definitiva or (erro.passageira and falhas_consecutivas >= 3)):
+        return
+    prontos = sum(j.get("estado") == "analisado" for j in relatorio["janelas"])
+    if not guardados or not prontos:
+        raise erro
+    raise ErroEsperado(f"{erro} " + tr('curadoria.blocos_guardados', prontos=prontos), 'ia') from erro
+
+
 def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termos="", salvar_progresso=None,
                       usar_cache=False, idioma="pt", foco=""):
     """Avalia cada bloco da transcrição com o Ollama.
@@ -441,7 +497,8 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
     falhas_consecutivas = 0
     for indice, janela in enumerate(janelas):
         execucao.verificar()
-        atualizar_estado(tr('status.analisando_bloco', atual=indice+1, total=len(janelas)), 2, 35+int(13*indice/max(1, len(janelas))))
+        pct = 35+int(13*indice/max(1, len(janelas)))
+        atualizar_estado(tr('status.analisando_bloco', atual=indice+1, total=len(janelas)), 2, pct)
         registro = {"indice": indice, "inicio_id": janela[0]["id"], "fim_id": janela[-1]["id"], "decisoes": []}
         relatorio["janelas"].append(registro)
         sugestao = sugestao_revisao(janela, indice, duracao, termos, foco)
@@ -465,7 +522,11 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
                     if salvar_progresso:
                         salvar_progresso(relatorio)
                     continue
-                resposta = conversar(cliente, execucao, f"Curadoria: bloco {indice+1}/{len(janelas)}",
+
+                def contar(erro, segundos, atual=indice+1, pct=pct):
+                    atualizar_estado(tr(f'status.esperando_{erro.tipo}', nome=erro.nome, segundos=segundos,
+                                        atual=atual, total=len(janelas)), 2, pct)
+                resposta = conversar(cliente, execucao, f"Curadoria: bloco {indice+1}/{len(janelas)}", contar,
                                      model=modelo_llm, format=Resposta.model_json_schema(),
                                      messages=[{"role": "system", "content": PROMPT},
                                                {"role": "user", "content": mensagem}],
@@ -523,6 +584,10 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
             registro.update(estado="nao_avaliado", tipo_erro=tipo_falha(erro), erro=str(erro))
             registro_log.aviso('ia', f"Curadoria: bloco {indice+1}/{len(janelas)} não avaliado ({registro['tipo_erro']}, "
                                      f"modelo {modelo_llm}): {erro}")
+            if salvar_progresso:
+                salvar_progresso(relatorio)
+            _parar_se_nao_adianta(erro, falhas_consecutivas, relatorio, usar_cache)
+            continue
         if salvar_progresso:
             salvar_progresso(relatorio)
     execucao.verificar()

@@ -6,7 +6,7 @@ from core.textos import tr
 
 
 def verificar_ollama(execucao, modelo=None):
-    """Consulta servidor/modelo sem baixar nem carregar pesos para inferência."""
+    """Consulta servidor/modelo sem baixar nem carregar pesos para inferência. Na nuvem, confere conta e saldo."""
     from core.ia import modelo as modelo_configurado
     modelo = modelo or modelo_configurado()
     execucao.verificar()
@@ -22,6 +22,10 @@ def verificar_ollama(execucao, modelo=None):
         execucao.verificar()
         raise RuntimeError(tr('ollama.offline')) from erro
     execucao.verificar()
+    from core.ia import em_nuvem
+    if em_nuvem(modelo):
+        from core.curation import conferir_nuvem
+        conferir_nuvem(execucao, modelo)
 
 
 def tipo_falha(erro):

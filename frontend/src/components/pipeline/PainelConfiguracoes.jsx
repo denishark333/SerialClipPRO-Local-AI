@@ -40,6 +40,7 @@ export function PainelConfiguracoes({
   parte = 'tudo',
   // Painel completo: a altura do card com as seções fechadas (a do Modo Estúdio) e se há seção aberta.
   onAlturaFechada, onExpandido,
+  estadoOllama = null,
 }) {
   // "Eu marco os trechos": a IA não escolhe; o limite de cortes, o foco e a abertura não se aplicam.
   const marcaManual = modoCuradoria === 'manual' && Boolean(manual);
@@ -310,6 +311,9 @@ export function PainelConfiguracoes({
         >
           {carregando ? t('pipeline.processando') : t('pipeline.iniciar')}
         </button>
+        {/* Só quando a IA em uso roda fora do PC. Em Meus trechos, a IA não participa. */}
+        {!marcaManual && ['chaveAtiva', 'nuvemAtiva'].includes(estadoOllama) &&
+          <p className="text-center text-xs text-amber-200/90">{t(`pipeline.iaForaDoPc.${estadoOllama}`)}</p>}
 
         <button 
           onClick={pararPipeline}

@@ -322,7 +322,7 @@ function App() {
           ordenarPorNota={ordenarPorNota} setOrdenarPorNota={setOrdenarPorNota}
           idioma={idioma} setIdioma={setIdioma} foco={foco} setFoco={setFoco}
           carregando={carregando} iniciarGeracao={iniciarGeracao}
-          statusInfo={statusInfo}
+          statusInfo={statusInfo} estadoOllama={estadoOllama}
           selecionados={selecionados} toggleCheckbox={toggleCheckbox} marcarVarios={marcarVarios}
           selecionarTodos={selecionarTodos} limparSelecao={limparSelecao}
           exportarSelecionados={exportarSelecionados}

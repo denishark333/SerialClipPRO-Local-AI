@@ -88,6 +88,11 @@ def descrever_servicos():
             for id_servico, dados in provedores.PROVEDORES.items()]
 
 
+def em_nuvem(nome):
+    """Se o Ollama roda este modelo na nuvem dele, e não no PC ("nemotron-3-ultra:cloud", "gemma4:31b-cloud")."""
+    return nome.lower().endswith((":cloud", "-cloud"))
+
+
 def identificador():
     """O modelo em uso para a chave do cache: o mesmo nome em outro serviço é outra avaliação."""
     config = carregar()
@@ -99,7 +104,8 @@ def cliente(timeout, **opcoes_ollama):
     """Cliente da IA em uso: o do Ollama ou o do serviço por API Key, com o mesmo ``chat``."""
     provedor = carregar().provedor
     if provedor == LOCAL:
-        return ollama.Client(timeout=timeout, **opcoes_ollama)
+        classe = provedores.ClienteNuvemOllama if em_nuvem(modelo()) else ollama.Client
+        return classe(timeout=timeout, **opcoes_ollama)
     return cliente_do_servico(provedor, cofre.ler(provedor), timeout)
 
 
@@ -220,7 +226,7 @@ def descrever(modelo, memoria_gpu=None):
                 "descricao": tr(f"modelo.{_normalizar_nome(modelo['nome'])}")}
     else:
         item = {**modelo, "nome": modelo["nome"], "perfil": "", "perfil_id": "", "memoria_gb": None,
-                "descricao": tr("modelo.nao_avaliado")}
+                "descricao": tr("modelo.nuvem" if modelo.get("nuvem") else "modelo.nao_avaliado")}
     item["id"] = modelo["nome"]
     # Margem de ~1 GB para o sistema e o Whisper; sem GPU detectada, não opina.
     item["cabe_na_gpu"] = (None if memoria_gpu is None or item["memoria_gb"] is None
@@ -240,5 +246,6 @@ def modelos_instalados(timeout=3):
             "tamanho_gb": round((item.get("size") or 0) / 1e9, 1),
             "parametros": detalhes.get("parameter_size") or "",
             "quantizacao": detalhes.get("quantization_level") or "",
+            "nuvem": bool(item.get("remote_host")) or em_nuvem(item.get("name", "")),
         })
     return sorted(modelos, key=lambda m: m["nome"])

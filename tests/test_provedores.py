@@ -8,16 +8,17 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import httpx
+import ollama
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api import environment
 from api import ia as api_ia
 from core import cofre, curation, diagnostico, ia, publicacao
-from core.curation_status import tipo_falha
+from core.curation_status import tipo_falha, verificar_ollama
 from core.erros import ErroEsperado
 from core.execution import Execucao
 from core.provedores import ClienteCompativel, ErroProvedor
@@ -224,8 +225,68 @@ class EscolhaTests(unittest.TestCase):
     def test_servico_lotado_e_tentado_de_novo(self):
         respostas = iter([httpx.Response(503)])
         self.usar_gemini(lambda _: next(respostas, None) or resposta_ok())
-        with patch.object(curation, 'ESPERAS_NOVA_TENTATIVA', (0, 0)):
+        with patch.object(curation, 'ESPERAS_SERVICO', (0, 0)):
             self.assertEqual(self.analisar()['resumo_curadoria']['falhas_tentadas'], 0)
+
+    def test_espera_aparece_contando_e_respeita_o_tempo_pedido(self):
+        pausa = httpx.Response(429, headers={'retry-after': '2'}, text='per minute')
+        respostas = iter([pausa])
+        self.usar_gemini(lambda _: next(respostas, None) or resposta_ok())
+        avisos, execucao = [], Execucao()
+        # A contagem passa sem esperar de verdade.
+        execucao.cancelamento = MagicMock(**{'wait.return_value': False, 'is_set.return_value': False})
+        with patch.object(curation, 'atualizar_estado', lambda frase, *_: avisos.append(frase)), \
+                patch(f'{__name__}.Execucao', return_value=execucao):
+            self.assertEqual(self.analisar()['resumo_curadoria']['falhas_analise'], 0)
+        contagem = [a for a in avisos if 'pausa' in a]
+        self.assertEqual([('3 s' in a, '2 s' in a, '1 s' in a) for a in contagem],
+                         [(True, False, False), (False, True, False), (False, False, True)])
+        self.assertIn('bloco 1 de', contagem[0])
+
+    def test_espera_longa_demais_nao_prende_a_pessoa(self):
+        erro = ErroProvedor('limite', 'Gemini', esperar=curation.ESPERA_MAXIMA_SERVICO + 1)
+        self.assertIsNone(curation._proxima_espera(erro, 1))
+        self.assertEqual(curation._proxima_espera(ErroProvedor('lotado', 'Gemini'), 1), curation.ESPERAS_SERVICO[0])
+        self.assertIsNone(curation._proxima_espera(ErroProvedor('lotado', 'Gemini'), len(curation.ESPERAS_SERVICO) + 1))
+
+    def test_limite_do_dia_para_na_hora_e_a_proxima_geracao_continua(self):
+        fim = httpx.Response(429, text='GenerateRequestsPerDayPerProjectPerModel-FreeTier')
+        segmentos = [{'id': f's{i:06d}', 'start': i * 10.0, 'end': i * 10.0 + 9, 'text': f'fala {i}'} for i in range(60)]
+        pedidos = []
+
+        def analisar(responder):
+            def contado(pedido):
+                pedidos.append(pedido)
+                return responder(pedido)
+            with patch.object(ia.provedores, 'ClienteCompativel', lambda *_: cliente_com(contado)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                return curation.analisar_contexto({'duracao': 600, 'segmentos': segmentos}, 1, Execucao(), usar_cache=True)
+        self.usar_gemini(lambda _: resposta_ok())
+        with self.assertRaises(ErroEsperado) as erro:
+            analisar(lambda _: resposta_ok() if len(pedidos) <= 2 else fim)
+        self.assertEqual(len(pedidos), 3, 'nenhum bloco depois do limite')
+        self.assertIn('limite de uso de hoje', str(erro.exception))
+        self.assertIn('guardados: 2.', str(erro.exception))
+        pedidos.clear()
+        relatorio = analisar(lambda _: resposta_ok())
+        self.assertEqual(len(pedidos), len(relatorio['janelas']) - 2, 'os dois prontos vêm do cache')
+
+    def test_servico_fora_do_ar_para_depois_de_tres_blocos(self):
+        segmentos = [{'id': f's{i:06d}', 'start': i * 10.0, 'end': i * 10.0 + 9, 'text': f'fala {i}'} for i in range(90)]
+        pedidos = []
+
+        def responder(pedido):
+            pedidos.append(pedido)
+            return httpx.Response(503)
+        self.usar_gemini(responder)
+        with patch.object(curation, 'ESPERAS_SERVICO', ()), self.assertRaises(ErroProvedor):
+            curation.analisar_contexto({'duracao': 900, 'segmentos': segmentos}, 1, Execucao(), usar_cache=True)
+        self.assertEqual(len(pedidos), 3)
+
+    def test_um_bloco_recusado_nao_para_a_geracao(self):
+        respostas = iter([httpx.Response(400, text='blocked content')])
+        self.usar_gemini(lambda _: next(respostas, None) or resposta_ok())
+        self.analisar()
 
     def test_texto_para_publicar_mostra_a_frase_do_servico(self):
         self.usar_gemini(lambda _: httpx.Response(401))
@@ -238,6 +299,46 @@ class EscolhaTests(unittest.TestCase):
     def test_a_chave_nunca_vai_para_o_arquivo_de_configuracao(self):
         ia.salvar(ia.ConfigIA(provedor='gemini'))
         self.assertEqual(set(json.loads(self.arquivo.read_text(encoding='utf-8'))), {'modelo', 'provedor', 'modelos'})
+
+
+class NuvemDoOllamaTests(unittest.TestCase):
+    MODELO = 'nemotron-3-ultra:cloud'
+
+    def falha(self, texto, status):
+        from core.provedores import ClienteNuvemOllama
+        with patch.object(ollama.Client, 'chat', side_effect=ollama.ResponseError(texto, status)), \
+                self.assertRaises(Exception) as erro:
+            ClienteNuvemOllama().chat(model=self.MODELO, messages=[])
+        return erro.exception
+
+    def test_reconhece_o_modelo_que_roda_fora_do_pc(self):
+        self.assertTrue(ia.em_nuvem(self.MODELO) and ia.em_nuvem('gemma4:31b-cloud'))
+        self.assertFalse(ia.em_nuvem('gemma4:12b') or ia.em_nuvem('cloud-mix:7b'))
+        with patch.object(ia, 'carregar', return_value=ia.ConfigIA(modelo=self.MODELO)):
+            self.assertIsInstance(ia.cliente(timeout=5), ia.provedores.ClienteNuvemOllama)
+        resposta = httpx.Response(200, request=httpx.Request('GET', 'http://x'), json={'models': [
+            {'name': 'apelido', 'remote_host': 'https://ollama.com'}, {'name': 'gemma4:12b', 'size': 8e9}]})
+        with patch.object(ia.httpx, 'get', return_value=resposta):
+            self.assertEqual([m['nuvem'] for m in ia.modelos_instalados()], [True, False])
+
+    def test_conta_saldo_e_limite_tem_cada_um_a_sua_frase(self):
+        # O 402 é a resposta real do Ollama Cloud a uma conta grátis (17/12/2026).
+        for texto, status, tipo in (('Add usage credits or subscribe and save up to 66%', 402, 'sem_saldo'),
+                                    ('this model requires a subscription', 403, 'sem_saldo'), ('unauthorized', 401, 'conta'),
+                                    ('too many requests', 429, 'limite'), ('bad gateway', 502, 'lotado')):
+            with self.subTest(status=status):
+                self.assertEqual(self.falha(texto, status).tipo, tipo)
+        self.assertIsInstance(self.falha('model not found', 404), ollama.ResponseError)
+
+    def test_conferencia_avisa_antes_de_baixar_o_video(self):
+        with patch('core.curation_status.ollama.Client'), \
+                patch('core.curation.ClienteNuvemOllama') as nuvem:
+            nuvem.return_value.chat.side_effect = ErroProvedor('sem_saldo', 'Ollama Cloud', self.MODELO, 402)
+            with self.assertRaises(ErroProvedor):
+                verificar_ollama(Execucao(), self.MODELO)
+            nuvem.return_value.chat.reset_mock()
+            verificar_ollama(Execucao(), 'gemma4:12b')
+            nuvem.return_value.chat.assert_not_called()
 
 
 class ServicoNaApiTests(unittest.TestCase):

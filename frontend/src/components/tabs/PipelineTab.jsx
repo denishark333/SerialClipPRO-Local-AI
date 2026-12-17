@@ -22,7 +22,7 @@ export function PipelineTab({
   idioma, setIdioma, foco, setFoco,
   limiteAmostras, setLimiteAmostras, manual,
   carregando, iniciarGeracao,
-  statusInfo,
+  statusInfo, estadoOllama = null,
   selecionados, toggleCheckbox, marcarVarios, exportarSelecionados,
   selecionarTodos, limparSelecao,
   deletarSelecionados,
@@ -87,7 +87,7 @@ export function PipelineTab({
     maxCortes, setMaxCortes, ignorarInicio, setIgnorarInicio,
     modoCuradoria, setModoCuradoria, termosJogo, setTermosJogo,
     idioma, setIdioma, foco, setFoco, limiteAmostras, setLimiteAmostras, manual,
-    carregando, iniciar, statusInfo,
+    carregando, iniciar, statusInfo, estadoOllama,
   };
   const galeria = (
     <GaleriaCortes

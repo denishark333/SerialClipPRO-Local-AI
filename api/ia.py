@@ -56,7 +56,7 @@ def estado():
         instalados = ia.modelos_instalados(timeout=2)
     except (httpx.HTTPError, ValueError):
         return {'ollama_online': False, 'modelo_instalado': False, 'modelo': atual}
-    return {'ollama_online': True, 'modelo': atual,
+    return {'ollama_online': True, 'modelo': atual, 'nuvem': ia.em_nuvem(atual),
             'modelo_instalado': any(ia.mesmo_modelo(m['nome'], atual) for m in instalados)}
 
 

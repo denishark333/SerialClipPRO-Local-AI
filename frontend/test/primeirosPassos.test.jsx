@@ -81,6 +81,18 @@ describe('Primeiros Passos: modelo de IA', () => {
     expect(screen.getByText(t('passos.memoriaInsuficiente', { gb: '8' }))).toBeTruthy();
   });
 
+  it('um modelo da nuvem do Ollama não se passa por local', async () => {
+    const NUVEM = { id: 'nemotron:cloud', nome: 'nemotron:cloud', perfil: '', memoria_gb: null, tamanho_gb: 0, cabe_na_gpu: null,
+      nuvem: true, descricao: 'Roda na nuvem.' };
+    backend({ ia: { ...IA, instalados: [LLAMA, NUVEM] } });
+    renderizar(<StepsTab />);
+    await waitFor(() => expect(marcada().textContent).toContain(LLAMA.nome));
+    expect(linhas()[1].textContent).toBe(`nemotron:cloud${t('passos.nuvem')}`);
+    expect(screen.queryByText(t('passos.avisoNuvem'))).toBeNull();
+    escolher('nemotron');
+    expect(screen.getByText(t('passos.avisoNuvem'))).toBeTruthy();
+  });
+
   it('em inglês os decimais usam ponto', async () => {
     backend();
     renderizar(<StepsTab />, { idioma: 'en' });
