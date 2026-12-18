@@ -155,6 +155,23 @@ describe('Revisão de Cortes: edição', () => {
     expect(screen.getAllByText(/Revisão não concluída: O vídeo está aberto/).length).toBeGreaterThan(0);
   }, 10000);
 
+  it('quando a revisão termina bem, só a miniatura daquele corte troca de endereço', async () => {
+    let chegou;
+    vi.stubGlobal('IntersectionObserver', class { constructor(fn) { chegou = fn; } observe() { chegou([{ isIntersecting: true }]); } disconnect() {} });
+    let status = { executando: true, id: 'c1', erro: null };
+    const { fetch } = backend({ status: () => status });
+    renderizar(<ReviewTab />);
+    const enderecos = () => [...document.querySelectorAll('article video')].map(v => v.getAttribute('src'));
+    await waitFor(() => expect(enderecos()).toHaveLength(2));
+    const antes = enderecos();
+    const listas = () => fetch.mock.calls.filter(([url]) => String(url).endsWith('/revisao/clips')).length;
+    const pedidas = listas();
+    status = { executando: false, erro: null };
+    await waitFor(() => expect(enderecos()[0]).toBe(antes[0].replace('#', '?v=1#')), { timeout: 4000 });
+    expect(enderecos()[1]).toBe(antes[1]);
+    expect(listas()).toBe(pedidas + 1);
+  }, 10000);
+
   it('corrigir, excluir e adicionar legendas; Aplicar envia o que ficou', async () => {
     const { aplicados } = backend();
     const ask = vi.fn(async () => true);

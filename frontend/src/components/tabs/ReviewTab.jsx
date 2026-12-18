@@ -109,6 +109,9 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   const estavaExecutando = useRef(false);
   // O que foi no último Aplicar: se a revisão falhar, a janela reabre com as alterações em vez de perdê-las.
   const enviado = useRef(null);
+  // Quantas vezes cada corte foi refeito nesta página: muda o endereço da miniatura, que senão ficaria com o vídeo antigo.
+  const [refeitos, setRefeitos] = useState({});
+  const emRender = useRef(null);
   const haCorteAberto = useRef(false);
   const { ask } = useDialog();
   const { t } = useI18n();
@@ -152,6 +155,15 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
         else if (estavaExecutando.current && !status.erro) setMessage(tAtual.current('revisao.concluida'));
         estavaExecutando.current = status.executando;
         if (status.erro) setMessage(tAtual.current('revisao.naoConcluida', { erro: status.erro }));
+        if (status.executando) emRender.current = status.id ?? null;
+        else if (emRender.current || (pendente && pendente === enviado.current)) {
+          const id = emRender.current ?? pendente.corte.id;
+          emRender.current = null;
+          if (!status.erro) {
+            setRefeitos(antes => ({ ...antes, [id]: (antes[id] ?? 0) + 1 }));
+            apiFetch('/revisao/clips').then(r => r.json()).then(lista => { if (active) setClips(lista); }).catch(() => {});
+          }
+        }
         // Só vale uma consulta feita depois do Aplicar: a anterior a ele ainda traz o resultado antigo.
         if (pendente && pendente === enviado.current && !status.executando) {
           enviado.current = null;
@@ -260,7 +272,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       })().map(c => <article key={c.nome} data-renderizando={(c.id && c.id === renderizando) || undefined}
         className={`overflow-hidden rounded-xl border border-linha bg-card transition-colors ${naEdicao ? 'hover:border-cyan-500/60' : 'hover:border-purple-500/60'} ${c.id && c.id === renderizando ? 'corte-renderizando' : ''}`}>
         <button disabled={!c.id || busy} onClick={() => abrir(c.id)} aria-label={t(`${pagina}.abrirDe`, { nome: c.nome })} className="block w-full focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-[-2px]">
-          <ClipThumbnail src={`${MEDIA_BASE_URL}/${c.origens.includes('salvo') ? 'videos' : 'exportados'}/${encodeURIComponent(c.nome)}`} />
+          <ClipThumbnail src={`${MEDIA_BASE_URL}/${c.origens.includes('salvo') ? 'videos' : 'exportados'}/${encodeURIComponent(c.nome)}${refeitos[c.id] ? `?v=${refeitos[c.id]}` : ''}`} />
         </button>
         <div className="p-3">
           <div className="flex min-h-9 items-start justify-between gap-2">

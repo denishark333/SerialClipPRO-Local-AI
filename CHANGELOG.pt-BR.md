@@ -37,7 +37,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 
 **Correções**
 
-- **Revisão e Edição de Cortes:** dar play no corte enquanto ele era refeito podia fazer a revisão falhar. Agora o app tenta de novo. Se o vídeo estiver aberto em outro programa, ele avisa e reabre a janela com as suas alterações, que antes se perdiam.
+- **Revisão e Edição de Cortes:** dar play no corte enquanto ele era refeito podia fazer a revisão falhar. Agora o app tenta de novo. Se o vídeo estiver aberto em outro programa, ele avisa e reabre a janela com as suas alterações, que antes se perdiam. O card do corte também passa a mostrar o vídeo novo assim que a revisão termina.
 - **Placa de vídeo travada:** se o encoder da placa parar de responder, o app passa para o seguinte em 2 minutos, em vez de esperar para sempre.
 - **Seletor de vídeo:** usando o app no navegador, a janela de escolher o vídeo não abre mais atrás dele.
 - **Dependências atualizadas**, no app e na interface.

@@ -37,7 +37,7 @@ Release notes, newest first. Entries describe each release; for current features
 
 **Fixes**
 
-- **Clip Review and Clip Editing:** playing a clip while it was being redone could make the review fail. Now the app tries again. If the video is open in another program, it tells you and reopens the window with your changes, which used to be lost.
+- **Clip Review and Clip Editing:** playing a clip while it was being redone could make the review fail. Now the app tries again. If the video is open in another program, it tells you and reopens the window with your changes, which used to be lost. The clip's card also shows the new video as soon as the review finishes.
 - **Stuck graphics card:** if the card's encoder stops responding, the app moves on to the next one after 2 minutes instead of waiting forever.
 - **Video picker:** when using the app in the browser, the window for choosing the video no longer opens behind it.
 - **Updated dependencies**, in the app and the interface.
