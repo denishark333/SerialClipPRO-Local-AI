@@ -266,6 +266,27 @@ class ReviewTests(TestCase):
         # O render falhou: o título salvo continua o de antes.
         self.assertEqual(review.carregar(identificador)['titulo'], 'O (chefe) caiu de novo')
 
+    def test_palavra_da_tarja_vai_para_o_render_e_ausente_mantem_a_salva(self):
+        self.corte['curadoria'] = {'titulo': 'O chefe caiu de novo'}
+        identificador = self.guardar()
+        arquivo = review.pasta(identificador)/'dados.json'
+        review.salvar_json(arquivo, {**review.carregar(identificador), 'destaque_titulo': 2})
+        opcoes = dict(estilo_legenda='destaque', posicao_legenda='automatica', mostrar_legenda=False, fonte_legenda='bangers',
+                      mostrar_titulo=True, altura_titulo=20, estilo_titulo='tarja', cor_titulo='amarelo')
+        for destaque, palavra in ((..., 'caiu'), (0, 'O'), (None, 'chefe')):
+            with self.subTest(destaque=destaque):
+                escritos = []
+                with patch.object(review, 'config_legenda', return_value=opcoes), \
+                        patch.object(review, 'escrever_ass', side_effect=lambda c, g, e, centro=False, titulo='': escritos.append(titulo)), \
+                        patch.object(review, 'filtro_legenda', return_value=',legenda'), \
+                        patch.object(review, 'compor_video', return_value=('', 0)), \
+                        patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
+                    with self.assertRaises(RuntimeError):
+                        review.aplicar(identificador, [dict(start=0, end=.8, text='Teste')], 0, destaque_titulo=destaque)
+                self.assertIn('{\\1c&H00FFFF&}' + palavra + '{', escritos[0])
+        # O render falhou: a escolha salva continua a de antes.
+        self.assertEqual(review.carregar(identificador)['destaque_titulo'], 2)
+
     def test_altura_da_legenda_do_corte_substitui_a_da_marca(self):
         identificador = self.guardar()
         # Uma altura salva antes neste corte (de um render válido anterior).

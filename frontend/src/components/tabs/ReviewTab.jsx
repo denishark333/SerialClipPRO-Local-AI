@@ -11,6 +11,7 @@ import { CirculoNota } from '../layout/CirculoNota';
 import { resumoLegenda } from '../../legendas';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { ReviewCutRange } from './ReviewCutRange';
+import { palavraDestacada } from '../../tituloEstilos';
 import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
 import { ReviewEfeitos } from './ReviewEfeitos';
 import { ajustarEfeitos, duracaoFinal as duracaoComEfeitos, problemaNoIntervalo, totalNoIntervalo } from '../../efeitosCorte';
@@ -31,7 +32,8 @@ function TempoLegenda({ label, value, onChange }) {
 }
 
 /** O que o usuário edita num corte, para saber se há algo a perder ao fechar. */
-const edicao = corte => JSON.stringify([corte.legendas, corte.inicio_corte, corte.fim_corte, corte.titulo, corte.altura_legenda, corte.efeitos]);
+const edicao = corte => JSON.stringify([corte.legendas, corte.inicio_corte, corte.fim_corte, corte.titulo, corte.altura_legenda, corte.efeitos,
+  corte.destaque_titulo]);
 // Mesmo limite e mesmos caracteres recusados do backend (LIMITE_TITULO em core/subtitles.py).
 const LIMITE_TITULO = 70;
 const limparTitulo = texto => texto.replace(/[\r\n<>{}\\]+/g, ' ').replace(/ {2,}/g, ' ').slice(0, LIMITE_TITULO);
@@ -161,7 +163,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       const dados = await (await apiFetch(`/revisao/clips/${id}`)).json();
       // Bases salvas antes do arredondamento guardam resíduos da subtração (10.450000000000001).
       const limite = (valor, padrao) => Math.min(dados.duracao, Math.round((valor ?? padrao) * 1000) / 1000);
-      const aberto = { ...dados, titulo: dados.titulo || '', altura_legenda: dados.altura_legenda ?? null, efeitos: dados.efeitos ?? [], inicio_corte: limite(dados.inicio_corte, 0), fim_corte: limite(dados.fim_corte, dados.duracao),
+      const aberto = { ...dados, titulo: dados.titulo || '', destaque_titulo: dados.destaque_titulo ?? null, altura_legenda: dados.altura_legenda ?? null, efeitos: dados.efeitos ?? [], inicio_corte: limite(dados.inicio_corte, 0), fim_corte: limite(dados.fim_corte, dados.duracao),
         inicio_inicial: limite(dados.inicio_inicial, 0), fim_inicial: limite(dados.fim_inicial, dados.duracao) };
       setCorte(aberto);
       comoAbriu.current = edicao(aberto);
@@ -210,7 +212,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       await apiFetch(`/revisao/clips/${corte.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ revisao: corte.revisao, legendas: corte.legendas, inicio: corte.inicio_corte, fim: corte.fim_corte,
           // A lista inteira: efeitos fora do intervalo atual ficam guardados e voltam se o corte aumentar.
-          titulo: corte.titulo.trim(), altura_legenda: corte.altura_legenda, efeitos: corte.efeitos,
+          titulo: corte.titulo.trim(), destaque_titulo: corte.destaque_titulo, altura_legenda: corte.altura_legenda, efeitos: corte.efeitos,
           ...(enquadramentoAlterado && { enquadramento: enquadramentoParaConfig(enquadramento) }) }) });
       setBusy(true); setCorte(null); setMessage(t('revisao.iniciada'));
     } catch (e) { setMessage(e.message); }
@@ -319,6 +321,23 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
                   {t(aparencia && !aparencia.mostrar_titulo ? 'revisao.tituloDesligado' : 'revisao.tituloDica')}
                 </span>
               </label>
+              {/* Tarja preta: a palavra em destaque deste corte. Sem escolha, o app usa a mais longa. */}
+              {aparencia?.mostrar_titulo && aparencia.estilo_titulo === 'tarja' && corte.titulo.trim() && (() => {
+                const palavras = corte.titulo.trim().split(/\s+/);
+                const marcada = palavraDestacada(palavras, corte.destaque_titulo);
+                return <div role="radiogroup" aria-label={t('revisao.palavraDestaque')} className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="w-full font-semibold text-cyan-200">{t('revisao.palavraDestaque')}
+                    <span className="font-normal text-slate-400"> · {t(corte.destaque_titulo == null ? 'revisao.destaqueAutomatico' : 'revisao.destaqueEscolhido')}</span></span>
+                  {palavras.map((palavra, i) => <button key={i} type="button" role="radio" aria-checked={i === marcada}
+                    onClick={() => setCorte(prev => ({ ...prev, destaque_titulo: i }))}
+                    className={`rounded-full border px-2.5 py-1 font-semibold transition focus-visible:outline focus-visible:outline-cyan-300 ${i === marcada
+                      ? 'border-amber-300 bg-amber-400/20 text-amber-200' : 'border-contorno-roxo/60 bg-realce text-slate-300 hover:border-purple-500'}`}>
+                    {palavra}
+                  </button>)}
+                  {corte.destaque_titulo != null && <button type="button" onClick={() => setCorte(prev => ({ ...prev, destaque_titulo: null }))}
+                    className="text-cyan-300 underline-offset-2 hover:underline">{t('revisao.destaqueVoltarAuto')}</button>}
+                </div>;
+              })()}
               <p className="text-xs leading-relaxed text-slate-400">{t('revisao.previaVerticalDica')}</p>
               {aparencia && !aparencia.mostrar_titulo && <p className="text-xs text-amber-300">{t('revisao.previaSemTitulo')}</p>}
               {/* Posição da legenda só neste corte: arrastada na prévia; o resto da aparência segue a Marca. */}

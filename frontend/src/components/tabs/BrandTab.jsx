@@ -5,6 +5,8 @@ import { useI18n } from '../../i18n/useI18n';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { BrandRange } from './BrandRange';
 import { CORES_LEGENDA, FONTES_LEGENDA as FONTES, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
+import { ConteudoTitulo } from './TituloNoVideo';
+import { ESTILOS_TITULO } from '../../tituloEstilos';
 import { ZONAS_PLATAFORMAS, centroDaLegenda, conflitoDaLegenda } from '../../zonasPlataformas';
 
 // Textos em marca.estilos.*; o exemplo é "antes / palavra falada / depois" para destacar a do meio.
@@ -75,6 +77,7 @@ export function BrandTab() {
   const fonteAtual = FONTES.find(f => f.id === config?.fonte_legenda) || FONTES[0];
   // "igual" (o padrão): o título usa a fonte da legenda.
   const fonteTitulo = FONTES.find(f => f.id === config?.fonte_titulo) || fonteAtual;
+  const estiloTitulo = ESTILOS_TITULO.includes(config?.estilo_titulo) ? config.estilo_titulo : 'simples';
   const corAtual = CORES[config?.cor_legenda] || CORES.amarelo;
   const estiloExemplo = fonte => ({ fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso,
     color: corAtual, WebkitTextStroke: '0.65px #000', paintOrder: 'stroke fill', textShadow: '1px 2px 0 #000' });
@@ -220,8 +223,34 @@ export function BrandTab() {
           <p className="text-xs text-slate-400">{t('marca.tituloTexto')}</p>
           {/* Desligado, o card fica só com a chave e a explicação: a coluna da simulação não cresce à toa. */}
           {mostrarTitulo && <div className="flex flex-col gap-2">
+            {/* Estilo do título: cada opção mostra o título já no estilo, com a fonte e a cor escolhidas. */}
+            <div role="radiogroup" aria-label={t('marca.estiloTituloVideo')} className="grid grid-cols-3 gap-1.5 py-1">
+              <span className="col-span-3 text-xs text-slate-400">{t('marca.estiloTituloVideo')}</span>
+              {ESTILOS_TITULO.map(id => {
+                const marcado = estiloTitulo === id;
+                return <button key={id} type="button" role="radio" aria-checked={marcado} disabled={busy}
+                  aria-label={t(`marca.estilosTitulo.${id}`)} title={t(`marca.estilosTitulo.${id}`)}
+                  onClick={() => salvarLegenda({ estilo_titulo: id })}
+                  className={`min-w-0 flex flex-col items-stretch gap-1 rounded-lg border p-1 transition focus-visible:outline focus-visible:outline-cyan-300 ${marcado
+                    ? 'border-cyan-400 bg-cyan-950/30' : 'border-contorno-roxo/60 bg-realce hover:border-purple-500'}`}>
+                  <span aria-hidden="true" className="sempre-escuro flex h-9 items-center justify-center overflow-hidden rounded-md bg-slate-800 text-center text-[11px] leading-tight">
+                    <ConteudoTitulo aparencia={{ ...config, estilo_titulo: id }} texto={t('marca.miniaturaTitulo')} fonte={fonteTitulo} />
+                  </span>
+                  <span className={`truncate text-[10px] font-semibold ${marcado ? 'text-cyan-200' : 'text-slate-400'}`}>{t(`marca.estilosTitulo.${id}`)}</span>
+                </button>;
+              })}
+            </div>
+            <button type="button" role="switch" aria-checked={config.maiusculas_titulo === true} disabled={busy}
+              onClick={() => salvarLegenda({ maiusculas_titulo: !config.maiusculas_titulo })}
+              className="self-start flex items-center gap-2 text-xs font-semibold text-slate-300 whitespace-nowrap disabled:opacity-60">
+              <span aria-hidden="true" className={`relative inline-block h-5 w-9 rounded-full border transition ${config.maiusculas_titulo ? 'border-cyan-400 bg-cyan-500/40' : 'border-slate-600 bg-slate-800'}`}>
+                <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${config.maiusculas_titulo ? 'left-[18px]' : 'left-0.5'}`} />
+              </span>
+              {t('marca.maiusculasTitulo')}
+            </button>
+            {estiloTitulo === 'tarja' && <p className="text-xs text-slate-400">{t('marca.dicaTarja')}</p>}
             <div role="radiogroup" aria-label={t('marca.corTitulo')} className="flex items-center flex-wrap gap-2 py-1">
-              <span className="w-full text-xs text-slate-400">{t('marca.corTitulo')}</span>
+              <span className="w-full text-xs text-slate-400">{t(`marca.corTituloPor.${estiloTitulo}`)}</span>
               {Object.entries(CORES).map(([id, cor]) => <button key={id} type="button" role="radio" disabled={busy}
                 aria-label={t(`marca.coresLegenda.${id}`)} title={t(`marca.coresLegenda.${id}`)}
                 aria-checked={(config.cor_titulo || 'branco') === id}
@@ -282,9 +311,9 @@ export function BrandTab() {
             aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(config.altura_titulo ?? 22)} aria-valuetext={`${Math.round(config.altura_titulo ?? 22)}%`}
             title={t('marca.arrastarTitulo')} onPointerDown={arrastarTitulo} onKeyDown={tituloPeloTeclado} onKeyUp={salvarTituloDoTeclado}
             className={`absolute z-10 text-center leading-snug select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoTitulo ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
-            style={{ ...estiloExemplo(fonteTitulo), color: CORES[config.cor_titulo] || CORES.branco, fontSize: `${14.8148 * tamanhoTitulo / 100}cqw`,
+            style={{ fontFamily: `'${fonteTitulo.familia}', sans-serif`, fontSize: `${14.8148 * tamanhoTitulo / 100}cqw`,
               left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${config.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>
-            {t('marca.exemploTitulo')}
+            <ConteudoTitulo aparencia={config} texto={t('marca.exemploTitulo')} fonte={fonteTitulo} margemTela={margemLateralPct(100)} />
           </span>}
           {config.tem_imagem && <img src={`${API_BASE_URL}/marca/imagem?t=${revision}`} alt={t('marca.altMarca')} onLoad={e => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} onPointerDown={arrastarMarca} draggable={false} title={t('marca.arrastar')}
             className={`absolute select-none outline-dashed outline-1 ${arrastando ? 'cursor-grabbing outline-cyan-300' : 'cursor-grab outline-transparent hover:outline-cyan-300/70'}`}

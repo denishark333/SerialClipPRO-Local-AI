@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { MontagemCorte } from '../studio/MontagemCorte';
 import { CORES_LEGENDA, FONTES_LEGENDA, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
 import { centroDaLegenda } from '../../zonasPlataformas';
+import { ConteudoTitulo } from './TituloNoVideo';
 
 function Icon({ kind }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -18,11 +19,11 @@ function Icon({ kind }) {
  *  Marca do Canal. Sem a aparência carregada, a legenda sai no estilo simples de antes.
  *  ``arrastar``: atributos que deixam a legenda arrastável; sem frase no instante, ``fantasma`` aparece
  *  apagada no lugar dela, para dar onde pegar. */
-function TextosNoCorte({ aparencia, titulo, legenda, fantasma, arrastar }) {
+function TextosNoCorte({ aparencia, titulo, destaque, legenda, fantasma, arrastar }) {
   const fonte = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_legenda) || FONTES_LEGENDA[0];
   // O título pode ter fonte própria; "igual" (o padrão) fica com a da legenda.
   const fonteTitulo = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_titulo) || fonte;
-  const texto = (cor, letra = fonte) => ({ fontFamily: `'${letra.familia}', sans-serif`, fontWeight: letra.peso, color: cor,
+  const texto = cor => ({ fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso, color: cor,
     WebkitTextStroke: '0.65px #000', paintOrder: 'stroke fill', textShadow: '1px 2px 0 #000' });
   const tamanhoLegenda = aparencia?.tamanho_legenda || 100;
   const margemLegenda = margemLateralPct(tamanhoLegenda);
@@ -33,8 +34,9 @@ function TextosNoCorte({ aparencia, titulo, legenda, fantasma, arrastar }) {
       style={{ ...texto(CORES_LEGENDA[aparencia?.cor_legenda] || CORES_LEGENDA.amarelo), fontSize: `${14.8148 * tamanhoLegenda / 100}cqw`,
         left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoLegendaCss(aparencia) }}>{frase}</span>}
     {aparencia?.mostrar_titulo && titulo?.trim() && <span data-testid="titulo-na-previa" className="pointer-events-none absolute text-center leading-snug"
-      style={{ ...texto(CORES_LEGENDA[aparencia.cor_titulo] || CORES_LEGENDA.branco, fonteTitulo), fontSize: `${14.8148 * (aparencia.tamanho_titulo || 100) / 100}cqw`,
-        left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${aparencia.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>{titulo}</span>}
+      style={{ fontFamily: `'${fonteTitulo.familia}', sans-serif`, fontSize: `${14.8148 * (aparencia.tamanho_titulo || 100) / 100}cqw`,
+        left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${aparencia.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>
+      <ConteudoTitulo aparencia={aparencia} texto={titulo.trim()} fonte={fonteTitulo} destaque={destaque} margemTela={margemLateralPct(100)} /></span>}
   </>;
 }
 
@@ -175,7 +177,7 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
           setPosition(atual.currentTime); onTime(atual.currentTime); alinharEspelhos();
         }} />
       <MontagemCorte value={enquadramento} mediaUrl={mediaUrl} aspecto={aspecto} />
-      <TextosNoCorte aparencia={aparenciaDoCorte} titulo={corte.titulo} legenda={subtitle}
+      <TextosNoCorte aparencia={aparenciaDoCorte} titulo={corte.titulo} destaque={corte.destaque_titulo} legenda={subtitle}
         fantasma={corte.legendas[0]?.text} arrastar={legendaArrastavel} />
     </div>
     {enquadramento.ativo && <p className="text-center text-[10px] leading-snug text-slate-400">{t('revisao.previaAproximada')}</p>}

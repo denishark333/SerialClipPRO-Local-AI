@@ -174,18 +174,30 @@ def texto_titulo(texto):
     return texto.strip()
 
 
-def linha_titulo(texto, duracao, opcoes):
-    """Linha do título no ASS, do começo ao fim do corte; vazia se ele estiver desligado ou sem texto.
+def linha_titulo(texto, duracao, opcoes, destaque=None):
+    """Linha(s) do título no ASS, do começo ao fim do corte; vazio se ele estiver desligado ou sem texto.
 
     Usa o estilo da legenda, com fonte (``fonte_titulo``; "igual" fica com a da legenda), cor e tamanho
     próprios, centralizado na altura escolhida (``altura_titulo``, em %). Fica numa camada acima da legenda.
+    ``estilo_titulo`` diferente de "simples" desenha o título com forma (``core.titulo``); ``destaque`` é a
+    palavra da tarja escolhida na Revisão (índice; None = automática). ``maiusculas_titulo`` passa tudo para
+    maiúsculas.
     """
+    from core import titulo as estilos_titulo
     texto = texto_titulo(texto)
     if not texto or not opcoes.get('mostrar_titulo') or duracao <= 0:
         return ''
+    if opcoes.get('maiusculas_titulo'):
+        texto = texto.upper()
     altura = min(95.0, max(5.0, float(opcoes.get('altura_titulo', 22)))) / 100
     rgb = CORES.get(opcoes.get('cor_titulo'), CORES['branco'])
     tamanho = 24 * opcoes.get('tamanho_titulo', 100) / 100
+    estilo = opcoes.get('estilo_titulo', 'simples')
+    if estilo in estilos_titulo.ESTILOS_TITULO and estilo != 'simples':
+        nome, arquivo = FONTES[fonte_do_titulo(opcoes)]
+        return estilos_titulo.eventos(texto, 0, duracao, estilo=estilo, fonte_ass=nome,
+                                      arquivo=estilos_titulo.arquivo_da_fonte(arquivo), tamanho=tamanho, rgb=rgb,
+                                      altura=altura, destaque=destaque, tempo=_tempo)
     fonte = f'\\fn{FONTES[fonte_do_titulo(opcoes)][0]}' if opcoes.get('fonte_titulo', 'igual') in FONTES else ''
     return (f'Dialogue: 1,{_tempo(0)},{_tempo(duracao)},Default,,0,0,0,,'
             f'{{\\an5\\pos(192,{288 * altura:.3f}){fonte}\\fs{tamanho:g}\\1c&H{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}&}}{texto}\n')

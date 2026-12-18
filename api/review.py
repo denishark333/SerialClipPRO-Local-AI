@@ -52,6 +52,8 @@ class Edicao(BaseModel):
     altura_legenda: float | None = Field(default=None, ge=5, le=95, allow_inf_nan=False)
     #: Efeitos da aba ③, com os tempos do original da base; ausente mantém os salvos.
     efeitos: list[Efeito] | None = Field(default=None, max_length=60)
+    #: Palavra do título em destaque na tarja preta (índice); null = a do app, ausente mantém a salva.
+    destaque_titulo: int | None = Field(default=None, ge=0, le=LIMITE_TITULO)
 
 
 @router.get('/status')
@@ -132,7 +134,9 @@ def executar(identificador, payload):
                        altura_legenda=(payload.altura_legenda if 'altura_legenda' in payload.model_fields_set
                                        else ...),
                        efeitos=([e.model_dump(exclude_none=True) for e in payload.efeitos]
-                                if payload.efeitos is not None else ...))
+                                if payload.efeitos is not None else ...),
+                       destaque_titulo=(payload.destaque_titulo if 'destaque_titulo' in payload.model_fields_set
+                                        else ...))
     except Exception as erro:
         if isinstance(erro, ErroFFmpeg):
             registro.erro('ffmpeg', f'Revisão: {erro}\n{erro.detalhe}')

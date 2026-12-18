@@ -284,6 +284,24 @@ describe('Marca do Canal: título no vídeo', () => {
     expect(screen.getByRole('slider', { name: 'Altura da legenda' }).style.fontFamily).toContain('Bangers');
   });
 
+  it('o estilo do título aparece na simulação, MAIÚSCULAS liga e a cor muda de nome', async () => {
+    const { salvo } = backend({ ...CONFIG, mostrar_titulo: true, cor_titulo: 'branco', tamanho_titulo: 100, altura_titulo: 22 });
+    renderizar(<BrandTab />);
+    await screen.findByRole('radiogroup', { name: 'Estilo do título' });
+    const estiloNaSimulacao = () => screen.getByRole('slider', { name: 'Altura do título' }).querySelector('[data-estilo]').dataset.estilo;
+    expect(radio('Estilo do título', 'Simples').getAttribute('aria-checked')).toBe('true');
+    expect(estiloNaSimulacao()).toBe('simples');
+    fireEvent.click(radio('Estilo do título', 'Caixa'));
+    await waitFor(() => expect(salvo().estilo_titulo).toBe('caixa'));
+    await waitFor(() => expect(estiloNaSimulacao()).toBe('caixa'));
+    expect(screen.getByText('Cor da caixa')).toBeTruthy();
+    fireEvent.click(radio('Estilo do título', 'Tarja preta'));
+    await waitFor(() => expect(screen.getByText('Cor da palavra em destaque')).toBeTruthy());
+    expect(screen.getByText(/troque na Revisão de cada corte/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Tudo em MAIÚSCULAS' }));
+    await waitFor(() => expect(salvo().maiusculas_titulo).toBe(true));
+  });
+
   it('avisa quando o título encosta na interface da plataforma escolhida', async () => {
     backend({ ...CONFIG, mostrar_titulo: true, cor_titulo: 'branco', tamanho_titulo: 100, altura_titulo: 8 });
     renderizar(<BrandTab />);

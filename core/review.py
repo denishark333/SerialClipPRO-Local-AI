@@ -261,7 +261,7 @@ def onda(identificador):
 
 
 def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, fim=None, titulo=None,
-            altura_legenda=..., efeitos=...):
+            altura_legenda=..., efeitos=..., destaque_titulo=...):
     """Refaz o corte com as legendas revisadas.
 
     ``enquadramento`` (mesmo formato do studio-config) vale só para este corte:
@@ -270,6 +270,8 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
     ``altura_legenda``: altura (%) da legenda só neste corte, no lugar da posição da Marca do Canal;
     None volta ao padrão da Marca e ausente (``...``) mantém o salvo na base.
     ``efeitos``: a lista da aba ③ (core/efeitos.py), com os tempos do original; ausente mantém a salva.
+    ``destaque_titulo``: a palavra do título em destaque na tarja preta (índice); None deixa o app
+    escolher (a mais longa) e ausente mantém a salva.
     """
     from core.pipeline import validar_video
     dados = carregar(identificador)
@@ -291,6 +293,8 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
     titulo = texto_titulo(dados.get('titulo') if titulo is None else titulo)
     if altura_legenda is ...:
         altura_legenda = dados.get('altura_legenda')
+    if destaque_titulo is ...:
+        destaque_titulo = dados.get('destaque_titulo')
     posicao, altura = (('manual', altura_legenda) if altura_legenda is not None
                        else (opcoes_legenda['posicao_legenda'], opcoes_legenda.get('altura_legenda', 50)))
     base = pasta(identificador)
@@ -316,7 +320,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
                                                             stderr=subprocess.PIPE, text=not binario),
             dados['largura'], dados['altura'])
         com_legenda = bool(legendas) and opcoes_legenda.get('mostrar_legenda', True)
-        linha = linha_titulo(titulo, duracao, opcoes_legenda)
+        linha = linha_titulo(titulo, duracao, opcoes_legenda, destaque_titulo)
         palavras = (efeitos_corte.remapear_palavras(legendas, partes) if efeitos_corte.tem_tempo(lista)
                     else palavras_no_intervalo(legendas, inicio, fim))
         escrever_ass(legenda, palavras if com_legenda else [],
@@ -350,5 +354,6 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
         destino = Path(PASTA_DESTINO)/dados['nome']
         os.replace(video, destino)
         dados.update(legendas=legendas, config=config, revisao=revisao+1,
-                     inicio_corte=inicio, fim_corte=fim, titulo=titulo, altura_legenda=altura_legenda, efeitos=salvos)
+                     inicio_corte=inicio, fim_corte=fim, titulo=titulo, altura_legenda=altura_legenda, efeitos=salvos,
+                     destaque_titulo=destaque_titulo)
         salvar_json(base/'dados.json', dados)

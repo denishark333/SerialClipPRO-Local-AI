@@ -483,6 +483,26 @@ describe('Revisão de Cortes: título no vídeo', () => {
     } finally { delete CORTE.titulo; }
   });
 
+  it('na tarja preta, a palavra em destaque é escolhida no corte e vai no Aplicar', async () => {
+    const { aplicados } = backend({ marca: { ...MARCA, mostrar_titulo: true, estilo_titulo: 'tarja', cor_titulo: 'amarelo' } });
+    CORTE.titulo = 'O chefe caiu';
+    try {
+      const janela = await abrirCorte1({ ask: vi.fn(async () => true) });
+      const grupo = await within(janela).findByRole('radiogroup', { name: 'Palavra em destaque na tarja' });
+      const destacada = () => within(janela).getByTestId('titulo-na-previa').querySelector('[data-destaque]').textContent;
+      // Sem escolha, o app usa a mais longa.
+      expect(within(grupo).getByRole('radio', { name: 'chefe' }).getAttribute('aria-checked')).toBe('true');
+      expect(within(grupo).getByText(/escolhida pelo app/)).toBeTruthy();
+      expect(destacada()).toBe('chefe');
+      fireEvent.click(within(grupo).getByRole('radio', { name: 'caiu' }));
+      expect(destacada()).toBe('caiu');
+      expect(within(grupo).getByText(/escolhida por você/)).toBeTruthy();
+      fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+      await waitFor(() => expect(aplicados).toHaveLength(1));
+      expect(aplicados[0].destaque_titulo).toBe(2);
+    } finally { delete CORTE.titulo; }
+  });
+
   it('com o título desligado na Marca, avisa; corte sem título envia vazio', async () => {
     const { aplicados } = backend();
     const janela = await abrirCorte1({ ask: vi.fn(async () => true) });
