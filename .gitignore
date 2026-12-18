@@ -21,6 +21,7 @@ Cortes_Exportados/*
 !Cortes_Exportados/.gitkeep
 temp_clip_cache/*
 cache_revisao/
+audios_efeitos/
 !temp_clip_cache/.gitkeep
 relatorios_curadoria/*.json
 !relatorios_curadoria/.gitkeep

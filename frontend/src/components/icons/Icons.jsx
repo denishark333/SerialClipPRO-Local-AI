@@ -133,6 +133,10 @@ const ICONES_NAVEGACAO = {
   // Glitch: a tela partida em faixas deslocadas.
   // Raiva: o sinal de veia saltada dos desenhos, quatro cantos curvos virados para o meio.
   raiva: <path d="M9.5 2.5h2.2c0 3.8-1.6 6.4-4.9 7.6L6 8c2.4-.9 3.5-2.7 3.5-5.5Zm2.8 0h2.2c0 2.8 1.1 4.6 3.5 5.5l-.8 2.1c-3.3-1.2-4.9-3.8-4.9-7.6ZM6.8 13.9c3.3 1.2 4.9 3.8 4.9 7.6H9.5c0-2.8-1.1-4.6-3.5-5.5l.8-2.1Zm10.4 0 .8 2.1c-2.4.9-3.5 2.7-3.5 5.5h-2.2c0-3.8 1.6-6.4 4.9-7.6Z" />,
+  continua: <path d="M9 5 2 12l7 7v-4.2h13V9.2H9V5Zm-1.6 4.4v1.8h12.8v1.6H7.4v1.8L4.6 12l2.8-2.6Z" />,
+  seta: <path d="M14 3h7v7l-2.6-2.6-9.7 9.7-2.8-2.8 9.7-9.7L14 3ZM3 19.4 5.6 17l1.4 1.4L4.4 21 3 19.4Z" />,
+  circulo: <path d="M12.4 3.1c4.6.2 8.6 3.4 8.5 8.2-.1 4.9-4.2 8.7-9.3 8.6-4.7-.1-8.6-3.6-8.6-8.1 0-3.4 2.1-6.4 5.6-7.5l.6 1.9c-2.6.9-4.2 3.1-4.2 5.6 0 3.4 3 6 6.7 6.1 4 .1 7.2-2.8 7.2-6.6.1-3.6-3-6.1-6.6-6.3-1.4-.1-2.8.2-4 .8l-.9-1.8c1.6-.7 3.3-1 5-.9Z" />,
+  texto: <path d="M4 4h16v4h-2.2V6.2h-4.7v11.6H15V20H9v-2.2h1.9V6.2H6.2V8H4V4Z" />,
   glitch: <path d="M2 4h12v3H2V4Zm6 4.5h14v3H8v-3ZM3 13h11v3H3v-3Zm7 4.5h11v3H10v-3ZM16 4h3v3h-3V4ZM2 8.5h4v3H2v-3Z" />,
   som: <><path d="M3 8.8h4L12.5 4v16L7 15.2H3V8.8Z" />
     <path d="M15.6 8.6a4.8 4.8 0 0 1 0 6.8M18.6 5.6a9 9 0 0 1 0 12.8" fill="none" stroke="var(--icon-fill)" strokeWidth="1.9" /></>,

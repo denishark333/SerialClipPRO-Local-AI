@@ -352,6 +352,9 @@ TEXTOS = {
     'efeitos.sobrepostos': ('Os efeitos da faixa Áudio e tempo (Velocidade, Remover pedaço, Replay, Congelar) não podem se sobrepor: ajuste os trechos.', 'Effects on the Audio and time track (Speed, Remove part, Replay, Freeze) cannot overlap: adjust the ranges.'),
     'efeitos.sem_sobra': ('Com esses efeitos, quase nada do corte sobra. Remova menos.', 'With these effects, almost nothing of the clip is left. Remove less.'),
     'efeitos.muitos': ('No máximo {maximo} efeitos por corte.', 'At most {maximo} effects per clip.'),
+    'efeitos.audio_tipo': ('Escolha um arquivo de áudio: MP3, M4A, AAC, WAV, OGG, OPUS ou FLAC.', 'Choose an audio file: MP3, M4A, AAC, WAV, OGG, OPUS or FLAC.'),
+    'efeitos.audio_tamanho': ('O áudio precisa ter até 40 MB. Use só o trecho da música.', 'The audio must be up to 40 MB. Use just the part of the song you need.'),
+    'efeitos.audio_invalido': ('Não deu para ler o áudio desse arquivo. Tente outro arquivo.', 'The audio in this file could not be read. Try another file.'),
     'galeria.nao_encontrado': ('Corte não encontrado.', 'Clip not found.'),
 
     # --- Revisão ---

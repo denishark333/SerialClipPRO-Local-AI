@@ -399,15 +399,74 @@ describe('Revisão de Cortes: edição', () => {
     expect(aplicados[0].efeitos).toEqual([{ tipo: 'raiva', inicio: 15, fim: 16.5 }]);
   });
 
-  it('Efeitos: a biblioteca mostra a descrição do efeito sob o mouse', async () => {
+  it('Efeitos: Seta e Círculo em Imagens e memes, com o ponto escolhido na tela vertical', async () => {
+    const { aplicados } = backend();
+    const { janela, painel } = await editarCorte1();
+    expect(painel.getByText('Imagens e memes', { selector: 'p' })).toBeTruthy();
+    expect(painel.queryByText('Imagens e memes', { selector: 'span' })).toBeNull();
+    fireEvent.click(painel.getByRole('button', { name: /^Seta/ }));
+    const tela = painel.getByTestId('tela-vertical');
+    tela.getBoundingClientRect = () => ({ left: 0, top: 0, width: 150, height: 266.67, right: 150, bottom: 266.67 });
+    fireEvent.click(tela, { clientX: 30, clientY: 200 });
+    expect(painel.getByTestId('previa-seta')).toBeTruthy();
+    expect(painel.getByTestId('mira').style.left).toBe('20%');
+    fireEvent.click(painel.getByRole('button', { name: /^Círculo/ }));
+    fireEvent.click(painel.getByRole('radio', { name: 'Grande' }));
+    expect(painel.getByTestId('previa-circulo')).toBeTruthy();
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Edição' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].efeitos).toEqual([{ tipo: 'seta', inicio: 15, fim: 17, x: 20, y: 75 },
+      { tipo: 'circulo', inicio: 15, fim: 17, x: 50, y: 50, tamanho: 'grande' }]);
+  });
+
+  it('Efeitos: o Título temporário pede texto, tem a entrada e aparece na tela vertical', async () => {
+    const { aplicados } = backend();
+    const { janela, painel } = await editarCorte1();
+    fireEvent.click(painel.getByRole('button', { name: /^Título temporário/ }));
+    expect(painel.getByRole('alert').textContent).toMatch(/sem texto/);
+    fireEvent.change(painel.getByRole('textbox', { name: 'Texto' }), { target: { value: 'QUE {ISSO}' } });
+    fireEvent.click(painel.getByRole('radio', { name: 'Glitch' }));
+    expect(painel.getByTestId('previa-texto').textContent).toBe('QUE ISSO');
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Edição' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].efeitos).toEqual([{ tipo: 'texto', inicio: 15, fim: 18, texto: 'QUE ISSO', entrada: 'glitch' }]);
+  });
+
+  it('Efeitos: o To Be Continued fica em Clima, com o espaço do áudio e o aviso do Content ID', async () => {
+    const { aplicados } = backend();
+    const { janela, painel } = await editarCorte1();
+    fireEvent.click(painel.getByRole('button', { name: /^To Be Continued/ }));
+    expect(painel.getByTestId('espaco-audio').textContent).toMatch(/Arraste seu áudio aqui/);
+    expect(painel.getByRole('button', { name: 'Escolher arquivo' })).toBeTruthy();
+    expect(painel.getByText(/Content ID/)).toBeTruthy();
+    fireEvent.click(painel.getByRole('radio', { name: '5 s' }));
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Edição' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].efeitos).toEqual([{ tipo: 'continua', inicio: 15, fim: 15, segundos: 5 }]);
+  });
+
+  it('Efeitos: arrastar o bloco inteiro move o efeito sem mudar a duração', async () => {
+    const { aplicados } = backend();
+    const { janela, painel } = await editarCorte1();
+    fireEvent.click(painel.getByRole('button', { name: /^Raiva/ }));
+    const trilho = painel.getByTestId('trilho-efeitos');
+    trilho.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 40, right: 300, bottom: 40 });
+    const bloco = painel.getByRole('button', { name: /^Raiva, de/ });
+    // 300 px = 30 s: pegar no começo (15 s → x 150) e soltar 50 px depois (+5 s).
+    fireEvent.pointerDown(bloco, { clientX: 150, buttons: 1, pointerId: 1 });
+    fireEvent.pointerMove(bloco, { clientX: 200, buttons: 1, pointerId: 1 });
+    fireEvent.pointerUp(bloco, { clientX: 200, pointerId: 1 });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Edição' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].efeitos).toEqual([{ tipo: 'raiva', inicio: 20, fim: 21.5 }]);
+  });
+
+  it('Efeitos: a biblioteca não tem caixa de dica; cada botão mostra a descrição dele ao passar o mouse', async () => {
     backend();
     const { painel } = await editarCorte1();
-    const dica = painel.getByTestId('dica-biblioteca');
-    expect(dica.textContent).toMatch(/onde o vídeo está parado/);
-    fireEvent.mouseEnter(painel.getByRole('button', { name: /Remover pedaço/ }));
-    expect(dica.textContent).toMatch(/^Remover pedaço: Tira um trecho do meio/);
-    fireEvent.mouseLeave(painel.getByRole('button', { name: /Remover pedaço/ }));
-    expect(dica.textContent).toMatch(/onde o vídeo está parado/);
+    expect(painel.queryByTestId('dica-biblioteca')).toBeNull();
+    expect(painel.queryByText(/onde o vídeo está parado/)).toBeNull();
+    expect(painel.getByRole('button', { name: /Remover pedaço/ }).title).toMatch(/^Remover pedaço: Tira um trecho do meio/);
   });
 
   it('Efeitos: com Velocidade e Remover sobrepostos, o Aplicar não sai e mostra o problema', async () => {

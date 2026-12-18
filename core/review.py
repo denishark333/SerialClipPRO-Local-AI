@@ -13,7 +13,7 @@ from pathlib import Path
 from core.config import DATA_DIR, PASTA_DESTINO, PASTA_EXPORTADOS, PASTA_TEMP
 from core.clip_order import chave_corte
 from core.transcription import salvar_json
-from core.subtitles import _tempo as _tempo_ass, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
+from core.subtitles import FONTES, _tempo as _tempo_ass, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
 from core import efeitos as efeitos_corte
@@ -309,6 +309,9 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
         if efeitos_corte.tem_tempo(lista):
             fonte = tmp/'selecao.mp4'
             efeitos_corte.recortar(base/'original.mp4', fonte, partes, executar_comando)
+            # To Be Continued com um áudio escolhido: a música entra misturada, com o ápice no congelamento.
+            if efeitos_corte.misturar_musica(fonte, tmp/'com_musica.mp4', lista, partes, executar_comando):
+                fonte = tmp/'com_musica.mp4'
         elif inicio > 0 or fim < dados['duracao']:
             fonte = tmp/'selecao.mp4'
             recorte = executar_comando(['ffmpeg', '-y', '-ss', str(inicio), '-i', str(base/'original.mp4'),
@@ -322,8 +325,10 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
                                                             stderr=subprocess.PIPE, text=not binario),
             dados['largura'], dados['altura'])
         com_legenda = bool(legendas) and opcoes_legenda.get('mostrar_legenda', True)
-        # Os rabiscos da Raiva vão no arquivo da legenda, junto com o título, por cima da imagem.
-        linha = linha_titulo(titulo, duracao, opcoes_legenda, destaque_titulo) + efeitos_corte.rabiscos_ass(lista, partes, _tempo_ass)
+        # Os desenhos dos efeitos (rabiscos da Raiva, seta, círculo, título temporário, To Be Continued) vão no
+        # arquivo da legenda, junto com o título, por cima da imagem.
+        linha = linha_titulo(titulo, duracao, opcoes_legenda, destaque_titulo) + efeitos_corte.desenhos_ass(
+            lista, partes, _tempo_ass, opcoes_legenda, linha_titulo, FONTES['schoolbell'][0])
         palavras = (efeitos_corte.remapear_palavras(legendas, partes) if efeitos_corte.tem_tempo(lista)
                     else palavras_no_intervalo(legendas, inicio, fim))
         escrever_ass(legenda, palavras if com_legenda else [],

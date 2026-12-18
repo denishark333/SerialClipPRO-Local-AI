@@ -20,20 +20,29 @@ from array import array
 from collections import namedtuple
 import subprocess
 
+from core import sobreposicoes
 from core.textos import tr
 
-TEMPO = ('velocidade', 'remover', 'replay', 'congelar')
+TEMPO = ('velocidade', 'remover', 'replay', 'congelar', 'continua')
 CAMERA = ('zoom', 'tremor')
 TRANSICAO = ('flash', 'escurecer', 'desfoque', 'glitch')
 #: Clima: um momento pronto que dura o trecho marcado. Raiva: imagem avermelhada e estremecida, com
 #: rastro de movimento e rabiscos brancos riscando das bordas.
-CLIMA = ('raiva',)
+CLIMA = ('raiva', 'continua')
+#: Imagens e memes (seta e círculo, num ponto da tela) e o título temporário: desenhos por cima da imagem.
+SOBREPOSICAO = ('seta', 'circulo', 'texto')
+#: To Be Continued: quanto tempo a imagem fica congelada (o corte termina nela).
+SEGUNDOS_CONTINUA = (2.0, 3.0, 4.0, 5.0)
+#: Áudio escolhido pela pessoa para o To Be Continued: guardado no app com um nome próprio.
+AUDIO_VALIDO = r'^[0-9a-f]{16}\.(mp3|m4a|aac|wav|ogg|opus|flac)$'
+EXTENSOES_AUDIO = ('mp3', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'flac')
+TAMANHO_MAXIMO_AUDIO = 40 * 1024 * 1024
 #: Tremor contínuo da Raiva (px): mais leve e mais rápido que o Tremor.
 TREMOR_RAIVA = 9
 #: Rabiscos da Raiva: quantos por instante e quanto tempo cada leva fica na tela (s).
 RABISCOS_POR_LEVA, LEVA_RABISCOS = 4, 0.09
 #: Efeitos de um ponto só (sem duração no original): o congelar insere a pausa naquele instante.
-PONTO = ('congelar',)
+PONTO = ('congelar', 'continua')
 #: Desfoque em degraus (raio, parte central da janela em que vale): sobe até o meio e desce.
 DESFOQUE = ((5, 1.0), (8, 0.6), (12, 0.3))
 #: Onda do áudio: picos por segundo do original, para a linha do tempo da aba ③.
@@ -94,16 +103,19 @@ def ajustar(efeitos, inicio, fim):
 def _conferir(efeito, inicio, fim):
     """Um efeito conferido (tipo, tempos dentro de [inicio, fim], parâmetros); ValueError se não serve."""
     tipo, a, b = efeito.get('tipo'), efeito.get('inicio'), efeito.get('fim')
-    if tipo not in TEMPO + CAMERA + TRANSICAO + CLIMA or not all(isinstance(t, (int, float)) and math.isfinite(t) for t in (a, b)):
+    if tipo not in TEMPO + CAMERA + TRANSICAO + CLIMA + SOBREPOSICAO or not all(isinstance(t, (int, float)) and math.isfinite(t) for t in (a, b)):
         raise ValueError(tr('efeitos.invalido'))
     if tipo in PONTO:
         # Um instante só: precisa cair dentro do corte, antes do fim.
         if not inicio - .01 <= a < fim:
             raise ValueError(tr('efeitos.fora_do_corte'))
-        if efeito.get('segundos') not in SEGUNDOS_CONGELAR:
+        if efeito.get('segundos') not in (SEGUNDOS_CONTINUA if tipo == 'continua' else SEGUNDOS_CONGELAR):
             raise ValueError(tr('efeitos.invalido'))
         ponto = round(max(a, inicio), 3)
-        return {'tipo': tipo, 'inicio': ponto, 'fim': ponto, 'segundos': float(efeito['segundos'])}
+        item = {'tipo': tipo, 'inicio': ponto, 'fim': ponto, 'segundos': float(efeito['segundos'])}
+        if tipo == 'continua':
+            item.update(_audio_do_efeito(efeito))
+        return item
     if curto(b - a):
         from core.interface import idioma
         minimo = f'{DURACAO_MINIMA:g}'
@@ -138,7 +150,38 @@ def _conferir(efeito, inicio, fim):
         if efeito.get('intensidade') not in TREMOR:
             raise ValueError(tr('efeitos.invalido'))
         item['intensidade'] = efeito['intensidade']
+    elif tipo in ('seta', 'circulo'):
+        # Ponto da tela (%, do corte vertical): para onde a seta aponta, ou o centro do círculo.
+        for eixo in ('x', 'y'):
+            valor = efeito.get(eixo, 50)
+            if not isinstance(valor, (int, float)) or not 0 <= valor <= 100:
+                raise ValueError(tr('efeitos.invalido'))
+            item[eixo] = float(valor)
+        if tipo == 'circulo':
+            if efeito.get('tamanho', 'medio') not in sobreposicoes.TAMANHOS_CIRCULO:
+                raise ValueError(tr('efeitos.invalido'))
+            item['tamanho'] = efeito.get('tamanho', 'medio')
+    elif tipo == 'texto':
+        from core.subtitles import texto_titulo
+        texto = texto_titulo(efeito.get('texto') if isinstance(efeito.get('texto'), str) else '')
+        if not texto or efeito.get('entrada', 'instantanea') not in sobreposicoes.ENTRADAS:
+            raise ValueError(tr('efeitos.invalido'))
+        item.update(texto=texto, entrada=efeito.get('entrada', 'instantanea'))
     return item
+
+
+def _audio_do_efeito(efeito):
+    """Áudio do To Be Continued (opcional): o arquivo guardado, o nome para mostrar e o ápice (s)."""
+    import re
+    audio = efeito.get('audio')
+    if audio is None:
+        return {}
+    apice = efeito.get('apice')
+    if not isinstance(audio, str) or not re.match(AUDIO_VALIDO, audio) or \
+            (apice is not None and (not isinstance(apice, (int, float)) or not 0 <= apice <= 3600)):
+        raise ValueError(tr('efeitos.invalido'))
+    nome = ' '.join(str(efeito.get('nome_audio') or audio).split())[:120]
+    return {'audio': audio, 'nome_audio': nome, **({'apice': float(apice)} if apice is not None else {})}
 
 
 def sobrepostos(um, outro):
@@ -202,6 +245,9 @@ def pedacos(efeitos, inicio, fim):
                 partes.append(Parte(cursor, ponto, 1.0))
             partes.append(Parte(ponto, ponto, 1.0, 'congelado', efeito['segundos']))
             cursor = ponto
+            if efeito['tipo'] == 'continua':
+                # To Be Continued: o corte termina na imagem congelada.
+                return [p for p in partes if p.papel == 'congelado' or p.b - p.a > 1e-3]
             continue
         a, b = max(efeito['inicio'], inicio), min(efeito['fim'], fim)
         if b <= cursor:
@@ -333,7 +379,7 @@ def filtro_camera(efeitos, partes, largura=1080, altura=1920):
     tremor, com o centro oscilando. O tremor amplia um pouco a imagem para ter de onde oscilar.
     """
     zoom, dx, dy, px, py = [], [], [], [], []
-    for i, efeito in enumerate(e for e in efeitos if e['tipo'] in CAMERA + CLIMA):
+    for i, efeito in enumerate(e for e in efeitos if e['tipo'] in CAMERA + ('raiva',)):
         a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
         if a is None or b is None or b - a < 0.05:
             continue
@@ -417,11 +463,28 @@ def _janelas_do_clima(efeitos, partes, tipo):
     return janelas
 
 
+def janela_continua(efeitos, partes):
+    """(início, fim) da imagem congelada do To Be Continued no corte final; None sem ele."""
+    for efeito in (e for e in efeitos if e['tipo'] == 'continua'):
+        inicio = mapear(efeito['inicio'], partes, 'inicio')
+        if inicio is not None:
+            return inicio, inicio + efeito['segundos']
+    return None
+
+
 def filtro_clima(efeitos, partes):
     """Sufixo de filtros do Clima no tempo do corte final; vazio sem ele. Raiva: rastro de movimento (um
     desfoque mais largo que alto, que com o tremor parece borrão), a imagem avermelhada e mais dura, e as
     bordas escurecidas."""
     filtro = ''
+    janela = janela_continua(efeitos, partes)
+    if janela:
+        # To Be Continued: a imagem congelada vira papel velho (sépia, contraste lavado, grão e bordas escuras).
+        # O format volta ao YUV antes do eq (depois do misturador a imagem é RGB).
+        quando = f"enable='between(t,{janela[0]:.3f},{janela[1] + 1:.3f})'"
+        filtro += (f",colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131:{quando}"
+                   f",format=yuv420p,eq=contrast=.82:brightness=.05:saturation=.8:{quando}"
+                   f",noise=alls=16:allf=t:{quando},vignette=angle=PI/4:{quando}")
     for a, b in _janelas_do_clima(efeitos, partes, 'raiva'):
         janela = f"enable='between(t,{a:.3f},{b:.3f})'"
         # O eq vem antes do vermelho: depois do misturador a imagem é RGB, e o eq trataria um canal de cor
@@ -472,6 +535,141 @@ def rabiscos_ass(efeitos, partes, tempo, largura=1080, altura=1920):
                               f'{{\\an7\\pos(0,0)\\bord0\\shad0\\blur0.4\\1c&HFFFFFF&\\1a&H18&\\p1}}{desenho}\n')
             leva = fim_leva
     return ''.join(linhas)
+
+
+def desenhos_ass(efeitos, partes, tempo, opcoes, linha_titulo, fonte_continua):
+    """Todas as linhas desenhadas por cima da imagem, no tempo do corte final: rabiscos da Raiva, seta,
+    círculo, título temporário (no estilo do título da Marca, ``opcoes``) e a seta do To Be Continued."""
+    linhas = [rabiscos_ass(efeitos, partes, tempo)]
+    for efeito in (e for e in efeitos if e['tipo'] in SOBREPOSICAO):
+        a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
+        if a is None or b is None or b - a < 0.05:
+            continue
+        if efeito['tipo'] == 'seta':
+            linhas += sobreposicoes.seta(efeito, a, b, tempo)
+        elif efeito['tipo'] == 'circulo':
+            linhas += sobreposicoes.circulo(efeito, a, b, tempo)
+        else:
+            linhas += sobreposicoes.texto_temporario(efeito, a, b, tempo, opcoes, linha_titulo)
+    janela = janela_continua(efeitos, partes)
+    if janela:
+        linhas += sobreposicoes.continua(janela[0], janela[1] + 1, tempo, fonte_continua)
+    return ''.join(linhas)
+
+
+def pasta_audios():
+    from core.config import DATA_DIR
+    return DATA_DIR / 'audios_efeitos'
+
+
+def guardar_audio(nome, conteudo, executar):
+    """Guarda o áudio escolhido para o To Be Continued e devolve {id, nome, duracao}. ValueError (frase para
+    a tela) se não for um áudio que o FFmpeg leia, for grande demais ou de um tipo não aceito."""
+    import hashlib
+    extensao = nome.rsplit('.', 1)[-1].lower() if '.' in nome else ''
+    if extensao not in EXTENSOES_AUDIO:
+        raise ValueError(tr('efeitos.audio_tipo'))
+    if not conteudo or len(conteudo) > TAMANHO_MAXIMO_AUDIO:
+        raise ValueError(tr('efeitos.audio_tamanho'))
+    pasta = pasta_audios()
+    pasta.mkdir(parents=True, exist_ok=True)
+    identificador = f'{hashlib.sha1(conteudo).hexdigest()[:16]}.{extensao}'
+    destino = pasta / identificador
+    if not destino.exists():
+        temporario = destino.with_suffix('.parcial')
+        temporario.write_bytes(conteudo)
+        temporario.replace(destino)
+    duracao = duracao_do_audio(destino, executar)
+    if duracao is None:
+        destino.unlink(missing_ok=True)
+        raise ValueError(tr('efeitos.audio_invalido'))
+    virada = virada_da_musica(destino)
+    return {'id': identificador, 'nome': ' '.join(nome.split())[:120], 'duracao': round(duracao, 3),
+            'virada': None if virada is None else round(virada, 2)}
+
+
+#: Achar a virada: o volume do grave medido em fatias deste tamanho (s), comparado nas janelas antes e
+#: depois de cada ponto (s); um degrau precisa subir pelo menos DEGRAU_VIRADA dB e ficar lá.
+FATIA_VOLUME, JANELA_VIRADA, DEGRAU_VIRADA = 0.05, 1.5, 5.0
+
+
+def volume_por_fatia(caminho, filtro='lowpass=f=200'):
+    """Volume (dB) do áudio (por padrão só o grave: baixo e bateria) a cada FATIA_VOLUME segundos; [] se não
+    der para ler."""
+    import array
+    resultado = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(caminho), '-af', filtro, '-ac', '1', '-ar', '8000',
+                                '-f', 's16le', '-'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    if resultado.returncode:
+        return []
+    amostras = array.array('h')
+    amostras.frombytes(resultado.stdout[:len(resultado.stdout) // 2 * 2])
+    passo = round(8000 * FATIA_VOLUME)
+    volumes = []
+    for inicio in range(0, len(amostras) - passo + 1, passo):
+        fatia = amostras[inicio:inicio + passo]
+        volumes.append(10 * math.log10(sum(x * x for x in fatia) / passo / 32768 ** 2 + 1e-12))
+    return volumes
+
+
+def virada_da_musica(caminho, volumes=None):
+    """O instante (s) em que a música vira, para cair no congelamento do To Be Continued: o último degrau em
+    que o grave sobe e fica (a introdução acabou e a banda toda entrou), acertado na fatia do maior salto ali
+    perto. No Roundabout, ~9,8 s do trecho do meme. None se não houver degrau."""
+    volumes = volume_por_fatia(caminho) if volumes is None else volumes
+    janela = round(JANELA_VIRADA / FATIA_VOLUME)
+    degraus = [sum(volumes[k:k + janela]) / janela - sum(volumes[k - janela:k]) / janela
+               for k in range(janela, len(volumes) - janela + 1)]
+    picos = [k for k, d in enumerate(degraus) if d >= DEGRAU_VIRADA
+             and d == max(degraus[max(0, k - 10):k + 11])]
+    if not picos:
+        return None
+    centro = picos[-1] + janela
+    perto = range(max(2, centro - 6), min(len(volumes), centro + 7))
+    return max(perto, key=lambda k: volumes[k] - min(volumes[k - 2:k])) * FATIA_VOLUME
+
+
+def duracao_do_audio(caminho, executar):
+    """Duração (s) do primeiro áudio do arquivo; None se não houver áudio que o FFmpeg leia."""
+    resultado = executar(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'format=duration:stream=codec_type',
+                          '-of', 'default=noprint_wrappers=1:nokey=1', str(caminho)])
+    linhas = (getattr(resultado, 'stdout', '') or '').split()
+    if getattr(resultado, 'returncode', 1) or 'audio' not in linhas:
+        return None
+    try:
+        return float(linhas[-1])
+    except ValueError:
+        return None
+
+
+def misturar_musica(origem, destino, efeitos, partes, executar):
+    """Com o To Be Continued e um áudio escolhido: grava em ``destino`` o corte com a música misturada, de
+    modo que o ápice dela (``apice``; sem ele, o áudio termina junto com a imagem congelada) caia no
+    instante em que a imagem congela. Devolve False se não há nada a misturar."""
+    from core.erros import ErroFFmpeg
+    efeito = next((e for e in efeitos if e['tipo'] == 'continua' and e.get('audio')), None)
+    janela = janela_continua(efeitos, partes)
+    if not efeito or not janela:
+        return False
+    musica = pasta_audios() / efeito['audio']
+    sondar = lambda comando: executar(comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)  # noqa: E731
+    duracao = duracao_do_audio(musica, sondar) if musica.exists() else None
+    if duracao is None:
+        return False
+    apice = efeito.get('apice')
+    if apice is None:
+        apice = virada_da_musica(musica)
+    apice = min(duracao, max(0.0, duracao - efeito['segundos'] if apice is None else apice))
+    # A virada cai quando a seta termina de entrar, como no meme.
+    atraso = janela[0] + sobreposicoes.ENTRADA_CONTINUA - apice
+    musica_filtro = (f'[1:a]atrim=start={max(0.0, -atraso):.3f},asetpts=PTS-STARTPTS'
+                     + (f',adelay={round(atraso * 1000)}:all=1' if atraso > 0 else '') + f',{AUDIO_PADRAO}[m]')
+    resultado = executar(['ffmpeg', '-y', '-i', str(origem), '-i', str(musica), '-filter_complex',
+                          f'{musica_filtro};[0:a]{AUDIO_PADRAO}[o];[o][m]amix=inputs=2:duration=first:normalize=0[a]',
+                          '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', str(destino)],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=600)
+    if resultado.returncode:
+        raise ErroFFmpeg(tr('ffmpeg.revisao'), resultado.stderr)
+    return True
 
 
 def picos_do_audio(caminho, executar, por_segundo=PICOS_POR_SEGUNDO):

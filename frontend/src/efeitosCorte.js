@@ -1,15 +1,27 @@
 // Efeitos da aba ③ do Editar Corte: as mesmas regras do backend (core/efeitos.py), para a tela avisar
 // antes do Aplicar, e o que a prévia instantânea faz em cada ponto do vídeo.
 
-export const TEMPO = ['velocidade', 'remover', 'replay', 'congelar'];
+export const TEMPO = ['velocidade', 'remover', 'replay', 'congelar', 'continua'];
 export const CAMERA = ['zoom', 'tremor'];
 export const TRANSICAO = ['flash', 'escurecer', 'desfoque', 'glitch'];
 /** Clima: um momento pronto que dura o trecho. Raiva: vermelho, tremor contínuo, borrão e rabiscos das bordas. */
-export const CLIMA = ['raiva'];
+export const CLIMA = ['raiva', 'continua'];
+/** Imagens e memes (num ponto da tela vertical) e o título temporário: desenhos por cima da imagem. */
+export const IMAGENS = ['seta', 'circulo'];
+export const TEXTO = ['texto'];
+export const SOBREPOSICAO = [...IMAGENS, ...TEXTO];
+/** To Be Continued: quanto tempo a imagem fica congelada; o corte termina nela. */
+export const SEGUNDOS_CONTINUA = [2, 3, 4, 5];
+export const TAMANHOS_CIRCULO = ['pequeno', 'medio', 'grande'];
+/** Raio horizontal do círculo (fração da largura do corte), como core/sobreposicoes.TAMANHOS_CIRCULO. */
+export const RAIO_CIRCULO = { pequeno: 0.15, medio: 0.24, grande: 0.34 };
+export const ENTRADAS = ['instantanea', 'digitando', 'descendo', 'glitch'];
+/** Tempos das entradas do título temporário (s), como core/sobreposicoes. */
+export const DIGITACAO_MAXIMA = 1.2;
 /** Tremor contínuo da Raiva (px no corte), como core/efeitos.TREMOR_RAIVA. */
 export const TREMOR_RAIVA = 9;
 /** Efeitos de um instante só: o congelar insere a pausa naquele ponto, sem duração no original. */
-export const PONTO = ['congelar'];
+export const PONTO = ['congelar', 'continua'];
 /** Desfoque em degraus (raio, parte central da janela), como core/efeitos.DESFOQUE. */
 const DESFOQUE = [[5, 1], [8, 0.6], [12, 0.3]];
 export const FATORES = [0.5, 1.5, 2, 3, 4];
@@ -30,9 +42,11 @@ export const MAXIMO = 40;
 const SOBRA_MINIMA = 1;
 
 /** Tamanho inicial de cada efeito novo, a partir do ponto do player. */
-const DURACAO_INICIAL = { velocidade: 3, remover: 1, replay: 2, zoom: 1, tremor: 0.6, flash: 0.4, escurecer: 0.8, desfoque: 0.6, glitch: 0.5, raiva: 1.5 };
+const DURACAO_INICIAL = { velocidade: 3, remover: 1, replay: 2, zoom: 1, tremor: 0.6, flash: 0.4, escurecer: 0.8, desfoque: 0.6, glitch: 0.5, raiva: 1.5,
+  seta: 2, circulo: 2, texto: 3 };
 const PADRAO = { velocidade: { fator: 2 }, remover: {}, replay: { fator: 1 }, congelar: { segundos: 1 }, zoom: { intensidade: 'medio' },
-  tremor: { intensidade: 'forte' }, flash: {}, escurecer: {}, desfoque: {}, glitch: {}, raiva: {} };
+  tremor: { intensidade: 'forte' }, flash: {}, escurecer: {}, desfoque: {}, glitch: {}, raiva: {}, continua: { segundos: 3 },
+  seta: { x: 50, y: 40 }, circulo: { x: 50, y: 50, tamanho: 'medio' }, texto: { texto: '', entrada: 'descendo' } };
 
 const arredondar = valor => Math.round(valor * 1000) / 1000;
 export const ehPonto = efeito => PONTO.includes(efeito.tipo);
@@ -85,6 +99,25 @@ export function limitarBorda(efeito, lado, valor, inicio, fim, outros = []) {
   return arredondar(Math.min(alto, Math.max(valor, Math.max(efeito.inicio, baixo) + DURACAO_MINIMA)));
 }
 
+/**
+ * O efeito inteiro arrastado para começar em ``valor``: a duração fica, e ele não sai do corte. Na faixa Áudio e
+ * tempo também não passa por cima dos vizinhos (para no primeiro de cada lado, como as bordas). Devolve
+ * {inicio, fim}; um efeito de um instante (Congelar, To Be Continued) anda como um ponto.
+ */
+export function moverEfeito(efeito, valor, inicio, fim, outros = []) {
+  const duracao = ehPonto(efeito) ? 0 : efeito.fim - efeito.inicio;
+  let [baixo, alto] = [inicio, ehPonto(efeito) ? fim - 1e-3 : fim];
+  if (TEMPO.includes(efeito.tipo)) {
+    for (const outro of outros) {
+      if (outro === efeito || !TEMPO.includes(outro.tipo)) continue;
+      if (outro.fim <= efeito.inicio + 1e-6) baixo = Math.max(baixo, outro.fim);
+      else if (outro.inicio >= efeito.fim - 1e-6) alto = Math.min(alto, outro.inicio);
+    }
+  }
+  const comeco = arredondar(Math.max(baixo, Math.min(valor, alto - duracao)));
+  return { inicio: comeco, fim: arredondar(comeco + duracao) };
+}
+
 /** O efeito vale no intervalo ``inicio``–``fim`` do corte: aparece na linha do tempo, conta no total e é
  *  conferido. Um efeito curto demais por si (ou invertido) dentro do corte vale também, para a tela mostrar o
  *  problema em vez de sumir com ele. O que ficou curto só por cair em parte fora do corte não vale: fica
@@ -114,12 +147,17 @@ export function degrausDaRampa(a, b, fator) {
 
 /** Duração que sobra do corte depois dos efeitos de tempo (velocidade, remover, replay e congelar). */
 export function duracaoFinal(efeitos, inicio, fim) {
-  let total = fim - inicio;
+  // To Be Continued: o corte termina na imagem congelada (o primeiro, se houver mais de um).
+  const continua = efeitos.filter(e => e.tipo === 'continua' && e.inicio >= inicio && e.inicio < fim)
+    .sort((a, b) => a.inicio - b.inicio)[0];
+  const limite = continua ? continua.inicio : fim;
+  let total = limite - inicio + (continua ? continua.segundos : 0);
   for (const e of efeitos) {
-    if (!TEMPO.includes(e.tipo)) continue;
-    if (e.tipo === 'congelar') { total += e.segundos; continue; }
+    if (!TEMPO.includes(e.tipo) || e.tipo === 'continua') continue;
+    if (e.tipo === 'congelar') { if (e.inicio <= limite) total += e.segundos; continue; }
+    if (e.inicio >= limite) continue;
     const a = Math.max(e.inicio, inicio);
-    const b = Math.min(e.fim, fim);
+    const b = Math.min(e.fim, limite);
     const trecho = Math.max(0, b - a);
     if (e.tipo === 'remover') total -= trecho;
     else if (e.tipo === 'replay') total += trecho / e.fator;
@@ -148,6 +186,7 @@ export function problemaDosEfeitos(efeitos, inicio, fim) {
       continue;
     }
     if (curto(e.fim - e.inicio)) return { chave: 'curto', indice: i };
+    if (e.tipo === 'texto' && !String(e.texto ?? '').trim()) return { chave: 'semTexto', indice: i };
     if (e.inicio < inicio - 0.01 || e.fim > fim + 0.01) return { chave: 'fora', indice: i };
   }
   const tempo = efeitos.map((e, i) => [e, i]).filter(([e]) => TEMPO.includes(e.tipo));

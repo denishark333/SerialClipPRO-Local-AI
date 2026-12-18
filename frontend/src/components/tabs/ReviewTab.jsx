@@ -441,6 +441,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
           {/* Edição: player com a prévia instantânea, linha do tempo e biblioteca. */}
           {naEdicao && <section id="etapa-efeitos" aria-label={t('revisao.etapas.efeitos')} className="min-w-0">
             <ReviewEfeitos corte={corte} mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} visivel
+              enquadramento={enquadramento} aparencia={aparencia}
               efeitos={corte.efeitos} onChange={efeitos => setCorte(prev => ({ ...prev, efeitos }))} />
           </section>}
         </div>

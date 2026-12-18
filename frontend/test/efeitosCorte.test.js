@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ajustarEfeitos, degrausDaRampa, duracaoFinal, limitarBorda, novoEfeito, previaNoTempo, problemaDosEfeitos,
+import { ajustarEfeitos, degrausDaRampa, duracaoFinal, limitarBorda, moverEfeito, novoEfeito, previaNoTempo, problemaDosEfeitos,
   problemaNoIntervalo, totalNoIntervalo, variante } from '../src/efeitosCorte';
 
 // Regras dos efeitos da aba ③ (as mesmas de core/efeitos.py) e o que a prévia faz em cada ponto.
@@ -75,6 +75,27 @@ describe('efeitos do corte', () => {
     expect(novoEfeito('raiva', 12, 10, 20)).toEqual({ tipo: 'raiva', inicio: 12, fim: 13.5 });
     expect(previaNoTempo([{ tipo: 'raiva', inicio: 12, fim: 13.5 }], 13).raiva).toBe(true);
     expect(previaNoTempo([{ tipo: 'raiva', inicio: 12, fim: 13.5 }], 14).raiva).toBe(false);
+    // To Be Continued: um ponto; o corte termina na imagem parada, e o que vem depois não conta.
+    expect(novoEfeito('continua', 12, 10, 20)).toEqual({ tipo: 'continua', inicio: 12, fim: 12, segundos: 3 });
+    expect(duracaoFinal([{ tipo: 'continua', inicio: 15, fim: 15, segundos: 3 }, { tipo: 'congelar', inicio: 17, fim: 17, segundos: 1 }], 10, 20)).toBe(8);
+    expect(duracaoFinal([{ tipo: 'congelar', inicio: 12, fim: 12, segundos: 1 }, { tipo: 'continua', inicio: 15, fim: 15, segundos: 3 }], 10, 20)).toBe(9);
+    // Seta, círculo e título: blocos com o ponto, o tamanho e a entrada padrão; o título vazio é um problema.
+    expect(novoEfeito('circulo', 12, 10, 20)).toEqual({ tipo: 'circulo', inicio: 12, fim: 14, x: 50, y: 50, tamanho: 'medio' });
+    expect(problemaNoIntervalo([{ tipo: 'texto', inicio: 12, fim: 15, texto: ' ', entrada: 'descendo' }], 10, 20)).toEqual({ chave: 'semTexto', indice: 0 });
+  });
+
+  it('mover o efeito inteiro: a duração fica, não sai do corte e, na faixa Tempo, para no vizinho', () => {
+    const zoom = { tipo: 'zoom', inicio: 12, fim: 14 };
+    expect(moverEfeito(zoom, 15.5, 10, 20)).toEqual({ inicio: 15.5, fim: 17.5 });
+    expect(moverEfeito(zoom, 19, 10, 20)).toEqual({ inicio: 18, fim: 20 });
+    expect(moverEfeito(zoom, 5, 10, 20)).toEqual({ inicio: 10, fim: 12 });
+    const remover = { tipo: 'remover', inicio: 12, fim: 13 };
+    const vizinho = { tipo: 'velocidade', inicio: 15, fim: 17, fator: 2 };
+    // Um zoom não esbarra na faixa Tempo; o Remover para no começo da Velocidade.
+    expect(moverEfeito(remover, 16, 10, 20, [remover, vizinho])).toEqual({ inicio: 14, fim: 15 });
+    expect(moverEfeito({ ...zoom }, 16, 10, 20, [vizinho]).inicio).toBe(16);
+    // O Congelar anda como um ponto, sem cair no fim exato do corte.
+    expect(moverEfeito({ tipo: 'congelar', inicio: 12, fim: 12, segundos: 1 }, 25, 10, 20).inicio).toBeLessThan(20);
   });
 
   it('prévia das transições: flash clareia, escurecer depende de onde está e desfoque sobe até o meio', () => {

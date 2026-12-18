@@ -11,7 +11,8 @@ const BOTAO = 'rounded-lg px-3 py-1.5 text-xs font-bold transition';
 const BOTAO_ATIVO = 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow';
 const BOTAO_INATIVO = 'text-slate-400 hover:bg-card hover:text-slate-200';
 
-function Opcoes({ rotulo, opcoes, valor, onEscolher, empilhado, pequeno = false, apagado = false }) {
+/** Grupo de opções do Modo Estúdio (uma escolha só): o padrão dos seletores do app, usado também no Editor. */
+export function Opcoes({ rotulo, opcoes, valor, onEscolher, empilhado, pequeno = false, apagado = false }) {
   return (
     <div role="radiogroup" aria-label={rotulo} aria-disabled={apagado || undefined}
       className={`flex gap-1 rounded-xl border border-linha-fraca bg-trilho/80 p-1 transition-opacity ${empilhado ? 'flex-col' : 'items-center'} ${apagado ? 'pointer-events-none opacity-35' : ''}`}>

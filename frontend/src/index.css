@@ -403,6 +403,9 @@ select:-webkit-autofill {
   75% { filter: hue-rotate(160deg) saturate(2.6); translate: -3px -1px; }
 }
 .previa-glitch { animation: previa-glitch 120ms steps(1) infinite; }
+/* To Be Continued: a seta entra rápido pela direita, como no meme (0,14 s). */
+@keyframes previa-continua { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.previa-continua { animation: previa-continua 140ms linear both; }
 @media (prefers-reduced-motion: reduce) {
   .previa-tremor { animation: none; }
   .previa-glitch { animation: none; filter: hue-rotate(90deg) saturate(2); }
@@ -410,8 +413,13 @@ select:-webkit-autofill {
 
 /* Aba ③ Efeitos do Editar Corte: o vídeo da prévia fica com a altura que sobra da tela depois das faixas e
    dos controles (cerca de 570 px no pior caso, com a Velocidade aberta), para a aba caber sem rolar. */
-.efeitos-previa { max-height: 42vh; }
-@media (min-width: 1024px) { .efeitos-previa { max-height: clamp(170px, calc(96vh - 570px), 46vh); } }
+.efeitos-previa { width: 100%; max-height: 42vh; }
+/* Na tela larga, o vídeo tem a altura que sobra e a largura que a proporção dele pede (sem faixas pretas dos
+   lados): o painel do efeito escolhido ocupa o resto da linha. */
+@media (min-width: 1024px) { .efeitos-previa { width: auto; max-width: 100%; max-height: none; height: clamp(170px, calc(96vh - 570px), 46vh); } }
+/* Tela vertical do corte ao lado do vídeo: a mesma altura dele (sem o nome embaixo), na proporção 9:16. */
+.efeitos-previa-vertical { width: 150px; }
+@media (min-width: 1024px) { .efeitos-previa-vertical { width: auto; height: calc(clamp(170px, calc(96vh - 570px), 46vh) - 1.25rem); } }
 
 /* Botão neutro do app: fundo escuro com a borda no prata metálico dos ícones. */
 .botao-metal {

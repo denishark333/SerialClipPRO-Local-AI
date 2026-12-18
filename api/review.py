@@ -1,6 +1,6 @@
 import threading
 from core.textos import tr
-from fastapi import APIRouter, HTTPException, BackgroundTasks, Query
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Query, Request
 from api.media import MediaResponse
 from pydantic import BaseModel, Field
 from typing import Literal
@@ -24,7 +24,7 @@ class Grupo(BaseModel):
 
 class Efeito(BaseModel):
     tipo: Literal['velocidade', 'remover', 'replay', 'congelar', 'zoom', 'tremor', 'flash', 'escurecer', 'desfoque',
-                  'glitch', 'raiva']
+                  'glitch', 'raiva', 'continua', 'seta', 'circulo', 'texto']
     inicio: float = Field(ge=0, allow_inf_nan=False)
     #: No congelar (um instante só), igual ao início.
     fim: float = Field(ge=0, allow_inf_nan=False)
@@ -37,6 +37,15 @@ class Efeito(BaseModel):
     #: Zoom: ponto da tela para onde aproxima, em % do corte vertical.
     x: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     y: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    #: Círculo: tamanho.
+    tamanho: Literal['pequeno', 'medio', 'grande'] | None = None
+    #: Título temporário: o texto (uma linha, sem comandos do ASS) e a entrada.
+    texto: str | None = Field(default=None, max_length=LIMITE_TITULO, pattern=r'^[^\r\n<>\{\}\\]*$')
+    entrada: Literal['instantanea', 'digitando', 'descendo', 'glitch'] | None = None
+    #: To Be Continued: o áudio guardado no app, o nome dele para mostrar e o ápice da música (s).
+    audio: str | None = Field(default=None, pattern=efeitos.AUDIO_VALIDO)
+    nome_audio: str | None = Field(default=None, max_length=120)
+    apice: float | None = Field(default=None, ge=0, le=3600, allow_inf_nan=False)
 
 
 class Edicao(BaseModel):
@@ -124,6 +133,28 @@ def onda(identificador: str):
 def original(identificador: str):
     dados(identificador)
     return MediaResponse(review.pasta(identificador)/'original.mp4', media_type='video/mp4', headers={'Cache-Control': 'no-store'})
+
+
+@router.post('/audios')
+async def guardar_audio(request: Request, nome: str = Query(min_length=1, max_length=200)):
+    """Guarda o áudio que a pessoa escolheu para o To Be Continued (o arquivo vem cru no corpo do pedido)."""
+    import subprocess
+    conteudo = await request.body()
+    try:
+        return efeitos.guardar_audio(nome, conteudo, lambda comando: subprocess.run(
+            comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60))
+    except ValueError as erro:
+        raise HTTPException(422, str(erro)) from erro
+
+
+@router.get('/audios/{identificador}')
+def audio(identificador: str):
+    """O áudio guardado, para a prévia do Editor tocar junto."""
+    import re
+    caminho = efeitos.pasta_audios() / identificador
+    if not re.match(efeitos.AUDIO_VALIDO, identificador) or not caminho.is_file():
+        raise HTTPException(404, tr('efeitos.audio_invalido'))
+    return MediaResponse(caminho, media_type='audio/mpeg', headers={'Cache-Control': 'no-store'})
 
 
 def executar(identificador, payload):
