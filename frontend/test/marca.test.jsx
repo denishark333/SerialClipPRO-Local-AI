@@ -271,6 +271,19 @@ describe('Marca do Canal: título no vídeo', () => {
     expect(salvo()).toMatchObject({ posicao_legenda: 'automatica', altura_legenda: 50 });
   });
 
+  it('o título tem fonte própria, ou a da legenda no padrão, e a simulação mostra cada um na sua', async () => {
+    const { salvo } = backend({ ...CONFIG, mostrar_titulo: true, cor_titulo: 'branco', tamanho_titulo: 100, altura_titulo: 22 });
+    renderizar(<BrandTab />);
+    const tituloNaSimulacao = () => screen.getByRole('slider', { name: 'Altura do título' });
+    await screen.findByRole('radiogroup', { name: 'Fonte do título' });
+    expect(radio('Fonte do título', 'Igual à legenda').getAttribute('aria-checked')).toBe('true');
+    expect(tituloNaSimulacao().style.fontFamily).toContain('Bangers');
+    fireEvent.click(radio('Fonte do título', 'Anton'));
+    await waitFor(() => expect(salvo().fonte_titulo).toBe('anton'));
+    await waitFor(() => expect(tituloNaSimulacao().style.fontFamily).toContain('Anton'));
+    expect(screen.getByRole('slider', { name: 'Altura da legenda' }).style.fontFamily).toContain('Bangers');
+  });
+
   it('avisa quando o título encosta na interface da plataforma escolhida', async () => {
     backend({ ...CONFIG, mostrar_titulo: true, cor_titulo: 'branco', tamanho_titulo: 100, altura_titulo: 8 });
     renderizar(<BrandTab />);

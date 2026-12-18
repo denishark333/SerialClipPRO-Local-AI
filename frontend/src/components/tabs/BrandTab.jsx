@@ -73,6 +73,8 @@ export function BrandTab() {
   const top = !config ? 0 : config.posicao === 'topo' ? TOPO_PCT
     : config.posicao === 'divisao' ? Math.max(0, Math.min(100 - height, 31.640625 - height / 2)) : (100 - height) * config.y_pct / 100;
   const fonteAtual = FONTES.find(f => f.id === config?.fonte_legenda) || FONTES[0];
+  // "igual" (o padrão): o título usa a fonte da legenda.
+  const fonteTitulo = FONTES.find(f => f.id === config?.fonte_titulo) || fonteAtual;
   const corAtual = CORES[config?.cor_legenda] || CORES.amarelo;
   const estiloExemplo = fonte => ({ fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso,
     color: corAtual, WebkitTextStroke: '0.65px #000', paintOrder: 'stroke fill', textShadow: '1px 2px 0 #000' });
@@ -227,6 +229,19 @@ export function BrandTab() {
                 className={`w-5 h-5 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_titulo || 'branco') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-realce' : 'border-slate-900'}`}
                 style={{ backgroundColor: cor }} />)}
             </div>
+            <div role="radiogroup" aria-label={t('marca.fonteTitulo')} className="flex flex-wrap gap-1.5 py-1">
+              <span className="w-full text-xs text-slate-400">{t('marca.fonteTitulo')}</span>
+              {[{ id: 'igual', nome: t('marca.fonteIgual') }, ...FONTES].map(fonte => {
+                const marcada = (config.fonte_titulo || 'igual') === fonte.id;
+                return <button key={fonte.id} type="button" role="radio" aria-checked={marcada} disabled={busy}
+                  onClick={() => salvarLegenda({ fonte_titulo: fonte.id })}
+                  style={fonte.familia ? { fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso } : undefined}
+                  className={`h-6 rounded-full border px-2.5 text-xs transition focus-visible:outline focus-visible:outline-cyan-300 ${marcada
+                    ? 'border-cyan-400/70 bg-cyan-950/30 text-cyan-200' : 'border-contorno-roxo/60 bg-realce text-slate-300 hover:border-purple-500'}`}>
+                  {fonte.nome}
+                </button>;
+              })}
+            </div>
             <BrandRange label={t('marca.tamanhoTitulo')} min={50} max={130} step={5} value={tamanhoTitulo}
               onChange={value => setConfig(prev => ({ ...prev, tamanho_titulo: value }))}
               onCommit={value => salvarLegenda({ tamanho_titulo: value })} />
@@ -267,7 +282,7 @@ export function BrandTab() {
             aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(config.altura_titulo ?? 22)} aria-valuetext={`${Math.round(config.altura_titulo ?? 22)}%`}
             title={t('marca.arrastarTitulo')} onPointerDown={arrastarTitulo} onKeyDown={tituloPeloTeclado} onKeyUp={salvarTituloDoTeclado}
             className={`absolute z-10 text-center leading-snug select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoTitulo ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
-            style={{ ...estiloExemplo(fonteAtual), color: CORES[config.cor_titulo] || CORES.branco, fontSize: `${14.8148 * tamanhoTitulo / 100}cqw`,
+            style={{ ...estiloExemplo(fonteTitulo), color: CORES[config.cor_titulo] || CORES.branco, fontSize: `${14.8148 * tamanhoTitulo / 100}cqw`,
               left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${config.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>
             {t('marca.exemploTitulo')}
           </span>}

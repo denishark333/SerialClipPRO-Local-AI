@@ -246,6 +246,44 @@ class FonteTests(TestCase):
             self.assertIn('Bangers-Regular', resultado.stderr)
             self.assertNotIn('failed to find any fallback', resultado.stderr.lower())
 
+    def test_titulo_com_fonte_propria_ou_a_da_legenda(self):
+        opcoes = {'mostrar_titulo': True, 'fonte_legenda': 'bangers'}
+        self.assertNotIn('\\fn', subtitles.linha_titulo('Que jogada', 5, opcoes), 'igual: a fonte da legenda')
+        self.assertIn('\\fnAnton\\fs', subtitles.linha_titulo('Que jogada', 5, {**opcoes, 'fonte_titulo': 'anton'}))
+        self.assertIn('\\fnOswald SemiBold\\fs', subtitles.linha_titulo('Que jogada', 5, {**opcoes, 'fonte_titulo': 'oswald'}))
+        self.assertNotIn('\\fn', subtitles.linha_titulo('Que jogada', 5, {**opcoes, 'fonte_titulo': 'outra'}))
+
+    def test_fonte_do_titulo_ausente_avisa_antes_do_render(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            root = Path(pasta)
+            (root / 'assets/fonts/Bangers').mkdir(parents=True)
+            shutil.copy(BASE_DIR / 'assets/fonts/Bangers/Bangers-Regular.ttf', root / 'assets/fonts/Bangers')
+            with patch.object(subtitles, 'BASE_DIR', root), patch.object(subtitles, 'PASTA_FONTES', root / 'fontes'):
+                self.assertIn('fontsdir', subtitles.filtro_legenda(root / 'x.ass', {'fonte_titulo': 'anton'}),
+                              'com o título desligado, a fonte dele não é exigida')
+                with self.assertRaises(FileNotFoundError):
+                    subtitles.filtro_legenda(root / 'x.ass', {'mostrar_titulo': True, 'fonte_titulo': 'anton'})
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_legenda_e_titulo_saem_cada_um_na_sua_fonte(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            root = Path(pasta)
+            opcoes = {'fonte_legenda': 'bangers', 'mostrar_titulo': True, 'fonte_titulo': 'anton'}
+            arquivo = root / 'teste.ass'
+            subtitles.escrever_legenda(arquivo, [{'word': 'oi', 'start': 0, 'end': 0.8}], 'classico',
+                                       titulo=subtitles.linha_titulo('Título', 1, opcoes))
+            with patch.object(subtitles, 'PASTA_FONTES', root / 'fontes'):
+                filtro = subtitles.filtro_legenda(arquivo, opcoes).lstrip(',')
+            resultado = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'verbose', '-f', 'lavfi', '-i',
+                'color=size=1080x1920:duration=1:rate=1', '-vf', filtro,
+                '-frames:v', '1', '-f', 'null', '-'], capture_output=True, text=True,
+                errors='replace', timeout=30)
+            self.assertEqual(resultado.returncode, 0, resultado.stderr)
+            for fonte in ('Bangers-Regular', 'Anton-Regular'):
+                self.assertIn(fonte, resultado.stderr)
+            self.assertEqual(sorted(p.name for p in (root / 'fontes').iterdir()),
+                             sorted(Path(arquivo).name for _, arquivo in subtitles.FONTES.values()))
+
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
     def test_legenda_no_centro_fica_na_emenda_do_podcast(self):
         def linhas_amarelas(centro):

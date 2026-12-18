@@ -22,7 +22,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\marca.png",
     "-filter_complex",
-    "[0:v]split=2[orig_cam][orig_jogo];[orig_cam]crop=672:378:1152:594,scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608,setsar=1[cam];[orig_jogo]crop=1920:1080:0:0,scale=1080:1312:force_original_aspect_ratio=increase,crop=1080:1312:(iw-ow)*0.5000:(ih-oh)/2,setsar=1[jogo];[cam][jogo]vstack=inputs=2[v_mont];[v_mont]null,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:554:eof_action=repeat[v_marca]",
+    "[0:v]split=2[orig_cam][orig_jogo];[orig_cam]crop=672:378:1152:594,scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608,setsar=1[cam];[orig_jogo]crop=1920:1080:0:0,scale=1080:1312:force_original_aspect_ratio=increase,crop=1080:1312:(iw-ow)*0.5000:(ih-oh)/2,setsar=1[jogo];[cam][jogo]vstack=inputs=2[v_mont];[v_mont]null,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:554:eof_action=repeat[v_marca]",
     "-map",
     "[v_marca]",
     "-map",
@@ -64,7 +64,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\marca.png",
     "-filter_complex",
-    "[0:v]split=2[orig_cam][orig_jogo];[orig_cam]crop=672:378:1152:594,scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608,setsar=1[cam];[orig_jogo]crop=1920:1080:0:0,scale=1080:1312:force_original_aspect_ratio=increase,crop=1080:1312:(iw-ow)*0.5000:(ih-oh)/2,setsar=1[jogo];[cam][jogo]vstack=inputs=2[v_mont];[v_mont]null,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:554:eof_action=repeat[v_marca]",
+    "[0:v]split=2[orig_cam][orig_jogo];[orig_cam]crop=672:378:1152:594,scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608,setsar=1[cam];[orig_jogo]crop=1920:1080:0:0,scale=1080:1312:force_original_aspect_ratio=increase,crop=1080:1312:(iw-ow)*0.5000:(ih-oh)/2,setsar=1[jogo];[cam][jogo]vstack=inputs=2[v_mont];[v_mont]null,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:554:eof_action=repeat[v_marca]",
     "-map",
     "[v_marca]",
     "-map",
@@ -190,14 +190,14 @@
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 608
    },
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 608
    }
@@ -398,7 +398,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\marca.png",
     "-filter_complex",
-    "[0:v]split=2[s0][s1];[s0]trim=start=0.000:end=12.000,setpts=PTS-STARTPTS[t0];[t0]split=2[g0p0][g0p1];[g0p0]crop=768:864:18:108,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960,setsar=1[g0cima];[g0p1]crop=768:864:978:108,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960,setsar=1[g0baixo];[g0cima][g0baixo]vstack=inputs=2[r0];[s1]trim=start=12.000,setpts=PTS-STARTPTS[t1];[t1]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:max(0\\,min(iw-ow\\,iw*0.5250-ow/2)):(ih-oh)/2,setsar=1[r1];[r0][r1]concat=n=2:v=1:a=0,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:48:eof_action=repeat[v_marca]",
+    "[0:v]split=2[s0][s1];[s0]trim=start=0.000:end=12.000,setpts=PTS-STARTPTS[t0];[t0]split=2[g0p0][g0p1];[g0p0]crop=768:864:18:108,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960,setsar=1[g0cima];[g0p1]crop=768:864:978:108,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960,setsar=1[g0baixo];[g0cima][g0baixo]vstack=inputs=2[r0];[s1]trim=start=12.000,setpts=PTS-STARTPTS[t1];[t1]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:max(0\\,min(iw-ow\\,iw*0.5250-ow/2)):(ih-oh)/2,setsar=1[r1];[r0][r1]concat=n=2:v=1:a=0,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final];[1:v]format=rgba,scale=216:108[marca];[v_final][marca]overlay=778:48:eof_action=repeat[v_marca]",
     "-map",
     "[v_marca]",
     "-map",
@@ -503,7 +503,7 @@
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": [
      [
       0.0,
@@ -685,7 +685,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -725,7 +725,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -752,7 +752,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -783,7 +783,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -810,7 +810,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -936,14 +936,14 @@
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 0
    },
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 0
    }
@@ -1047,7 +1047,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -1087,7 +1087,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_1.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -1208,14 +1208,14 @@
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 0
    },
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_2.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 0
    }
@@ -1318,7 +1318,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -1428,7 +1428,7 @@
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 0
    }
@@ -1531,7 +1531,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -1641,7 +1641,7 @@
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 0
    }
@@ -1744,7 +1744,7 @@
     "-i",
     "<raiz>\\temp\\pipeline_<tmp>\\trecho_0.mp4",
     "-filter_complex",
-    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
+    "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-ow)*0.5000:(ih-oh)/2,setsar=1,subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'[v_final]",
     "-map",
     "[v_final]",
     "-map",
@@ -1854,7 +1854,7 @@
    {
     "largura": 1920,
     "altura": 1080,
-    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<app>/assets/fonts/Bangers':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
+    "legenda": ",subtitles=filename='<raiz>/temp/pipeline_<tmp>/legenda_corte_1.ass':fontsdir='<fontes>':force_style='FontName=Bangers,FontSize=24,PrimaryColour=&H00FFFF&,Outline=2.5,Shadow=1'",
     "segmentos": null,
     "altura_webcam": 0
    }

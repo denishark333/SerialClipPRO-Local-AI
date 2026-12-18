@@ -1438,6 +1438,8 @@ export default {
     mostrarTitulo: 'Título nos cortes',
     tituloTexto: 'Uma frase fixa durante o corte inteiro, com a fonte da legenda. A IA da curadoria sugere o texto de cada corte, e você muda na Revisão de Cortes.',
     corTitulo: 'Cor do título',
+    fonteTitulo: 'Fonte do título',
+    fonteIgual: 'Igual à legenda',
     tamanhoTitulo: 'Tamanho do título',
     alturaTitulo: 'Altura do título',
     arrastarTitulo: 'Arraste o título na simulação para cima ou para baixo (ou use as setas do teclado). Salva ao soltar.',

@@ -5,9 +5,13 @@ e a palavra que está sendo falada fica maior; no "clássico", a frase aparece
 inteira, como nas versões anteriores. Fonte, cor e contorno são os mesmos nos
 dois estilos (definidos em ``filtro_legenda``).
 """
-from core.config import BASE_DIR
+from core.config import BASE_DIR, DATA_DIR
 from core.textos import tr
 import math
+import os
+import shutil
+import threading
+import uuid
 from pathlib import Path
 
 ESTILOS = ("destaque", "classico")
@@ -26,6 +30,10 @@ FONTES = {
     'permanentmarker': ('Permanent Marker', 'PermanentMarker/PermanentMarker-Regular.ttf'),
     'schoolbell': ('Schoolbell', 'Schoolbell/Schoolbell-Regular.ttf'),
 }
+#: O libass só procura fontes na pasta indicada, sem olhar subpastas, e em assets/fonts cada fonte tem a sua
+#: (com a licença). O render usa uma cópia de todas numa pasta só, para legenda e título terem fontes diferentes.
+PASTA_FONTES = DATA_DIR / 'fontes'
+_lock_fontes = threading.Lock()
 CORES = {'amarelo': 'FFFF00', 'branco': 'FFFFFF', 'ciano': '00FFFF',
          'lima': 'B3FF33', 'rosa': 'FF69B4', 'laranja': 'FF9500', 'vermelho': 'FF4D4D',
          'azul': '60A5FA', 'lilas': 'C4B5FD', 'dourado': 'FFD166'}
@@ -169,8 +177,8 @@ def texto_titulo(texto):
 def linha_titulo(texto, duracao, opcoes):
     """Linha do título no ASS, do começo ao fim do corte; vazia se ele estiver desligado ou sem texto.
 
-    Usa o estilo da legenda (a fonte vem do force_style de filtro_legenda), com cor e tamanho próprios,
-    centralizado na altura escolhida (``altura_titulo``, em %). Fica numa camada acima da legenda.
+    Usa o estilo da legenda, com fonte (``fonte_titulo``; "igual" fica com a da legenda), cor e tamanho
+    próprios, centralizado na altura escolhida (``altura_titulo``, em %). Fica numa camada acima da legenda.
     """
     texto = texto_titulo(texto)
     if not texto or not opcoes.get('mostrar_titulo') or duracao <= 0:
@@ -178,8 +186,9 @@ def linha_titulo(texto, duracao, opcoes):
     altura = min(95.0, max(5.0, float(opcoes.get('altura_titulo', 22)))) / 100
     rgb = CORES.get(opcoes.get('cor_titulo'), CORES['branco'])
     tamanho = 24 * opcoes.get('tamanho_titulo', 100) / 100
+    fonte = f'\\fn{FONTES[fonte_do_titulo(opcoes)][0]}' if opcoes.get('fonte_titulo', 'igual') in FONTES else ''
     return (f'Dialogue: 1,{_tempo(0)},{_tempo(duracao)},Default,,0,0,0,,'
-            f'{{\\an5\\pos(192,{288 * altura:.3f})\\fs{tamanho:g}\\1c&H{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}&}}{texto}\n')
+            f'{{\\an5\\pos(192,{288 * altura:.3f}){fonte}\\fs{tamanho:g}\\1c&H{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}&}}{texto}\n')
 
 
 def escrever_ass(caminho, grupos, estilo=PADRAO, centro=False, titulo=''):
@@ -228,12 +237,44 @@ def margem_lateral(escala):
     return round((384 - LARGURA_UTIL * min(1.0, escala)) / 2, 2)
 
 
+def pasta_fontes(usadas=()):
+    """A pasta com uma cópia de todas as fontes do app, para o ``fontsdir`` do filtro.
+
+    Copia só o que falta ou mudou. ``usadas`` são os ids que o corte vai usar: sem uma delas, levanta
+    FileNotFoundError; as outras, se faltarem, só ficam de fora.
+    """
+    origem = BASE_DIR / 'assets' / 'fonts'
+    for fonte in usadas:
+        if not (origem / FONTES[fonte][1]).is_file():
+            raise FileNotFoundError(tr('pipeline.fonte_ausente'))
+    with _lock_fontes:
+        PASTA_FONTES.mkdir(parents=True, exist_ok=True)
+        for _, arquivo in FONTES.values():
+            original, copia = origem / arquivo, PASTA_FONTES / Path(arquivo).name
+            if not original.is_file() or (copia.is_file() and copia.stat().st_size == original.stat().st_size):
+                continue
+            temporario = copia.with_name(f'{copia.name}.{uuid.uuid4().hex}.tmp')
+            try:
+                shutil.copyfile(original, temporario)
+                os.replace(temporario, copia)
+            finally:
+                temporario.unlink(missing_ok=True)
+    return PASTA_FONTES
+
+
+def fonte_do_titulo(opcoes):
+    """Id da fonte do título: a própria, ou a da legenda quando é "igual" (o padrão)."""
+    fonte = opcoes.get('fonte_titulo', 'igual')
+    return fonte if fonte in FONTES else opcoes.get('fonte_legenda', 'bangers')
+
+
 def filtro_legenda(caminho, opcoes=None):
     opcoes = opcoes or {}
-    nome, arquivo = FONTES[opcoes.get('fonte_legenda', 'bangers')]
-    fontes = BASE_DIR / 'assets' / 'fonts' / Path(arquivo).parent
-    if not (BASE_DIR / 'assets' / 'fonts' / arquivo).is_file():
-        raise FileNotFoundError(tr('pipeline.fonte_ausente'))
+    nome, _ = FONTES[opcoes.get('fonte_legenda', 'bangers')]
+    usadas = {opcoes.get('fonte_legenda', 'bangers')}
+    if opcoes.get('mostrar_titulo'):
+        usadas.add(fonte_do_titulo(opcoes))
+    fontes = pasta_fontes(usadas)
     rgb = CORES[opcoes.get('cor_legenda', 'amarelo')]
     cor_ass = rgb[4:6] + rgb[2:4] + rgb[0:2]
     escala = opcoes.get('tamanho_legenda', 100) / 100

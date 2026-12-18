@@ -20,7 +20,9 @@ function Icon({ kind }) {
  *  apagada no lugar dela, para dar onde pegar. */
 function TextosNoCorte({ aparencia, titulo, legenda, fantasma, arrastar }) {
   const fonte = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_legenda) || FONTES_LEGENDA[0];
-  const texto = cor => ({ fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso, color: cor,
+  // O título pode ter fonte própria; "igual" (o padrão) fica com a da legenda.
+  const fonteTitulo = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_titulo) || fonte;
+  const texto = (cor, letra = fonte) => ({ fontFamily: `'${letra.familia}', sans-serif`, fontWeight: letra.peso, color: cor,
     WebkitTextStroke: '0.65px #000', paintOrder: 'stroke fill', textShadow: '1px 2px 0 #000' });
   const tamanhoLegenda = aparencia?.tamanho_legenda || 100;
   const margemLegenda = margemLateralPct(tamanhoLegenda);
@@ -31,7 +33,7 @@ function TextosNoCorte({ aparencia, titulo, legenda, fantasma, arrastar }) {
       style={{ ...texto(CORES_LEGENDA[aparencia?.cor_legenda] || CORES_LEGENDA.amarelo), fontSize: `${14.8148 * tamanhoLegenda / 100}cqw`,
         left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoLegendaCss(aparencia) }}>{frase}</span>}
     {aparencia?.mostrar_titulo && titulo?.trim() && <span data-testid="titulo-na-previa" className="pointer-events-none absolute text-center leading-snug"
-      style={{ ...texto(CORES_LEGENDA[aparencia.cor_titulo] || CORES_LEGENDA.branco), fontSize: `${14.8148 * (aparencia.tamanho_titulo || 100) / 100}cqw`,
+      style={{ ...texto(CORES_LEGENDA[aparencia.cor_titulo] || CORES_LEGENDA.branco, fonteTitulo), fontSize: `${14.8148 * (aparencia.tamanho_titulo || 100) / 100}cqw`,
         left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${aparencia.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>{titulo}</span>}
   </>;
 }

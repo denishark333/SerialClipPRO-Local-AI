@@ -37,6 +37,8 @@ class MarcaConfig(BaseModel):
     # Título no vídeo: uma frase fixa durante o corte inteiro, com a fonte da legenda. Começa
     # desligado; o texto é de cada corte (sugerido pela curadoria, editável na Revisão).
     mostrar_titulo: bool = False
+    # "igual": a mesma fonte da legenda (o padrão); senão, uma das fontes da legenda só para o título.
+    fonte_titulo: Literal['igual', 'bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell'] = 'igual'
     cor_titulo: Literal['amarelo', 'branco', 'ciano', 'lima', 'rosa', 'laranja', 'vermelho', 'azul', 'lilas', 'dourado'] = 'branco'
     tamanho_titulo: int = Field(default=100, ge=50, le=130)
     # Centro do título, em % da altura do corte: no padrão, logo abaixo da faixa de cima das plataformas.

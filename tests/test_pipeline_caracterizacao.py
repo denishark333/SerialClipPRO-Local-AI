@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core import encoders, pipeline, review
+from core import encoders, pipeline, review, subtitles
 from core.config import BASE_DIR, estado_pipeline
 from core.execution import solicitar_cancelamento
 
@@ -45,7 +45,7 @@ class Normalizador:
 
     def __init__(self, raiz):
         self.trocas = []
-        for nome, caminho in (('<raiz>', str(raiz)), ('<app>', str(BASE_DIR))):
+        for nome, caminho in (('<raiz>', str(raiz)), ('<app>', str(BASE_DIR)), ('<fontes>', str(subtitles.PASTA_FONTES))):
             barras = caminho.replace('\\', '/')
             for variante in (caminho, barras, barras.replace(':', '\\:'), barras.replace(':', '\\\\:'),
                              caminho.replace('\\', '\\\\')):

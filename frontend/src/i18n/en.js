@@ -1438,6 +1438,8 @@ export default {
     mostrarTitulo: 'Title in clips',
     tituloTexto: 'A fixed line for the whole clip, in the subtitle font. The curation AI suggests each clip’s text, and you can change it in Clip Review.',
     corTitulo: 'Title color',
+    fonteTitulo: 'Title font',
+    fonteIgual: 'Same as subtitles',
     tamanhoTitulo: 'Title size',
     alturaTitulo: 'Title height',
     arrastarTitulo: 'Drag the title up or down in the preview (or use the arrow keys). Saves when you let go.',
