@@ -55,6 +55,8 @@ class Normalizador:
     def texto(self, valor):
         for antigo, novo in self.trocas:
             valor = valor.replace(antigo, novo)
+        # A pasta do progresso do render fica no temporário do Windows, com o nome do usuário no caminho.
+        valor = re.sub(r'.*clippro_render_[a-z0-9_]+', '<tmp>/render', valor)
         valor = re.sub(r'pipeline_[a-z0-9_]{6,}', 'pipeline_<tmp>', valor)
         valor = re.sub(r'\d{8}_\d{6}_[0-9a-f]{8}', '<sessao>', valor)
         return re.sub(r'(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])', '<id>', valor)

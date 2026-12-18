@@ -7,8 +7,12 @@ comando (filtros, entrada) e nenhum encoder é marcado.
 """
 import json
 import math
+import subprocess
+import tempfile
 import threading
+from pathlib import Path
 from core import registro
+from core.execution import SemAvanco, vigiar_avanco
 
 ENCODERS = (
     ('NVIDIA NVENC', ['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', '20']),
@@ -62,6 +66,12 @@ _lock = threading.Lock()
 _indisponiveis = set()
 
 
+#: Sem nenhum quadro novo por este tempo (s), o encoder é dado como travado (o driver da placa parou de
+#: responder) e o seguinte é tentado. Folgado de propósito: um render só lento continua avançando.
+LIMITE_SEM_AVANCO = 120
+INTERVALO_MONITOR = 5
+
+
 def codecs_renderizacao():
     """Encoders na ordem de preferência, sem os que já falharam nesta sessão."""
     with _lock:
@@ -77,8 +87,9 @@ def redefinir():
 def renderizar(montar, executar, rotulo, ao_tentar=None):
     """Tenta cada encoder disponível até um funcionar.
 
-    montar(codec_args) devolve o comando completo; executar(comando) devolve um
-    CompletedProcess. Retorna (nome_do_encoder, resultado), com nome None quando
+    montar(codec_args) devolve o comando completo; executar(comando, monitor=, intervalo_monitor=)
+    repassa tudo ao ``executar_comando`` e devolve um CompletedProcess. Um encoder que para de
+    avançar é encerrado e conta como falha, em vez de prender o render para sempre. Retorna (nome_do_encoder, resultado), com nome None quando
     todos falharam.
     """
     falharam = []
@@ -87,7 +98,7 @@ def renderizar(montar, executar, rotulo, ao_tentar=None):
         if ao_tentar:
             ao_tentar(nome)
         registro.atividade('ffmpeg', f'{rotulo}: tentando {nome}...')
-        resultado = executar(montar(codec))
+        resultado = _executar_vigiado(montar(codec), executar, rotulo)
         if resultado.returncode == 0:
             if falharam:
                 with _lock:
@@ -99,6 +110,17 @@ def renderizar(montar, executar, rotulo, ao_tentar=None):
         falharam.append(nome)
         registro.aviso('ffmpeg', f'{rotulo}: {nome} falhou: {_texto(resultado.stderr)[-500:]}')
     return None, resultado
+
+
+def _executar_vigiado(comando, executar, rotulo):
+    with tempfile.TemporaryDirectory(prefix='clippro_render_', ignore_cleanup_errors=True) as pasta:
+        progresso = Path(pasta) / 'progresso.txt'
+        comando = [comando[0], '-nostats', '-progress', str(progresso), *comando[1:]]
+        try:
+            return executar(comando, monitor=vigiar_avanco(progresso, LIMITE_SEM_AVANCO, rotulo, relatar_apos=15),
+                            intervalo_monitor=min(INTERVALO_MONITOR, LIMITE_SEM_AVANCO))
+        except SemAvanco as parada:
+            return subprocess.CompletedProcess(comando, 1, '', str(parada))
 
 
 def _texto(saida):

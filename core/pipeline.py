@@ -297,8 +297,8 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
     audio_final = args_audio(medida)
     nome_encoder, res_render = renderizar(
         lambda codec: entradas_render + map_args + codec + audio_final + [output_video],
-        lambda comando: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE,
-                                         stderr=subprocess.PIPE, text=True),
+        lambda comando, **vigia: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE,
+                                                  stderr=subprocess.PIPE, text=True, **vigia),
         f'[Render] Corte {idx+1}', ao_tentar=tentativa)
     with estado_lock:
         estado_pipeline['encoder_tentativa'] = None
