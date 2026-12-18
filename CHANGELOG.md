@@ -4,6 +4,44 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
+## Serial ClipPRO 3.6.0
+
+**Curation AI**
+
+- **Choose your AI:** the AI card in **First Steps** now has four tabs. **Local AI** is still the default and works as before. In the other three, only the speech text leaves your PC; transcription and rendering stay on it.
+  - **API Key:** use your own key for Gemini or for NVIDIA's Nemotron 3 Ultra (experimental). The key is tested before it is used and is kept in the Windows vault, never in a file or log.
+  - **ChatGPT:** sign in with your account and use the plan you already have, with no API key. Your password stays with OpenAI only. This is new: if something fails with your account, let us know.
+  - **Advanced:** your own OpenAI-compatible address, such as 9Router or LM Studio. Requested in [Issue #8](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/8).
+- **Clear notices when the AI is not on your PC:** a notice near **Start Generation** reminds you when the text goes over the internet. Ollama cloud models now carry a "cloud" badge. Usage limits, missing credit and a rejected key each have their own message, and blocks already analyzed are kept so you can continue later.
+- **More time for PCs without a strong graphics card:** with local AI, each block has up to 9 minutes to be evaluated (it was 3). Before, a slower PC could lose the whole analysis.
+- **The key line stays inside the clip:** if the line the AI picked is right next to the clip, the clip extends to include it.
+
+**Vertical clip**
+
+- **Templates:** with Studio Mode off, there is a third option next to **Fill the screen** and **Whole video**: **White frame**, **Black frame** and **Blurred background**. The title goes in the space above and the subtitles in the space below.
+- **Screen crop:** in the templates, show a part of the screen (FPS, minimap, chat, scoreboard) above the video. Just turn on the switch and place the pink frame.
+- **Podcast:** the framing follows the face of whoever moves, without jumping, and a short close-up no longer shows up cut in half on the split screen.
+
+**Title and effects**
+
+- **Your own title look:** a separate font and five styles in **Channel Branding**: **Plain**, **Sticker**, **Box**, **Torn strip** and **Black bar**, with one highlighted word on the bar. There is also an all-caps option.
+- **New effects in Clip Editing:** **Rage**, **Arrow**, **Circle**, **Temporary title** and **To Be Continued**. To Be Continued takes your own song and lines up its drop with the freeze; the app does not include any music.
+- **Drag the whole block:** on the timeline, you can move an effect without changing its length.
+
+**Interface**
+
+- **Light, Dark and System themes:** in the top bar, next to the language. Dark is still the default.
+- **Preview in the Gallery:** rest the mouse on a clip to watch it along with its score, what happens and the key line.
+- **Steadier Pipeline:** opening the advanced settings no longer stretches the Studio Mode card. The Gallery makes room next to it.
+- **Top bar and bell:** redesigned **Check for Updates** button and, in the bell, an invitation to fork the project.
+
+**Fixes**
+
+- **Clip Review and Clip Editing:** playing a clip while it was being redone could make the review fail. Now the app tries again. If the video is open in another program, it tells you and reopens the window with your changes, which used to be lost.
+- **Stuck graphics card:** if the card's encoder stops responding, the app moves on to the next one after 2 minutes instead of waiting forever.
+- **Video picker:** when using the app in the browser, the window for choosing the video no longer opens behind it.
+- **Updated dependencies**, in the app and the interface.
+
 ## Serial ClipPRO 3.5.1
 
 - **Effect shorter than 0.3 s:** the **Starts here** and **Ends here** buttons could leave an effect at 0 s, or with its start after its end, and the block looked bigger than it was. **Apply** then refused with "Each effect needs at least 0.3 s.", without showing which one. Now the buttons stop at the 0.3 s minimum, a short effect shows in amber, the block has its real size and an effect of exactly 0.3 s no longer disappears from the timeline. Reported by a user.
