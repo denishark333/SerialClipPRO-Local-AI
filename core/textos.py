@@ -370,6 +370,10 @@ TEXTOS = {
     'revisao.original_removido': ('Original removido do cache.', 'Original removed from the cache.'),
     'revisao.cache_invalido': ('Diretório de cache inválido.', 'Invalid cache folder.'),
     'revisao.legenda_mudou': ('A legenda mudou. Reabra o corte antes de editar.', 'The subtitles changed. Reopen the clip before editing.'),
+    'revisao.video_aberto': ('O vídeo {nome} está aberto em outro programa, como um player ou editor. '
+                             'Feche esse programa e aplique de novo.',
+                             'The video {nome} is open in another program, such as a player or editor. '
+                             'Close that program and apply again.'),
     'revisao.tempos': ('Timestamps devem estar em ordem, sem sobreposição e dentro do corte.',
                        'Timestamps must be in order, without overlaps and inside the clip.'),
 

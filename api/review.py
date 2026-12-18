@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from typing import Literal
 
 from core import efeitos, review, registro
-from core.erros import ErroFFmpeg
+from core.erros import ErroEsperado, ErroFFmpeg
 from core.subtitles import LIMITE_TITULO
 from api.models import StudioConfigRequest
 from core.execution import reservar_manutencao, liberar_manutencao
@@ -171,6 +171,11 @@ def executar(identificador, payload):
     except Exception as erro:
         if isinstance(erro, ErroFFmpeg):
             registro.erro('ffmpeg', f'Revisão: {erro}\n{erro.detalhe}')
+        elif isinstance(erro, (ErroEsperado, ValueError)):
+            # Desfecho com frase clara para a tela: só o aviso, sem traceback.
+            registro.aviso(registro.categoria_de(erro, 'app'), f'Revisão não aplicada: {erro}')
+        else:
+            registro.erro(registro.categoria_de(erro, 'app'), f'Revisão não aplicada: {erro}', erro)
         with lock:
             estado['erro'] = str(erro)
     finally:

@@ -142,6 +142,19 @@ describe('Revisão de Cortes: edição', () => {
     expect(within(janela).queryByText(/Fonte: Anton/)).toBeNull();
   });
 
+  it('se a revisão falhar, a janela reabre com as alterações e o motivo', async () => {
+    let status = { executando: false, erro: null };
+    const { aplicados } = backend({ status: () => status });
+    const janela = await abrirCorte1({ ask: vi.fn(async () => true) });
+    fireEvent.change(within(janela).getByDisplayValue('Olha isso'), { target: { value: 'Olha aquilo' } });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByDisplayValue('Olha aquilo')).toBeNull());
+    status = { executando: false, erro: 'O vídeo está aberto em outro programa.' };
+    expect(await screen.findByDisplayValue('Olha aquilo', {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getAllByText(/Revisão não concluída: O vídeo está aberto/).length).toBeGreaterThan(0);
+  }, 10000);
+
   it('corrigir, excluir e adicionar legendas; Aplicar envia o que ficou', async () => {
     const { aplicados } = backend();
     const ask = vi.fn(async () => true);

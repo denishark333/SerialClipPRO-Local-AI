@@ -12,7 +12,7 @@ from pathlib import Path
 
 from core.config import DATA_DIR, PASTA_DESTINO, PASTA_EXPORTADOS, PASTA_TEMP
 from core.clip_order import chave_corte
-from core.transcription import salvar_json
+from core.transcription import salvar_json, substituir
 from core.subtitles import FONTES, _tempo as _tempo_ass, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
@@ -20,7 +20,7 @@ from core import efeitos as efeitos_corte
 from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando, PipelineCancelado
 from core.encoders import renderizar, medir_volume, args_audio
-from core.erros import ErroFFmpeg
+from core.erros import ErroEsperado, ErroFFmpeg
 from core import registro
 from core.registro import ARQUIVO_ATIVIDADE
 
@@ -361,7 +361,11 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
         validar_video(str(video))
         # Exportações anteriores nunca são sobrescritas.
         destino = Path(PASTA_DESTINO)/dados['nome']
-        os.replace(video, destino)
+        try:
+            substituir(video, destino)
+        except PermissionError as erro:
+            # Um player ou editor com o corte aberto: o Windows não deixa trocar o arquivo.
+            raise ErroEsperado(tr('revisao.video_aberto', nome=dados['nome']), 'arquivos') from erro
         dados.update(legendas=legendas, config=config, revisao=revisao+1,
                      inicio_corte=inicio, fim_corte=fim, titulo=titulo, altura_legenda=altura_legenda, efeitos=salvos,
                      destaque_titulo=destaque_titulo)

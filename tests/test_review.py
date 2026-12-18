@@ -350,6 +350,41 @@ class ReviewTests(TestCase):
         self.assertEqual(resposta.status_code, 422)
 
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_corte_aberto_em_outro_programa_avisa_registra_e_preserva_a_edicao(self):
+        from core import transcription
+        identificador = self.guardar()
+        final = Path(review.PASTA_DESTINO)/'corte.mp4'
+        final.write_bytes(b'final anterior')
+        negado = PermissionError(13, 'Acesso negado')
+
+        def aplicar(trocas):
+            with patch.object(review, 'renderizar', return_value=('CPU', None)), \
+                    patch.object(review, 'medir_volume', return_value=None), \
+                    patch('core.pipeline.validar_video'), \
+                    patch.object(transcription, 'TENTATIVAS_TROCA', (0, 0)), \
+                    patch.object(transcription.os, 'replace', side_effect=trocas), \
+                    patch('api.review.registro.aviso') as aviso:
+                self.client.post(f'/revisao/clips/{identificador}', json={'revisao': 0, 'legendas': []})
+            return self.client.get('/revisao/status').json()['erro'], aviso
+
+        erro, aviso = aplicar([negado] * 3)
+        self.assertIn('corte.mp4 está aberto em outro programa', erro)
+        self.assertEqual(aviso.call_args.args[0], 'arquivos')
+        self.assertIn('Revisão não aplicada', aviso.call_args.args[1])
+        self.assertEqual((final.read_bytes(), review.carregar(identificador)['revisao']), (b'final anterior', 0))
+        # Preso só por um instante (antivírus): a nova tentativa resolve, sem aviso.
+        erro, aviso = aplicar([negado, None, None])
+        self.assertIsNone(erro)
+        aviso.assert_not_called()
+
+    def test_falha_inesperada_da_revisao_vai_para_o_log_com_o_traceback(self):
+        identificador = self.guardar()
+        falha = OSError('disco sumiu')
+        with patch.object(review, 'aplicar', side_effect=falha), patch('api.review.registro.erro') as registrar:
+            self.client.post(f'/revisao/clips/{identificador}', json={'revisao': 0, 'legendas': []})
+        self.assertIn('disco sumiu', registrar.call_args.args[1])
+        self.assertIs(registrar.call_args.args[2], falha)
+
     def test_revisao_real_do_original_sem_alterar_exportado(self):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=blue:s=320x180:r=5:d=1',
                         '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-c:v', 'libx264',

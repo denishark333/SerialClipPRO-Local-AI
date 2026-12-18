@@ -107,6 +107,9 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   const modal = useRef(null);
   const player = useRef(null);
   const estavaExecutando = useRef(false);
+  // O que foi no último Aplicar: se a revisão falhar, a janela reabre com as alterações em vez de perdê-las.
+  const enviado = useRef(null);
+  const haCorteAberto = useRef(false);
   const { ask } = useDialog();
   const { t } = useI18n();
   // Números com o separador decimal do idioma (vírgula em português) nos textos para a pessoa.
@@ -131,6 +134,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   // Só ao montar: o Atualizar lista chama de novo, e o pedido da galeria vale uma vez por montagem.
   useEffect(() => { const timer = setTimeout(carregar, 0); return () => clearTimeout(timer); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
+    haCorteAberto.current = Boolean(corte);
     if (corte && !modal.current.open) modal.current.showModal();
     if (!corte && modal.current.open) modal.current.close();
   }, [corte]);
@@ -139,6 +143,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
     let timer;
     async function poll() {
       try {
+        const pendente = enviado.current;
         const status = await (await apiFetch('/revisao/status')).json();
         if (!active) return;
         setBusy(status.executando);
@@ -147,6 +152,15 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
         else if (estavaExecutando.current && !status.erro) setMessage(tAtual.current('revisao.concluida'));
         estavaExecutando.current = status.executando;
         if (status.erro) setMessage(tAtual.current('revisao.naoConcluida', { erro: status.erro }));
+        // Só vale uma consulta feita depois do Aplicar: a anterior a ele ainda traz o resultado antigo.
+        if (pendente && pendente === enviado.current && !status.executando) {
+          enviado.current = null;
+          if (status.erro && !haCorteAberto.current) {
+            comoAbriu.current = pendente.comoAbriu;
+            setEnquadramento(pendente.enquadramento); setEnquadramentoAlterado(pendente.enquadramentoAlterado);
+            setCorte(pendente.corte);
+          }
+        }
       } catch (e) { if (active) setMessage(e.message); }
       finally { if (active) timer = setTimeout(poll, 1500); }
     }
@@ -214,6 +228,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
           // A lista inteira: efeitos fora do intervalo atual ficam guardados e voltam se o corte aumentar.
           titulo: corte.titulo.trim(), destaque_titulo: corte.destaque_titulo, altura_legenda: corte.altura_legenda, efeitos: corte.efeitos,
           ...(enquadramentoAlterado && { enquadramento: enquadramentoParaConfig(enquadramento) }) }) });
+      enviado.current = { corte, enquadramento, enquadramentoAlterado, comoAbriu: comoAbriu.current };
       setBusy(true); setCorte(null); setMessage(t('revisao.iniciada'));
     } catch (e) { setMessage(e.message); }
   }
