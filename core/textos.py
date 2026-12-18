@@ -186,8 +186,8 @@ TEXTOS = {
     'modelo.qwen3.5:9b': ('Boas descrições, mas pode juntar ou alterar as falas citadas.',
                           'Good descriptions, but may merge or alter the quoted lines.'),
     'modelo.qwen3:14b': ('Muito seletivo: encontrou poucos momentos nos testes.', 'Very selective: found few moments in our tests.'),
-    'modelo.nao_avaliado': ('Modelo não avaliado no ClipPRO; os resultados podem variar.',
-                            'Model not evaluated in ClipPRO; results may vary.'),
+    'modelo.nao_avaliado': ('Modelo não avaliado no Serial ClipPRO; os resultados podem variar.',
+                            'Model not evaluated in Serial ClipPRO; results may vary.'),
 
     # --- Dependências ---
     'ambiente.nao_encontrado': ('Não encontrado no PATH', 'Not found on PATH'),

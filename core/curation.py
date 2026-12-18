@@ -233,6 +233,45 @@ def _ampliar(decisao, a, b, trechos, posicao):
     return novo_a, novo_b
 
 
+def _onde_esta_a_fala(janela, fala):
+    """Os segmentos seguidos da janela (primeiro, último) em que a citação aparece inteira, ou None.
+    Vale o menor trecho: o primeiro segmento em que ela termina e, voltando dele, o mais perto em que começa."""
+    fala = _normalizar(fala)
+    if not fala:
+        return None
+    textos = [_normalizar(s["text"]) for s in janela]
+    for j in range(len(janela)):
+        texto = ""
+        for i in range(j, -1, -1):
+            texto = f"{textos[i]} {texto}".strip()
+            if fala in texto:
+                return janela[i], janela[j]
+            if len(texto) > len(fala) + 400:
+                break
+    return None
+
+
+def _incluir_a_fala(decisao, a, b, janela, fala):
+    """A frase-chave tem de estar dentro do corte. Fora dele, mas perto, o corte se estende até ela,
+    sem passar da duração-alvo; longe, fica marcada como fora do corte."""
+    lugar = _onde_esta_a_fala(janela, fala)
+    if lugar is None:
+        return a, b
+    primeiro, ultimo = lugar
+    if primeiro["start"] >= a["start"] and ultimo["end"] <= b["end"]:
+        decisao["fala_chave_no_corte"] = True
+        return a, b
+    novo_a = primeiro if primeiro["start"] < a["start"] else a
+    novo_b = ultimo if ultimo["end"] > b["end"] else b
+    mesma_amostra = novo_a.get("amostra") == novo_b.get("amostra") == a.get("amostra")
+    if mesma_amostra and novo_b["end"] - novo_a["start"] <= DURACAO_MAXIMA:
+        decisao.update(fala_chave_no_corte=True, estendido_ate_a_fala=True,
+                       duracao_segundos=novo_b["end"] - novo_a["start"])
+        return novo_a, novo_b
+    decisao["fala_chave_no_corte"] = False
+    return a, b
+
+
 def criar_janelas(segmentos, duracao=150, sobreposicao=45, limite_chars=12000):
     """Todos os segmentos entram em pelo menos uma janela, sem truncar texto."""
     i = 0
@@ -515,6 +554,8 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
                     # limites o traz para o alvo, ou fecha a frase dentro da tolerância.
                     elif decisao['duracao_segundos'] > DURACAO_TOLERANCIA:
                         causa = 'acima_maximo'
+                if not causa:
+                    a, b = _incluir_a_fala(decisao, a, b, janela, momento.fala_chave)
                 if causa:
                     decisao["validacao"] = "IDs ou duração inválidos"
                     decisao['motivo_descarte'] = causa
@@ -523,7 +564,8 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
                 if momento.avaliacao == "rejeitado":
                     continue
                 ampliacao = {k: decisao[k] for k in ("ampliado_de_segundos", "inicio_id_ampliado", "fim_id_ampliado",
-                                                     "fala_chave_confere") if k in decisao}
+                                                     "fala_chave_confere", "fala_chave_no_corte",
+                                                     "estendido_ate_a_fala") if k in decisao}
                 relatorio["candidatos"].append({**momento.model_dump(), **ampliacao,
                     "inicio": a["start"], "fim": min(b["end"], duracao),
                     "nota": 2*momento.interesse+momento.clareza+momento.desfecho, "janela": indice,

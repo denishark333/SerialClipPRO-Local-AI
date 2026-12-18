@@ -25,6 +25,16 @@ class PromptsTests(unittest.TestCase):
                 with self.subTest(modelo=identificador, campo=campo):
                     self.assertIn(campo, prompt)
 
+    def test_a_lista_de_campos_traz_cada_campo_da_resposta_na_ordem_da_resposta(self):
+        # Sem formato obrigatório, o modelo segue a lista; um campo fora dela é esquecido.
+        campos = list(curation.Momento.model_fields)
+        for identificador, prompt in prompts.PROMPTS.items():
+            lista = prompt.split('Campos, nesta ordem:', 1)[1].split('\n\n', 1)[0]
+            itens = [linha[2:].split(':', 1)[0] for linha in lista.splitlines() if linha.startswith('- ')]
+            nomes = [nome.strip() for item in itens for nome in item.replace(' e ', ',').replace(', ', ',').split(',')]
+            with self.subTest(modelo=identificador):
+                self.assertEqual(nomes, campos)
+
     def test_modelo_sem_linha_recebe_a_base_e_o_chatgpt_vale_para_todos_os_modelos_da_conta(self):
         with patch.dict(prompts.PROMPTS, {'chatgpt': 'do chatgpt', NEMOTRON: 'do nemotron'}):
             self.assertEqual(prompts.para('chatgpt:gpt-qualquer'), 'do chatgpt')
