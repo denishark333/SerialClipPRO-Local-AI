@@ -833,7 +833,7 @@ export default {
         },
         enviado: {
           pergunta: 'O que sai do meu PC?',
-          resposta: 'Com a IA local, nada do que é falado na live. Com as outras, só texto: as falas transcritas e o que você escreveu em O que procurar e nos termos do jogo. O vídeo e o áudio nunca são enviados, e a transcrição e o render continuam no seu computador.',
+          resposta: 'Com a IA local, nada do que é falado na live. Com as outras, só texto: as falas transcritas e o que você escreveu em O que procurar e nos termos do jogo. O vídeo e o áudio nunca são enviados. Na versão grátis, alguns serviços podem usar esse texto para melhorar os produtos deles: evite lives com dados pessoais e leia o aviso no fim de cada aba.',
         },
         oQueE: {
           pergunta: 'O que é uma API Key?',
@@ -1304,7 +1304,7 @@ export default {
     },
     edicao: {
       menu: 'Edição de Cortes',
-      imagem: 'Edição de Cortes: ① o card do corte na galeria, com o botão Editar; ② o editor com o intervalo revisado no topo, a linha do tempo com rampa, replay lento, zoom e flash, e a biblioteca de efeitos ao lado; ③ a confirmação de Aplicar edição.',
+      imagem: 'Edição de Cortes: ① o card do corte na galeria, com o botão Editar; ② o editor com o intervalo revisado no topo, a linha do tempo com rampa, replay lento, zoom, flash, raiva e seta, a tela vertical com a seta no lugar e a biblioteca de efeitos ao lado; ③ a confirmação de Aplicar edição.',
       resumo: 'Dê o acabamento em cada corte com velocidade, replay, zoom, transições, setas, textos e momentos prontos, como a Raiva e o To Be Continued. A edição usa o corte como a Revisão deixou; ao aplicar, o app gera de novo só esse corte.',
       etapas: {
         abrir: {

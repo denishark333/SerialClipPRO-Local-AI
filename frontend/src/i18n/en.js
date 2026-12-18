@@ -833,7 +833,7 @@ export default {
         },
         enviado: {
           pergunta: 'What leaves my PC?',
-          resposta: 'With local AI, nothing that is said in the stream. With the others, only text: the transcribed speech and what you wrote in What to look for and in the game terms. The video and audio are never sent, and transcription and rendering stay on your computer.',
+          resposta: 'With local AI, nothing that is said in the stream. With the others, only text: the transcribed speech and what you wrote in What to look for and in the game terms. The video and audio are never sent. On the free tier, some services may use that text to improve their products: avoid streams with personal data and read the notice at the end of each tab.',
         },
         oQueE: {
           pergunta: 'What is an API key?',
@@ -1304,7 +1304,7 @@ export default {
     },
     edicao: {
       menu: 'Clip Editing',
-      imagem: 'Clip Editing: ① the clip card in the gallery, with the Edit button; ② the editor with the reviewed range at the top, the timeline with a speed ramp, slow replay, zoom and flash, and the effects library beside it; ③ the Apply edits confirmation.',
+      imagem: 'Clip Editing: ① the clip card in the gallery, with the Edit button; ② the editor with the reviewed range at the top, the timeline with a speed ramp, slow replay, zoom, flash, rage and an arrow, the vertical screen with the arrow in place, and the effects library beside it; ③ the Apply edits confirmation.',
       resumo: 'Finish each clip with speed, replay, zoom, transitions, arrows, text and ready-made moments, such as Rage and To Be Continued. Editing uses the clip as Review left it; when you apply, the app renders only that clip again.',
       etapas: {
         abrir: {

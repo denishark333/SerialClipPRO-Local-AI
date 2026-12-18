@@ -174,6 +174,8 @@ describe('Pipeline: Modo Estúdio', () => {
     renderizar(<StudioCropper source="" previewPronto={0} horizontal />);
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Vídeo inteiro' }).getAttribute('aria-checked')).toBe('true'));
     expect(screen.getByRole('radio', { name: 'Preto' }).getAttribute('aria-checked')).toBe('true');
+    // O atalho para a seção Templates do Como Usar.
+    expect(screen.getByRole('button', { name: /Como Funciona/ })).toBeTruthy();
   });
 
   it('com o estúdio ligado, a escolha do vídeo inteiro não aparece', async () => {
