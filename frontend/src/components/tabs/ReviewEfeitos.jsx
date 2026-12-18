@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { NavIcon } from '../icons/Icons';
-import { BIBLIOTECA_TEMPO, CAMERA, FATORES, INTENSIDADES, PONTOS_ZOOM, SEGUNDOS_CONGELAR, TEMPO, TRANSICAO, TREMOR, ehPonto, novoEfeito,
-  limitarBorda, noIntervalo, previaNoTempo, problemaNoIntervalo, variante } from '../../efeitosCorte';
+import { BIBLIOTECA_TEMPO, CAMERA, CLIMA, FATORES, INTENSIDADES, PONTOS_ZOOM, SEGUNDOS_CONGELAR, TEMPO, TRANSICAO, TREMOR, ehPonto, novoEfeito,
+  TREMOR_RAIVA, limitarBorda, noIntervalo, previaNoTempo, problemaNoIntervalo, variante } from '../../efeitosCorte';
 
 const botao = 'rounded-lg border px-2.5 py-1.5 text-xs font-bold focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-40';
 const COR = {
@@ -11,12 +11,44 @@ const COR = {
   replay: 'border-fuchsia-300/80 bg-fuchsia-500/45', congelar: 'border-sky-100/90 bg-sky-300/50',
   zoom: 'border-lime-300/80 bg-lime-500/40', tremor: 'border-amber-300/80 bg-amber-500/45',
   flash: 'border-white/90 bg-slate-100/35', escurecer: 'border-slate-400 bg-slate-950/85', desfoque: 'border-violet-300/80 bg-violet-500/40',
-  glitch: 'border-pink-300/80 bg-pink-600/45',
+  glitch: 'border-pink-300/80 bg-pink-600/45', raiva: 'border-red-400/90 bg-red-600/55',
 };
 /** Identifica um replay ou um congelar já tocado nesta passada da prévia. */
 const chaveDoEfeito = e => `${e.tipo}:${e.inicio}`;
-const BIBLIOTECA = [['tempo', BIBLIOTECA_TEMPO], ['impacto', CAMERA], ['transicao', TRANSICAO]];
+const BIBLIOTECA = [['tempo', BIBLIOTECA_TEMPO], ['impacto', CAMERA], ['transicao', TRANSICAO], ['clima', CLIMA]];
 const EM_BREVE = ['som', 'imagem'];
+/** Os rabiscos da leva ``leva`` da Raiva: cunhas brancas saindo das bordas para perto do meio (em % da
+ *  tela), sorteadas sempre do mesmo jeito para a mesma leva. */
+function rabiscosDaLeva(leva) {
+  let semente = (leva * 9301 + 49297) % 233280;
+  const sorteio = () => { semente = (semente * 9301 + 49297) % 233280; return semente / 233280; };
+  return Array.from({ length: 4 }, () => {
+    const lado = Math.floor(sorteio() * 4);
+    const [x0, y0] = lado === 0 ? [sorteio() * 100, 0] : lado === 1 ? [sorteio() * 100, 100] : lado === 2 ? [0, sorteio() * 100] : [100, sorteio() * 100];
+    const [ax, ay] = [50 + (sorteio() - .5) * 36, 50 + (sorteio() - .5) * 30];
+    const [dx, dy] = [ax - x0, ay - y0];
+    const distancia = Math.hypot(dx, dy) || 1;
+    const comprimento = (0.22 + sorteio() * 0.2) * distancia;
+    const [ux, uy] = [dx / distancia, dy / distancia];
+    const base = 0.6 + sorteio() * 0.6;
+    return `M${x0 - uy * base} ${y0 + ux * base}L${x0 + uy * base} ${y0 - ux * base}L${x0 + ux * comprimento} ${y0 + uy * comprimento}Z`;
+  });
+}
+
+/** Prévia aproximada da Raiva por cima do vídeo: o vermelho (multiplicar), as bordas escuras e uma leva de
+ *  rabiscos brancos saindo das bordas, sorteada de novo a cada ~0,1 s do vídeo, como no corte. */
+function PreviaRaiva({ instante }) {
+  const leva = Math.floor(instante / 0.09);
+  const rabiscos = useMemo(() => rabiscosDaLeva(leva), [leva]);
+  return <div aria-hidden="true" data-testid="previa-raiva" className="pointer-events-none absolute inset-0">
+    <div className="absolute inset-0 mix-blend-multiply" style={{ background: '#ff3b47', opacity: 0.6 }} />
+    <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 100%)' }} />
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+      {rabiscos.map(d => <path key={d} d={d} fill="#fff" fillOpacity=".9" />)}
+    </svg>
+  </div>;
+}
+
 /** Barras da onda desenhadas no máximo: mais que isso não aparece na largura da linha do tempo. */
 const BARRAS = 360;
 
@@ -50,7 +82,8 @@ function OndaDoAudio({ onda, inicio, fim }) {
 
 /**
  * Aba ③ Efeitos do Editar Corte: player do corte com a prévia instantânea, a linha do tempo dos efeitos
- * (faixa Tempo: velocidade, remover, replay e congelar; faixa Imagem: zoom e tremor; faixa Transição) e a
+ * (faixa Tempo: velocidade, remover, replay e congelar; faixa Imagem: zoom e tremor; faixa Transição; faixa
+ * Clima: raiva) e a
  * biblioteca. A prévia é simulada no navegador sobre o original (ritmo do player, pulo dos pedaços removidos,
  * volta do replay, pausa do congelar, zoom, tremor e glitch por CSS); o vídeo final, com a legenda e o
  * enquadramento, sai no Aplicar. Os tempos ficam no relógio do original da base.
@@ -273,9 +306,11 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
           onLoadedMetadata={e => { e.currentTarget.currentTime = inicio; }}
           onSeeked={e => setAgora(e.currentTarget.currentTime)} onClick={() => (video.current?.paused ? tocar() : video.current.pause())}
           style={{ transform: `scale(${previa.zoom})`, transformOrigin: previa.origem, transition: 'transform 120ms ease-out',
-            '--tremor': previa.tremor ? `${TREMOR[previa.tremor] / 4}px` : '0px',
-            filter: previa.desfoque ? `blur(${previa.desfoque * 0.6}px)` : undefined }}
-          className={`efeitos-previa mx-auto w-full cursor-pointer ${previa.tremor ? 'previa-tremor' : ''} ${previa.glitch ? 'previa-glitch' : ''}`} />
+            '--tremor': previa.tremor ? `${TREMOR[previa.tremor] / 4}px` : previa.raiva ? `${TREMOR_RAIVA / 4}px` : '0px',
+            filter: [previa.desfoque && `blur(${previa.desfoque * 0.6}px)`, previa.raiva && 'blur(0.8px) contrast(1.12) saturate(1.25)']
+              .filter(Boolean).join(' ') || undefined }}
+          className={`efeitos-previa mx-auto w-full cursor-pointer ${previa.tremor || previa.raiva ? 'previa-tremor' : ''} ${previa.glitch ? 'previa-glitch' : ''}`} />
+        {previa.raiva && <PreviaRaiva instante={agora} />}
         {previa.brilho !== 0 && <div aria-hidden="true" data-testid="previa-brilho" className="pointer-events-none absolute inset-0"
           style={{ background: previa.brilho > 0 ? '#fff' : '#000', opacity: Math.abs(previa.brilho) }} />}
         <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-slate-200">{t('revisao.efeitos.previa')}</span>
@@ -297,6 +332,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel }) {
         {faixa(TEMPO, t('revisao.efeitos.faixaTempo'), true)}
         {faixa(CAMERA, t('revisao.efeitos.faixaImagem'))}
         {faixa(TRANSICAO, t('revisao.efeitos.faixaTransicao'))}
+        {faixa(CLIMA, t('revisao.efeitos.faixaClima'))}
         <div ref={trilho} aria-hidden="true" data-testid="trilho-efeitos" className="pointer-events-none absolute inset-y-0 left-[5rem] right-0">
           {/* Montagem (Juntar os trechos): onde um trecho encontra o outro, bom lugar para uma transição. */}
           {emendas.map(emenda => <div key={emenda} data-testid="emenda" className="absolute inset-y-0 border-l-2 border-dashed border-amber-200/80"

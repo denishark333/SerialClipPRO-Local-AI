@@ -4,6 +4,10 @@
 export const TEMPO = ['velocidade', 'remover', 'replay', 'congelar'];
 export const CAMERA = ['zoom', 'tremor'];
 export const TRANSICAO = ['flash', 'escurecer', 'desfoque', 'glitch'];
+/** Clima: um momento pronto que dura o trecho. Raiva: vermelho, tremor contínuo, borrão e rabiscos das bordas. */
+export const CLIMA = ['raiva'];
+/** Tremor contínuo da Raiva (px no corte), como core/efeitos.TREMOR_RAIVA. */
+export const TREMOR_RAIVA = 9;
 /** Efeitos de um instante só: o congelar insere a pausa naquele ponto, sem duração no original. */
 export const PONTO = ['congelar'];
 /** Desfoque em degraus (raio, parte central da janela), como core/efeitos.DESFOQUE. */
@@ -26,9 +30,9 @@ export const MAXIMO = 40;
 const SOBRA_MINIMA = 1;
 
 /** Tamanho inicial de cada efeito novo, a partir do ponto do player. */
-const DURACAO_INICIAL = { velocidade: 3, remover: 1, replay: 2, zoom: 1, tremor: 0.6, flash: 0.4, escurecer: 0.8, desfoque: 0.6, glitch: 0.5 };
+const DURACAO_INICIAL = { velocidade: 3, remover: 1, replay: 2, zoom: 1, tremor: 0.6, flash: 0.4, escurecer: 0.8, desfoque: 0.6, glitch: 0.5, raiva: 1.5 };
 const PADRAO = { velocidade: { fator: 2 }, remover: {}, replay: { fator: 1 }, congelar: { segundos: 1 }, zoom: { intensidade: 'medio' },
-  tremor: { intensidade: 'forte' }, flash: {}, escurecer: {}, desfoque: {}, glitch: {} };
+  tremor: { intensidade: 'forte' }, flash: {}, escurecer: {}, desfoque: {}, glitch: {}, raiva: {} };
 
 const arredondar = valor => Math.round(valor * 1000) / 1000;
 export const ehPonto = efeito => PONTO.includes(efeito.tipo);
@@ -182,7 +186,7 @@ function ritmoDaVelocidade(e, t) {
 /**
  * O que a prévia faz no tempo ``t`` do original: o ritmo do player, para onde pular (num pedaço
  * removido), o zoom da imagem e o ponto para onde ele aproxima, se ela treme, o brilho das transições
- * (-1 preto a +1 branco), o desfoque e o glitch. ``inicio`` e ``fim`` do corte dizem se o Escurecer é fade
+ * (-1 preto a +1 branco), o desfoque, o glitch e a Raiva. ``inicio`` e ``fim`` do corte dizem se o Escurecer é fade
  * de entrada, de saída ou um piscar no meio. Replay e congelar dependem do que já tocou: a aba cuida deles.
  */
 export function previaNoTempo(efeitos, t, inicio = -Infinity, fim = Infinity) {
@@ -207,6 +211,7 @@ export function previaNoTempo(efeitos, t, inicio = -Infinity, fim = Infinity) {
       }, 0);
     }, 0),
     glitch: efeitos.some(e => e.tipo === 'glitch' && dentro(e)),
+    raiva: efeitos.some(e => e.tipo === 'raiva' && dentro(e)),
   };
 }
 

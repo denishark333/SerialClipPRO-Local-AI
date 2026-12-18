@@ -388,6 +388,17 @@ describe('Revisão de Cortes: edição', () => {
     expect(painel.queryByText(/onde um trecho encontra o outro/)).toBeNull();
   });
 
+  it('Efeitos: a Raiva fica no grupo Clima, entra na faixa Clima e a prévia mostra o vermelho e os rabiscos', async () => {
+    const { aplicados } = backend();
+    const { janela, painel } = await editarCorte1();
+    expect(painel.getByText('Clima', { selector: 'p' })).toBeTruthy();
+    fireEvent.click(painel.getByRole('button', { name: /^Raiva/ }));
+    expect(painel.getByTestId('previa-raiva').querySelectorAll('path')).toHaveLength(4);
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Edição' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].efeitos).toEqual([{ tipo: 'raiva', inicio: 15, fim: 16.5 }]);
+  });
+
   it('Efeitos: a biblioteca mostra a descrição do efeito sob o mouse', async () => {
     backend();
     const { painel } = await editarCorte1();

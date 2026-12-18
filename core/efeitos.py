@@ -12,6 +12,8 @@ Os efeitos ficam como uma lista na base do corte, com os tempos do vídeo origin
   imagem amplia e treme, a legenda e o título continuam firmes.
 - Transições (flash, escurecer, desfoque, glitch) entram no mesmo ponto (``filtro_transicoes``). Escurecer no
   começo do corte é um fade de entrada, no fim um fade de saída e no meio um "piscar" no preto.
+- Clima (raiva) também: o tremor contínuo vai com a câmera, o vermelho, o rastro e o escurecido das bordas
+  em ``filtro_clima``, e os rabiscos são desenhos no arquivo da legenda (``rabiscos_ass``), por cima da imagem.
 """
 import math
 from array import array
@@ -23,6 +25,13 @@ from core.textos import tr
 TEMPO = ('velocidade', 'remover', 'replay', 'congelar')
 CAMERA = ('zoom', 'tremor')
 TRANSICAO = ('flash', 'escurecer', 'desfoque', 'glitch')
+#: Clima: um momento pronto que dura o trecho marcado. Raiva: imagem avermelhada e estremecida, com
+#: rastro de movimento e rabiscos brancos riscando das bordas.
+CLIMA = ('raiva',)
+#: Tremor contínuo da Raiva (px): mais leve e mais rápido que o Tremor.
+TREMOR_RAIVA = 9
+#: Rabiscos da Raiva: quantos por instante e quanto tempo cada leva fica na tela (s).
+RABISCOS_POR_LEVA, LEVA_RABISCOS = 4, 0.09
 #: Efeitos de um ponto só (sem duração no original): o congelar insere a pausa naquele instante.
 PONTO = ('congelar',)
 #: Desfoque em degraus (raio, parte central da janela em que vale): sobe até o meio e desce.
@@ -85,7 +94,7 @@ def ajustar(efeitos, inicio, fim):
 def _conferir(efeito, inicio, fim):
     """Um efeito conferido (tipo, tempos dentro de [inicio, fim], parâmetros); ValueError se não serve."""
     tipo, a, b = efeito.get('tipo'), efeito.get('inicio'), efeito.get('fim')
-    if tipo not in TEMPO + CAMERA + TRANSICAO or not all(isinstance(t, (int, float)) and math.isfinite(t) for t in (a, b)):
+    if tipo not in TEMPO + CAMERA + TRANSICAO + CLIMA or not all(isinstance(t, (int, float)) and math.isfinite(t) for t in (a, b)):
         raise ValueError(tr('efeitos.invalido'))
     if tipo in PONTO:
         # Um instante só: precisa cair dentro do corte, antes do fim.
@@ -324,7 +333,7 @@ def filtro_camera(efeitos, partes, largura=1080, altura=1920):
     tremor, com o centro oscilando. O tremor amplia um pouco a imagem para ter de onde oscilar.
     """
     zoom, dx, dy, px, py = [], [], [], [], []
-    for i, efeito in enumerate(e for e in efeitos if e['tipo'] in CAMERA):
+    for i, efeito in enumerate(e for e in efeitos if e['tipo'] in CAMERA + CLIMA):
         a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
         if a is None or b is None or b - a < 0.05:
             continue
@@ -337,10 +346,13 @@ def filtro_camera(efeitos, partes, largura=1080, altura=1920):
             if efeito.get('y', 50) != 50:
                 py.append(f'{(efeito["y"] - 50) / 100:g}*{janela}')
         else:
-            amplitude = TREMOR[efeito['intensidade']]
+            # Tremor; a Raiva treme o trecho todo, mais leve e mais rápido.
+            raiva = efeito['tipo'] == 'raiva'
+            amplitude = TREMOR_RAIVA if raiva else TREMOR[efeito['intensidade']]
+            rapidez = (97, 83) if raiva else (71, 53)
             zoom.append(f'{(2 * amplitude + 8) / largura:.4f}*{janela}')
-            dx.append(f'{amplitude}*{janela}*sin(t*71+{i})')
-            dy.append(f'{amplitude}*{janela}*cos(t*53+{i})')
+            dx.append(f'{amplitude}*{janela}*sin(t*{rapidez[0]}+{i})')
+            dy.append(f'{amplitude}*{janela}*cos(t*{rapidez[1]}+{i})')
     if not zoom:
         return ''
     fator = '(1+' + '+'.join(zoom) + ')'
@@ -393,6 +405,73 @@ def filtro_transicoes(efeitos, partes):
     if luz:
         filtro += f",eq=brightness='0{''.join(luz)}':saturation='max(0,1{''.join(cor)})':eval=frame"
     return filtro + ''.join(desfoques)
+
+
+def _janelas_do_clima(efeitos, partes, tipo):
+    """[(a, b)] no tempo do corte final de cada bloco ``tipo`` do Clima."""
+    janelas = []
+    for efeito in (e for e in efeitos if e['tipo'] == tipo):
+        a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
+        if a is not None and b is not None and b - a >= 0.05:
+            janelas.append((a, b))
+    return janelas
+
+
+def filtro_clima(efeitos, partes):
+    """Sufixo de filtros do Clima no tempo do corte final; vazio sem ele. Raiva: rastro de movimento (um
+    desfoque mais largo que alto, que com o tremor parece borrão), a imagem avermelhada e mais dura, e as
+    bordas escurecidas."""
+    filtro = ''
+    for a, b in _janelas_do_clima(efeitos, partes, 'raiva'):
+        janela = f"enable='between(t,{a:.3f},{b:.3f})'"
+        # O eq vem antes do vermelho: depois do misturador a imagem é RGB, e o eq trataria um canal de cor
+        # como brilho (cores estouradas). O format devolve o YUV para o escurecido e para o resto. O rastro é
+        # um desfoque mais largo que alto: o tmix, ligado só num trecho, corrompe os quadros.
+        filtro += (f",avgblur=sizeX=7:sizeY=2:{janela}"
+                   f",eq=contrast=1.12:saturation=1.25:{janela}"
+                   f",colorchannelmixer=rr=1:rg=.35:rb=.3:gr=.08:gg=.28:gb=.08:br=.16:bg=.08:bb=.36:{janela}"
+                   f",format=yuv420p,vignette=angle=PI/4.5:{janela}")
+    return filtro
+
+
+def _rabisco(sorteio, largura=1080, altura=1920):
+    """Um rabisco: uma cunha branca fina que sai de uma borda e afina em direção ao meio, em px do corte."""
+    lado = sorteio.choice(('cima', 'baixo', 'esquerda', 'direita', 'cima', 'baixo'))
+    if lado in ('cima', 'baixo'):
+        x0, y0 = sorteio.uniform(.05, .95) * largura, (0 if lado == 'cima' else altura)
+    else:
+        x0, y0 = (0 if lado == 'esquerda' else largura), sorteio.uniform(.08, .92) * altura
+    alvo_x = largura / 2 + sorteio.uniform(-.18, .18) * largura
+    alvo_y = altura / 2 + sorteio.uniform(-.15, .15) * altura
+    dx, dy = alvo_x - x0, alvo_y - y0
+    distancia = math.hypot(dx, dy)
+    comprimento = sorteio.uniform(.22, .42) * distancia
+    ux, uy = dx / distancia, dy / distancia
+    base = sorteio.uniform(7, 15)
+    px, py = -uy * base / 2, ux * base / 2
+    return [(x0 + px, y0 + py), (x0 - px, y0 - py), (x0 + ux * comprimento, y0 + uy * comprimento)]
+
+
+def rabiscos_ass(efeitos, partes, tempo, largura=1080, altura=1920):
+    """Linhas do arquivo da legenda com os rabiscos da Raiva: a cada LEVA_RABISCOS segundos, uma leva nova
+    de cunhas brancas saindo das bordas, sorteadas sempre do mesmo jeito (o render se repete igual).
+    ``tempo`` formata os instantes como o resto do arquivo. O desenho usa a escala da tela da legenda
+    (384 x 288 sobre o corte)."""
+    import random
+    escala_x, escala_y = 384 / largura, 288 / altura
+    linhas = []
+    for n, (a, b) in enumerate(_janelas_do_clima(efeitos, partes, 'raiva')):
+        sorteio = random.Random(f'raiva:{n}:{a:.3f}')
+        leva = a
+        while leva < b - 0.02:
+            fim_leva = min(b, leva + LEVA_RABISCOS)
+            for _ in range(RABISCOS_POR_LEVA):
+                pontos = [(x * escala_x, y * escala_y) for x, y in _rabisco(sorteio, largura, altura)]
+                desenho = 'm {:.1f} {:.1f} l {:.1f} {:.1f} {:.1f} {:.1f}'.format(*pontos[0], *pontos[1], *pontos[2])
+                linhas.append(f'Dialogue: 3,{tempo(leva)},{tempo(fim_leva)},Default,,0,0,0,,'
+                              f'{{\\an7\\pos(0,0)\\bord0\\shad0\\blur0.4\\1c&HFFFFFF&\\1a&H18&\\p1}}{desenho}\n')
+            leva = fim_leva
+    return ''.join(linhas)
 
 
 def picos_do_audio(caminho, executar, por_segundo=PICOS_POR_SEGUNDO):

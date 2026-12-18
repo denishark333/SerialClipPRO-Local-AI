@@ -37,7 +37,7 @@ describe('efeitos do corte', () => {
     const lista = [{ tipo: 'velocidade', inicio: 12, fim: 16, fator: 3 }, { tipo: 'remover', inicio: 17, fim: 18 },
       { tipo: 'zoom', inicio: 13, fim: 15, intensidade: 'medio' }, { tipo: 'zoom', inicio: 14, fim: 15, intensidade: 'leve' },
       { tipo: 'tremor', inicio: 14.5, fim: 15, intensidade: 'leve' }];
-    expect(previaNoTempo(lista, 11)).toEqual({ ritmo: 1, pularPara: null, zoom: 1, origem: '50% 50%', tremor: null, brilho: 0, desfoque: 0, glitch: false });
+    expect(previaNoTempo(lista, 11)).toEqual({ ritmo: 1, pularPara: null, zoom: 1, origem: '50% 50%', tremor: null, brilho: 0, desfoque: 0, glitch: false, raiva: false });
     expect(previaNoTempo(lista, 14.6)).toMatchObject({ ritmo: 3, pularPara: null, zoom: expect.closeTo(1.45), tremor: 'leve' });
     expect(previaNoTempo(lista, 17.2).pularPara).toBe(18);
   });
@@ -71,6 +71,10 @@ describe('efeitos do corte', () => {
     expect(previaNoTempo(lista, 17.5).ritmo).toBe(2);
     expect(previaNoTempo([{ tipo: 'zoom', inicio: 12, fim: 13, intensidade: 'forte', x: 0, y: 100 }], 12.5).origem).toBe('0% 100%');
     expect(previaNoTempo([{ tipo: 'glitch', inicio: 12, fim: 12.5 }], 12.2).glitch).toBe(true);
+    // Raiva: um bloco de 1,5 s a partir do ponto, ligado na prévia só dentro dele.
+    expect(novoEfeito('raiva', 12, 10, 20)).toEqual({ tipo: 'raiva', inicio: 12, fim: 13.5 });
+    expect(previaNoTempo([{ tipo: 'raiva', inicio: 12, fim: 13.5 }], 13).raiva).toBe(true);
+    expect(previaNoTempo([{ tipo: 'raiva', inicio: 12, fim: 13.5 }], 14).raiva).toBe(false);
   });
 
   it('prévia das transições: flash clareia, escurecer depende de onde está e desfoque sobe até o meio', () => {

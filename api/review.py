@@ -24,7 +24,7 @@ class Grupo(BaseModel):
 
 class Efeito(BaseModel):
     tipo: Literal['velocidade', 'remover', 'replay', 'congelar', 'zoom', 'tremor', 'flash', 'escurecer', 'desfoque',
-                  'glitch']
+                  'glitch', 'raiva']
     inicio: float = Field(ge=0, allow_inf_nan=False)
     #: No congelar (um instante só), igual ao início.
     fim: float = Field(ge=0, allow_inf_nan=False)
