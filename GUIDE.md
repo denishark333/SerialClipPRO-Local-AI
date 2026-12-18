@@ -32,7 +32,12 @@ In **Channel Branding**, choose the subtitle appearance independently of the wat
 
 Bangers, yellow, 100% and Automatic remain the defaults. Choosing another appearance does not change an existing video until you regenerate it.
 
-**Title on video:** in the card of the same name, the **Title in clips** switch turns on a line that stays on screen for the whole clip, in the subtitle font. It starts off. The curation AI suggests each clip's title, and the suggestion is kept even with the switch off. Pick the color and size in the card and drag the title in the simulation to change its height. Each clip's title is changed or cleared in **Clip Review**.
+**Title on video:** in the card of the same name, the **Title in clips** switch turns on a line that stays on screen for the whole clip. It starts off. The curation AI suggests each clip's title, and the suggestion is kept even with the switch off. Pick the color and size in the card and drag the title in the simulation to change its height. Each clip's title is changed or cleared in **Clip Review**.
+
+- **Title font:** by default it is the same as the subtitles; choose another one if you like.
+- **Title style:** **Plain**, **Sticker**, **Box**, **Torn strip** or **Black bar**. The title color becomes the color of the text (Plain and Sticker), the box, the strip or the highlighted word on the bar. On the box and the strip, the text comes out black or white, whichever reads better.
+- **Highlighted word on the bar:** the app uses the longest one. In Review, click another word to change it for that clip.
+- **ALL CAPS:** applies to every style.
 
 ## Installation and first run
 
@@ -46,6 +51,17 @@ Bangers, yellow, 100% and Automatic remain the defaults. Choosing another appear
 5. When it finishes, open Serial ClipPRO from the installer or from the shortcut it created.
 
 After that, just open the **Serial ClipPRO** shortcut. Other models can be installed later with `ollama pull model-name` and selected in **First Steps**.
+
+### Choosing the curation AI
+
+The AI card in **First Steps** has four tabs. Opening a tab that is already set up starts using that AI. During a generation, switching is refused.
+
+- **Local AI** (default): the Ollama models installed on your PC.
+- **API Key:** choose a Gemini model or Nemotron 3 Ultra, create the key on the service's website and paste it into the app. It is only saved if it answers a test. Nemotron is experimental: NVIDIA's free access is for testing and evaluation only, without personal data, and it is worth checking the titles it suggests.
+- **ChatGPT:** click **Continue with ChatGPT** and sign in on OpenAI's page, in the browser. Curation uses your plan's limit; if it runs out, the generation stops with a notice.
+- **Advanced:** for those who already use a program with an OpenAI-compatible address, such as 9Router or LM Studio. Enter the address, the model (**Find models** lists the available ones) and the key, if there is one. `http` addresses work only on this PC and on your home network; outside it, only `https`.
+
+Ollama's cloud models show a **cloud** badge. Whenever the AI in use is outside your PC, a notice appears near **Start Generation**. What is sent is described in the [privacy policy](PRIVACY.md).
 
 ### During setup
 
@@ -89,10 +105,12 @@ Paste this path into the File Explorer address bar.
 | `cache_revisao` | Source files for reviewing clip subtitles. |
 | `marca` | Channel logo image and its settings. |
 | `logs` | Diagnostic logs. |
+| `fontes` | Fonts used in the subtitles and the title. |
+| `audios_efeitos` | Audio files you chose for the To Be Continued effect. |
 | `tools` | FFmpeg and, if installed, NVIDIA acceleration. |
 | `atualizacao` | Installer downloaded by the in-app updater; deleted automatically after the update. |
 
-Every clip rated by the AI shows a 0 to 10 score in a circle (red from 0 to 3, yellow from 4 to 7, green from 8 to 10), calculated from the interest, clarity and payoff scores; **Show evaluation** shows those scores and the reason, and **Sort by score** puts the best first (Clip Review follows the same order). Automatic suggestions and older clips have no score.
+Every clip rated by the AI shows a 0 to 10 score in a circle (red from 0 to 3, yellow from 4 to 7, green from 8 to 10), calculated from the interest, clarity and payoff scores; rest the mouse on the video, or click the score, to open the preview with those scores, what happens and the key line, and **Sort by score** puts the best first (Clip Review follows the same order). Automatic suggestions and older clips have no score.
 
 Deleting a clip from the gallery does not delete copies already exported. The **Download** button lets you choose where to save a single video.
 
@@ -134,6 +152,12 @@ Apps packaged with PyInstaller (Python) are often flagged by heuristic detection
 
 **The top of the app shows "Local AI Engine Unavailable", or Ollama shows "Closed".**
 Ollama is not running. Open **Ollama** from the Start menu and wait a few seconds. If Ollama shows **Model missing** (yellow), the model chosen in **First Steps** is not installed: choose another one there or install it with `ollama pull model-name`.
+
+**When applying a review, the app says the video is open in another program.**
+While a player or editor is using the file, Windows does not allow it to be replaced. Close the program and apply again: the window reopens with your changes.
+
+**The AI outside my PC stopped because of a limit, credit or key.**
+The app shows the reason. Blocks already analyzed are kept: once it is sorted out with the service, generate the same video again and the analysis continues from them. If you prefer, go back to **Local AI** in **First Steps**.
 
 **YouTube asks to confirm you are not a bot.**
 YouTube has temporarily blocked your network, usually after many requests in a row or when using a VPN. It is not a problem with the video: try again later or on another network, or download the video and use the **File** tab.
@@ -200,11 +224,12 @@ The desktop app blocks closing while the pipeline is running: cancel and wait be
 
 ## Local processing and hardware
 
-Transcription and AI analysis use **Whisper and Ollama on your computer**.
+By default, transcription and AI analysis use **Whisper and Ollama on your computer**. The analysis can use [another AI](#choosing-the-curation-ai); transcription and rendering are always local.
 
 - With **NVIDIA acceleration** installed, Whisper transcribes on the GPU; without it, or without an NVIDIA card, it uses the CPU.
 - The curation AI model runs in Ollama; Gemma 4 12B needs ~10 GB of video memory to run fully on the card.
 - Rendering tries NVIDIA NVENC, then AMD AMF, then Intel QuickSync and, if none is available, the CPU.
+- Without a graphics card, estimated per hour of analyzed speech from measurements on a Ryzen 9 9900X (a recent processor): transcription in about 15 minutes; Gemma 4 12B in about 24 minutes with 12 cores and 45 with 4; Llama 3.1 8B in about 27 and 39. Older processors take longer.
 - The model selector in **First Steps** checks the video memory of NVIDIA and AMD cards to recommend a model.
 
 Local processing still needs the internet to download models, access VODs and open the social platforms.
@@ -220,13 +245,20 @@ The scan covers the whole source, even without saving the full VOD; ffmpeg write
 
 Each clip is then extracted from the source. If the download makes no progress for 60 seconds (for example, a dropped connection to the CDN), FFmpeg is stopped and the whole stretch is downloaded again, up to 3 attempts, so a network hiccup does not hang or break the run. Extraction starts a few seconds before the clip and cuts exactly after decoding: video and audio from separate sources (as on Twitch) come out in sync.
 
-Curation sends each chunk to the configured model along with the stream language and the priorities from the **What to look for** field. The response follows a JSON schema; each moment's key line is checked against the transcript, short moments are expanded with the neighboring speech, adjacent candidates are merged and boundaries are snapped to complete sentences and pauses. A clip aims at up to 90 seconds and only goes past that, up to 120, to finish the sentence in progress. If the AI approves nothing, the app suggests segments for review based on neutral signals (provided terms and focus, exclamations, questions, repetition, fast speech).
+Curation sends each chunk to the configured model along with the stream language and the priorities from the **What to look for** field. The response follows a JSON schema; each moment's key line is checked against the transcript, if it is right next to the clip, the clip extends to include it; short moments are expanded with the neighboring speech, adjacent candidates are merged and boundaries are snapped to complete sentences and pauses. A clip aims at up to 90 seconds and only goes past that, up to 120, to finish the sentence in progress. If the AI approves nothing, the app suggests segments for review based on neutral signals (provided terms and focus, exclamations, questions, repetition, fast speech). With Ollama on your PC, each chunk has up to 9 minutes to be evaluated; with services over the internet, 3. A chunk that runs out of time is not retried, and the analysis moves on to the next.
 
-Final rendering and subtitle review try NVIDIA NVENC, then AMD AMF (`h264_amf`), then Intel QuickSync (`h264_qsv`) and, if all of them fail, the CPU with libx264; an encoder that fails is not retried during the session. Audio is normalized in two passes to -14 LUFS. The Ollama/Whisper steps check for cancellation at the available points; not every call is interrupted instantly.
+Final rendering and subtitle review try NVIDIA NVENC, then AMD AMF (`h264_amf`), then Intel QuickSync (`h264_qsv`) and, if all of them fail, the CPU with libx264; an encoder that fails is not retried during the session. If an encoder gets stuck (2 minutes without a new frame), it is stopped and the next one takes over; a render that is only slow is not interrupted. Audio is normalized in two passes to -14 LUFS. The Ollama/Whisper steps check for cancellation at the available points; not every call is interrupted instantly.
 
-Before preparing the media, the pipeline checks that Ollama responds and that the configured model is installed. Technical failures are not presented as editorial rejection; only chunks that were never evaluated make the curation partial.
+Before preparing the media, the pipeline checks that the AI in use responds: with Ollama, that the model is installed; with services, the key or account and the model. Technical failures are not presented as editorial rejection; only chunks that were never evaluated make the curation partial.
 
 ## Studio and branding
+
+With **Studio Mode off**, there are three vertical clip options: **Fill the screen** (sides cropped), **Whole video** (on a blurred or black background) and **Template**. The preview phone shows how the clip will look.
+
+- **Templates:** **White frame**, **Black frame** and **Blurred background** show the whole video, centered, with the title in the space above and automatic subtitles in the space below. A subtitle position chosen in Channel Branding is respected. On the frames, a Plain title comes out black or white, with no outline, so it shows on the background.
+- **Screen crop:** turn on the switch to show a part of the screen (FPS, minimap, chat, scoreboard) above the video, from start to end of the clip. Place the pink frame on the video and resize it from the corner. It works only in the templates.
+
+The paragraphs below cover the preview, the watermark and **Studio Mode on**.
 
 The studio preview joins **6 stretches of 10 seconds** spread across the VOD (at 10%, 26%, 42%, 58%, 74% and 90%), so the framing can be checked in different moments of the stream, such as different cameras in a podcast. Short or unknown-length sources fall back to a single stretch (30:00 on Twitch, minute 1 for other sources).
 
@@ -244,12 +276,12 @@ In both layouts, two phones next to the zoom show the clip layouts (webcam + con
 
 **Podcast** (Studio Mode → Podcast) is meant for podcasts and interviews with several cameras. Each clip switches on its own, shot by shot, between two framings, chosen by the faces, with nothing to mark:
 
-- At each camera change (FFmpeg `scdet`), the YuNet face detector looks at three frames of the shot, on the CPU. The decision holds for the whole shot, never frame by frame, so the image does not shake.
+- At each camera change (FFmpeg `scdet`), the YuNet face detector looks at three frames of the shot, on the CPU. The choice between close-up and split screen holds for the whole shot. Within it, the crop follows the face with smoothed movement: small gestures do not move it, and when the person leaves the center it catches up without jumping.
 - **Close-up**, when one large face is shown: a single vertical crop centered on it, with subtitles at the bottom.
 - **Split screen**, when two or more faces are shown (or one small face, on the wide shot): the two largest become the top and bottom halves of the clip, each centered on the person, with subtitles on the seam. **Swap who is on top** changes the order.
 - In the editor, the preview shows each shot the way the clip will come out, with the same analysis and math: the current shot's frames appear over the video with a name and a color (**Left** in cyan, **Right** in yellow, **Close-up** in lilac), and the split-screen and close-up montages sit side by side, each part bordered in its frame's color and the current shot's montage marked **This shot**. Analyzing the preview takes a few seconds the first time.
 - By default, each half zooms in on the face (an area about 6 times the face width, between 30% and 50% of the image, with room above the head). If you adjust the two 9:8 areas in the editor (**Adjust split-screen areas**), the app keeps their size and height and only slides them to the face, always within their half of the video.
-- Shots with no visible face (someone turned away, only the table) and shots shorter than 1.5 s keep the previous framing. With no face anywhere in the clip, the whole clip uses split screen.
+- Shots with no visible face (someone turned away, only the table) and shots shorter than 1.5 s where the analysis is unsure keep the previous framing. With no face anywhere in the clip, the whole clip uses split screen.
 
 The watermark always goes at the top. If you also choose Top for subtitles, check their placement against the logo. **How it Works**, in the Podcast editor, opens the Podcast section of **How to Use**.
 
@@ -266,9 +298,9 @@ The gallery and the review use the same ordering: most recent runs first, and th
 - **① Text and title:** the subtitle list, with start and end in seconds, **Start/End at current position** and **Play segment**; you can fix text and add or delete subtitles, and timings must be in order with no overlap. The **Title on video** field holds the AI's suggestion (up to 70 characters; empty, the clip has no title). The vertical preview builds the clip with its framing and shows the title and subtitles in the Channel Branding style; drag the subtitle there to change its height in this clip only (**Back to the Branding default** undoes it). The bar under the preview changes the clip's start and end: drag the handles, type the times or use the 0.1 s arrows. New clips keep up to 15 seconds before and after the chosen range; older clips are limited to the material already saved. **Restore initial boundaries** goes back to the original choice.
 - **② Framing:** the same editor as Studio Mode over that clip's original: turn the webcam on or off, pick the layout, move or resize the areas and change the content position. The change applies only to that clip and is saved in its review source after a successful render; the Studio Mode default does not change.
 
-In **Clip Editing**, **Edit clip** opens the effects over the range Review left (the top shows the range and how many effects fell outside it). Stop the video at the spot and pick from the library: **Speed** (0.5x to 4x, all at once), **Speed ramp** (speeds up and comes back gradually), **Remove part**, **Replay** and **Slow replay** (the play repeats right after it; the subtitle hides during the repeat), **Freeze** (the image and the sound stop for 0.5 to 3 s), **Impact zoom** (at the center or toward a corner), **Shake** and the transitions **Flash**, **Fade to black**, **Blur** and **Glitch**. Each effect becomes a block on the timeline (Audio and time, Image and Transition tracks, with the audio waveform); drag the block's edges to change its start and end (each effect lasts at least 0.3 s, and a time effect stops at its neighbor's edge), or click it for the options and to delete it. Up to 40 effects per clip. In clips made with **Join the segments**, dashed lines mark the joins. The preview is fast, on the horizontal original; the exact result comes out when you apply.
+In **Clip Editing**, **Edit clip** opens the effects over the range Review left (the top shows the range and how many effects fell outside it). Stop the video at the spot and pick from the library: **Speed** (0.5x to 4x, all at once), **Speed ramp** (speeds up and comes back gradually), **Remove part**, **Replay** and **Slow replay** (the play repeats right after it; the subtitle hides during the repeat), **Freeze** (the image and the sound stop for 0.5 to 3 s), **Impact zoom** (at the center or toward a corner), **Shake** the transitions **Flash**, **Fade to black**, **Blur** and **Glitch**, and also **Rage** (reddish image, shake and scribbles), **Arrow** and **Circle** (click the clip's vertical screen to mark the spot), **Temporary title** (in the Channel Branding title style, only for that stretch) and **To Be Continued** (the image freezes and the clip ends on the arrow). The app does not include music: in To Be Continued, use audio of your own. The app finds the song's turn and lines it up with the freeze, with fine adjustment if needed; third-party songs can be detected by the platforms' Content ID. Each effect becomes a block on the timeline (Audio and time, Image, Mood, Images and text and Transition tracks, with the audio waveform); drag the whole block to move it without changing its length, drag its edges to change its start and end (each effect lasts at least 0.3 s, and a time effect stops at its neighbor's edge), or click it for the options and to delete it. Up to 40 effects per clip. In clips made with **Join the segments**, dashed lines mark the joins. The preview is fast, on the horizontal original; the exact result comes out when you apply.
 
-**Apply Corrections** (Review) and **Apply Edits** (Editing), at the top of the editor, send the whole clip: one page does not undo what the other did. Each one shows the range, the effects and the subtitle appearance for confirmation and redoes only the chosen range, the vertical composition, effects, title, branding and subtitles. It keeps the watermark and framing saved with the clip (or your new framing), and applies the **current subtitle and title settings from Channel Branding**, including when editing older clips. Once the video is validated, it replaces the saved clip. Exported copies are left untouched: export again to update them. If rendering fails, the previous video stays available.
+**Apply Corrections** (Review) and **Apply Edits** (Editing), at the top of the editor, send the whole clip: one page does not undo what the other did. Each one shows the range, the effects and the subtitle appearance for confirmation and redoes only the chosen range, the vertical composition, effects, title, branding and subtitles. It keeps the watermark and framing saved with the clip (or your new framing), and applies the **current subtitle and title settings from Channel Branding**, including when editing older clips. Once the video is validated, it replaces the saved clip. Exported copies are left untouched: export again to update them. If something fails, the previous video stays available and the window reopens with your changes.
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original (with the 15 s margin for new clips), the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before review sources existed show **Base unavailable** and cannot be reviewed.
 
@@ -286,7 +318,7 @@ In the gallery, deleting releases the players before removing the files. The res
 
 On desktop, **Download** opens the native "Save as" dialog and copies the clip to the chosen location. Bulk export still uses `Cortes_Exportados` and shows that folder in the result dialog. **Support the project**, in the sidebar, opens the support links (Pix, PayPal and Ko-fi) in the default browser.
 
-**Text to post**, on each clip, asks Ollama (the same model as curation) for a title, a description and hashtags based on what is said in the clip, in the stream's language and with the game terms from the advanced settings. It only runs when you click **Suggest with AI**, with generation stopped. The text is editable and saved with the clip; **Suggest again** replaces it and **Back to the previous text** undoes it.
+**Text to post**, on each clip, asks the same AI used for curation for a title, a description and hashtags based on what is said in the clip, in the stream's language and with the game terms from the advanced settings. It only runs when you click **Suggest with AI**, with generation stopped. The text is editable and saved with the clip; **Suggest again** replaces it and **Back to the previous text** undoes it.
 
 On desktop, "Open site" in the Social tab opens a separate WebView2 window of the same app; in the browser, it opens another tab. Sessions are stored in the local WebView2 profile, and these windows do not get the Python bridge of the main interface. The sites' file requests are intercepted through the WebView2 DevTools protocol (`Page.setInterceptFileChooserDialog`): the app opens its own picker in `Cortes_Exportados` and hands the file over with `DOM.setFileInputFiles`; if that fails, the Windows picker is used. The **Logged in** badge only checks the name of each site's session cookie, never its value.
 
@@ -304,7 +336,7 @@ On desktop, "Open site" in the Social tab opens a separate WebView2 window of th
 
 Interface texts live in `frontend/src/i18n/` (`pt.js`, `en.js`); backend messages shown on screen live in `core/textos.py` and follow the interface language.
 
-Main routes: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia`, `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
+Main routes: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (local model; the API Key, ChatGPT account and custom address routes are in `api/ia.py`), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
 
 Pipeline parameters: `entrada`, `max_cortes`, `ignorar_inicio_segundos`, `modo_curadoria` (`hibrido`, `contexto`, `picos` or `manual`), `trechos` (in manual mode: start, end and, when joining, each segment's `fonte`), `juntar`, `termos_jogo`, `limite_amostras`, `idioma`, `foco`.
 

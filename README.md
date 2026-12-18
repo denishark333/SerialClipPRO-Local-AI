@@ -29,7 +29,7 @@
 
 Long streams and no time to edit? Serial ClipPRO analyzes your VODs and prepares vertical clips while you are away from your PC. Then you review them and choose what to post.
 
-**Everything runs on your computer:** no account, no subscription, no credits and no limit on VOD hours.
+**Everything runs on your computer:** no account, no subscription, no credits and no limit on VOD hours. If you prefer, picking the clips can also use [another AI](#which-ai-to-use).
 
 ## Download
 
@@ -47,9 +47,23 @@ Download the `Serial-ClipPRO-3.5.1-Setup-x64.exe` installer from the [latest Rel
 
 - **Transcription** uses an NVIDIA card (with the installer's NVIDIA acceleration); on other cards, it uses the processor.
 - **Rendering** uses NVIDIA, AMD or Intel, and the processor if none is available.
+- **Without a graphics card**, for reference: on a Ryzen 9 9900X, a recent processor, each hour of analyzed speech should take about 15 minutes of transcription and 25 to 45 minutes of AI. Older processors take longer. Llama 3.1 used about 8 GB of RAM and Gemma 4 12B about 14 GB.
 - Windows 10 or 11, 64-bit. Internet is needed to install, download the models and access VODs.
 
 ![Runs on your PC: rendering on NVIDIA, AMD, Intel or CPU](assets/readme/07_local_en.webp)
+
+## Which AI to use?
+
+The app comes with **local AI**, and that is all you need to use everything. If your PC is more modest, or if you already have access to another AI, choose it in **First Steps**:
+
+| Tab | What it is |
+|---|---|
+| **Local AI** (default) | Runs on your PC with Ollama. The speech text does not leave it. |
+| **API Key** | Gemini or Nemotron 3 Ultra (experimental), with your own key. |
+| **ChatGPT** | Sign in with your account and use the plan you already have, with no key. |
+| **Advanced** | Your own OpenAI-compatible address, such as 9Router or LM Studio. |
+
+With the options outside your PC, only **text** goes to the service: the transcribed speech and what you wrote in the curation settings. The video, transcription and rendering stay on your computer. Limits and costs are those of each service. Details are in the [privacy policy](PRIVACY.md).
 
 ## Installation and first run
 
@@ -63,14 +77,14 @@ Prefer to go step by step? **View in steps**, at the top of the Pipeline, opens 
 ## What the app does
 
 - Processes VODs from Twitch, YouTube and Kick, as well as local videos.
-- Finds the best moments across the whole VOD with local AI, quoting the line that justifies each clip.
+- Finds the best moments across the whole VOD with AI, quoting the line that justifies each clip.
 - **My segments:** mark the segments while watching the video, no AI, and join segments from up to 5 videos into a single clip.
 - Works with streams in many languages and of any genre; the **What to look for** field tells it what to prioritize.
 - Creates vertical 9:16 clips with animated subtitles and a **title on video** suggested by the AI.
 - Puts **your own watermark** on every clip. The app adds no mark of its own.
 - Gallery with the AI score and **Text to post** (suggested title, description and hashtags).
 - Review of each clip (text and framing) and **Editing** with effects.
-- Interface in English or Portuguese.
+- Interface in English or Portuguese, with a light theme, a dark theme or the same as Windows.
 
 The AI helps with the selection. Review the clips and subtitles before posting.
 
@@ -91,7 +105,7 @@ In the AI modes, clips are picked by score across the whole VOD, not by the orde
 
 Studio Mode sets how the horizontal stream becomes a vertical clip.
 
-**Podcast:** at each camera change, the app looks at the faces: one large face becomes a close-up, two people become split screen. There is nothing to mark.
+**Podcast:** at each camera change, the app looks at the faces: one large face becomes a close-up, two people become split screen. The framing follows whoever moves, and there is nothing to mark.
 
 ![Podcast editor: split screen on the wide shot and close-up on the person speaking](assets/readme/02_podcast_en.webp)
 
@@ -103,9 +117,15 @@ Studio Mode sets how the horizontal stream becomes a vertical clip.
 
 ![A react stream with the person in the video off center and the two clips: in Webcam + Content her face is cut off; in React, centered](assets/readme/08_react_en.webp)
 
-The layout follows each scene: webcam + content, a close-up on the face or content only. Without Studio Mode, choose **Fill the screen** or **Whole video** (on a blurred or black background).
+The layout follows each scene: webcam + content, a close-up on the face or content only.
 
 ![The three per-scene layouts: webcam + content, close-up and content only](assets/readme/04_cenas_en.webp)
+
+**Without Studio Mode**, choose one of these options:
+
+- **Fill the screen:** the video takes up the whole clip, with the sides cropped.
+- **Whole video:** nothing is cropped, on a blurred or black background.
+- **Template:** White frame, Black frame or Blurred background, with the title above and the subtitles below. Turn on **Screen crop** to also show a part of the screen, such as the FPS, the minimap or the scoreboard.
 
 ## Your branding and subtitles
 
@@ -114,13 +134,13 @@ In the **Channel Branding** tab:
 - **Watermark:** your logo, signature or channel address as a PNG, at the size and position you want. People who find the clip elsewhere know where to watch the stream.
 - **Subtitles:** nine fonts, two styles (the spoken word highlighted or the whole phrase), ten colors, size from 50% to 130% and a draggable height.
 - **Platform guide:** the **Shorts**, **Reels** and **TikTok** buttons show where each app places its buttons, so the subtitle is not hidden.
-- **Title on video:** a line that stays on screen for the whole clip, suggested by the AI.
+- **Title on video:** a line that stays on screen for the whole clip, suggested by the AI, with its own font and five styles: Plain, Sticker, Box, Torn strip and Black bar.
 
 ![Channel Branding: the draft in the app with the TikTok buttons drawn as a guide, and the final clip with the subtitle clear of them, on a podcast close-up](assets/readme/09_marca_en.webp)
 
 ## Review and effects
 
-In **Clip Review**, each clip opens in two tabs: **① Text and title** (fix subtitles, change start and end) and **② Framing** (for that clip only). **Clip Editing** holds the effects: speed, speed ramp, remove part, replay, freeze, zoom, shake, glitch and transitions. The gallery cards have shortcuts to both.
+In **Clip Review**, each clip opens in two tabs: **① Text and title** (fix subtitles, change start and end) and **② Framing** (for that clip only). **Clip Editing** holds the effects: speed, speed ramp, remove part, replay, freeze, zoom, shake, transitions, Rage, arrow, circle, temporary title and To Be Continued (with your own song). The gallery cards have shortcuts to both.
 
 ![Clip Review editor with the clip start and end bar and the subtitle for the current line](assets/readme/06_legendas_en.webp)
 

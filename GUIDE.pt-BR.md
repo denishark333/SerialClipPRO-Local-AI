@@ -32,7 +32,12 @@ Na aba **Marca do Canal**, escolha a aparência das legendas independentemente d
 
 Bangers, amarelo, 100% e Automática continuam sendo os padrões. Escolher outra aparência só altera um vídeo existente quando ele é gerado novamente.
 
-**Título no vídeo:** no cartão de mesmo nome, a chave **Título nos cortes** liga uma frase fixa durante o corte inteiro, com a fonte da legenda. Ela vem desligada. A IA da curadoria sugere o título de cada corte, e a sugestão fica guardada mesmo com a chave desligada. Escolha a cor e o tamanho no cartão e arraste o título na simulação para mudar a altura. O título de cada corte se muda ou apaga na **Revisão de Cortes**.
+**Título no vídeo:** no cartão de mesmo nome, a chave **Título nos cortes** liga uma frase fixa durante o corte inteiro. Ela vem desligada. A IA da curadoria sugere o título de cada corte, e a sugestão fica guardada mesmo com a chave desligada. Escolha a cor e o tamanho no cartão e arraste o título na simulação para mudar a altura. O título de cada corte se muda ou apaga na **Revisão de Cortes**.
+
+- **Fonte do título:** por padrão é igual à da legenda; escolha outra se quiser.
+- **Estilo do título:** **Simples**, **Adesivo**, **Caixa**, **Faixa rasgada** ou **Tarja preta**. A cor do título vira a cor do texto (Simples e Adesivo), da caixa, da faixa ou da palavra em destaque na tarja. Sobre a caixa e a faixa, o texto sai preto ou branco, o que der mais leitura.
+- **Palavra em destaque na tarja:** o app usa a mais longa. Na Revisão, clique em outra palavra para trocar naquele corte.
+- **Tudo em MAIÚSCULAS:** vale para todos os estilos.
 
 ## Instalação e primeiro uso
 
@@ -46,6 +51,17 @@ Bangers, amarelo, 100% e Automática continuam sendo os padrões. Escolher outra
 5. Ao final, abra o Serial ClipPRO pelo instalador ou pelo atalho criado.
 
 Nos próximos usos, basta abrir o atalho **Serial ClipPRO**. Outros modelos podem ser instalados depois com `ollama pull nome-do-modelo` e escolhidos em **Primeiros Passos**.
+
+### Escolher a IA da curadoria
+
+O card de IA em **Primeiros Passos** tem quatro abas. Abrir uma aba já configurada passa a usar aquela IA. Durante uma geração, a troca é recusada.
+
+- **IA local** (padrão): os modelos do Ollama instalados no PC.
+- **API Key:** escolha o modelo do Gemini ou o Nemotron 3 Ultra, crie a chave no site do serviço e cole no app. Ela só é guardada se responder a um teste. O Nemotron é experimental: o acesso grátis da NVIDIA é só para testar e avaliar, sem dados pessoais, e convém conferir os títulos que ele sugere.
+- **ChatGPT:** clique em **Continuar com ChatGPT** e entre na página da OpenAI, no navegador. A curadoria usa o limite do seu plano; se ele acabar, a geração para com um aviso.
+- **Avançado:** para quem já usa um programa com endereço no formato da OpenAI, como o 9Router ou o LM Studio. Informe o endereço, o modelo (**Buscar modelos** lista os disponíveis) e a chave, se houver. Endereços `http` valem só neste PC e na rede da casa; fora dela, só `https`.
+
+Os modelos da nuvem do Ollama aparecem com o selo **nuvem**. Sempre que a IA em uso estiver fora do PC, um aviso aparece perto do **Iniciar Geração**. O que é enviado está na [política de privacidade](PRIVACY.md#política-de-privacidade-do-serial-clippro).
 
 ### Durante a preparação
 
@@ -89,10 +105,12 @@ Cole esse caminho na barra de endereços do Explorador de Arquivos.
 | `cache_revisao` | Bases para revisar legendas dos cortes. |
 | `marca` | Imagem e configuração da marca do canal. |
 | `logs` | Registros de diagnóstico. |
+| `fontes` | Fontes usadas na legenda e no título. |
+| `audios_efeitos` | Áudios que você escolheu para o efeito To Be Continued. |
 | `tools` | FFmpeg e, se instalada, a aceleração NVIDIA. |
 | `atualizacao` | Instalador baixado pelo atualizador do app; apagado sozinho depois da atualização. |
 
-Cada corte avaliado pela IA mostra uma nota de 0 a 10 num círculo (vermelho de 0 a 3, amarelo de 4 a 7, verde de 8 a 10), calculada a partir das notas de interesse, clareza e desfecho; **Ver avaliação** mostra essas notas e o motivo, e **Ordenar por nota** põe os melhores primeiro (a Revisão de Cortes segue a mesma ordem). Sugestões automáticas e cortes antigos ficam sem nota.
+Cada corte avaliado pela IA mostra uma nota de 0 a 10 num círculo (vermelho de 0 a 3, amarelo de 4 a 7, verde de 8 a 10), calculada a partir das notas de interesse, clareza e desfecho; pare o mouse sobre o vídeo, ou clique na nota, para abrir a prévia com essas notas, o que acontece e a fala marcante, e **Ordenar por nota** põe os melhores primeiro (a Revisão de Cortes segue a mesma ordem). Sugestões automáticas e cortes antigos ficam sem nota.
 
 Excluir um corte da galeria não apaga as cópias já exportadas. O botão **Baixar** permite escolher onde salvar um vídeo individual.
 
@@ -134,6 +152,12 @@ Apps empacotados com PyInstaller (Python) costumam ser acusados pela detecção 
 
 **O topo do app mostra "Local AI Engine Indisponível", ou o Ollama aparece como "Fechado".**
 O Ollama não está aberto. Abra o **Ollama** pelo menu Iniciar e aguarde alguns segundos. Se o Ollama aparecer como **Modelo ausente** (amarelo), o modelo escolhido em **Primeiros Passos** não está instalado: escolha outro lá ou instale com `ollama pull nome-do-modelo`.
+
+**Ao aplicar a revisão, o app diz que o vídeo está aberto em outro programa.**
+Enquanto um player ou editor usa o arquivo, o Windows não deixa trocá-lo. Feche o programa e aplique de novo: a janela reabre com as suas alterações.
+
+**A IA fora do PC parou por limite, saldo ou chave.**
+O app mostra o motivo. Os blocos já analisados ficam guardados: depois de resolver no serviço, gere o mesmo vídeo de novo e a análise continua deles. Se preferir, volte para a **IA local** em **Primeiros Passos**.
 
 **O YouTube pede para confirmar que você não é um robô.**
 O YouTube bloqueou sua rede por um tempo, geralmente depois de muitos acessos seguidos ou com VPN. Não é um problema do vídeo: tente mais tarde ou em outra rede, ou baixe o vídeo e use a aba **Arquivo**.
@@ -200,11 +224,12 @@ O desktop bloqueia fechamento enquanto o pipeline estiver ativo: cancele e aguar
 
 ## Processamento local e hardware
 
-A transcrição e a análise por IA utilizam **Whisper e Ollama no computador**.
+Por padrão, a transcrição e a análise por IA utilizam **Whisper e Ollama no computador**. A análise pode usar [outra IA](#escolher-a-ia-da-curadoria); a transcrição e a renderização são sempre locais.
 
 - Com a **Aceleração NVIDIA** instalada, o Whisper transcreve na GPU; sem ela, ou sem placa NVIDIA, usa a CPU.
 - O modelo de IA da curadoria roda no Ollama; o Gemma 4 12B precisa de ~10 GB de memória de vídeo para rodar inteiro na placa.
 - A renderização tenta NVIDIA NVENC, depois AMD AMF, depois Intel QuickSync e, se nenhum estiver disponível, a CPU.
+- Sem placa de vídeo, estimativa por hora de fala analisada, a partir de medições num Ryzen 9 9900X (processador recente): transcrição em cerca de 15 minutos; Gemma 4 12B em cerca de 24 minutos com 12 núcleos e 45 com 4; Llama 3.1 8B em cerca de 27 e 39. Processadores mais antigos demoram mais.
 - O seletor de modelos, em **Primeiros Passos**, confere a memória de vídeo de placas NVIDIA e AMD para recomendar um modelo.
 
 O processamento local não elimina a necessidade de internet para baixar modelos, acessar VODs e abrir as plataformas sociais.
@@ -220,13 +245,20 @@ A varredura percorre toda a fonte, mesmo sem salvar a VOD integral; o ffmpeg gra
 
 Depois, cada corte é extraído da fonte. Se o download ficar 60 segundos sem avançar (por exemplo, uma queda de conexão com a CDN), o FFmpeg é encerrado e o trecho inteiro é baixado de novo, em até 3 tentativas, para uma instabilidade de rede não travar nem derrubar a execução. A extração entra alguns segundos antes do corte e corta exato depois de decodificar: vídeo e áudio de fontes separadas (como na Twitch) saem sincronizados.
 
-A curadoria envia cada bloco ao modelo configurado com o idioma da live e as prioridades do campo **O que procurar**. A resposta segue um esquema JSON; a fala-chave de cada momento é conferida na transcrição, momentos curtos são ampliados com a fala vizinha, candidatos adjacentes são fundidos e os limites são ajustados a frases completas e pausas. O corte mira até 90 segundos e só passa disso, até 120, para terminar a frase em andamento. Se a IA não aprovar nada, o app sugere trechos para revisão por sinais neutros (termos e foco informados, exclamações, perguntas, repetições, fala acelerada).
+A curadoria envia cada bloco ao modelo configurado com o idioma da live e as prioridades do campo **O que procurar**. A resposta segue um esquema JSON; a fala-chave de cada momento é conferida na transcrição, se ela estiver logo ao lado do corte, ele se estende até ela; momentos curtos são ampliados com a fala vizinha, candidatos adjacentes são fundidos e os limites são ajustados a frases completas e pausas. O corte mira até 90 segundos e só passa disso, até 120, para terminar a frase em andamento. Se a IA não aprovar nada, o app sugere trechos para revisão por sinais neutros (termos e foco informados, exclamações, perguntas, repetições, fala acelerada). No Ollama do PC, cada bloco tem até 9 minutos para ser avaliado; nos serviços pela internet, 3. Um bloco que esgota o limite não é repetido, e a análise segue para o próximo.
 
-A renderização final e a revisão de legendas tentam NVIDIA NVENC, depois AMD AMF (`h264_amf`), depois Intel QuickSync (`h264_qsv`) e, se todos falharem, CPU com libx264; um encoder que falhar não é tentado de novo na sessão. O áudio é normalizado em duas passagens a -14 LUFS. As etapas com Ollama/Whisper verificam cancelamento nos pontos disponíveis; nem toda chamada é interrompida instantaneamente.
+A renderização final e a revisão de legendas tentam NVIDIA NVENC, depois AMD AMF (`h264_amf`), depois Intel QuickSync (`h264_qsv`) e, se todos falharem, CPU com libx264; um encoder que falhar não é tentado de novo na sessão. Se um encoder travar (2 minutos sem nenhum quadro novo), ele é encerrado e o próximo assume; um render só lento não é interrompido. O áudio é normalizado em duas passagens a -14 LUFS. As etapas com Ollama/Whisper verificam cancelamento nos pontos disponíveis; nem toda chamada é interrompida instantaneamente.
 
-Antes de preparar a mídia, o pipeline verifica se o Ollama responde e se o modelo configurado está instalado. Falhas técnicas não são apresentadas como rejeição editorial; só blocos sem avaliação tornam a curadoria parcial.
+Antes de preparar a mídia, o pipeline verifica se a IA em uso responde: no Ollama, se o modelo está instalado; nos serviços, a chave ou a conta e o modelo. Falhas técnicas não são apresentadas como rejeição editorial; só blocos sem avaliação tornam a curadoria parcial.
 
 ## Estúdio e marca
+
+Com o **Modo Estúdio desligado**, há três opções de corte vertical: **Preencher a tela** (laterais cortadas), **Vídeo inteiro** (com fundo desfocado ou preto) e **Template**. O celular de prévia mostra como o corte fica.
+
+- **Templates:** **Moldura branca**, **Moldura preta** e **Fundo desfocado** trazem o vídeo inteiro, centralizado, com o título no espaço de cima e a legenda automática no de baixo. Uma posição de legenda escolhida na Marca do Canal é respeitada. Nas molduras, o título no estilo Simples sai preto ou branco, sem contorno, para aparecer sobre o fundo.
+- **Recorte da tela:** ligue a chave para mostrar uma parte da tela (FPS, minimapa, chat, placar) acima do vídeo, do começo ao fim do corte. Posicione o quadro rosa no vídeo e ajuste o tamanho pelo canto. Funciona só nos templates.
+
+Os parágrafos abaixo tratam da prévia, da marca e do **Modo Estúdio ligado**.
 
 O preview do estúdio junta **6 trechos de 10 segundos** espalhados pela VOD (em 10%, 26%, 42%, 58%, 74% e 90%), para conferir o enquadramento em momentos diferentes da live, como as câmeras diferentes de um podcast. Fontes curtas ou sem duração conhecida usam um trecho só (30:00 na Twitch, minuto 1 nas demais origens).
 
@@ -244,12 +276,12 @@ Nos dois layouts, dois celulares ao lado da lupa mostram as montagens do corte (
 
 O **Podcast** (Modo Estúdio → Podcast) é para podcasts e entrevistas com várias câmeras. Cada corte alterna sozinho, plano a plano, entre dois enquadramentos, escolhidos pelos rostos, sem marcar nada:
 
-- Em cada troca de câmera (`scdet` do FFmpeg), o detector de rostos YuNet olha três quadros do plano, na CPU. A decisão vale para o plano inteiro, nunca quadro a quadro, para a imagem não tremer.
+- Em cada troca de câmera (`scdet` do FFmpeg), o detector de rostos YuNet olha três quadros do plano, na CPU. A escolha entre close e tela dividida vale para o plano inteiro. Dentro dele, a caixa acompanha o rosto com movimento suavizado: gestos pequenos não a movem, e quando a pessoa sai do centro ela a alcança sem pular.
 - **Close**, quando aparece um rosto grande: um corte vertical único centrado nele, com a legenda embaixo.
 - **Tela dividida**, quando aparecem dois rostos ou mais (ou um pequeno, no plano aberto): os dois maiores viram as metades de cima e de baixo do corte, cada uma centrada na pessoa, com a legenda na emenda. **Inverter quem fica em cima** troca a ordem.
 - No editor, a prévia mostra cada plano como o corte vai sair, com a mesma análise e as mesmas contas: os quadros do plano atual aparecem sobre o vídeo com nome e cor (**Esquerda** em ciano, **Direita** em amarelo, **Close** em lilás), e as montagens da tela dividida e do close ficam lado a lado, com a borda de cada parte na cor do seu quadro e a do plano atual marcada com **Este plano**. A análise do preview leva alguns segundos na primeira vez.
 - No padrão, cada metade dá zoom no rosto (área de cerca de 6 vezes a largura do rosto, entre 30% e 50% da imagem, com espaço acima da cabeça). Se você ajustar as duas áreas 9:8 no editor (**Ajustar áreas da tela dividida**), o app mantém o tamanho e a altura delas e só as desliza até o rosto, sempre dentro da sua metade do vídeo.
-- Planos sem rosto visível (pessoa de costas, só a mesa) e planos com menos de 1,5 s seguem o enquadramento anterior. Sem nenhum rosto no corte, ele sai inteiro em tela dividida.
+- Planos sem rosto visível (pessoa de costas, só a mesa) e planos com menos de 1,5 s em que a análise fica em dúvida seguem o enquadramento anterior. Sem nenhum rosto no corte, ele sai inteiro em tela dividida.
 
 A marca d'água fica sempre no topo. Se escolher Topo também para a legenda, confira sua posição em relação à logo. **Como Funciona**, no editor do Podcast, abre a seção do Podcast em **Como Usar**.
 
@@ -266,9 +298,9 @@ A **Revisão de Cortes** corrige o que o app gerou e a **Edição de Cortes** d�
 - **① Texto e título:** a lista de legendas, com início e fim em segundos, **Início/Fim na posição atual** e **Ouvir trecho**; é possível corrigir texto, adicionar ou excluir legendas, e os tempos devem estar em ordem e sem sobreposição. O campo **Título no vídeo** traz a sugestão da IA (até 70 caracteres; vazio, o corte sai sem título). A prévia vertical monta o corte com o enquadramento e mostra o título e a legenda no estilo da Marca do Canal; arraste a legenda nela para mudar a altura só neste corte (**Voltar ao padrão da Marca** desfaz). A barra embaixo da prévia muda o início e o fim do corte: arraste as alças, digite os tempos ou use as setas de 0,1 s. Cortes novos guardam até 15 segundos antes e depois do intervalo escolhido; cortes antigos ficam limitados ao material já guardado. **Restaurar limites iniciais** volta à escolha original.
 - **② Enquadramento:** o mesmo editor do Modo Estúdio sobre o original daquele corte: ligue ou desligue a webcam, escolha o layout, mova ou redimensione as áreas e mude a posição do conteúdo. A mudança vale só para aquele corte e fica salva na base de revisão dele depois de uma renderização válida; o padrão do Modo Estúdio não muda.
 
-Na **Edição de Cortes**, **Editar corte** abre os efeitos sobre o intervalo que a Revisão deixou (o topo mostra o intervalo e quantos efeitos ficaram de fora dele). Pare o vídeo no ponto e escolha na biblioteca: **Velocidade** (0,5x a 4x, de uma vez), **Rampa de velocidade** (acelera e volta aos poucos), **Remover pedaço**, **Replay** e **Replay lento** (o lance se repete logo depois; a legenda some na repetição), **Congelar** (a imagem e o som param de 0,5 a 3 s), **Zoom de impacto** (no centro ou num canto), **Tremor** e as transições **Flash**, **Escurecer**, **Desfoque** e **Glitch**. Cada efeito vira um bloco na linha do tempo (faixas Áudio e tempo, Imagem e Transição, com a onda do áudio); arraste as bordas do bloco para mudar o começo e o fim (cada efeito tem pelo menos 0,3 s, e um efeito de tempo para na borda do vizinho), ou clique nele para as opções e para excluir. São até 40 efeitos por corte. Em cortes feitos com **Juntar os trechos**, linhas tracejadas marcam as emendas. A prévia é rápida, no original horizontal; o resultado exato sai ao aplicar.
+Na **Edição de Cortes**, **Editar corte** abre os efeitos sobre o intervalo que a Revisão deixou (o topo mostra o intervalo e quantos efeitos ficaram de fora dele). Pare o vídeo no ponto e escolha na biblioteca: **Velocidade** (0,5x a 4x, de uma vez), **Rampa de velocidade** (acelera e volta aos poucos), **Remover pedaço**, **Replay** e **Replay lento** (o lance se repete logo depois; a legenda some na repetição), **Congelar** (a imagem e o som param de 0,5 a 3 s), **Zoom de impacto** (no centro ou num canto), **Tremor** as transições **Flash**, **Escurecer**, **Desfoque** e **Glitch**, e ainda **Raiva** (imagem avermelhada, tremor e rabiscos), **Seta** e **Círculo** (clique na tela vertical do corte para marcar o ponto), **Título temporário** (no estilo do título da Marca do Canal, só no trecho) e **To Be Continued** (a imagem congela e o corte termina na seta). O app não traz música: no To Be Continued, use um áudio seu. O app encontra a virada da música e a encaixa no congelamento, com ajuste fino se precisar; músicas de terceiros podem ser detectadas pelo Content ID das plataformas. Cada efeito vira um bloco na linha do tempo (faixas Áudio e tempo, Imagem, Clima, Imagens e texto e Transição, com a onda do áudio); arraste o bloco inteiro para movê-lo sem mudar a duração, arraste as bordas do bloco para mudar o começo e o fim (cada efeito tem pelo menos 0,3 s, e um efeito de tempo para na borda do vizinho), ou clique nele para as opções e para excluir. São até 40 efeitos por corte. Em cortes feitos com **Juntar os trechos**, linhas tracejadas marcam as emendas. A prévia é rápida, no original horizontal; o resultado exato sai ao aplicar.
 
-**Aplicar Correções** (Revisão) e **Aplicar Edição** (Edição), no topo do editor, mandam o corte inteiro: uma página não desfaz o que a outra fez. Cada um mostra o intervalo, os efeitos e a aparência da legenda para confirmar e refaz somente o intervalo escolhido, a composição vertical, os efeitos, o título, a marca e a legenda. Mantém a marca e o enquadramento salvos com o corte (ou o novo enquadramento escolhido) e aplica as **configurações atuais de legenda e título da Marca do Canal**, inclusive em cortes antigos. Após validação do vídeo, substitui o corte salvo. Cópias exportadas permanecem intactas: exporte novamente para atualizá-las. Em caso de erro de renderização, o vídeo anterior permanece disponível.
+**Aplicar Correções** (Revisão) e **Aplicar Edição** (Edição), no topo do editor, mandam o corte inteiro: uma página não desfaz o que a outra fez. Cada um mostra o intervalo, os efeitos e a aparência da legenda para confirmar e refaz somente o intervalo escolhido, a composição vertical, os efeitos, o título, a marca e a legenda. Mantém a marca e o enquadramento salvos com o corte (ou o novo enquadramento escolhido) e aplica as **configurações atuais de legenda e título da Marca do Canal**, inclusive em cortes antigos. Após validação do vídeo, substitui o corte salvo. Cópias exportadas permanecem intactas: exporte novamente para atualizá-las. Em caso de erro, o vídeo anterior permanece disponível e a janela reabre com as suas alterações.
 
 As bases ficam em `cache_revisao/<id único>/`: original horizontal (nos cortes novos, com a margem de 15 s), marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes gerados antes de existir a base de revisão aparecem como **Base indisponível** e não podem ser revisados.
 
@@ -286,7 +318,7 @@ Na galeria, a exclusão libera os players antes de remover os arquivos. O result
 
 No desktop, **Baixar** abre o seletor nativo “Salvar como” e copia o corte para o destino escolhido. A exportação em lote continua usando `Cortes_Exportados` e informa essa pasta no modal de resultado. **Apoiar o projeto**, na barra lateral, abre os links de apoio (Pix, PayPal e Ko-fi) no navegador padrão.
 
-**Texto para publicar**, em cada corte, pede ao Ollama (o mesmo modelo da curadoria) um título, uma descrição e hashtags a partir da fala do corte, no idioma da live e com os termos do jogo das configurações avançadas. Só roda no clique em **Sugerir com a IA**, com a geração parada. O texto é editável e fica salvo com o corte; **Sugerir de novo** troca e **Voltar ao texto anterior** desfaz.
+**Texto para publicar**, em cada corte, pede à mesma IA da curadoria um título, uma descrição e hashtags a partir da fala do corte, no idioma da live e com os termos do jogo das configurações avançadas. Só roda no clique em **Sugerir com a IA**, com a geração parada. O texto é editável e fica salvo com o corte; **Sugerir de novo** troca e **Voltar ao texto anterior** desfaz.
 
 No desktop, “Abrir site” da aba Social abre uma janela WebView2 separada do mesmo aplicativo; no navegador, abre outra aba. As sessões ficam no perfil local do WebView2 e essas janelas não recebem a ponte Python da interface principal. O pedido de arquivo dos sites é interceptado pelo protocolo de depuração do WebView2 (`Page.setInterceptFileChooserDialog`): o app abre o próprio seletor em `Cortes_Exportados` e entrega o arquivo com `DOM.setFileInputFiles`; se falhar, vale o seletor do Windows. O selo **Logado** confere só o nome do cookie de sessão de cada site, nunca o valor.
 
@@ -304,7 +336,7 @@ No desktop, “Abrir site” da aba Social abre uma janela WebView2 separada do 
 
 Os textos da interface ficam em `frontend/src/i18n/` (`pt.js`, `en.js`); as mensagens do backend exibidas na tela ficam em `core/textos.py` e seguem o idioma da interface.
 
-Rotas principais: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia`, `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
+Rotas principais: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (modelo local; as rotas da API Key, da conta do ChatGPT e do endereço próprio ficam em `api/ia.py`), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
 
 Parâmetros do pipeline: `entrada`, `max_cortes`, `ignorar_inicio_segundos`, `modo_curadoria` (`hibrido`, `contexto`, `picos` ou `manual`), `trechos` (no modo manual: início, fim e, ao juntar, a `fonte` de cada trecho), `juntar`, `termos_jogo`, `limite_amostras`, `idioma`, `foco`.
 

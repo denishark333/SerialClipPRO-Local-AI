@@ -29,7 +29,7 @@
 
 Lives longas, pouco tempo para editar? O Serial ClipPRO analisa suas VODs e prepara cortes verticais enquanto você está longe do PC. Depois, você revisa e escolhe o que publicar.
 
-**Tudo no seu computador:** sem conta, sem assinatura, sem créditos e sem limite de horas de VOD.
+**Tudo no seu computador:** sem conta, sem assinatura, sem créditos e sem limite de horas de VOD. Se preferir, a escolha dos cortes também pode usar [outra IA](#qual-ia-usar).
 
 ## Download
 
@@ -47,9 +47,23 @@ Baixe o instalador `Serial-ClipPRO-3.5.1-Setup-x64.exe` na [última Release](htt
 
 - A **transcrição** usa a placa NVIDIA (com a Aceleração NVIDIA do instalador); nas outras, usa o processador.
 - A **renderização** usa NVIDIA, AMD ou Intel, e o processador se nenhuma estiver disponível.
+- **Sem placa de vídeo**, como referência: num Ryzen 9 9900X, um processador recente, cada hora de fala analisada deve levar cerca de 15 minutos de transcrição e de 25 a 45 minutos de IA. Em processadores mais antigos demora mais. O Llama 3.1 usou cerca de 8 GB de memória RAM e o Gemma 4 12B, cerca de 14 GB.
 - Windows 10 ou 11, 64 bits. Precisa de internet para instalar, baixar os modelos e acessar as VODs.
 
 ![Roda no seu PC: renderização em NVIDIA, AMD, Intel ou CPU](assets/readme/07_local_pt.webp)
+
+## Qual IA usar?
+
+O app vem com a **IA local**, e ela basta para usar tudo. Se o seu PC for mais modesto, ou se você já tiver acesso a outra IA, escolha em **Primeiros Passos**:
+
+| Aba | O que é |
+|---|---|
+| **IA local** (padrão) | Roda no seu PC com o Ollama. O texto das falas não sai dele. |
+| **API Key** | Gemini ou Nemotron 3 Ultra (experimental), com a sua própria chave. |
+| **ChatGPT** | Entre com a sua conta e use o plano que já tem, sem chave. |
+| **Avançado** | Um endereço próprio no formato da OpenAI, como o 9Router ou o LM Studio. |
+
+Nas opções fora do PC, vai para o serviço só **texto**: as falas transcritas e o que você escreveu nas configurações da curadoria. O vídeo, a transcrição e a renderização continuam no seu computador. Limites e custos são os de cada serviço. Os detalhes estão na [política de privacidade](PRIVACY.md#política-de-privacidade-do-serial-clippro).
 
 ## Instalação e primeiro uso
 
@@ -63,14 +77,14 @@ Prefere ir passo a passo? **Ver em etapas**, no topo do Pipeline, abre um caminh
 ## O que o aplicativo faz
 
 - Processa VODs de Twitch, YouTube e Kick, além de vídeos locais.
-- Encontra os melhores momentos da VOD inteira com IA local, citando a fala que justifica cada corte.
+- Encontra os melhores momentos da VOD inteira com IA, citando a fala que justifica cada corte.
 - **Meus trechos:** marque os trechos assistindo ao vídeo, sem IA, e junte trechos de até 5 vídeos num corte só.
 - Funciona com lives em vários idiomas e de qualquer gênero; o campo **O que procurar** indica o que priorizar.
 - Gera cortes verticais 9:16 com legendas animadas e **título no vídeo** sugerido pela IA.
 - Coloca **a sua própria marca d'água** em cada corte. O app não coloca nenhuma marca dele.
 - Galeria com a nota da IA e o **Texto para publicar** (título, descrição e hashtags sugeridos).
 - Revisão de cada corte (texto e enquadramento) e **Edição** com efeitos.
-- Interface em português ou inglês.
+- Interface em português ou inglês, com tema claro, escuro ou igual ao do Windows.
 
 A IA ajuda na seleção. Revise os cortes e as legendas antes de publicar.
 
@@ -91,7 +105,7 @@ Nos modos com IA, os cortes são escolhidos pela nota em toda a VOD, não pela o
 
 O Modo Estúdio define como a live na horizontal vira um corte vertical.
 
-**Podcast:** a cada troca de câmera, o app olha os rostos: um rosto grande vira close, duas pessoas viram tela dividida. Não há nada para marcar.
+**Podcast:** a cada troca de câmera, o app olha os rostos: um rosto grande vira close, duas pessoas viram tela dividida. O enquadramento acompanha quem se mexe, e não há nada para marcar.
 
 ![Editor do Podcast: tela dividida no plano aberto e close em quem está falando](assets/readme/02_podcast_pt.webp)
 
@@ -103,9 +117,15 @@ O Modo Estúdio define como a live na horizontal vira um corte vertical.
 
 ![Uma live de react com a pessoa do vídeo fora do centro e os dois cortes: na Webcam + Conteúdo o rosto dela sai cortado; no React, centralizado](assets/readme/08_react_pt.webp)
 
-A montagem acompanha cada cena: webcam + conteúdo, close no rosto ou só o conteúdo. Sem o Modo Estúdio, escolha **Preencher a tela** ou **Vídeo inteiro** (com fundo desfocado ou preto).
+A montagem acompanha cada cena: webcam + conteúdo, close no rosto ou só o conteúdo.
 
 ![As três montagens por cena: webcam + conteúdo, close e só conteúdo](assets/readme/04_cenas_pt.webp)
+
+**Sem o Modo Estúdio**, escolha uma destas opções:
+
+- **Preencher a tela:** o vídeo ocupa o corte inteiro, com as laterais cortadas.
+- **Vídeo inteiro:** nada é cortado, com fundo desfocado ou preto.
+- **Template:** Moldura branca, Moldura preta ou Fundo desfocado, com o título em cima e a legenda embaixo. Ligue o **Recorte da tela** para mostrar também uma parte da tela, como o FPS, o minimapa ou o placar.
 
 ## Sua marca e suas legendas
 
@@ -114,13 +134,13 @@ Na aba **Marca do Canal**:
 - **Marca d'água:** sua logo, assinatura ou endereço do canal em PNG, no tamanho e na posição que você quiser. Quem encontrar o corte em outro lugar sabe onde assistir à live.
 - **Legendas:** nove fontes, dois estilos (a palavra falada em destaque ou a frase inteira), dez cores, tamanho de 50% a 130% e altura arrastável.
 - **Guia das plataformas:** os botões **Shorts**, **Reels** e **TikTok** mostram onde cada app coloca seus botões, para a legenda não ficar escondida.
-- **Título no vídeo:** uma frase fixa durante o corte, sugerida pela IA.
+- **Título no vídeo:** uma frase fixa durante o corte, sugerida pela IA, com fonte própria e cinco estilos: Simples, Adesivo, Caixa, Faixa rasgada e Tarja preta.
 
 ![Marca do Canal: o rascunho no app com os botões do TikTok desenhados como guia e o corte final com a legenda livre deles, num close de podcast](assets/readme/09_marca_pt.webp)
 
 ## Revisão e efeitos
 
-Na **Revisão de Cortes**, cada corte abre em duas abas: **① Texto e título** (corrigir legendas, mudar início e fim) e **② Enquadramento** (só daquele corte). Na **Edição de Cortes** ficam os efeitos: velocidade, rampa, remover pedaço, replay, congelar, zoom, tremor, glitch e transições. Os cards da galeria têm atalhos para as duas.
+Na **Revisão de Cortes**, cada corte abre em duas abas: **① Texto e título** (corrigir legendas, mudar início e fim) e **② Enquadramento** (só daquele corte). Na **Edição de Cortes** ficam os efeitos: velocidade, rampa, remover pedaço, replay, congelar, zoom, tremor, transições, Raiva, seta, círculo, título temporário e To Be Continued (com a sua música). Os cards da galeria têm atalhos para as duas.
 
 ![Editor da Revisão de Cortes com a barra de início e fim do corte e a legenda da fala atual](assets/readme/06_legendas_pt.webp)
 
