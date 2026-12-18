@@ -770,7 +770,7 @@ export default {
         },
         topo: {
           titulo: '② The top bar',
-          texto: 'On the left, the version and the updates button, which lights up when a new version is out. On the right, the AI status (clicking it opens First Steps), the interface language and notifications.',
+          texto: 'On the left, the version and the updates button, which lights up when a new version is out. On the right, the AI status (clicking it opens First Steps), the theme (light, dark or the same as Windows), the language and notifications.',
         },
         tela: {
           titulo: '③ Everything on one screen',
@@ -808,10 +808,63 @@ export default {
         },
       },
     },
+    ia: {
+      menu: 'Choosing the AI',
+      imagem: 'The Curation AI Model card, in First Steps, with its four tabs: Local AI, with the Ollama models; API Key, with the steps to create and paste the key; ChatGPT, with the Continue with ChatGPT button; and Advanced, with the address and the model.',
+      resumo: 'Local AI comes ready and is all you need to use the whole app: you only need this section if you want to change it. With a more modest PC, or if you already have access to another AI, you can use Gemini, Nemotron, your ChatGPT plan or your own address. The choice is in First Steps.',
+      etapas: {
+        abrir: {
+          titulo: '① Open First Steps',
+          texto: 'In the sidebar, under First Steps, look for the curation AI model card. It has four tabs: Local AI, API Key, ChatGPT and Advanced. If you change nothing, local AI is used.',
+        },
+        configurar: {
+          titulo: '② Set up the one you prefer',
+          texto: 'Local AI: choose the model and click Select. API Key: follow the steps on screen to create the key on the service\'s website and paste it here. ChatGPT: click Continue with ChatGPT and sign in to your account, in the browser. The app tests it before using it.',
+        },
+        conferir: {
+          titulo: '③ Check which one is in use',
+          texto: 'The open tab, once set up, is the AI in use, and the top of the app shows which one it is. When it is outside your PC, a notice appears near Start Generation. To go back, open the Local AI tab.',
+        },
+      },
+      duvidas: {
+        qual: {
+          pergunta: 'Which one should I use?',
+          resposta: 'Start with local AI. If the analysis takes too long on your PC, Gemini with an API key is the simplest way. If you already have a ChatGPT plan that OpenAI accepts for this, the ChatGPT tab saves you from creating a key. The Advanced tab is for those who already use programs such as 9Router or LM Studio.',
+        },
+        enviado: {
+          pergunta: 'What leaves my PC?',
+          resposta: 'With local AI, nothing that is said in the stream. With the others, only text: the transcribed speech and what you wrote in What to look for and in the game terms. The video and audio are never sent, and transcription and rendering stay on your computer.',
+        },
+        oQueE: {
+          pergunta: 'What is an API key?',
+          resposta: 'It is a code that the service\'s website creates for you, like a password just for programs. With it, the app uses that AI on your behalf. Do not show the key to anyone. The app keeps it in the Windows password vault and shows only the last characters.',
+        },
+        custo: {
+          pergunta: 'Will I have to pay anything?',
+          resposta: 'Serial ClipPRO charges nothing. Each service has its own rules for free use, limits and prices, and they can change: check its website before a long stream. If the limit runs out, the generation stops with a notice and never switches to another AI on its own.',
+        },
+        parou: {
+          pergunta: 'The generation stopped because of the limit. Did I lose everything?',
+          resposta: 'No. The blocks already analyzed are kept. When the limit is back, generate the same video again and the analysis continues from them.',
+        },
+        nemotron: {
+          pergunta: 'Why does Nemotron show as experimental?',
+          resposta: 'NVIDIA\'s free access is for testing and evaluation only, and should not receive personal data. In our tests it picked fewer clips and once made up a detail in a Portuguese title: check the titles before posting.',
+        },
+        chatgpt: {
+          pergunta: 'I signed in to ChatGPT, but it did not work.',
+          resposta: 'This option is new and depends on OpenAI accepting your plan. The message on screen gives the reason. If it does not work, use another tab and tell us what happened in Report a problem.',
+        },
+        nuvem: {
+          pergunta: 'What is the "cloud" badge on an Ollama model?',
+          resposta: 'That model shows in the local list, but it runs on Ollama\'s servers. The speech text leaves your PC, and their account and limits apply.',
+        },
+      },
+    },
     curadoria: {
       menu: 'Curation',
       imagem: 'Three parts of the Pipeline screen: on the left, the carousel with Hybrid mode and the panel with a pasted YouTube link; at the top, Monitoring with the AI analyzing a block; at the bottom, the gallery with two clips selected, the Review and Edit buttons on each card and the Export Selected | Open folder button.',
-      resumo: 'The main path through the app: you give it a VOD or a video from your computer, the AI listens to the speech, picks the best moments, and the app delivers vertical clips with subtitles. Everything runs on your computer, with the Ollama model you chose in First Steps.',
+      resumo: 'The main path through the app: you give it a VOD or a video from your computer, the AI listens to the speech, picks the best moments, and the app delivers vertical clips with subtitles. By default everything runs on your computer, with the model chosen in First Steps. To use another AI, see the Choosing the AI section.',
       etapas: {
         link: {
           titulo: '① Link and mode',
@@ -833,7 +886,7 @@ export default {
         },
         demora: {
           pergunta: 'Why does a long VOD take so long?',
-          resposta: 'On VODs many hours long, much of the time goes into reading the audio over the internet, before the AI starts. Curation speed depends on the model: if it doesn\'t fit in your graphics card\'s memory, part of it runs on the CPU and gets much slower. First Steps shows how much each model uses.',
+          resposta: 'On VODs many hours long, much of the time goes into reading the audio over the internet, before the AI starts. Curation speed depends on the model: if it doesn\'t fit in your graphics card\'s memory, part of it runs on the CPU and gets much slower. First Steps shows how much each model uses. Without a graphics card, use the lightest model or see the options outside your PC in the Choosing the AI section.',
         },
         avaliacao: {
           pergunta: 'What do Recommended, To review and Automatic suggestion mean?',
@@ -882,7 +935,7 @@ export default {
         },
         semWebcam: {
           pergunta: 'Do I need a webcam to use this layout?',
-          resposta: 'Yes, it is made for streams with a webcam. At some point in the preview the webcam has to show: pause there, draw the frame around it and save once. After that the app follows it on its own in each scene. With no webcam in the stream, use Podcast (two people talking) or keep Studio Mode off for a simple vertical clip.',
+          resposta: 'Yes, it is made for streams with a webcam. At some point in the preview the webcam has to show: pause there, draw the frame around it and save once. After that the app follows it on its own in each scene. With no webcam in the stream, use Podcast (two people talking) or keep Studio Mode off and choose a simple framing or a template (Templates section).',
         },
         react: {
           pergunta: 'For a react, with people in the video, which tab do I use?',
@@ -899,6 +952,10 @@ export default {
         previa: {
           pergunta: 'Does the preview show what will come out?',
           resposta: 'Yes: the magnifier and the marks over the video use the same analysis as the clip. In scenes without the webcam, the magnifier dims and a sentence tells whether the scene becomes a close-up or content only.',
+        },
+        semRosto: {
+          pergunta: 'I marked another part of the screen in the frame and it does not show in the clip.',
+          resposta: 'The frame is only for the webcam: the app looks for a face in it and, when it finds none, keeps only the content. To show the FPS, the scoreboard or a plain strip above, turn off Studio Mode and use a template. The Templates section shows how.',
         },
       },
     },
@@ -954,7 +1011,7 @@ export default {
       etapas: {
         automatico: {
           titulo: '① Automatic',
-          texto: 'Turn on Studio Mode, choose Podcast and save. At each camera change, the app looks at three frames of the shot and decides by the number and size of the faces. The decision holds for the whole shot, so the framing does not shake.',
+          texto: 'Turn on Studio Mode, choose Podcast and save. At each camera change, the app looks at three frames of the shot and decides by the number and size of the faces. The choice holds for the whole shot, and within it the image follows the face of whoever moves, without shaking.',
         },
         previa: {
           titulo: '② Preview of each shot',
@@ -984,7 +1041,7 @@ export default {
         },
         trechosCurtos: {
           pergunta: 'What about very quick camera changes?',
-          resposta: 'Shots shorter than 1.5 seconds keep the previous framing, so the screen does not flicker.',
+          resposta: 'In a shot shorter than 1.5 seconds, the app only changes the framing when it is sure of what it saw. When in doubt, it keeps the previous one, so the screen does not flicker.',
         },
         legenda: {
           pergunta: 'Where do the subtitles go?',
@@ -1056,7 +1113,7 @@ export default {
         },
         estilo: {
           titulo: '③ Subtitle style and title',
-          texto: 'Pick the font, Classic or Highlight (the spoken word gets bigger), the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. In Title on video, the Title in clips switch turns on a fixed line for the whole clip, in the subtitle font; pick its color and size. Everything is saved right away and applies to the next clips and to Clip Review.',
+          texto: 'Pick the font, Classic or Highlight (the spoken word gets bigger), the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. In Title on video, the Title in clips switch turns on a fixed line for the whole clip; pick its font, style (Plain, Sticker, Box, Torn strip or Black bar), color and size. Everything is saved right away and applies to the next clips and to Clip Review.',
         },
       },
       duvidas: {
@@ -1095,6 +1152,55 @@ export default {
         semLegenda: {
           pergunta: 'I want clips without subtitles.',
           resposta: 'Turn off the Subtitles in clips switch, next to the Subtitle style title. It applies to the next clips and to clips redone in Clip Review; your subtitle choices stay saved for when you turn it back on.',
+        },
+        tarja: {
+          pergunta: 'With the Black bar, how do I choose the highlighted word?',
+          resposta: 'The app highlights the longest word in the title. To change it in a clip, open it in Clip Review and, below the title, click the word you want to highlight.',
+        },
+      },
+    },
+    templates: {
+      menu: 'Templates',
+      imagem: 'Studio Mode off, with Template chosen: the video with the pink frame over a part of the screen, the Screen crop magnifier and the three templates side by side, White frame, Black frame and Blurred background, with the title above and the subtitles below.',
+      resumo: 'A simple way to make the vertical clip, with no webcam and no face detection: the whole video sits in the center, with room for the title above and the subtitles below. If you like, also show a part of the screen, such as the FPS, the minimap or the scoreboard.',
+      etapas: {
+        template: {
+          titulo: '① Choose the template',
+          texto: 'Leave Studio Mode off and, under framing, click Template. Use the arrows next to the phone to go through White frame, Black frame and Blurred background. The phone shows how the clip will look.',
+        },
+        recorte: {
+          titulo: '② If you like, turn on Screen crop',
+          texto: 'Turn on the Screen crop switch and drag the pink frame over the part of the video you want to show. Resize it from the corner. It appears above the video, from start to end of the clip.',
+        },
+        titulo: {
+          titulo: '③ Title and subtitles',
+          texto: 'The title goes in the space above and the subtitles in the space below. For the title to show, turn on Title in clips in Channel Branding, where you also choose its font and style.',
+        },
+      },
+      duvidas: {
+        faixa: {
+          pergunta: 'I want a black strip above the clip. How do I do it?',
+          resposta: 'Use the Black frame template: it leaves a black space above the video and another below it. Do not use the webcam frame for this. In Webcam + Content, the app looks for a face in the frame and, when it finds none, shows only the content.',
+        },
+        fps: {
+          pergunta: 'How do I show the FPS, the chat or the scoreboard?',
+          resposta: 'With Screen crop, here in the templates. The app shows exactly the part you marked, without looking for a face. Choose a part that always stays in the same place in the video, because the frame does not move.',
+        },
+        apagado: {
+          pergunta: 'Why is Screen crop dimmed?',
+          resposta: 'It only works in the templates. Choose Template instead of Fill the screen or Whole video, and check that Studio Mode is off.',
+        },
+        diferenca: {
+          pergunta: 'What is the difference from Whole video?',
+          resposta: 'Both show the video without cropping the sides. The template keeps a place for the title and another for the subtitles, and works with Screen crop.',
+        },
+        corTitulo: {
+          pergunta: 'The title came out in a different color from the one I chose.',
+          resposta: 'On the frames, a Plain title comes out black on white and white on black, so it is easy to read. To keep your color, use another style in Channel Branding or the Blurred background.',
+        },
+        depois: {
+          pergunta: 'Can I change the template of a clip already generated?',
+          resposta: 'Yes. In Clip Review, open the ② Framing tab, turn off Webcam in this clip and choose the template. It applies only to that clip.',
         },
       },
     },
@@ -1186,12 +1292,20 @@ export default {
           pergunta: 'Can I generate other clips while the review renders?',
           resposta: 'Wait for it to finish: the review uses the same processing as the pipeline. When it is done, a notice shows up in the tab and the updated clip is already in the gallery. Closing the editor without applying discards the changes.',
         },
+        naoConcluida: {
+          pergunta: 'The review was not completed. Did I lose my changes?',
+          resposta: 'No. The window reopens with everything you changed, and the message gives the reason. The most common one is that the video is open in another program, such as a player or editor: close it and apply again.',
+        },
+        tituloNaoSai: {
+          pergunta: 'I wrote a title, but it does not show in the clip.',
+          resposta: 'The Title in clips switch starts off. Turn it on in Channel Branding, in Title on video, and apply the review again.',
+        },
       },
     },
     edicao: {
       menu: 'Clip Editing',
       imagem: 'Clip Editing: ① the clip card in the gallery, with the Edit button; ② the editor with the reviewed range at the top, the timeline with a speed ramp, slow replay, zoom and flash, and the effects library beside it; ③ the Apply edits confirmation.',
-      resumo: 'Finish each clip with speed, replay, freeze, impact zoom, shake and transitions. Editing uses the clip as Review left it; when you apply, the app renders only that clip again.',
+      resumo: 'Finish each clip with speed, replay, zoom, transitions, arrows, text and ready-made moments, such as Rage and To Be Continued. Editing uses the clip as Review left it; when you apply, the app renders only that clip again.',
       etapas: {
         abrir: {
           titulo: '① Open the clip',
@@ -1199,7 +1313,7 @@ export default {
         },
         efeitos: {
           titulo: '② Add the effects',
-          texto: 'Pause the video at the spot and pick an effect in the library: speed, speed ramp, remove part, replay (normal or slow), freeze, zoom (at the center or a corner), shake or a transition. The block shows on the timeline: drag its edges to change the start and end, or click it for the options and to delete it.',
+          texto: 'Pause the video at the spot and pick an effect in the library; rest the mouse on a button to read what it does. The block shows on the timeline: drag the whole block to change the moment, drag its edges to change the start and end, or click it for the options and to delete it.',
         },
         aplicar: {
           titulo: '③ Apply',
@@ -1227,6 +1341,14 @@ export default {
           pergunta: 'I edited the clip, but the exported file is still the same.',
           resposta: 'Editing replaces only the video saved in the gallery; exported copies do not change, so nothing is overwritten without you knowing. After applying, select the clip in the gallery and export it again.',
         },
+        ponto: {
+          pergunta: 'How do I point the arrow or the circle at the right place?',
+          resposta: 'Click the Arrow or Circle block on the timeline. The clip\'s vertical screen appears next to the video: click it at the spot you want to highlight.',
+        },
+        musica: {
+          pergunta: 'Does To Be Continued come with music?',
+          resposta: 'No, the app does not include any music. Choose audio of your own in the effect\'s panel: the app finds the song\'s turn and lines it up with the freeze, and you can listen and adjust it. Third-party songs can be detected by the platforms. Without audio, the effect works the same way.',
+        },
       },
     },
     publicar: {
@@ -1250,7 +1372,7 @@ export default {
       duvidas: {
         texto: {
           pergunta: 'Where does the Text to Post come from?',
-          resposta: 'From Ollama, the same one used for curation: it reads what is said in the clip and suggests a title, description and hashtags in the stream\'s language, also using the game terms from the advanced settings. It only runs when you click Suggest, with generation stopped. Everything is editable and saved with the clip; Suggest again replaces the text, and Back to the previous text undoes it. For a clip with almost no speech, write your own.',
+          resposta: 'From the same AI used for curation: it reads what is said in the clip and suggests a title, description and hashtags in the stream\'s language, also using the game terms from the advanced settings. It only runs when you click Suggest, with generation stopped. Everything is editable and saved with the clip; Suggest again replaces the text, and Back to the previous text undoes it. For a clip with almost no speech, write your own.',
         },
         sessao: {
           pergunta: 'Is the login saved? For how long?',

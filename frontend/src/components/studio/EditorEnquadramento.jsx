@@ -442,6 +442,8 @@ export function EditorEnquadramento({
         {/* Linha de baixo com altura fixa nos três tipos. Com o erro do preview no topo do card, ela sai
             (sem vídeo, a dica não ajuda): o erro ocupa a mesma altura, e o vídeo e os celulares não encolhem. */}
         {!semDica && <div className="flex h-10 shrink-0 items-center justify-center">
+          {/* Sem o Estúdio não há dica nesta linha: o atalho para a seção Templates usa o lugar dela. */}
+          {!ativo && <BotaoComoFunciona secao="templates" />}
           {podcast ? (
             // Enquanto a análise dos rostos tem algo a dizer (andamento, erro), ela ocupa o lugar da dica.
             <span className={`text-center text-[11px] ${erroAnalise ? 'text-rose-300' : 'text-slate-400'}`}>
@@ -475,6 +477,7 @@ export function EditorEnquadramento({
         />
       )}
 
+      {!ativo && <BotaoComoFunciona secao="templates" className="self-end" />}
       {!ativo && <SeletorVertical vertical={vertical} fundo={fundo} atualizar={atualizar} />}
       {!ativo && recorteDaTela}
       {!ativo && (

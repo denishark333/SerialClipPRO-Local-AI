@@ -770,7 +770,7 @@ export default {
         },
         topo: {
           titulo: '② O topo',
-          texto: 'À esquerda, a versão e o botão de atualizações, que acende quando sai uma versão nova. À direita, o estado da IA (clicar nele leva a Primeiros Passos), o idioma da interface e as notificações.',
+          texto: 'À esquerda, a versão e o botão de atualizações, que acende quando sai uma versão nova. À direita, o estado da IA (clicar nele leva a Primeiros Passos), o tema (claro, escuro ou o do Windows), o idioma e as notificações.',
         },
         tela: {
           titulo: '③ Tudo numa tela',
@@ -808,10 +808,63 @@ export default {
         },
       },
     },
+    ia: {
+      menu: 'Escolher a IA',
+      imagem: 'O card Modelo de IA da Curadoria, em Primeiros Passos, com as quatro abas: IA local, com os modelos do Ollama; API Key, com os passos para criar e colar a chave; ChatGPT, com o botão Continuar com ChatGPT; e Avançado, com o endereço e o modelo.',
+      resumo: 'A IA local já vem pronta e basta para usar o app inteiro: você só precisa desta seção se quiser trocar. Com um PC mais modesto, ou se já tem acesso a outra IA, dá para usar o Gemini, o Nemotron, o seu plano do ChatGPT ou um endereço próprio. A escolha fica em Primeiros Passos.',
+      etapas: {
+        abrir: {
+          titulo: '① Abra Primeiros Passos',
+          texto: 'Na barra lateral, em Primeiros Passos, veja o card Modelo de IA da Curadoria. Ele tem quatro abas: IA local, API Key, ChatGPT e Avançado. Sem mexer em nada, vale a IA local.',
+        },
+        configurar: {
+          titulo: '② Configure a que preferir',
+          texto: 'IA local: escolha o modelo e clique em Selecionar. API Key: siga os passos da tela para criar a chave no site do serviço e cole aqui. ChatGPT: clique em Continuar com ChatGPT e entre na sua conta, no navegador. O app testa antes de usar.',
+        },
+        conferir: {
+          titulo: '③ Confira qual está em uso',
+          texto: 'A aba aberta e já configurada é a IA em uso, e o topo do app mostra qual é. Quando ela fica fora do PC, um aviso aparece perto do Iniciar Geração. Para voltar, abra a aba IA local.',
+        },
+      },
+      duvidas: {
+        qual: {
+          pergunta: 'Qual eu devo usar?',
+          resposta: 'Comece pela IA local. Se a análise demorar demais no seu PC, o Gemini por API Key é o caminho mais simples. Se você já tem um plano do ChatGPT aceito pela OpenAI para isso, a aba ChatGPT evita criar uma chave. A aba Avançado é para quem já usa programas como o 9Router ou o LM Studio.',
+        },
+        enviado: {
+          pergunta: 'O que sai do meu PC?',
+          resposta: 'Com a IA local, nada do que é falado na live. Com as outras, só texto: as falas transcritas e o que você escreveu em O que procurar e nos termos do jogo. O vídeo e o áudio nunca são enviados, e a transcrição e o render continuam no seu computador.',
+        },
+        oQueE: {
+          pergunta: 'O que é uma API Key?',
+          resposta: 'É um código que o site do serviço cria para você, como uma senha só para programas. Com ela, o app usa aquela IA em seu nome. Não mostre a chave a ninguém. O app a guarda no cofre de senhas do Windows e mostra só os últimos caracteres.',
+        },
+        custo: {
+          pergunta: 'Vou pagar alguma coisa?',
+          resposta: 'O Serial ClipPRO não cobra nada. Cada serviço tem as próprias regras de uso grátis, limites e preços, e elas podem mudar: confira no site dele antes de uma live longa. Se o limite acabar, a geração para com um aviso, sem passar para outra IA sozinha.',
+        },
+        parou: {
+          pergunta: 'A geração parou por causa do limite. Perdi tudo?',
+          resposta: 'Não. Os blocos já analisados ficam guardados. Quando o limite voltar, gere o mesmo vídeo de novo e a análise continua deles.',
+        },
+        nemotron: {
+          pergunta: 'Por que o Nemotron aparece como experimental?',
+          resposta: 'O acesso grátis da NVIDIA é só para testar e avaliar, e não deve receber dados pessoais. Nos nossos testes, ele escolheu menos cortes e chegou a inventar um detalhe num título em português: confira os títulos antes de publicar.',
+        },
+        chatgpt: {
+          pergunta: 'Entrei no ChatGPT, mas não funcionou.',
+          resposta: 'Essa opção é nova e depende de a OpenAI aceitar o seu plano. A mensagem na tela diz o motivo. Se não der certo, use outra aba e conte o que aconteceu em Relatar um problema.',
+        },
+        nuvem: {
+          pergunta: 'O que é o selo "nuvem" num modelo do Ollama?',
+          resposta: 'Esse modelo aparece na lista local, mas roda nos servidores do Ollama. O texto das falas sai do PC, e valem a conta e os limites de lá.',
+        },
+      },
+    },
     curadoria: {
       menu: 'Curadoria',
       imagem: 'Três partes da tela do Pipeline: à esquerda, o carrossel com o modo Híbrido e o painel com um link do YouTube colado; em cima, o Monitoramento com a IA analisando um bloco; embaixo, a galeria com dois cortes marcados, os botões Revisar e Editar em cada card e o botão Exportar Selecionados | Abrir pasta.',
-      resumo: 'O caminho principal do app: você entrega uma VOD ou um vídeo do computador, a IA ouve as falas, escolhe os melhores momentos e o app entrega cortes verticais prontos, com legenda. Tudo roda no seu computador, com o modelo do Ollama que você escolheu em Primeiros Passos.',
+      resumo: 'O caminho principal do app: você entrega uma VOD ou um vídeo do computador, a IA ouve as falas, escolhe os melhores momentos e o app entrega cortes verticais prontos, com legenda. Por padrão, tudo roda no seu computador, com o modelo escolhido em Primeiros Passos. Para usar outra IA, veja a seção Escolher a IA.',
       etapas: {
         link: {
           titulo: '① Link e modo',
@@ -833,7 +886,7 @@ export default {
         },
         demora: {
           pergunta: 'Por que uma VOD longa demora tanto?',
-          resposta: 'Em VODs de muitas horas, boa parte do tempo vai na leitura do áudio pela internet, antes da IA começar. A velocidade da curadoria depende do modelo: se ele não cabe na memória da sua placa, parte roda na CPU e fica bem mais lento. Primeiros Passos mostra quanto cada modelo ocupa.',
+          resposta: 'Em VODs de muitas horas, boa parte do tempo vai na leitura do áudio pela internet, antes da IA começar. A velocidade da curadoria depende do modelo: se ele não cabe na memória da sua placa, parte roda na CPU e fica bem mais lento. Primeiros Passos mostra quanto cada modelo ocupa. Sem placa de vídeo, use o modelo mais leve ou veja as opções fora do PC na seção Escolher a IA.',
         },
         avaliacao: {
           pergunta: 'O que significam Recomendado, Para revisar e Sugestão automática?',
@@ -882,7 +935,7 @@ export default {
         },
         semWebcam: {
           pergunta: 'Preciso de webcam para usar este layout?',
-          resposta: 'Sim, ele foi feito para lives com webcam. Em algum momento do preview a webcam precisa aparecer: pause ali, desenhe o quadro em volta dela e salve uma vez. Depois o app a acompanha sozinho em cada cena. Sem webcam na live, use o Podcast (duas pessoas conversando) ou deixe o Modo Estúdio desligado, para um corte vertical simples.',
+          resposta: 'Sim, ele foi feito para lives com webcam. Em algum momento do preview a webcam precisa aparecer: pause ali, desenhe o quadro em volta dela e salve uma vez. Depois o app a acompanha sozinho em cada cena. Sem webcam na live, use o Podcast (duas pessoas conversando) ou deixe o Modo Estúdio desligado e escolha um enquadramento simples ou um template (seção Templates).',
         },
         react: {
           pergunta: 'Para react, com pessoas no vídeo, qual aba uso?',
@@ -899,6 +952,10 @@ export default {
         previa: {
           pergunta: 'A prévia mostra o que vai sair?',
           resposta: 'Sim: a lupa e as marcações sobre o vídeo usam a mesma análise do corte. Nas cenas sem webcam, a lupa fica apagada e uma frase diz se a cena vira close ou só conteúdo.',
+        },
+        semRosto: {
+          pergunta: 'Marquei outra parte da tela no quadro e ela não aparece no corte.',
+          resposta: 'O quadro é só para a webcam: o app procura um rosto nele e, sem encontrar, deixa só o conteúdo. Para mostrar o FPS, o placar ou uma faixa lisa em cima, desligue o Modo Estúdio e use um template. A seção Templates mostra como.',
         },
       },
     },
@@ -954,7 +1011,7 @@ export default {
       etapas: {
         automatico: {
           titulo: '① Automático',
-          texto: 'Ligue o Modo Estúdio, escolha Podcast e salve. Em cada troca de câmera, o app olha três quadros do plano e decide pelo número e pelo tamanho dos rostos. A decisão vale para o plano inteiro, então o enquadramento não treme.',
+          texto: 'Ligue o Modo Estúdio, escolha Podcast e salve. Em cada troca de câmera, o app olha três quadros do plano e decide pelo número e pelo tamanho dos rostos. A escolha vale para o plano inteiro, e dentro dele a imagem acompanha o rosto de quem se mexe, sem tremer.',
         },
         previa: {
           titulo: '② Prévia de cada plano',
@@ -984,7 +1041,7 @@ export default {
         },
         trechosCurtos: {
           pergunta: 'E as trocas muito rápidas de câmera?',
-          resposta: 'Planos com menos de 1,5 segundo seguem o enquadramento anterior, para a tela não piscar.',
+          resposta: 'Num plano com menos de 1,5 segundo, o app só troca o enquadramento quando tem certeza do que viu. Na dúvida, segue o anterior, para a tela não piscar.',
         },
         legenda: {
           pergunta: 'Onde fica a legenda?',
@@ -1056,7 +1113,7 @@ export default {
         },
         estilo: {
           titulo: '③ Estilo da legenda e título',
-          texto: 'Escolha a fonte, Clássico ou Destaque (a palavra falada fica maior), a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Em Título no vídeo, a chave Título nos cortes liga uma frase fixa durante o corte inteiro, com a fonte da legenda; escolha a cor e o tamanho. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
+          texto: 'Escolha a fonte, Clássico ou Destaque (a palavra falada fica maior), a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Em Título no vídeo, a chave Título nos cortes liga uma frase fixa durante o corte inteiro; escolha a fonte, o estilo (Simples, Adesivo, Caixa, Faixa rasgada ou Tarja preta), a cor e o tamanho. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
         },
       },
       duvidas: {
@@ -1095,6 +1152,55 @@ export default {
         semLegenda: {
           pergunta: 'Quero cortes sem legenda.',
           resposta: 'Desligue a chave Legenda nos cortes, ao lado do título Estilo da legenda. Vale para os próximos cortes e para os refeitos na Revisão de Cortes; suas escolhas de legenda ficam guardadas para quando ligar de novo.',
+        },
+        tarja: {
+          pergunta: 'Na Tarja preta, como escolho a palavra em destaque?',
+          resposta: 'O app destaca a palavra mais longa do título. Para trocar num corte, abra-o na Revisão de Cortes e, abaixo do título, clique na palavra que você quer destacar.',
+        },
+      },
+    },
+    templates: {
+      menu: 'Templates',
+      imagem: 'O Modo Estúdio desligado, com Template escolhido: o vídeo com o quadro rosa sobre uma parte da tela, a lupa do Recorte da tela e os três templates lado a lado, Moldura branca, Moldura preta e Fundo desfocado, com o título em cima e a legenda embaixo.',
+      resumo: 'Um jeito simples de fazer o corte vertical, sem webcam e sem reconhecimento de rosto: o vídeo inteiro fica no centro, com espaço para o título em cima e para a legenda embaixo. Se quiser, mostre também uma parte da tela, como o FPS, o minimapa ou o placar.',
+      etapas: {
+        template: {
+          titulo: '① Escolha o template',
+          texto: 'Deixe o Modo Estúdio desligado e, em enquadramento, clique em Template. Use as setas ao lado do celular para passar entre Moldura branca, Moldura preta e Fundo desfocado. O celular mostra como o corte vai ficar.',
+        },
+        recorte: {
+          titulo: '② Se quiser, ligue o Recorte da tela',
+          texto: 'Ligue a chave Recorte da tela e arraste o quadro rosa até a parte do vídeo que você quer mostrar. Ajuste o tamanho pelo canto. Ela aparece acima do vídeo, do começo ao fim do corte.',
+        },
+        titulo: {
+          titulo: '③ Título e legenda',
+          texto: 'O título fica no espaço de cima e a legenda no de baixo. Para o título aparecer, ligue Título nos cortes na Marca do Canal, onde também ficam a fonte e o estilo dele.',
+        },
+      },
+      duvidas: {
+        faixa: {
+          pergunta: 'Quero uma faixa preta em cima do corte. Como faço?',
+          resposta: 'Use o template Moldura preta: ele deixa um espaço preto em cima e outro embaixo do vídeo. Não use o quadro da webcam para isso. Na Webcam + Conteúdo, o app procura um rosto no quadro e, sem encontrar, mostra só o conteúdo.',
+        },
+        fps: {
+          pergunta: 'Como mostro o FPS, o chat ou o placar?',
+          resposta: 'Com o Recorte da tela, aqui nos templates. O app mostra exatamente a parte que você marcou, sem procurar rosto. Escolha uma parte que fique sempre no mesmo lugar do vídeo, porque o quadro não se move.',
+        },
+        apagado: {
+          pergunta: 'Por que o Recorte da tela está apagado?',
+          resposta: 'Ele só funciona nos templates. Escolha Template em vez de Preencher a tela ou Vídeo inteiro e confira se o Modo Estúdio está desligado.',
+        },
+        diferenca: {
+          pergunta: 'Qual é a diferença para o Vídeo inteiro?',
+          resposta: 'Os dois mostram o vídeo sem cortar as laterais. O template reserva um lugar para o título e outro para a legenda, e aceita o Recorte da tela.',
+        },
+        corTitulo: {
+          pergunta: 'O título saiu numa cor diferente da que escolhi.',
+          resposta: 'Nas molduras, o título no estilo Simples sai preto no branco e branco no preto, para dar leitura. Para manter a sua cor, use outro estilo na Marca do Canal ou o Fundo desfocado.',
+        },
+        depois: {
+          pergunta: 'Posso mudar o template de um corte já gerado?',
+          resposta: 'Pode. Na Revisão de Cortes, abra a aba ② Enquadramento, desligue Webcam neste corte e escolha o template. Vale só para aquele corte.',
         },
       },
     },
@@ -1186,12 +1292,20 @@ export default {
           pergunta: 'Posso gerar outros cortes enquanto a revisão renderiza?',
           resposta: 'Espere terminar: a revisão usa o mesmo processamento do pipeline. Ao concluir, o aviso aparece na aba e o corte atualizado já está na galeria. Fechar o editor sem aplicar descarta as alterações.',
         },
+        naoConcluida: {
+          pergunta: 'A revisão não foi concluída. Perdi as alterações?',
+          resposta: 'Não. A janela reabre com tudo o que você mudou, e a mensagem diz o motivo. O mais comum é o vídeo estar aberto em outro programa, como um player ou editor: feche-o e aplique de novo.',
+        },
+        tituloNaoSai: {
+          pergunta: 'Escrevi um título, mas ele não aparece no corte.',
+          resposta: 'A chave Título nos cortes vem desligada. Ligue-a na Marca do Canal, em Título no vídeo, e aplique a revisão de novo.',
+        },
       },
     },
     edicao: {
       menu: 'Edição de Cortes',
       imagem: 'Edição de Cortes: ① o card do corte na galeria, com o botão Editar; ② o editor com o intervalo revisado no topo, a linha do tempo com rampa, replay lento, zoom e flash, e a biblioteca de efeitos ao lado; ③ a confirmação de Aplicar edição.',
-      resumo: 'Dê o acabamento em cada corte com velocidade, replay, congelar, zoom de impacto, tremor e transições. A edição usa o corte como a Revisão deixou; ao aplicar, o app gera de novo só esse corte.',
+      resumo: 'Dê o acabamento em cada corte com velocidade, replay, zoom, transições, setas, textos e momentos prontos, como a Raiva e o To Be Continued. A edição usa o corte como a Revisão deixou; ao aplicar, o app gera de novo só esse corte.',
       etapas: {
         abrir: {
           titulo: '① Abra o corte',
@@ -1199,7 +1313,7 @@ export default {
         },
         efeitos: {
           titulo: '② Coloque os efeitos',
-          texto: 'Pare o vídeo no ponto e escolha um efeito na biblioteca: velocidade, rampa de velocidade, remover pedaço, replay (normal ou lento), congelar, zoom (no centro ou num canto), tremor ou uma transição. O bloco aparece na linha do tempo: arraste as bordas para mudar o começo e o fim, ou clique nele para as opções e para excluir.',
+          texto: 'Pare o vídeo no ponto e escolha um efeito na biblioteca; pare o mouse sobre o botão para ler o que ele faz. O bloco aparece na linha do tempo: arraste o bloco inteiro para mudar o momento, arraste as bordas para mudar o começo e o fim, ou clique nele para as opções e para excluir.',
         },
         aplicar: {
           titulo: '③ Aplicar',
@@ -1227,6 +1341,14 @@ export default {
           pergunta: 'Editei o corte, mas o arquivo exportado continua igual.',
           resposta: 'A edição troca só o vídeo salvo na galeria; as cópias exportadas não mudam, para nada ser sobrescrito sem você saber. Depois de aplicar, selecione o corte na galeria e exporte de novo.',
         },
+        ponto: {
+          pergunta: 'Como aponto a seta ou o círculo para o lugar certo?',
+          resposta: 'Clique no bloco da Seta ou do Círculo na linha do tempo. A tela vertical do corte aparece ao lado do vídeo: clique nela no ponto que você quer destacar.',
+        },
+        musica: {
+          pergunta: 'O To Be Continued vem com música?',
+          resposta: 'Não, o app não traz nenhuma música. Escolha um áudio seu no painel do efeito: o app encontra a virada da música e a encaixa no congelamento, e você pode ouvir e ajustar. Músicas de terceiros podem ser detectadas pelas plataformas. Sem áudio, o efeito funciona do mesmo jeito.',
+        },
       },
     },
     publicar: {
@@ -1250,7 +1372,7 @@ export default {
       duvidas: {
         texto: {
           pergunta: 'De onde vem o Texto para publicar?',
-          resposta: 'Do Ollama, o mesmo da curadoria: ele lê a fala do corte e sugere título, descrição e hashtags no idioma da live, usando também os termos do jogo das configurações avançadas. Só roda quando você clica em Sugerir, com a geração parada. Tudo é editável e fica salvo com o corte; Sugerir de novo troca o texto, e Voltar ao texto anterior desfaz. Num corte quase sem fala, escreva o seu.',
+          resposta: 'Da mesma IA da curadoria: ela lê a fala do corte e sugere título, descrição e hashtags no idioma da live, usando também os termos do jogo das configurações avançadas. Só roda quando você clica em Sugerir, com a geração parada. Tudo é editável e fica salvo com o corte; Sugerir de novo troca o texto, e Voltar ao texto anterior desfaz. Num corte quase sem fala, escreva o seu.',
         },
         sessao: {
           pergunta: 'O login fica salvo? Por quanto tempo?',

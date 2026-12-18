@@ -17,6 +17,17 @@ const SECOES = [
     duvidas: ['etapas', 'antiga', 'lembra', 'hardware', 'diagnostico', 'novidades', 'telaPequena'],
   },
   {
+    // Opcional: a IA local já vem pronta. Antes da Curadoria, porque se escolhe antes de gerar.
+    id: 'ia',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'abrir', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'configurar', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'conferir', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
+    ],
+    duvidas: ['qual', 'enviado', 'oQueE', 'custo', 'parou', 'nemotron', 'chatgpt', 'nuvem'],
+  },
+  {
     id: 'curadoria',
     grupo: 'comecar',
     etapas: [
@@ -46,7 +57,18 @@ const SECOES = [
       { chave: 'posicao', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'estilo', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['coberta', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar'],
+    duvidas: ['coberta', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar', 'tarja'],
+  },
+  {
+    // O corte vertical sem o Modo Estúdio; por isso fica fora do grupo dele.
+    id: 'templates',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'template', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'recorte', cor: 'text-pink-300 border-pink-400/40 bg-caixa-rosa' },
+      { chave: 'titulo', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+    ],
+    duvidas: ['faixa', 'fps', 'apagado', 'diferenca', 'corTitulo', 'depois'],
   },
   {
     id: 'webcam',
@@ -56,7 +78,7 @@ const SECOES = [
       { chave: 'automatico', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'reencontro', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['semWebcam', 'formato', 'deLado', 'react', 'jogo', 'telaCheia', 'previa'],
+    duvidas: ['semWebcam', 'semRosto', 'formato', 'deLado', 'react', 'jogo', 'telaCheia', 'previa'],
   },
   {
     // Logo depois da Webcam + Conteúdo: o mesmo layout, com o conteúdo seguindo as pessoas do vídeo.
@@ -98,7 +120,7 @@ const SECOES = [
       { chave: 'enquadramento', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'aplicar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['exportado', 'semBase', 'tempos', 'limites', 'titulo', 'espera'],
+    duvidas: ['exportado', 'semBase', 'tempos', 'limites', 'titulo', 'tituloNaoSai', 'naoConcluida', 'espera'],
   },
   {
     // Edição de Cortes: os efeitos, sobre o corte como a Revisão deixou.
@@ -109,7 +131,7 @@ const SECOES = [
       { chave: 'efeitos', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'aplicar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['ordem', 'intervalo', 'previa', 'emendas', 'exportado'],
+    duvidas: ['ordem', 'ponto', 'musica', 'intervalo', 'previa', 'emendas', 'exportado'],
   },
   {
     id: 'publicar',

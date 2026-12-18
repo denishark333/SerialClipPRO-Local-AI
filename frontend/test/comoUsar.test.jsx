@@ -32,4 +32,19 @@ describe('GuideTab', () => {
     const botoes = screen.getAllByRole('button').map(botao => botao.textContent);
     expect(botoes.indexOf('Meus trechos')).toBe(botoes.indexOf('Curadoria') + 1);
   });
+
+  it.each([['ia', 'O que sai do meu PC?'], ['templates', 'Quero uma faixa preta em cima do corte. Como faço?']])('a seção %s abre pelo botão dela, com as etapas e as dúvidas', (id, pergunta) => {
+    renderizar(<GuideTab secao={{ id }} />);
+    expect(screen.getByText(pergunta)).toBeTruthy();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('nenhuma seção fica com texto faltando', () => {
+    const { container } = renderizar(<GuideTab />);
+    const secoes = [...container.querySelectorAll('nav button')].map(botao => botao.textContent);
+    for (const nome of secoes) {
+      fireEvent.click(screen.getByRole('button', { name: nome }));
+      expect(container.textContent).not.toMatch(/guia\.[a-z]+\./i);
+    }
+  });
 });

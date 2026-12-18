@@ -8,6 +8,7 @@ import { IaPorChave } from './IaPorChave';
 import { IaPorConta } from './IaPorConta';
 import { EnderecoProprio, PROPRIO } from './EnderecoProprio';
 import { CHIP, LinhaModelo } from './LinhaModelo';
+import { BotaoComoFunciona } from '../studio/LupaWebcam';
 
 // Os dois cartões do topo seguem o mesmo molde: título, ações e notas retráteis.
 const CARTAO = 'bg-card border border-linha p-5 rounded-xl text-sm flex flex-col gap-3';
@@ -156,6 +157,7 @@ function ModelCard() {
     <div className={CARTAO}>
       <div className="flex min-h-9 items-center gap-2">
         <h3 className="mr-auto text-base font-bold text-slate-200">{t('passos.modeloTitulo')}</h3>
+        <BotaoComoFunciona secao="ia" className="shrink-0" />
         {aba === 'local' && <><button disabled={!info || salvando || semMudanca} onClick={salvar}
           className="h-9 rounded-lg bg-purple-700 px-4 font-semibold hover:bg-purple-600 disabled:opacity-50 disabled:hover:bg-purple-700">
           {salvando ? t('passos.salvando') : !info || semMudanca ? t('passos.selecionado') : t('passos.selecionar')}
