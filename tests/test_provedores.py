@@ -288,6 +288,22 @@ class EscolhaTests(unittest.TestCase):
             self.assertIs(ia.cliente(timeout=180), ollama.return_value)
         ollama.assert_called_once_with(timeout=180)
 
+    def test_limite_do_bloco_e_maior_so_na_ia_do_pc(self):
+        casos = (({'modelo': 'gemma4:12b'}, 540), ({'modelo': 'nemotron-3-ultra:cloud'}, 180),
+                 ({'modelo': 'gemma4:12b', 'provedor': 'gemini'}, 180), ({'modelo': 'gemma4:12b', 'provedor': 'chatgpt'}, 180))
+        for config, esperado in casos:
+            with self.subTest(**config):
+                ia.salvar(ia.ConfigIA(**config))
+                with patch.object(curation.ia, 'cliente', side_effect=RuntimeError('parar')) as cliente:
+                    with self.assertRaisesRegex(RuntimeError, 'parar'):
+                        self.analisar()
+                cliente.assert_called_once_with(timeout=esperado)
+
+    def test_bloco_que_esgota_o_limite_nao_e_repetido(self):
+        import httpx
+        self.assertFalse(curation.falha_passageira(httpx.ReadTimeout('lento')))
+        self.assertTrue(curation.falha_passageira(httpx.ConnectTimeout('fora do ar')))
+
     def test_provedor_desconhecido_volta_para_a_ia_local_sem_perder_o_modelo(self):
         self.arquivo.write_text('{"modelo": "gemma4:12b", "provedor": "do-futuro"}', encoding='utf-8')
         self.assertEqual((ia.carregar().provedor, ia.modelo()), ('ollama', 'gemma4:12b'))

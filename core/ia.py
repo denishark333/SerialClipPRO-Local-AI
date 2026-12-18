@@ -156,6 +156,16 @@ def identificador():
     return nome if config.provedor == LOCAL else f"{config.provedor}:{nome}"
 
 
+#: Quanto esperar (s) pela avaliação de um bloco. No PC o limite é maior: sem placa de vídeo, um bloco
+#: longo levou cerca de 2 minutos num processador rápido, e um mais antigo demora bem mais.
+LIMITE_DO_BLOCO_LOCAL, LIMITE_DO_BLOCO_SERVICO = 540, 180
+
+
+def limite_do_bloco():
+    no_pc = carregar().provedor == LOCAL and not em_nuvem(modelo())
+    return LIMITE_DO_BLOCO_LOCAL if no_pc else LIMITE_DO_BLOCO_SERVICO
+
+
 def cliente(timeout, **opcoes_ollama):
     """Cliente da IA em uso: o do Ollama ou o do serviço por API Key, com o mesmo ``chat``."""
     provedor = carregar().provedor

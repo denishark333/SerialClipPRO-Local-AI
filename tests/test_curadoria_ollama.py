@@ -63,12 +63,14 @@ class ConversarTests(unittest.TestCase):
     def test_quais_falhas_sao_passageiras(self):
         pedido = httpx.Request('POST', 'http://127.0.0.1:11434/api/chat')
         passageiras = [ollama.ResponseError('x', 500), ollama.ResponseError('x', 503), ConnectionError('recusou'),
-                       httpx.ReadTimeout('demorou', request=pedido),
+                       httpx.ConnectTimeout('fora do ar', request=pedido),
                        httpx.RemoteProtocolError('Server disconnected', request=pedido)]
         definitivas = [ollama.ResponseError('x', 404), ollama.ResponseError('x', 400), ValueError('json'),
                        KeyError('message')]
         self.assertTrue(all(curation.falha_passageira(e) for e in passageiras))
         self.assertFalse(any(curation.falha_passageira(e) for e in definitivas))
+        # Esgotou o limite do bloco: repetir no mesmo PC levaria o mesmo tempo.
+        self.assertFalse(curation.falha_passageira(httpx.ReadTimeout('demorou', request=pedido)))
 
     def test_cancelar_durante_a_resposta_vale_na_hora(self):
         execucao = Execucao()

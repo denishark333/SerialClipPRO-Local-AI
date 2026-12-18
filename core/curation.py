@@ -38,6 +38,9 @@ def falha_passageira(erro):
     import httpx
     if isinstance(erro, ErroProvedor):
         return erro.passageira
+    # Esgotou o limite do bloco: no mesmo PC, repetir levaria o mesmo tempo. Segue para o próximo.
+    if isinstance(erro, httpx.ReadTimeout):
+        return False
     if isinstance(erro, ollama.ResponseError):
         return getattr(erro, 'status_code', -1) in (500, 502, 503, 504)
     return isinstance(erro, (ConnectionError, httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError))
@@ -485,7 +488,7 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
                  "prompt_id": prompts.marca(prompt),
                  "abertura_ignorada": limite_inicio, "duracao": duracao, "janelas": [], "candidatos": [], "selecionados": []}
     sugestoes = []
-    cliente = ia.cliente(timeout=180)
+    cliente = ia.cliente(timeout=ia.limite_do_bloco())
     falhas_consecutivas = 0
     for indice, janela in enumerate(janelas):
         execucao.verificar()
