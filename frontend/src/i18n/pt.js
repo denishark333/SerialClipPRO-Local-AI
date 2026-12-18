@@ -445,7 +445,7 @@ export default {
     cenaConteudo: 'Nesta cena: só conteúdo',
     cenaWebcamDica: 'Nesta cena: webcam + conteúdo, com o quadro salvo.',
     cenaCloseDica: 'Nesta cena a câmera está em tela cheia: o corte vira um close vertical no rosto.',
-    cenaConteudoDica: 'Nesta cena a webcam não aparece: o corte fica só com o conteúdo, no vertical inteiro.',
+    cenaConteudoDica: 'Sem rosto no quadro: fica só o conteúdo. Para mostrar FPS ou placar, desligue a webcam (Modo Estúdio) e use Template com Recorte da tela.',
     altZoom: 'Zoom do enquadramento',
     larguraWebcam: 'Largura da webcam: {valor}%',
     posicaoConteudo: 'Posição do conteúdo: {lado} ({valor}%)',

@@ -445,7 +445,7 @@ export default {
     cenaConteudo: 'This scene: content only',
     cenaWebcamDica: 'In this scene: webcam + content, with the saved frame.',
     cenaCloseDica: 'In this scene the camera is full screen: the clip becomes a vertical close-up on the face.',
-    cenaConteudoDica: 'In this scene the webcam does not show: the clip keeps only the content, filling the vertical frame.',
+    cenaConteudoDica: 'No face in the frame: content only. To show FPS or a scoreboard, turn off the webcam (Studio Mode) and use Template with Screen crop.',
     altZoom: 'Framing zoom',
     larguraWebcam: 'Webcam width: {valor}%',
     posicaoConteudo: 'Content position: {lado} ({valor}%)',
