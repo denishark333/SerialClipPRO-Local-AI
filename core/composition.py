@@ -176,6 +176,24 @@ def quadros_do_plano(config, perfil, enquadramento, largura, altura):
                    else retangulo(area_lado(config, lado), largura, altura)) for lado in ('esquerda', 'direita')}
 
 
+def expressao_do_caminho(caminho):
+    """cx(t) da caixa que acompanha o rosto: retas entre os pontos ``[(t, cx), ...]``, numa soma sem
+    aninhar (o filtro cresce em linha reta com os pontos). ``t`` é o tempo do trecho, que começa em 0."""
+    (_, inicial), *resto = caminho
+    termos, (antes_t, antes_v) = [f'{inicial:.4f}'], caminho[0]
+    for instante, valor in resto:
+        if abs(valor - antes_v) > 1e-5:
+            termos.append(f'{valor - antes_v:+.4f}*clip((t-{antes_t:.3f})/{max(instante - antes_t, .001):.3f}\\,0\\,1)')
+        antes_t, antes_v = instante, valor
+    return ''.join(termos)
+
+
+def _x_da_metade(lado, caminho, w, largura):
+    """x (expressão do crop) da metade que acompanha o rosto: o centro segue o caminho, sempre na sua metade."""
+    minimo, maximo = (round(v / 100 * largura) for v in LIMITES_LADO[lado])
+    return f'max({minimo}\\,min({maximo - w}\\,iw*({expressao_do_caminho(caminho)})-{w / 2:.1f}))'
+
+
 def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo='', enquadramento=None):
     """Perfil 1: os dois lados empilhados, cada um numa metade 1080 x 960, no rosto quando houver."""
     ordem = ('direita', 'esquerda') if config.get('podcast_direita_em_cima') else ('esquerda', 'direita')
@@ -183,6 +201,9 @@ def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo='', enquad
     quadros = quadros_do_plano(config, 'dividido', enquadramento, largura, altura)
     for indice, (lado, rotulo) in enumerate(zip(ordem, ('cima', 'baixo'), strict=True)):
         w, h, x, y = quadros[lado]
+        caminho = ((enquadramento or {}).get('caminho') or {}).get(lado)
+        if caminho:
+            x = _x_da_metade(lado, caminho, w, largura)
         partes.append(f'[{prefixo}p{indice}]crop={w}:{h}:{x}:{y},'
                       f'scale=1080:{ALTURA_PODCAST}:force_original_aspect_ratio=increase,'
                       f'crop=1080:{ALTURA_PODCAST},setsar=1[{prefixo}{rotulo}]')
@@ -193,7 +214,9 @@ def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo='', enquad
 def _cadeia_vertical(config, entrada, saida, enquadramento=None):
     """Perfil 2 (e modo normal): um corte vertical único, centrado no rosto ou na posição escolhida."""
     rosto = (enquadramento or {}).get('rosto')
-    x = f"max(0\\,min(iw-ow\\,iw*{rosto['cx']:.4f}-ow/2))" if rosto else posicao_x(config)
+    caminho = (enquadramento or {}).get('caminho')
+    x = (f"max(0\\,min(iw-ow\\,iw*({expressao_do_caminho(caminho)})-ow/2))" if rosto and caminho
+         else f"max(0\\,min(iw-ow\\,iw*{rosto['cx']:.4f}-ow/2))" if rosto else posicao_x(config))
     return (f'[{entrada}]scale=1080:1920:force_original_aspect_ratio=increase,'
             f'crop=1080:1920:{x}:(ih-oh)/2,setsar=1[{saida}]')
 

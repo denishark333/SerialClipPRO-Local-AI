@@ -143,12 +143,13 @@ class PlanosTests(TestCase):
 class HerancaTests(TestCase):
     """Planos sem rosto ou curtos seguem o anterior (no começo, o primeiro decidido)."""
 
-    def segmentos(self, trocas, rostos_por_plano):
+    def segmentos(self, trocas, rostos_por_plano, duvida=None):
         duracao = 30.0
         limites = [0.0, *trocas, duracao]
 
         def detectar(imagem):
-            return rostos_por_plano[int(imagem[0, 0, 0])]
+            rostos = rostos_por_plano[int(imagem[0, 0, 0])]
+            return next(duvida) if rostos is None else rostos
 
         def quadro(video, instante, executar, largura, altura):
             indice = next(i for i in range(len(limites) - 1) if instante < limites[i + 1])
@@ -160,10 +161,18 @@ class HerancaTests(TestCase):
             return planos.segmentos(config, 'video.mp4', duracao, rodar)
 
     def test_sem_rosto_segue_o_anterior_e_curto_nao_pisca(self):
-        # close | aberto 1 s (curto) | close | sem rosto | aberto
-        segmentos = self.segmentos([10, 11, 20, 24], [[GRANDE], [ESQ, DIR], [GRANDE], [], [ESQ, DIR]])
+        # close | aberto 1 s (curto, amostras em dúvida) | close | sem rosto | aberto
+        duvida = iter([[ESQ, DIR], [GRANDE], [ESQ, DIR]])
+        segmentos = self.segmentos([10, 11, 20, 24], [[GRANDE], None, [GRANDE], [], [ESQ, DIR]], duvida)
         self.assertEqual([(s[0], s[1], s[2]) for s in segmentos],
                          [(0, 11, 'centralizado'), (11, 24, 'centralizado'), (24, 30, 'dividido')])
+
+    def test_plano_curto_com_as_amostras_de_acordo_fica_com_o_seu_perfil(self):
+        # O close curto que volta depois da mesa não herda a tela dividida (dois closes cortados ao meio).
+        segmentos = self.segmentos([10, 11.2, 12.4], [[ESQ, DIR], [GRANDE], [GRANDE], [ESQ, DIR]])
+        self.assertEqual([(s[0], s[1], s[2]) for s in segmentos],
+                         [(0, 10, 'dividido'), (10, 11.2, 'centralizado'), (11.2, 12.4, 'centralizado'),
+                          (12.4, 30, 'dividido')])
 
     def test_comeco_sem_rosto_usa_o_primeiro_decidido(self):
         segmentos = self.segmentos([5], [[], [ESQ, DIR]])

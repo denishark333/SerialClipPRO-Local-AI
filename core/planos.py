@@ -23,7 +23,9 @@ AMOSTRAS = (.25, .5, .75)
 LARGURA_DETECCAO = 1280
 #: Um rosto sozinho com pelo menos essa largura (fração da tela) é close; menor, é plano aberto.
 ROSTO_CLOSE = .07
-#: Trechos mais curtos que isso (s) seguem o perfil vizinho: a tela dividida não "pisca".
+#: Trechos mais curtos que isso (s), quando as amostras discordam, seguem o perfil vizinho: a tela
+#: dividida não "pisca" por um erro do detector. Plano curto com as três amostras de acordo é uma
+#: troca de câmera de verdade e fica com o seu perfil: herdar o vizinho cortava um close ao meio.
 TRECHO_MINIMO = 1.5
 
 
@@ -149,23 +151,34 @@ def amostrar(video, duracao, executar, largura, altura, regiao=None, memo=None, 
 
 
 def analisar(video, duracao, executar, largura, altura):
-    """Planos do vídeo com perfil e enquadramento pelos rostos, ou None sem nenhum rosto."""
-    return decidir_planos(amostrar(video, duracao, executar, largura, altura))
+    """Planos do vídeo com perfil e enquadramento pelos rostos, ou None sem nenhum rosto.
+
+    No render a caixa ainda acompanha o rosto dentro de cada plano (``core.acompanhamento``).
+    """
+    from core import acompanhamento
+    cenas = amostrar(video, duracao, executar, largura, altura)
+    resultado = decidir_planos(cenas)
+    if resultado:
+        resultado = acompanhamento.acompanhar(resultado, [inicio for inicio, _, _ in cenas[1:]],
+                                              video, executar, largura, altura)
+    return resultado
 
 
 def decidir_planos(cenas):
     """Perfil e enquadramento de cada plano a partir das amostras (de ``amostrar``), ou None sem rosto."""
-    planos = [[inicio, fim, decidir(amostras)] for inicio, fim, amostras in cenas]
-    if not any(decisao for _, _, decisao in planos):
+    planos = [[inicio, fim, decidir(amostras), len({len(a) for a in amostras}) == 1] for inicio, fim, amostras in cenas]
+    if not any(plano[2] for plano in planos):
         return None
-    # Plano sem rosto (pessoa de costas, só a mesa) ou curto demais segue o anterior; no começo, o primeiro decidido.
-    anterior = next(decisao for _, _, decisao in planos if decisao)
+    # Plano sem rosto (pessoa de costas, só a mesa), ou curto com as amostras em dúvida, segue o
+    # anterior; no começo, o primeiro decidido.
+    anterior = next(plano[2] for plano in planos if plano[2])
     for plano in planos:
-        if plano[2] is None or plano[1] - plano[0] < TRECHO_MINIMO:
+        inicio, fim, decisao, firme = plano
+        if decisao is None or (fim - inicio < TRECHO_MINIMO and not firme):
             plano[2] = anterior
         anterior = plano[2]
     resultado = []
-    for inicio, fim, (perfil, enquadramento) in planos:
+    for inicio, fim, (perfil, enquadramento), _ in planos:
         if resultado and resultado[-1][3] is enquadramento:
             resultado[-1] = (resultado[-1][0], fim, perfil, enquadramento)
         else:
