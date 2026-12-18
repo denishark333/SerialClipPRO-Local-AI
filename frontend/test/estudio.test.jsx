@@ -2,6 +2,8 @@
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { EditorEnquadramento } from '../src/components/studio/EditorEnquadramento';
+import { ENQUADRAMENTO_PADRAO } from '../src/components/studio/enquadramento';
 import { StudioCropper } from '../src/components/studio/StudioCropper';
 import { CelularVertical } from '../src/components/studio/VideoInteiro';
 import { renderizar } from './telas';
@@ -35,6 +37,7 @@ const salvar = () => screen.getByRole('button', { name: /SALVAR POSIÇÃO DO QUA
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -106,6 +109,36 @@ describe('Pipeline: Modo Estúdio', () => {
     expect(salvos[0]).toMatchObject({ modo_estudio_ativo: false, enquadramento_vertical: 'template', template_vertical: 'moldura_branca' });
   });
 
+  it('a chave do recorte só vale no Template; ligada, mostra a lupa, o quadro no vídeo e a montagem', () => {
+    // O jsdom não toca vídeo nem sabe o tamanho dele.
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(1920);
+    vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(1080);
+    const mudancas = [];
+    function Editor({ inicial }) {
+      const [valor, setValor] = useState({ ...ENQUADRAMENTO_PADRAO, ...inicial });
+      return <EditorEnquadramento value={valor} onChange={novo => { mudancas.push(novo); setValor(novo); }} isVideo mediaUrl="/v.mp4" />;
+    }
+    const { container } = renderizar(<Editor inicial={{ vertical: 'inteiro' }} />);
+    const recorte = () => screen.getByRole('switch', { name: 'Recorte da tela' });
+    expect(recorte().disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Template' }));
+    fireEvent.loadedMetadata(container.querySelector('video[src="/v.mp4"].object-contain'));
+    expect(recorte().disabled).toBe(false);
+    expect(screen.queryByTestId('lupa-recorte')).toBeNull();
+    expect(screen.queryByTestId('quadro-recorte')).toBeNull();
+    fireEvent.click(recorte());
+    expect(screen.getByTestId('lupa-recorte')).toBeTruthy();
+    expect(screen.getByTestId('recorte-no-template')).toBeTruthy();
+    const quadro = screen.getByTestId('quadro-recorte');
+    quadro.parentElement.getBoundingClientRect = () => ({ width: 1000, height: 500 });
+    fireEvent.mouseDown(quadro, { clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(window, { clientX: 100, clientY: 50 });
+    fireEvent.mouseUp(window);
+    expect(mudancas.at(-1).recorte).toEqual({ x: 12, y: 12, width: 25, height: 25 });
+    expect(mudancas.at(-1).webcam).toEqual(ENQUADRAMENTO_PADRAO.webcam);
+  });
+
   it('o celular fica nos três modos; as setas, apagadas fora do template, passam entre os templates', () => {
     function Celular() {
       const [valor, setValor] = useState({ vertical: 'preencher', template: 'moldura_branca' });
@@ -129,9 +162,11 @@ describe('Pipeline: Modo Estúdio', () => {
     expect(nome()).toBe('Moldura preta');
     expect(screen.getByTestId('montagem-template').style.background).toBe('rgb(0, 0, 0)');
     fireEvent.click(proximo());
+    expect(nome()).toBe('Fundo desfocado');
+    fireEvent.click(proximo());
     expect(nome()).toBe('Moldura branca');
     fireEvent.click(screen.getByRole('button', { name: 'Template anterior' }));
-    expect(nome()).toBe('Moldura preta');
+    expect(nome()).toBe('Fundo desfocado');
   });
 
   it('no Compacto (horizontal), a mesma escolha aparece ao lado do vídeo', async () => {

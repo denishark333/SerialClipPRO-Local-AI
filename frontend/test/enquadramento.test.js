@@ -63,6 +63,15 @@ describe('config do backend e estado do editor', () => {
       .toMatchObject({ vertical: 'template', template: 'moldura_branca' });
   });
 
+  it('o recorte da tela vai e volta; uma área fora do vídeo volta ao padrão', () => {
+    const recorte = { x: 2, y: 3, width: 15, height: 40 };
+    const config = enquadramentoParaConfig({ ...editor, recorteAtivo: true, recorte });
+    expect(config).toMatchObject({ recorte_ativo: true, crop_recorte: { x: 2, y: 3, w: 15, h: 40 } });
+    expect(configParaEnquadramento(config)).toMatchObject({ recorteAtivo: true, recorte });
+    expect(enquadramentoParaConfig(editor).recorte_ativo).toBe(false);
+    expect(configParaEnquadramento({ crop_recorte: { x: 90, y: 0, w: 20, h: 10 } }).recorte).toEqual(ENQUADRAMENTO_PADRAO.recorte);
+  });
+
   it('sem config, o padrão (com o estúdio desligado)', () => {
     expect(configParaEnquadramento(null)).toEqual({ ...ENQUADRAMENTO_PADRAO, ativo: false });
   });

@@ -5,12 +5,39 @@ import { CORES_QUADRO } from './enquadramento';
 
 const posicao = (box) => ({ left: `${box.x}%`, top: `${box.y}%`, width: `${box.width}%`, height: `${box.height}%` });
 
+// Quadro de formato livre desenhado pelo usuário (a webcam ou o recorte da tela): arrastar move, a alça
+// redimensiona.
+function QuadroLivre({ box, chave, rotulo, dica, iniciarArraste, boxRef }) {
+  return (
+    <div
+      ref={boxRef}
+      data-testid={`quadro-${chave}`}
+      onMouseDown={(e) => iniciarArraste(e, 'drag', chave)}
+      style={posicao(box)}
+      className="absolute border border-pink-400/80 bg-pink-500/5 rounded-xl cursor-move flex items-center justify-center z-10 box-border will-change-[left,top,width,height]"
+    >
+      <div className="box-content bg-black/20 px-2 py-0.5 rounded pointer-events-none flex items-center gap-1 opacity-60">
+        <span className="w-2 h-2 rounded-full bg-gradient-to-r from-pink-400 to-rose-400 animate-pulse shrink-0 shadow-[0_0_8px_#ec4899]"></span>
+        <span className="text-[10px] font-mono text-pink-200 font-bold tracking-wide truncate">{rotulo}</span>
+      </div>
+
+      <div
+        onMouseDown={(e) => iniciarArraste(e, 'resize', chave)}
+        className="absolute bottom-0 right-0 w-7 h-7 max-w-1/2 max-h-1/2 bg-gradient-to-br from-pink-400 to-rose-600 rounded-tl-md cursor-se-resize hover:brightness-125 transition flex items-center justify-center shadow-md"
+        title={dica}
+      >
+        <div className="w-1.5 h-1.5 bg-black/60 rounded-full"></div>
+      </div>
+    </div>
+  );
+}
+
 // Tudo o que fica por cima do vídeo do editor: a moldura do corte vertical, os quadros do plano
 // atual do Podcast (só para ver) ou as áreas arrastáveis da tela dividida, e na Webcam + conteúdo
 // o quadro da webcam, a webcam reencontrada e as cenas sem webcam.
 export function QuadrosNoVideo({
   moldura, onArrastarMoldura, quadrosPlano, nomeQuadro, areasPodcast, rotuloLado, iniciarArraste,
-  webcamMovida, onUsarWebcamMovida, cenaSemWebcam, webcamBox, boxRef,
+  webcamMovida, onUsarWebcamMovida, cenaSemWebcam, webcamBox, boxRef, recorteBox,
 }) {
   const { t } = useI18n();
   return (
@@ -83,28 +110,8 @@ export function QuadrosNoVideo({
         <span className="absolute left-1/2 bottom-2 -translate-x-1/2 z-10 rounded bg-black/70 px-2 py-0.5 text-[10px] font-mono font-bold text-fuchsia-200 pointer-events-none">{t('estudio.cenaConteudo')}</span>
       )}
 
-      {/* Quadro da webcam desenhado pelo usuário: arrastar move, a alça redimensiona */}
-      {webcamBox && (
-        <div
-          ref={boxRef}
-          onMouseDown={(e) => iniciarArraste(e, 'drag')}
-          style={posicao(webcamBox)}
-          className="absolute border border-pink-400/80 bg-pink-500/5 rounded-xl cursor-move flex items-center justify-center z-10 box-border will-change-[left,top,width,height]"
-        >
-          <div className="box-content bg-black/20 px-2 py-0.5 rounded pointer-events-none flex items-center gap-1 opacity-60">
-            <span className="w-2 h-2 rounded-full bg-gradient-to-r from-pink-400 to-rose-400 animate-pulse shrink-0 shadow-[0_0_8px_#ec4899]"></span>
-            <span className="text-[10px] font-mono text-pink-200 font-bold tracking-wide truncate">{t('estudio.webcam')}</span>
-          </div>
-
-          <div
-            onMouseDown={(e) => iniciarArraste(e, 'resize')}
-            className="absolute bottom-0 right-0 w-7 h-7 bg-gradient-to-br from-pink-400 to-rose-600 rounded-tl-md cursor-se-resize hover:brightness-125 transition flex items-center justify-center shadow-md"
-            title={t('estudio.dicaRedimensionar')}
-          >
-            <div className="w-1.5 h-1.5 bg-black/60 rounded-full"></div>
-          </div>
-        </div>
-      )}
+      {webcamBox && <QuadroLivre box={webcamBox} chave="webcam" rotulo={t('estudio.webcam')} dica={t('estudio.dicaRedimensionar')} iniciarArraste={iniciarArraste} boxRef={boxRef} />}
+      {recorteBox && <QuadroLivre box={recorteBox} chave="recorte" rotulo={t('estudio.recorte')} dica={t('estudio.dicaRedimensionarRecorte')} iniciarArraste={iniciarArraste} />}
     </>
   );
 }

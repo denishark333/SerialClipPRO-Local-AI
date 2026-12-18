@@ -237,9 +237,20 @@ def compor_vertical(config, legenda=''):
 TEMPLATES = {
     'moldura_branca': {'fundo': 'FFFFFF', 'largura': .92, 'texto': '111111'},
     'moldura_preta': {'fundo': '000000', 'largura': .92, 'texto': 'FFFFFF'},
+    # Sem cor de fundo: o próprio vídeo, desfocado. O título mantém a cor e o contorno da Marca do Canal,
+    # que garantem a leitura sobre qualquer imagem.
+    'fundo_desfocado': {'fundo': None, 'largura': 1, 'texto': None},
 }
 #: Altura máxima do vídeo no template (fração da tela): um vídeo alto deixa faixas para o título e a legenda.
 ALTURA_MAXIMA_TEMPLATE = .6
+#: Recorte da tela no template, acima do vídeo: altura máxima e o espaço entre os dois, em px.
+ALTURA_RECORTE, ESPACO_RECORTE = 480, 24
+
+
+#: O próprio vídeo como fundo da tela vertical: ampliado até enchê-la, desfocado e um pouco escurecido. O
+#: desfoque é feito numa cópia pequena (270 x 480) e ampliada depois: o mesmo visual com uma fração do trabalho.
+FUNDO_DESFOCADO = ('scale=270:480:force_original_aspect_ratio=increase,crop=270:480,'
+                   'boxblur=10:2,eq=brightness=-0.08,scale=1080:1920,setsar=1')
 
 
 def modo_template(config):
@@ -253,10 +264,34 @@ def template_do_config(config):
     return TEMPLATES.get(config.get('template_vertical'), TEMPLATES['moldura_branca'])
 
 
-def video_no_template(modelo, largura, altura):
-    """(w, h) em px do vídeo inteiro dentro do template 1080 x 1920, sem cortar nada."""
-    escala = min(1080 * modelo['largura'] / largura, 1920 * ALTURA_MAXIMA_TEMPLATE / altura)
-    return int(largura * escala) & ~1, int(altura * escala) & ~1
+def recorte_da_tela(config):
+    """A parte da tela escolhida à mão para aparecer à parte na montagem, em %, ou None (desligado)."""
+    box = config.get('crop_recorte') or {}
+    return box if config.get('recorte_ativo') and box.get('w', 0) > 0 and box.get('h', 0) > 0 else None
+
+
+def medidas_do_template(config, largura, altura):
+    """Onde cada parte fica no template 1080 x 1920, em px: ``video`` e ``recorte`` (w, h, x, y; o
+    recorte é None se desligado), ``origem`` (a área do recorte no vídeo) e ``faixa``, a altura livre
+    em cima e embaixo. O vídeo entra inteiro; o recorte, acima dele, mantém o formato que tem. O bloco
+    nunca passa de ALTURA_MAXIMA_TEMPLATE: as faixas do título e da legenda sobram sempre."""
+    modelo = template_do_config(config)
+    largura_util, altura_util = 1080 * modelo['largura'], 1920 * ALTURA_MAXIMA_TEMPLATE
+    box, origem, recorte, ocupado = recorte_da_tela(config), None, None, 0
+    if box:
+        origem = retangulo(box, largura, altura)
+        escala = min(largura_util / origem[0], ALTURA_RECORTE / origem[1])
+        recorte = [max(2, int(lado * escala) & ~1) for lado in origem[:2]]
+        ocupado = recorte[1] + ESPACO_RECORTE
+        # O vídeo conta com o recorte na altura máxima: o tamanho dele não muda ao ajustar o quadro.
+        altura_util -= ALTURA_RECORTE + ESPACO_RECORTE
+    escala = min(largura_util / largura, altura_util / altura)
+    w, h = int(largura * escala) & ~1, int(altura * escala) & ~1
+    faixa = (1920 - ocupado - h) / 2
+    topo = int(faixa) & ~1
+    if recorte:
+        recorte = (*recorte, (1080 - recorte[0]) // 2 & ~1, topo)
+    return {'video': (w, h, (1080 - w) // 2 & ~1, topo + ocupado), 'recorte': recorte, 'origem': origem, 'faixa': faixa}
 
 
 def opcoes_no_template(config, opcoes, largura, altura):
@@ -266,9 +301,9 @@ def opcoes_no_template(config, opcoes, largura, altura):
     if not modo_template(config) or largura <= 0 or altura <= 0:
         return opcoes
     modelo = template_do_config(config)
-    faixa = (1920 - video_no_template(modelo, largura, altura)[1]) / 2 / 1920
+    faixa = medidas_do_template(config, largura, altura)['faixa'] / 1920
     novas = {**opcoes, 'altura_titulo': round(faixa / 2 * 100, 3)}
-    if opcoes.get('estilo_titulo', 'simples') == 'simples':
+    if modelo['texto'] and opcoes.get('estilo_titulo', 'simples') == 'simples':
         novas['cor_titulo_rgb'] = modelo['texto']
     if opcoes.get('posicao_legenda', 'automatica') == 'automatica':
         novas.update(posicao_legenda='manual', altura_legenda=round((1 - faixa / 2) * 100, 3))
@@ -276,11 +311,24 @@ def opcoes_no_template(config, opcoes, largura, altura):
 
 
 def compor_template(config, largura, altura, legenda=''):
-    """O vídeo inteiro, menor e centralizado, sobre o fundo liso do template."""
-    modelo = template_do_config(config)
-    w, h = video_no_template(modelo, largura, altura)
-    return (f'[0:v]scale={w}:{h}:flags=lanczos,setsar=1,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x{modelo["fundo"]}'
-            f'{legenda}[v_final]'), 0
+    """O vídeo inteiro, menor, sobre o fundo do template; com o recorte da tela ligado, ele fica
+    acima do vídeo, e os dois juntos no centro."""
+    medidas = medidas_do_template(config, largura, altura)
+    w, h, x, y = medidas['video']
+    fundo = template_do_config(config)['fundo']
+    video = f'scale={w}:{h}:flags=lanczos,setsar=1'
+    if fundo:
+        montagem = f'{video},pad=1080:1920:{x}:{y}:color=0x{fundo}'
+    else:
+        montagem = (f'split=2[tpl_f][tpl_c];[tpl_f]{FUNDO_DESFOCADO}[tpl_fundo];[tpl_c]{video}[tpl_frente];'
+                    f'[tpl_fundo][tpl_frente]overlay={x}:{y}')
+    if not medidas['recorte']:
+        return f'[0:v]{montagem}{legenda}[v_final]', 0
+    rw, rh, rx, ry = medidas['recorte']
+    ow, oh, ox, oy = medidas['origem']
+    return (f'[0:v]split=2[tpl_v][tpl_r];[tpl_v]{montagem}[tpl_base];'
+            f'[tpl_r]crop={ow}:{oh}:{ox}:{oy},scale={rw}:{rh}:flags=lanczos,setsar=1[tpl_rec];'
+            f'[tpl_base][tpl_rec]overlay={rx}:{ry}{legenda}[v_final]'), 0
 
 
 def compor_inteiro(config, legenda=''):
@@ -294,8 +342,7 @@ def compor_inteiro(config, legenda=''):
     if config.get('fundo_inteiro') == 'preto':
         return f'[0:v]{frente},pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,setsar=1{legenda}[v_final]', 0
     return ('[0:v]split=2[int_f][int_c];'
-            '[int_f]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,'
-            'boxblur=10:2,eq=brightness=-0.08,scale=1080:1920,setsar=1[int_fundo];'
+            f'[int_f]{FUNDO_DESFOCADO}[int_fundo];'
             f'[int_c]{frente},setsar=1[int_frente];'
             f'[int_fundo][int_frente]overlay=(W-w)/2:(H-h)/2{legenda}[v_final]'), 0
 

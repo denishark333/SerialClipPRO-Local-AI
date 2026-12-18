@@ -28,9 +28,12 @@ const [ESQUERDA_PADRAO, DIREITA_PADRAO] = pessoasPadrao();
 export const ENQUADRAMENTO_PADRAO = {
   ativo: false, layout: 'webcam', webcam: { x: 60, y: 55, width: 35, height: 35 }, foco: 50,
   esquerda: ESQUERDA_PADRAO, direita: DIREITA_PADRAO, direitaEmCima: false, vertical: 'preencher', template: 'moldura_branca', fundo: 'desfocado',
+  // Recorte da tela: uma parte do vídeo mostrada à parte na montagem, sem reconhecimento de rosto.
+  recorteAtivo: false, recorte: { x: 2, y: 2, width: 25, height: 25 },
 };
 
-// Área de um lado do Podcast, só se couber inteira na sua metade do vídeo (como o backend exige).
+// Uma área salva, só se couber inteira entre ``minX`` e ``maxX`` (como o backend exige): a metade de cada
+// lado do Podcast, ou o vídeo todo no recorte da tela.
 function caixaLado(box, minX, maxX) {
   if (!(box?.w > 0 && box?.h > 0)) return null;
   if (box.x < minX - 0.001 || box.x + box.w > maxX + 0.001 || box.y < 0 || box.y + box.h > 100.001) return null;
@@ -68,12 +71,15 @@ export function configParaEnquadramento(config) {
   resultado.vertical = ['inteiro', 'template'].includes(config?.enquadramento_vertical) ? config.enquadramento_vertical : 'preencher';
   resultado.template = TEMPLATES_VERTICAL.some(modelo => modelo.id === config?.template_vertical)
     ? config.template_vertical : TEMPLATES_VERTICAL[0].id;
+  resultado.recorteAtivo = Boolean(config?.recorte_ativo);
+  resultado.recorte = caixaLado(config?.crop_recorte, 0, 100) || ENQUADRAMENTO_PADRAO.recorte;
   resultado.fundo = config?.fundo_inteiro === 'preto' ? 'preto' : 'desfocado';
   return resultado;
 }
 
 export function enquadramentoParaConfig({
   ativo, layout = 'webcam', webcam, foco, esquerda, direita, direitaEmCima = false, vertical = 'preencher', template = 'moldura_branca', fundo = 'desfocado',
+  recorteAtivo = false, recorte = ENQUADRAMENTO_PADRAO.recorte,
 }) {
   return {
     modo_estudio_ativo: ativo,
@@ -89,6 +95,8 @@ export function enquadramentoParaConfig({
     podcast_direita_em_cima: direitaEmCima,
     enquadramento_vertical: ['inteiro', 'template'].includes(vertical) ? vertical : 'preencher',
     template_vertical: template,
+    recorte_ativo: recorteAtivo,
+    crop_recorte: paraBox(recorte),
     fundo_inteiro: fundo === 'preto' ? 'preto' : 'desfocado',
   };
 }

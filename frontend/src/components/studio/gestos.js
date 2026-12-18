@@ -31,10 +31,13 @@ export function arrastarMoldura(e, larguraMoldura, { container, value, atualizar
   }, () => setIsInteracting(false));
 }
 
-// `chave`: 'webcam' (formato livre) ou 'esquerda'/'direita' do Podcast (9:8, a proporção de cada metade do corte).
+// Menor lado (em %) de cada área de formato livre: um contador de FPS é bem menor que uma webcam.
+const MINIMO_LIVRE = { webcam: 5, recorte: 3 };
+
+// `chave`: 'webcam' ou 'recorte' (formato livre), ou 'esquerda'/'direita' do Podcast (9:8, a proporção de cada metade do corte).
 // Cada lado do Podcast fica preso à sua metade do vídeo: as duas áreas nunca se sobrepõem.
 export function iniciarArraste(e, mode, chave, { container, value, atualizar, setIsInteracting }) {
-  if (!value.ativo || !container) return;
+  if (!container) return;
   e.stopPropagation();
   e.preventDefault();
 
@@ -60,9 +63,9 @@ export function iniciarArraste(e, mode, chave, { container, value, atualizar, se
     if (mode === 'drag') {
       currentX = Math.max(minX, Math.min(maxX - currentW, inicial.x + dxPercent));
       currentY = Math.max(0, Math.min(100 - currentH, inicial.y + dyPercent));
-    } else if (mode === 'resize' && chave === 'webcam') {
-      currentW = Math.max(5, Math.min(100 - currentX, inicial.width + dxPercent));
-      currentH = Math.max(5, Math.min(100 - currentY, inicial.height + dyPercent));
+    } else if (mode === 'resize' && chave in MINIMO_LIVRE) {
+      currentW = Math.max(MINIMO_LIVRE[chave], Math.min(100 - currentX, inicial.width + dxPercent));
+      currentH = Math.max(MINIMO_LIVRE[chave], Math.min(100 - currentY, inicial.height + dyPercent));
     } else if (mode === 'resize') {
       currentW = Math.max(10, Math.min(larguraMaxima, inicial.width + dxPercent));
       currentH = currentW * proporcao * (containerRect.width / containerRect.height);

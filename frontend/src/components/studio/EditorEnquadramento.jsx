@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
+import { ENQUADRAMENTO_PADRAO } from './enquadramento';
 import { arrastarMoldura, iniciarArraste } from './gestos';
 import { BotaoComoFunciona, LarguraWebcam, LupaWebcam, QuadroLupa, StatusCena } from './LupaWebcam';
 import { MontagensWebcam } from './MontagensWebcam';
 import { CelularesPodcast, PreviaPodcast } from './PreviaPodcast';
 import { QuadrosNoVideo } from './QuadrosNoVideo';
+import { RecorteDaTela } from './RecorteDaTela';
 import { usePlanosPreview } from './usePlanosPreview';
 import { CelularVertical, SeletorVertical } from './VideoInteiro';
 import { BrandRange } from '../tabs/BrandRange';
@@ -41,7 +43,8 @@ export function EditorEnquadramento({
 }) {
   const { t } = useI18n();
   const { ativo, webcam: webcamBox, foco, layout = 'webcam', esquerda, direita, direitaEmCima = false,
-    vertical = 'preencher', template = 'moldura_branca', fundo = 'desfocado' } = value;
+    vertical = 'preencher', template = 'moldura_branca', fundo = 'desfocado',
+    recorteAtivo = false, recorte = ENQUADRAMENTO_PADRAO.recorte } = value;
   // Podcast: o app escolhe sozinho, a cada troca de câmera, close ou tela dividida pelos rostos.
   // O editor só ajusta as áreas da tela dividida (opcionais: no padrão, o app dá zoom no rosto).
   const podcast = ativo && layout === 'podcast';
@@ -49,6 +52,8 @@ export function EditorEnquadramento({
   const verInteiro = !ativo && vertical === 'inteiro';
   // Ou um template: o vídeo inteiro numa moldura lisa, com o título em cima e a legenda embaixo.
   const verTemplate = !ativo && vertical === 'template';
+  // O recorte da tela vale nos templates: a parte escolhida aparece acima do vídeo.
+  const verRecorte = verTemplate && recorteAtivo;
   const [tempo, setTempo] = useState(0);
   // Mostra as áreas arrastáveis da tela dividida no lugar dos quadros do plano atual.
   const [ajustarAreas, setAjustarAreas] = useState(false);
@@ -72,6 +77,8 @@ export function EditorEnquadramento({
   const montagemSemWebcamRef = useRef(null);
   const inteiroFundoRef = useRef(null);
   const inteiroFrenteRef = useRef(null);
+  const recorteLupaRef = useRef(null);
+  const recorteTelaRef = useRef(null);
   const containerRef = useRef(null);
   const boxRef = useRef(null);
 
@@ -123,7 +130,8 @@ export function EditorEnquadramento({
   const editor = () => ({ container: containerRef.current, value, atualizar, setIsInteracting });
 
   const videosRecortados = () => [pipVideoRef, pipFundoRef, podcastVideo1Ref, podcastVideo2Ref, podcastVideo3Ref,
-    montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef, inteiroFundoRef, inteiroFrenteRef].map(ref => ref.current).filter(Boolean);
+    montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef, inteiroFundoRef, inteiroFrenteRef,
+    recorteLupaRef, recorteTelaRef].map(ref => ref.current).filter(Boolean);
   const syncPreview = () => {
     const sourceVideo = sourceVideoRef.current;
     if (sourceVideo) setTempo(sourceVideo.currentTime || 0);
@@ -268,6 +276,7 @@ export function EditorEnquadramento({
         onUsarWebcamMovida={() => atualizar({ webcam: { x: webcamMovida.x, y: webcamMovida.y, width: webcamMovida.width, height: webcamMovida.height } })}
         cenaSemWebcam={cenaSemWebcam}
         webcamBox={ativo && !podcast ? webcamBox : null} boxRef={boxRef}
+        recorteBox={verRecorte && mediaReady && !hasMediaError ? recorte : null}
       />
     </div>
   );
@@ -302,8 +311,14 @@ export function EditorEnquadramento({
   const celularVertical = (larguraDoCelular) => isVideo && (
     <CelularVertical vertical={vertical} template={template} fundo={fundo} foco={foco} aspecto={proporcaoQuadro}
       mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}
-      videoRefs={[inteiroFundoRef, inteiroFrenteRef]} atualizar={atualizar} larguraCelular={larguraDoCelular} />
+      recorte={verRecorte ? recorte : null}
+      videoRefs={[inteiroFundoRef, inteiroFrenteRef, recorteTelaRef]} atualizar={atualizar} larguraCelular={larguraDoCelular} />
   );
+  const recorteDaTela = isVideo && (
+    <RecorteDaTela ligado={recorteAtivo} recorte={recorte} aspecto={proporcaoQuadro} disponivel={verTemplate}
+      mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} videoRef={recorteLupaRef} onMediaError={onMediaError} atualizar={atualizar} />
+  );
+  const dicaVertical = t(verRecorte ? 'estudio.dicaRecorte' : verTemplate ? 'estudio.dicaTemplate' : verInteiro ? 'estudio.dicaInteiro' : 'estudio.dicaMoldura');
   const alternarAreas = () => setAjustarAreas(valor => !valor);
   const inverterPessoas = () => atualizar({ direitaEmCima: !direitaEmCima });
   const propsPodcast = {
@@ -352,10 +367,11 @@ export function EditorEnquadramento({
           </div>
           <div className="flex shrink-0 flex-col gap-2" style={{ width: COLUNA_LUPA }}>
             <SeletorVertical vertical={vertical} fundo={fundo} atualizar={atualizar} empilhado />
+            {recorteDaTela}
           </div>
         </div>
         {!semDica && <div className="flex h-10 shrink-0 items-center justify-center">
-          <span className="text-center text-[11px] text-slate-500">{t(verTemplate ? 'estudio.dicaTemplate' : verInteiro ? 'estudio.dicaInteiro' : 'estudio.dicaMoldura')}</span>
+          <span className="text-center text-[11px] text-slate-500">{dicaVertical}</span>
         </div>}
       </>
     );
@@ -460,10 +476,11 @@ export function EditorEnquadramento({
       )}
 
       {!ativo && <SeletorVertical vertical={vertical} fundo={fundo} atualizar={atualizar} />}
+      {!ativo && recorteDaTela}
       {!ativo && (
         <div className="flex flex-col items-center gap-2">
           {celularVertical()}
-          {(verInteiro || verTemplate) && <span className="text-center text-[11px] text-slate-500">{t(verTemplate ? 'estudio.dicaTemplate' : 'estudio.dicaInteiro')}</span>}
+          {(verInteiro || verTemplate) && <span className="text-center text-[11px] text-slate-500">{dicaVertical}</span>}
         </div>
       )}
 

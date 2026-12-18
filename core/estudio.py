@@ -34,7 +34,11 @@ class StudioConfigRequest(BaseModel):
     #: "inteiro" mostra o vídeo todo no meio, com o fundo em cima e embaixo; "template" usa um template.
     enquadramento_vertical: Literal["preencher", "inteiro", "template"] = "preencher"
     #: Template do corte vertical (core/composition.TEMPLATES): o vídeo inteiro numa moldura lisa.
-    template_vertical: Literal["moldura_branca", "moldura_preta"] = "moldura_branca"
+    template_vertical: Literal["moldura_branca", "moldura_preta", "fundo_desfocado"] = "moldura_branca"
+    #: Recorte da tela: uma parte do vídeo escolhida à mão (FPS, minimapa, chat), mostrada à parte na
+    #: montagem, sem reconhecimento de rosto. Por enquanto, só nos templates.
+    recorte_ativo: bool = False
+    crop_recorte: CropBox | None = None
     #: Fundo do vídeo inteiro: o próprio vídeo ampliado e desfocado, ou preto.
     fundo_inteiro: Literal["desfocado", "preto"] = "desfocado"
     #: "webcam": webcam em cima e conteúdo embaixo; "react": o mesmo, com o conteúdo seguindo o rosto

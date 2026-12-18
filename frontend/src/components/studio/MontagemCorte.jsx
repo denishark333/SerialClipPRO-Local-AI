@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { FRACAO_WEBCAM, WebcamNoEspaco } from './MontagensWebcam';
+import { recorteEmUso } from '../../templatesVertical';
 import { RecorteMidia } from './RecorteMidia';
 import { TelaTemplate } from './VideoInteiro';
 
@@ -11,7 +12,7 @@ import { TelaTemplate } from './VideoInteiro';
 export function MontagemCorte({ value, mediaUrl, aspecto }) {
   const { ativo, webcam, foco = 50, layout = 'webcam', vertical = 'preencher', template, fundo = 'desfocado' } = value;
   if (!ativo && vertical === 'template') {
-    return <TelaTemplate template={template} aspecto={aspecto} espelho mediaUrl={mediaUrl} />;
+    return <TelaTemplate template={template} aspecto={aspecto} recorte={recorteEmUso(value)} espelho mediaUrl={mediaUrl} />;
   }
   if (!ativo && vertical === 'inteiro') {
     return <>
