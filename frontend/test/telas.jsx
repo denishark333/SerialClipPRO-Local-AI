@@ -31,6 +31,8 @@ export function simularNavegador() {
   HTMLDialogElement.prototype.close ??= function () { this.open = false; };
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async () => {});
+  // O jsdom recusa capturar um ponteiro que não está ativo, como o navegador; os arrastes daqui são simulados.
+  Element.prototype.setPointerCapture = () => {};
   const Observador = class { observe() {} unobserve() {} disconnect() {} };
   vi.stubGlobal('ResizeObserver', Observador);
   vi.stubGlobal('IntersectionObserver', Observador);

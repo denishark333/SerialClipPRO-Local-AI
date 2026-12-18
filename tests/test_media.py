@@ -62,10 +62,16 @@ class MediaTests(unittest.TestCase):
                         deleted.append(True)
                         raise asyncio.CancelledError()
 
+                async def receive():
+                    # O player só fecha a conexão depois que o arquivo saiu do disco.
+                    while not deleted:
+                        await asyncio.sleep(0)
+                    return {'type': 'http.disconnect'}
+
                 async def run():
                     try:
                         await response({'type': 'http', 'method': 'GET', 'headers':
-                            [(b'range', range_header)] if range_header else []}, None, send)
+                            [(b'range', range_header)] if range_header else []}, receive, send)
                     except asyncio.CancelledError:
                         pass
 
