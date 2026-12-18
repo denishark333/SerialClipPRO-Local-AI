@@ -1,6 +1,8 @@
 // Conversão entre a config de enquadramento do backend (studio-config e bases de revisão)
 // e o estado do EditorEnquadramento. Tudo em porcentagem da imagem original.
 
+import { TEMPLATES_VERTICAL } from '../../templatesVertical';
+
 // Cada pessoa do Modo Podcast (perfil 1) vira metade do corte: 1080 x 960, ou seja,
 // altura = largura * 8/9 em pixels. A área é exatamente o que aparece na metade.
 export const PROPORCAO_PESSOA = 8 / 9;
@@ -25,7 +27,7 @@ const [ESQUERDA_PADRAO, DIREITA_PADRAO] = pessoasPadrao();
 
 export const ENQUADRAMENTO_PADRAO = {
   ativo: false, layout: 'webcam', webcam: { x: 60, y: 55, width: 35, height: 35 }, foco: 50,
-  esquerda: ESQUERDA_PADRAO, direita: DIREITA_PADRAO, direitaEmCima: false, inteiro: false, fundo: 'desfocado',
+  esquerda: ESQUERDA_PADRAO, direita: DIREITA_PADRAO, direitaEmCima: false, vertical: 'preencher', template: 'moldura_branca', fundo: 'desfocado',
 };
 
 // Área de um lado do Podcast, só se couber inteira na sua metade do vídeo (como o backend exige).
@@ -63,13 +65,15 @@ export function configParaEnquadramento(config) {
   resultado.esquerda = caixaLado(config?.crop_esquerda, 0, 50) || ESQUERDA_PADRAO;
   resultado.direita = caixaLado(config?.crop_direita, 50, 100) || DIREITA_PADRAO;
   resultado.direitaEmCima = Boolean(config?.podcast_direita_em_cima);
-  resultado.inteiro = config?.enquadramento_vertical === 'inteiro';
+  resultado.vertical = ['inteiro', 'template'].includes(config?.enquadramento_vertical) ? config.enquadramento_vertical : 'preencher';
+  resultado.template = TEMPLATES_VERTICAL.some(modelo => modelo.id === config?.template_vertical)
+    ? config.template_vertical : TEMPLATES_VERTICAL[0].id;
   resultado.fundo = config?.fundo_inteiro === 'preto' ? 'preto' : 'desfocado';
   return resultado;
 }
 
 export function enquadramentoParaConfig({
-  ativo, layout = 'webcam', webcam, foco, esquerda, direita, direitaEmCima = false, inteiro = false, fundo = 'desfocado',
+  ativo, layout = 'webcam', webcam, foco, esquerda, direita, direitaEmCima = false, vertical = 'preencher', template = 'moldura_branca', fundo = 'desfocado',
 }) {
   return {
     modo_estudio_ativo: ativo,
@@ -83,7 +87,8 @@ export function enquadramentoParaConfig({
     crop_esquerda: paraBox(esquerda || ESQUERDA_PADRAO),
     crop_direita: paraBox(direita || DIREITA_PADRAO),
     podcast_direita_em_cima: direitaEmCima,
-    enquadramento_vertical: inteiro ? 'inteiro' : 'preencher',
+    enquadramento_vertical: ['inteiro', 'template'].includes(vertical) ? vertical : 'preencher',
+    template_vertical: template,
     fundo_inteiro: fundo === 'preto' ? 'preto' : 'desfocado',
   };
 }

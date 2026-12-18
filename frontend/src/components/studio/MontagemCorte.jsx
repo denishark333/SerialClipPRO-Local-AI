@@ -2,14 +2,18 @@ import React from 'react';
 
 import { FRACAO_WEBCAM, WebcamNoEspaco } from './MontagensWebcam';
 import { RecorteMidia } from './RecorteMidia';
+import { TelaTemplate } from './VideoInteiro';
 
 // O corte vertical montado com o enquadramento do corte, para a prévia da Revisão: preencher, vídeo
 // inteiro (fundo desfocado ou preto) ou webcam em cima e conteúdo embaixo. Mesmas contas de
 // core/composition.py e do EditorEnquadramento. Os vídeos são espelhos: quem toca é o player da Revisão.
 // Fica de fora o que o app decide cena a cena ao gerar (close, só conteúdo, rostos do Podcast e do React).
 export function MontagemCorte({ value, mediaUrl, aspecto }) {
-  const { ativo, webcam, foco = 50, layout = 'webcam', inteiro = false, fundo = 'desfocado' } = value;
-  if (!ativo && inteiro) {
+  const { ativo, webcam, foco = 50, layout = 'webcam', vertical = 'preencher', template, fundo = 'desfocado' } = value;
+  if (!ativo && vertical === 'template') {
+    return <TelaTemplate template={template} aspecto={aspecto} espelho mediaUrl={mediaUrl} />;
+  }
+  if (!ativo && vertical === 'inteiro') {
     return <>
       {fundo !== 'preto' && <video src={mediaUrl} muted playsInline preload="auto" data-espelho data-testid="montagem-fundo"
         className="absolute inset-0 h-full w-full scale-110 object-cover blur-[6px] brightness-90" />}

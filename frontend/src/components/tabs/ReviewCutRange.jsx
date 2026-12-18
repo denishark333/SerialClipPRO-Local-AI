@@ -4,6 +4,7 @@ import { MontagemCorte } from '../studio/MontagemCorte';
 import { CORES_LEGENDA, FONTES_LEGENDA, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
 import { centroDaLegenda } from '../../zonasPlataformas';
 import { ConteudoTitulo } from './TituloNoVideo';
+import { aparenciaNoTemplate } from '../../templatesVertical';
 
 function Icon({ kind }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -75,9 +76,11 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
 
   // Altura da legenda só neste corte (arrastada na prévia); sem ela vale a posição da Marca do Canal.
   const [arrastandoLegenda, setArrastandoLegenda] = useState(false);
-  const aparenciaDoCorte = corte.altura_legenda == null ? aparencia
-    : { ...aparencia, posicao_legenda: 'manual', altura_legenda: corte.altura_legenda };
-  const centroLegenda = corte.altura_legenda ?? centroDaLegenda(aparencia);
+  // Num template do corte vertical, o título e a legenda automática vão para as faixas, como no render.
+  const aparenciaBase = aparenciaNoTemplate(aparencia, enquadramento, aspecto);
+  const aparenciaDoCorte = corte.altura_legenda == null ? aparenciaBase
+    : { ...aparenciaBase, posicao_legenda: 'manual', altura_legenda: corte.altura_legenda };
+  const centroLegenda = corte.altura_legenda ?? centroDaLegenda(aparenciaBase);
   function arrastarLegenda(evento) {
     const caixa = tela.current?.getBoundingClientRect();
     if (!caixa?.height) return;

@@ -190,7 +190,8 @@ def linha_titulo(texto, duracao, opcoes, destaque=None):
     if opcoes.get('maiusculas_titulo'):
         texto = texto.upper()
     altura = min(95.0, max(5.0, float(opcoes.get('altura_titulo', 22)))) / 100
-    rgb = CORES.get(opcoes.get('cor_titulo'), CORES['branco'])
+    # ``cor_titulo_rgb``: a cor imposta pelo template do corte vertical (core/composition.opcoes_no_template).
+    rgb = opcoes.get('cor_titulo_rgb') or CORES.get(opcoes.get('cor_titulo'), CORES['branco'])
     tamanho = 24 * opcoes.get('tamanho_titulo', 100) / 100
     estilo = opcoes.get('estilo_titulo', 'simples')
     if estilo in estilos_titulo.ESTILOS_TITULO and estilo != 'simples':
@@ -199,8 +200,10 @@ def linha_titulo(texto, duracao, opcoes, destaque=None):
                                       arquivo=estilos_titulo.arquivo_da_fonte(arquivo), tamanho=tamanho, rgb=rgb,
                                       altura=altura, destaque=destaque, tempo=_tempo)
     fonte = f'\\fn{FONTES[fonte_do_titulo(opcoes)][0]}' if opcoes.get('fonte_titulo', 'igual') in FONTES else ''
+    # Sobre o fundo liso de um template o contorno não faz falta (e engrossa o texto escuro no branco).
+    contorno = '\\bord0\\shad0' if opcoes.get('cor_titulo_rgb') else ''
     return (f'Dialogue: 1,{_tempo(0)},{_tempo(duracao)},Default,,0,0,0,,'
-            f'{{\\an5\\pos(192,{288 * altura:.3f}){fonte}\\fs{tamanho:g}\\1c&H{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}&}}{texto}\n')
+            f'{{\\an5\\pos(192,{288 * altura:.3f}){fonte}\\fs{tamanho:g}{contorno}\\1c&H{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}&}}{texto}\n')
 
 
 def escrever_ass(caminho, grupos, estilo=PADRAO, centro=False, titulo=''):

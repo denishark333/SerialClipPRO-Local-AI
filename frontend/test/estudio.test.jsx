@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { StudioCropper } from '../src/components/studio/StudioCropper';
+import { CelularVertical } from '../src/components/studio/VideoInteiro';
 import { renderizar } from './telas';
 
 // Pipeline: Modo Estúdio. O enquadramento vem do backend, é salvo nele e precisa estar salvo antes de gerar.
@@ -83,14 +84,54 @@ describe('Pipeline: Modo Estúdio', () => {
     renderizar(<StudioCropper source="" previewPronto={0} />);
     await waitFor(() => expect(chave().checked).toBe(false));
     expect(screen.getByRole('radio', { name: 'Preencher a tela' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.queryByRole('radiogroup', { name: 'Fundo' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Preto' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'Vídeo inteiro' }));
+    expect(screen.getByRole('radio', { name: 'Preto' }).disabled).toBe(false);
     expect(screen.getByRole('radio', { name: 'Desfocado' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('radio', { name: 'Preto' }));
     expect(screen.getByText(/Há alterações não salvas no enquadramento/)).toBeTruthy();
     fireEvent.click(salvar());
     await waitFor(() => expect(salvos).toHaveLength(1));
     expect(salvos[0]).toMatchObject({ modo_estudio_ativo: false, enquadramento_vertical: 'inteiro', fundo_inteiro: 'preto' });
+  });
+
+  it('Template é a terceira escolha: o fundo some e Salvar grava o template', async () => {
+    const { salvos } = backend({ config: { ...CONFIG, modo_estudio_ativo: false } });
+    renderizar(<StudioCropper source="" previewPronto={0} />);
+    await waitFor(() => expect(chave().checked).toBe(false));
+    fireEvent.click(screen.getByRole('radio', { name: 'Template' }));
+    expect(screen.getByRole('radiogroup', { name: 'Fundo' }).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(salvar());
+    await waitFor(() => expect(salvos).toHaveLength(1));
+    expect(salvos[0]).toMatchObject({ modo_estudio_ativo: false, enquadramento_vertical: 'template', template_vertical: 'moldura_branca' });
+  });
+
+  it('o celular fica nos três modos; as setas, apagadas fora do template, passam entre os templates', () => {
+    function Celular() {
+      const [valor, setValor] = useState({ vertical: 'preencher', template: 'moldura_branca' });
+      return <CelularVertical {...valor} mostrarMidia={false} aspecto={16 / 9} atualizar={parcial => setValor(atual => ({ ...atual, ...parcial }))} />;
+    }
+    renderizar(<Celular />);
+    const nome = () => screen.getByTestId('nome-vertical').textContent;
+    const proximo = () => screen.getByRole('button', { name: 'Próximo template' });
+    expect(nome()).toBe('Preencher a tela');
+    expect(proximo().disabled).toBe(true);
+    expect(screen.queryByTestId('montagem-template')).toBeNull();
+    cleanup();
+    function Template() {
+      const [valor, setValor] = useState({ vertical: 'template', template: 'moldura_branca' });
+      return <CelularVertical {...valor} mostrarMidia={false} aspecto={16 / 9} atualizar={parcial => setValor(atual => ({ ...atual, ...parcial }))} />;
+    }
+    renderizar(<Template />);
+    expect(nome()).toBe('Moldura branca');
+    expect(screen.getByTestId('montagem-template').style.background).toBe('rgb(255, 255, 255)');
+    fireEvent.click(proximo());
+    expect(nome()).toBe('Moldura preta');
+    expect(screen.getByTestId('montagem-template').style.background).toBe('rgb(0, 0, 0)');
+    fireEvent.click(proximo());
+    expect(nome()).toBe('Moldura branca');
+    fireEvent.click(screen.getByRole('button', { name: 'Template anterior' }));
+    expect(nome()).toBe('Moldura preta');
   });
 
   it('no Compacto (horizontal), a mesma escolha aparece ao lado do vídeo', async () => {

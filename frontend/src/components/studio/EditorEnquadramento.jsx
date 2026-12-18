@@ -7,7 +7,7 @@ import { MontagensWebcam } from './MontagensWebcam';
 import { CelularesPodcast, PreviaPodcast } from './PreviaPodcast';
 import { QuadrosNoVideo } from './QuadrosNoVideo';
 import { usePlanosPreview } from './usePlanosPreview';
-import { CelularInteiro, SeletorVertical } from './VideoInteiro';
+import { CelularVertical, SeletorVertical } from './VideoInteiro';
 import { BrandRange } from '../tabs/BrandRange';
 
 // Editor controlado do enquadramento: retângulo da webcam, lupa PIP e posição do recorte
@@ -24,6 +24,8 @@ const RESERVA_ROTULOS = 44;
 const COLUNA_LUPA = 150;
 const ESPACO = 12;
 const ESPACO_CELULARES = 8;
+// As duas setas do celular do corte vertical (28 px cada) e o espaço entre elas e o celular.
+const ESPACO_SETAS = 2 * 28 + 2 * 8;
 // Botões do Podcast na coluna da lupa: mesma cor do Pausar Preview, em largura cheia.
 const BOTAO_COLUNA = 'w-full rounded-xl border border-cyan-400/40 px-3 py-1.5 text-center text-[11px] font-bold leading-tight text-cyan-300 hover:bg-cyan-950/40 aria-pressed:bg-cyan-950/50';
 const larguraCelularPara = (altura) => Math.max(0, altura - RESERVA_ROTULOS) * 9 / 16;
@@ -39,12 +41,14 @@ export function EditorEnquadramento({
 }) {
   const { t } = useI18n();
   const { ativo, webcam: webcamBox, foco, layout = 'webcam', esquerda, direita, direitaEmCima = false,
-    inteiro = false, fundo = 'desfocado' } = value;
+    vertical = 'preencher', template = 'moldura_branca', fundo = 'desfocado' } = value;
   // Podcast: o app escolhe sozinho, a cada troca de câmera, close ou tela dividida pelos rostos.
   // O editor só ajusta as áreas da tela dividida (opcionais: no padrão, o app dá zoom no rosto).
   const podcast = ativo && layout === 'podcast';
   // Sem o estúdio, o corte vertical pode mostrar o vídeo inteiro: sem moldura nem posição.
-  const verInteiro = !ativo && inteiro;
+  const verInteiro = !ativo && vertical === 'inteiro';
+  // Ou um template: o vídeo inteiro numa moldura lisa, com o título em cima e a legenda embaixo.
+  const verTemplate = !ativo && vertical === 'template';
   const [tempo, setTempo] = useState(0);
   // Mostra as áreas arrastáveis da tela dividida no lugar dos quadros do plano atual.
   const [ajustarAreas, setAjustarAreas] = useState(false);
@@ -86,7 +90,23 @@ export function EditorEnquadramento({
     const observador = new ResizeObserver(medir);
     observador.observe(corpo);
     return () => observador.disconnect();
-  }, [horizontal]);
+    // Com e sem o estúdio, o corpo é outro elemento: ligar ou desligar mede de novo.
+  }, [horizontal, ativo]);
+  // Sem o estúdio, o celular do corte vertical ocupa a altura toda da sua coluna (o vídeo e a linha da
+  // pausa ao lado), limitado pela largura dela, com o espaço das setas.
+  const colunaCelularRef = useRef(null);
+  const [colunaCelular, setColunaCelular] = useState({ largura: 0, altura: 0 });
+  useLayoutEffect(() => {
+    const coluna = colunaCelularRef.current;
+    if (!horizontal || ativo || !coluna || typeof ResizeObserver === 'undefined') return undefined;
+    const medir = () => setColunaCelular(atual => (Math.abs(atual.largura - coluna.clientWidth) > 1 || Math.abs(atual.altura - coluna.clientHeight) > 1)
+      ? { largura: coluna.clientWidth, altura: coluna.clientHeight } : atual);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(coluna);
+    return () => observador.disconnect();
+  }, [horizontal, ativo]);
+  const larguraCelularVertical = Math.max(60, Math.min(larguraCelularPara(colunaCelular.altura), colunaCelular.largura - ESPACO_SETAS));
   const proporcaoQuadro = isVideo ? mediaAspect : 16 / 9;
   // A largura do Estúdio vem só do espaço da grade: um aviso que ocupa altura (erro do preview, por
   // exemplo) diminui o vídeo, mas não estreita o card nem estica os outros.
@@ -171,7 +191,7 @@ export function EditorEnquadramento({
   const montagemAtiva = (tipo) => !planoAtual || ajustarAreas ? tipo === 'dividido' : (tipo === 'close') === closeAtual;
   const nomeQuadro = (chave) => chave === 'centro' ? t('estudio.quadroClose') : rotuloLado(chave);
   // Na cena em tela cheia o corte é o close no rosto: a moldura do conteúdo não vale ali.
-  const verMoldura = mediaReady && !hasMediaError && larguraMoldura < 100 && !podcast && !verInteiro && cenaSemWebcam?.perfil !== 'close';
+  const verMoldura = mediaReady && !hasMediaError && larguraMoldura < 100 && !podcast && !verInteiro && !verTemplate && cenaSemWebcam?.perfil !== 'close';
   // React: na cena com rosto no conteúdo, o render centraliza o corte nele, e a moldura vai junto.
   // Ao arrastar, vale a posição escolhida, que segue sendo a das cenas sem rosto.
   const focoNoRosto = layout === 'react' && !isInteracting && Number.isFinite(planoAtual?.foco_conteudo) ? planoAtual.foco_conteudo : null;
@@ -269,7 +289,7 @@ export function EditorEnquadramento({
       ))}
     </div>
   );
-  const posicaoConteudo = mediaReady && !hasMediaError && !podcast && !verInteiro && (
+  const posicaoConteudo = mediaReady && !hasMediaError && !podcast && !verInteiro && !verTemplate && (
     <div>
       <BrandRange label={t('estudio.posicaoConteudo', { lado: t(Math.abs(foco - 50) < 2 ? 'estudio.centro' : foco < 50 ? 'estudio.esquerda' : 'estudio.direita'), valor: foco.toFixed(0) })}
         min={0} max={100} step={0.5} value={foco} showValue={false} onChange={value => atualizar({ foco: value })}
@@ -278,9 +298,11 @@ export function EditorEnquadramento({
       <span className="mt-1 block text-[11px] text-slate-500">{t('estudio.dicaMoldura')}</span>
     </div>
   );
-  const celularInteiro = (larguraDoCelular) => isVideo && (
-    <CelularInteiro mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}
-      videoRefs={[inteiroFundoRef, inteiroFrenteRef]} fundo={fundo} larguraCelular={larguraDoCelular} />
+  // Sem o estúdio, o celular do corte vertical aparece nos três modos, sempre no mesmo lugar.
+  const celularVertical = (larguraDoCelular) => isVideo && (
+    <CelularVertical vertical={vertical} template={template} fundo={fundo} foco={foco} aspecto={proporcaoQuadro}
+      mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}
+      videoRefs={[inteiroFundoRef, inteiroFrenteRef]} atualizar={atualizar} larguraCelular={larguraDoCelular} />
   );
   const alternarAreas = () => setAjustarAreas(valor => !valor);
   const inverterPessoas = () => atualizar({ direitaEmCima: !direitaEmCima });
@@ -301,6 +323,44 @@ export function EditorEnquadramento({
     />
   );
 
+  if (horizontal && !ativo) {
+    const larguraVideo = alturaQuadro * proporcaoQuadro;
+    return (
+      <>
+        {/* Sem o estúdio: o vídeo com a linha da pausa embaixo, o celular no meio usando a altura toda e as
+            opções à direita. As opções que não valem no modo escolhido ficam apagadas, sem sumir. */}
+        <div className="flex min-h-0 flex-1" style={{ gap: ESPACO }}>
+          <div className="flex shrink-0 flex-col" style={{ width: larguraVideo }}>
+            {/* Vídeo, celular e opções começam na mesma altura, no topo da linha. */}
+            <div ref={corpoRef} className="flex min-h-0 flex-1 items-start">
+              {quadroVideo({ width: larguraVideo, height: alturaQuadro }, 'shrink-0')}
+            </div>
+            <div className="grid h-14 shrink-0 grid-cols-[1fr_auto] items-center gap-4">
+              <div className="min-w-0">
+                {vertical === 'preencher' && mediaReady && !hasMediaError && (
+                  <BrandRange label={t('estudio.posicaoConteudo', { lado: t(Math.abs(foco - 50) < 2 ? 'estudio.centro' : foco < 50 ? 'estudio.esquerda' : 'estudio.direita'), valor: foco.toFixed(0) })}
+                    min={0} max={100} step={0.5} value={foco} showValue={false} onChange={value => atualizar({ foco: value })}
+                    action={<button type="button" onClick={() => atualizar({ foco: 50 })} disabled={foco === 50}
+                      className="text-[11px] text-cyan-300 hover:text-cyan-200 disabled:opacity-40 disabled:cursor-default">{t('estudio.centralizar')}</button>} />
+                )}
+              </div>
+              <div>{botaoPausa}</div>
+            </div>
+          </div>
+          <div ref={colunaCelularRef} className="flex min-h-0 min-w-0 flex-1 items-start justify-center">
+            {colunaCelular.altura > 0 && celularVertical(larguraCelularVertical)}
+          </div>
+          <div className="flex shrink-0 flex-col gap-2" style={{ width: COLUNA_LUPA }}>
+            <SeletorVertical vertical={vertical} fundo={fundo} atualizar={atualizar} empilhado />
+          </div>
+        </div>
+        {!semDica && <div className="flex h-10 shrink-0 items-center justify-center">
+          <span className="text-center text-[11px] text-slate-500">{t(verTemplate ? 'estudio.dicaTemplate' : verInteiro ? 'estudio.dicaInteiro' : 'estudio.dicaMoldura')}</span>
+        </div>}
+      </>
+    );
+  }
+
   if (horizontal) {
     return (
       <>
@@ -317,15 +377,6 @@ export function EditorEnquadramento({
             limita o vídeo) fica dividido entre as colunas, igual nas três abas. */}
         <div ref={corpoRef} className="flex min-h-0 flex-1 items-center justify-between" style={{ gap: ESPACO }}>
           {quadroVideo({ width: alturaQuadro * proporcaoQuadro, height: alturaQuadro }, 'shrink-0')}
-          {/* Sem o estúdio: preencher ou vídeo inteiro (com o celular do resultado) no lugar dos celulares. */}
-          {!ativo && (
-            <div className="flex shrink-0 items-start" style={{ gap: ESPACO }}>
-              {verInteiro && celularInteiro(larguraCelular)}
-              <div className="flex shrink-0 flex-col gap-2 pt-4" style={{ width: COLUNA_LUPA }}>
-                <SeletorVertical inteiro={inteiro} fundo={fundo} atualizar={atualizar} empilhado />
-              </div>
-            </div>
-          )}
           {podcast && <CelularesPodcast {...propsPodcast} larguraCelular={larguraCelular} />}
           {/* Podcast: os botões ficam um sobre o outro no lugar da lupa. As três abas têm as mesmas colunas. */}
           {podcast && (
@@ -362,7 +413,7 @@ export function EditorEnquadramento({
             logo abaixo do vídeo; à esquerda e à direita, o que é de cada tipo. Trocar de tipo não a move. */}
         <div className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] grid-rows-[3.5rem] items-center gap-4">
           <div className="min-w-0">
-            {!podcast && !verInteiro && mediaReady && !hasMediaError && (
+            {!podcast && !verInteiro && !verTemplate && mediaReady && !hasMediaError && (
               <BrandRange label={t('estudio.posicaoConteudo', { lado: t(Math.abs(foco - 50) < 2 ? 'estudio.centro' : foco < 50 ? 'estudio.esquerda' : 'estudio.direita'), valor: foco.toFixed(0) })}
                 min={0} max={100} step={0.5} value={foco} showValue={false} onChange={value => atualizar({ foco: value })}
                 action={<button type="button" onClick={() => atualizar({ foco: 50 })} disabled={foco === 50}
@@ -370,7 +421,7 @@ export function EditorEnquadramento({
             )}
           </div>
           <div title={ativo && !podcast ? t('estudio.dicaPosicionarWebcam') : undefined}>{botaoPausa}</div>
-          {podcast ? <span /> : <span className="text-[11px] text-slate-500">{t(verInteiro ? 'estudio.dicaInteiro' : 'estudio.dicaMoldura')}</span>}
+          {podcast ? <span /> : <span className="text-[11px] text-slate-500">{t(verTemplate ? 'estudio.dicaTemplate' : verInteiro ? 'estudio.dicaInteiro' : 'estudio.dicaMoldura')}</span>}
         </div>
         {/* Linha de baixo com altura fixa nos três tipos. Com o erro do preview no topo do card, ela sai
             (sem vídeo, a dica não ajuda): o erro ocupa a mesma altura, e o vídeo e os celulares não encolhem. */}
@@ -408,11 +459,11 @@ export function EditorEnquadramento({
         />
       )}
 
-      {!ativo && <SeletorVertical inteiro={inteiro} fundo={fundo} atualizar={atualizar} />}
-      {verInteiro && (
+      {!ativo && <SeletorVertical vertical={vertical} fundo={fundo} atualizar={atualizar} />}
+      {!ativo && (
         <div className="flex flex-col items-center gap-2">
-          {celularInteiro()}
-          <span className="text-center text-[11px] text-slate-500">{t('estudio.dicaInteiro')}</span>
+          {celularVertical()}
+          {(verInteiro || verTemplate) && <span className="text-center text-[11px] text-slate-500">{t(verTemplate ? 'estudio.dicaTemplate' : 'estudio.dicaInteiro')}</span>}
         </div>
       )}
 

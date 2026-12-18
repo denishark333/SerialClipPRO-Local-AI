@@ -231,6 +231,58 @@ def compor_vertical(config, legenda=''):
             f'crop=1080:1920:{posicao_x(config)}:(ih-oh)/2,setsar=1{legenda}[v_final]'), 0
 
 
+#: Templates do corte vertical: o vídeo inteiro, menor, sobre um fundo liso; o título vai para a faixa
+#: de cima e a legenda para a de baixo. ``largura``: fração da tela que o vídeo ocupa; ``texto``: a cor
+#: do título Simples sobre esse fundo (o branco sumiria na moldura branca).
+TEMPLATES = {
+    'moldura_branca': {'fundo': 'FFFFFF', 'largura': .92, 'texto': '111111'},
+    'moldura_preta': {'fundo': '000000', 'largura': .92, 'texto': 'FFFFFF'},
+}
+#: Altura máxima do vídeo no template (fração da tela): um vídeo alto deixa faixas para o título e a legenda.
+ALTURA_MAXIMA_TEMPLATE = .6
+
+
+def modo_template(config):
+    """Corte vertical sem o estúdio (ou sem quadro da webcam) com um template escolhido."""
+    webcam = config.get('crop_webcam') or {}
+    sem_estudio = not config.get('modo_estudio_ativo') or webcam.get('w', 0) <= 0
+    return sem_estudio and not modo_podcast(config) and config.get('enquadramento_vertical') == 'template'
+
+
+def template_do_config(config):
+    return TEMPLATES.get(config.get('template_vertical'), TEMPLATES['moldura_branca'])
+
+
+def video_no_template(modelo, largura, altura):
+    """(w, h) em px do vídeo inteiro dentro do template 1080 x 1920, sem cortar nada."""
+    escala = min(1080 * modelo['largura'] / largura, 1920 * ALTURA_MAXIMA_TEMPLATE / altura)
+    return int(largura * escala) & ~1, int(altura * escala) & ~1
+
+
+def opcoes_no_template(config, opcoes, largura, altura):
+    """As opções de legenda e título ajustadas ao template: o título no meio da faixa de cima (no
+    Simples, na cor que aparece sobre o fundo) e a legenda automática no meio da faixa de baixo.
+    Fora do template, as opções voltam como vieram."""
+    if not modo_template(config) or largura <= 0 or altura <= 0:
+        return opcoes
+    modelo = template_do_config(config)
+    faixa = (1920 - video_no_template(modelo, largura, altura)[1]) / 2 / 1920
+    novas = {**opcoes, 'altura_titulo': round(faixa / 2 * 100, 3)}
+    if opcoes.get('estilo_titulo', 'simples') == 'simples':
+        novas['cor_titulo_rgb'] = modelo['texto']
+    if opcoes.get('posicao_legenda', 'automatica') == 'automatica':
+        novas.update(posicao_legenda='manual', altura_legenda=round((1 - faixa / 2) * 100, 3))
+    return novas
+
+
+def compor_template(config, largura, altura, legenda=''):
+    """O vídeo inteiro, menor e centralizado, sobre o fundo liso do template."""
+    modelo = template_do_config(config)
+    w, h = video_no_template(modelo, largura, altura)
+    return (f'[0:v]scale={w}:{h}:flags=lanczos,setsar=1,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x{modelo["fundo"]}'
+            f'{legenda}[v_final]'), 0
+
+
 def compor_inteiro(config, legenda=''):
     """O vídeo todo, sem cortar as laterais, no meio da tela vertical; em cima e embaixo, o fundo.
 
@@ -280,6 +332,8 @@ def compor_video(config, largura, altura, legenda='', segmentos=None):
     if not config.get('modo_estudio_ativo') or webcam.get('w', 0) <= 0:
         if config.get('enquadramento_vertical') == 'inteiro':
             return compor_inteiro(config, legenda)
+        if modo_template(config):
+            return compor_template(config, largura, altura, legenda)
         return compor_vertical(config, legenda)
     if segmentos:
         return compor_webcam_planos(config, largura, altura, legenda, segmentos), ALTURA_WEBCAM

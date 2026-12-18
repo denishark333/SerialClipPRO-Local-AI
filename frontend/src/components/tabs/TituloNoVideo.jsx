@@ -34,6 +34,8 @@ export function ConteudoTitulo({ aparencia, texto, fonte, destaque = null, marge
         {i === marcada ? <span data-destaque="true" style={{ color: corDestaque }}>{palavra}</span> : palavra}</span>)}
     </span>;
   }
+  // ``cor_titulo_rgb``: a cor imposta por um template do corte vertical, sobre fundo liso e sem contorno.
+  if (aparencia?.cor_titulo_rgb) return <span data-estilo="simples" style={{ ...letra, color: aparencia.cor_titulo_rgb }}>{texto}</span>;
   return <span data-estilo="simples" style={{ ...letra, color: cor, WebkitTextStroke: '0.65px #000', paintOrder: 'stroke fill',
     textShadow: '1px 2px 0 #000' }}>{texto}</span>;
 }

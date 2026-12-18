@@ -22,7 +22,7 @@ from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info
 from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR
 from core.transcription import salvar_json
 from core.subtitles import filtro_legenda, escrever_legenda, linha_titulo
-from core.composition import compor_video, posicao_da_legenda, modo_podcast, trechos_sem_divisao
+from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
 from core.review import guardar as guardar_base_revisao
 from core.curation_status import verificar_ollama, mensagem_conclusao
@@ -261,7 +261,8 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
         registro.atividade('rostos', f"[Webcam] Corte {idx+1}: " + ', '.join(
             f"{s[0]:.1f}-{s[1]:.1f}s " + {'webcam': 'webcam', 'close': 'close (tela cheia)', 'conteudo': 'só conteúdo'}[s[2]]
             for s in segmentos))
-    opcoes_legenda = opcoes_legenda or {}
+    # Template do corte vertical: título na faixa de cima e legenda automática na de baixo.
+    opcoes_legenda = opcoes_no_template(config_estudio, opcoes_legenda or {}, orig_w, orig_h)
     # "Sem legenda" na Marca do Canal: o corte sai sem legenda queimada. O título (se ligado e o
     # corte tiver um) vai no mesmo arquivo, com ou sem a legenda.
     com_legenda = bool(corte['palavras']) and opcoes_legenda.get('mostrar_legenda', True)

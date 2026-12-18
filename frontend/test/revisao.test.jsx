@@ -181,7 +181,7 @@ describe('Revisão de Cortes: edição', () => {
       backend({ corte: { ...CORTE, config: { ...CORTE.config, ...config } } });
       const janela = await abrirCorte1();
       const tela = within(janela.querySelector('[data-testid="previa-corte"]'));
-      const resultado = ['montagem-preencher', 'montagem-inteiro', 'montagem-fundo', 'montagem-webcam']
+      const resultado = ['montagem-preencher', 'montagem-inteiro', 'montagem-fundo', 'montagem-webcam', 'montagem-template']
         .filter(id => tela.queryByTestId(id));
       cleanup();
       return resultado;
@@ -190,6 +190,7 @@ describe('Revisão de Cortes: edição', () => {
     expect(await montagem({ enquadramento_vertical: 'inteiro' })).toEqual(['montagem-inteiro', 'montagem-fundo']);
     expect(await montagem({ enquadramento_vertical: 'inteiro', fundo_inteiro: 'preto' })).toEqual(['montagem-inteiro']);
     expect(await montagem({ modo_estudio_ativo: true, crop_webcam: { x: 70, y: 5, w: 25, h: 25 } })).toEqual(['montagem-webcam']);
+    expect(await montagem({ enquadramento_vertical: 'template', template_vertical: 'moldura_preta' })).toEqual(['montagem-template']);
   });
 
   it('desistir na confirmação não envia nada', async () => {

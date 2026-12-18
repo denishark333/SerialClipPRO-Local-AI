@@ -14,7 +14,7 @@ from core.config import DATA_DIR, PASTA_DESTINO, PASTA_EXPORTADOS, PASTA_TEMP
 from core.clip_order import chave_corte
 from core.transcription import salvar_json
 from core.subtitles import grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
-from core.composition import compor_video, posicao_da_legenda, modo_podcast, trechos_sem_divisao
+from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
 from core import efeitos as efeitos_corte
 from core.branding import filtro_marca, config_legenda
@@ -283,6 +283,8 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
     duracao = efeitos_corte.duracao_final(partes)
     opcoes_legenda = config_legenda()
     config = {**enquadramento, 'enquadramento_feito': True} if enquadramento else dados['config']
+    # Template do corte vertical: título na faixa de cima e legenda automática na de baixo.
+    opcoes_legenda = opcoes_no_template(config, opcoes_legenda, dados['largura'], dados['altura'])
     if dados['revisao'] != revisao:
         raise ValueError(tr('revisao.legenda_mudou'))
     anterior = 0
