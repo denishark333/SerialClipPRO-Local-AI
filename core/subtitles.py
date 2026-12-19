@@ -206,6 +206,16 @@ def linha_titulo(texto, duracao, opcoes, destaque=None):
             f'{{\\an5\\pos(192,{288 * altura:.3f}){fonte}\\fs{tamanho:g}{contorno}\\1c&H{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}&}}{texto}\n')
 
 
+def _com_margem_propria(linhas):
+    """As linhas do título e das sobreposições com a margem lateral normal no próprio evento.
+
+    Com a legenda abaixo de 100%, filtro_legenda aumenta a margem do estilo, e ela vale para o arquivo
+    todo: o libass quebraria de novo as linhas do título, fora da caixa ou da faixa de cada uma.
+    """
+    margem = round(margem_lateral(1))
+    return linhas.replace(',Default,,0,0,0,,', f',Default,,{margem},{margem},0,,')
+
+
 def escrever_ass(caminho, grupos, estilo=PADRAO, centro=False, titulo=''):
     """Grava a legenda; ``centro`` a põe no meio da tela, na emenda do Modo Podcast.
 
@@ -231,7 +241,7 @@ def escrever_ass(caminho, grupos, estilo=PADRAO, centro=False, titulo=''):
             prefixo = '{\\an5}' if por_frase and posicao else ''
         linhas += [f'Dialogue: 0,{_tempo(a)},{_tempo(b)},Default,,0,0,0,,{prefixo}{texto}\n'
                    for a, b, texto in eventos(grupo, estilo)]
-    Path(caminho).write_text(cabecalho + ''.join(linhas) + titulo, encoding='utf-8')
+    Path(caminho).write_text(cabecalho + ''.join(linhas) + _com_margem_propria(titulo), encoding='utf-8')
 
 
 def escrever_legenda(caminho, palavras, estilo=PADRAO, centro=False, titulo=''):

@@ -7,7 +7,8 @@ from unittest import TestCase
 import numpy as np
 
 from core import titulo
-from core.subtitles import FONTES, escrever_ass, filtro_legenda, linha_titulo
+from core.sobreposicoes import texto_temporario
+from core.subtitles import FONTES, _tempo, escrever_ass, filtro_legenda, linha_titulo
 
 OPCOES = dict(mostrar_titulo=True, altura_titulo=22, tamanho_titulo=100, cor_titulo='amarelo', fonte_legenda='bangers')
 
@@ -113,6 +114,19 @@ class RenderTests(TestCase):
                     colunas = np.nonzero((imagem[y0:y1] > 128).any(axis=0))[0]
                     return colunas.max() - colunas.min()
                 self.assertAlmostEqual(extensao(1000, 1200) / extensao(300, 800), 1, delta=.03)
+
+    def test_legenda_menor_nao_muda_o_titulo(self):
+        # A legenda abaixo de 100% aumenta a margem do estilo; o título não pode quebrar de novo por causa dela.
+        ass = Path(self.pasta.name) / 'margem.ass'
+        for estilo in titulo.ESTILOS_TITULO:
+            opcoes = {**OPCOES, 'estilo_titulo': estilo}
+            linhas = linha_titulo('Ele disse que está com proteção', 3, opcoes)
+            temporario = texto_temporario({'texto': 'Ele disse que está com proteção'}, 0, 3, _tempo, opcoes, linha_titulo)
+            for nome, texto in (('titulo', linhas), ('temporario', ''.join(temporario))):
+                with self.subTest(estilo=estilo, texto=nome):
+                    escrever_ass(ass, [], titulo=texto)
+                    normal, menor = (quadro(ass, {**opcoes, 'tamanho_legenda': t}) for t in (100, 50))
+                    self.assertTrue(np.array_equal(normal, menor))
 
     def test_caixa_envolve_o_texto_sem_sobrar_nem_faltar(self):
         ass = Path(self.pasta.name) / 'caixa.ass'
