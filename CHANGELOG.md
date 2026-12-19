@@ -13,14 +13,12 @@ Release notes, newest first. Entries describe each release; for current features
   - **ChatGPT:** sign in with your account and use the plan you already have, with no API key. Your password stays with OpenAI only. This is new: if something fails with your account, let us know.
   - **Advanced:** your own OpenAI-compatible address, such as 9Router or LM Studio. Requested in [Issue #8](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/8).
 - **Clear notices when the AI is not on your PC:** a notice near **Start Generation** reminds you when the text goes over the internet. Ollama cloud models now carry a "cloud" badge. Usage limits, missing credit and a rejected key each have their own message, and blocks already analyzed are kept so you can continue later.
-- **More time for PCs without a strong graphics card:** with local AI, each block has up to 9 minutes to be evaluated (it was 3). Before, a slower PC could lose the whole analysis.
-- **The key line stays inside the clip:** if the line the AI picked is right next to the clip, the clip extends to include it.
 
 **Vertical clip**
 
 - **Templates:** with Studio Mode off, there is a third option next to **Fill the screen** and **Whole video**: **White frame**, **Black frame** and **Blurred background**. The title goes in the space above and the subtitles in the space below.
 - **Screen crop:** in the templates, show a part of the screen (FPS, minimap, chat, scoreboard) above the video. Just turn on the switch and place the pink frame.
-- **Podcast:** the framing follows the face of whoever moves, without jumping, and a short close-up no longer shows up cut in half on the split screen.
+- **Podcast:** the framing follows the face of whoever moves, without jumping.
 
 **Title and effects**
 
@@ -33,13 +31,19 @@ Release notes, newest first. Entries describe each release; for current features
 - **Light, Dark and System themes:** in the top bar, next to the language. Dark is still the default.
 - **Preview in the Gallery:** rest the mouse on a clip to watch it along with its score, what happens and the key line.
 - **Steadier Pipeline:** opening the advanced settings no longer stretches the Studio Mode card. The Gallery makes room next to it.
+- **How to Use:** new **Choosing the AI** and **Templates** sections, and the others updated with questions that came from users.
 - **Top bar and bell:** redesigned **Check for Updates** button and, in the bell, an invitation to fork the project.
 
 **Fixes**
 
+- **Analysis lost on PCs without a strong graphics card:** with local AI, each block has up to 9 minutes to be evaluated (it was 3). Before, a slower PC could lose the whole analysis.
+- **Key line outside the clip:** if the line the AI picked is right next to the clip, the clip now extends to include it.
+- **Short close-up in Podcast:** it no longer shows up cut in half on the split screen.
 - **Clip Review and Clip Editing:** playing a clip while it was being redone could make the review fail. Now the app tries again. If the video is open in another program, it tells you and reopens the window with your changes, which used to be lost. The clip's card also shows the new video as soon as the review finishes.
 - **Stuck graphics card:** if the card's encoder stops responding, the app moves on to the next one after 2 minutes instead of waiting forever.
 - **Video picker:** when using the app in the browser, the window for choosing the video no longer opens behind it.
+- **Scene without a face in the Studio:** the notice now explains that the frame has no face in it and, to show FPS or a scoreboard, points to **Template** with **Screen crop**.
+- **Report a problem:** every Clip Review failure is now recorded in the log, which helps find the cause.
 - **Updated dependencies**, in the app and the interface.
 
 ## Serial ClipPRO 3.5.1

@@ -13,14 +13,12 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
   - **ChatGPT:** entre com a sua conta e use o plano que já tem, sem API Key. A senha fica só com a OpenAI. É novidade: se algo falhar com a sua conta, conte pra gente.
   - **Avançado:** um endereço próprio no formato da OpenAI, como o 9Router ou o LM Studio. Pedido na [Issue #8](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/8).
 - **Avisos claros fora do PC:** um aviso perto do **Iniciar Geração** lembra quando o texto vai para a internet. Os modelos da nuvem do Ollama ganharam o selo "nuvem". Limite, falta de saldo e chave recusada têm cada um a sua mensagem, e os blocos já analisados ficam guardados para continuar depois.
-- **Mais tempo para PCs sem placa forte:** na IA local, cada bloco tem até 9 minutos para ser avaliado (eram 3). Antes, um PC mais lento podia perder a análise inteira.
-- **A frase marcante fica dentro do corte:** se a fala que a IA escolheu estiver logo ao lado, o corte se estende até ela.
 
 **Corte vertical**
 
 - **Templates:** com o Modo Estúdio desligado, há uma terceira opção ao lado de **Preencher a tela** e **Vídeo inteiro**: **Moldura branca**, **Moldura preta** e **Fundo desfocado**. O título vai para o espaço de cima e a legenda para o de baixo.
 - **Recorte da tela:** nos templates, mostre uma parte da tela (FPS, minimapa, chat, placar) acima do vídeo. Basta ligar a chave e posicionar o quadro rosa.
-- **Podcast:** o enquadramento acompanha o rosto de quem se mexe, sem pular, e um close curto não aparece mais cortado ao meio na tela dividida.
+- **Podcast:** o enquadramento acompanha o rosto de quem se mexe, sem pular.
 
 **Título e efeitos**
 
@@ -33,13 +31,19 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Temas Claro, Escuro e Sistema:** na barra superior, ao lado do idioma. O padrão continua sendo o escuro.
 - **Prévia na Galeria:** pare o mouse sobre um corte para assistir com a nota, o que acontece e a fala marcante.
 - **Pipeline mais estável:** abrir as configurações avançadas não estica mais o card do Modo Estúdio. A Galeria abre espaço ao lado.
+- **Como Usar:** seções novas, **Escolher a IA** e **Templates**, e as outras atualizadas, com as dúvidas que vieram de usuários.
 - **Topo e sino:** botão **Verificar Atualizações** redesenhado e, no sino, um convite para fazer um fork do projeto.
 
 **Correções**
 
+- **Análise perdida em PCs sem placa forte:** na IA local, cada bloco tem até 9 minutos para ser avaliado (eram 3). Antes, um PC mais lento podia perder a análise inteira.
+- **Fala marcante fora do corte:** se a fala que a IA escolheu estiver logo ao lado, o corte agora se estende até ela.
+- **Close curto no Podcast:** não aparece mais cortado ao meio na tela dividida.
 - **Revisão e Edição de Cortes:** dar play no corte enquanto ele era refeito podia fazer a revisão falhar. Agora o app tenta de novo. Se o vídeo estiver aberto em outro programa, ele avisa e reabre a janela com as suas alterações, que antes se perdiam. O card do corte também passa a mostrar o vídeo novo assim que a revisão termina.
 - **Placa de vídeo travada:** se o encoder da placa parar de responder, o app passa para o seguinte em 2 minutos, em vez de esperar para sempre.
 - **Seletor de vídeo:** usando o app no navegador, a janela de escolher o vídeo não abre mais atrás dele.
+- **Cena sem rosto no Estúdio:** o aviso agora explica que falta um rosto no quadro e, para mostrar FPS ou placar, indica **Template** com **Recorte da tela**.
+- **Relatar um problema:** toda falha da Revisão agora fica registrada no log, o que ajuda a achar a causa.
 - **Dependências atualizadas**, no app e na interface.
 
 ## Serial ClipPRO 3.5.1
