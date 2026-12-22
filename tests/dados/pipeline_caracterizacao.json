@@ -222,9 +222,13 @@
    "corte_<sessao>_1.mp4": 11000,
    "corte_<sessao>_1.mp4.json": {
     "nota": 8,
-    "motivo": "reação forte"
+    "motivo": "reação forte",
+    "video_origem": "<raiz>\\live.mp4"
    },
-   "corte_<sessao>_2.mp4": 11000
+   "corte_<sessao>_2.mp4": 11000,
+   "corte_<sessao>_2.mp4.json": {
+    "video_origem": "<raiz>\\live.mp4"
+   }
   },
   "bases_revisao": [
    {
@@ -563,7 +567,8 @@
    "corte_<sessao>_1.mp4": 11000,
    "corte_<sessao>_1.mp4.json": {
     "nota": 8,
-    "motivo": "reação forte"
+    "motivo": "reação forte",
+    "video_origem": "<raiz>\\live.mp4"
    }
   },
   "bases_revisao": [
@@ -977,7 +982,8 @@
    "corte_<sessao>_1.mp4": 11000,
    "corte_<sessao>_1.mp4.json": {
     "nota": 8,
-    "motivo": "reação forte"
+    "motivo": "reação forte",
+    "video_origem": "<raiz>\\live.mp4"
    }
   },
   "bases_revisao": [
@@ -1255,7 +1261,8 @@
    "corte_<sessao>_1.mp4": 11000,
    "corte_<sessao>_1.mp4.json": {
     "nota": 8,
-    "motivo": "reação forte"
+    "motivo": "reação forte",
+    "video_origem": "<raiz>\\live.mp4"
    }
   },
   "bases_revisao": [
@@ -1471,7 +1478,8 @@
    "corte_<sessao>_1.mp4": 11000,
    "corte_<sessao>_1.mp4.json": {
     "nota": 8,
-    "motivo": "reação forte"
+    "motivo": "reação forte",
+    "video_origem": "https://www.youtube.com/watch?v=abc123"
    }
   },
   "bases_revisao": [
@@ -1687,7 +1695,8 @@
    "corte_<sessao>_1.mp4": 11000,
    "corte_<sessao>_1.mp4.json": {
     "nota": 8,
-    "motivo": "reação forte"
+    "motivo": "reação forte",
+    "video_origem": "https://www.youtube.com/watch?v=abc123"
    }
   },
   "bases_revisao": [
@@ -1903,7 +1912,8 @@
    "corte_<sessao>_1.mp4": 11000,
    "corte_<sessao>_1.mp4.json": {
     "nota": 8,
-    "motivo": "reação forte"
+    "motivo": "reação forte",
+    "video_origem": "https://www.twitch.tv/videos/123456"
    }
   },
   "bases_revisao": [
