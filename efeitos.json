@@ -1,0 +1,44 @@
+{
+  "tipos": {
+    "tempo": ["velocidade", "remover", "replay", "congelar", "continua"],
+    "camera": ["zoom", "tremor"],
+    "transicao": ["flash", "escurecer", "desfoque", "glitch"],
+    "clima": ["raiva", "continua"],
+    "imagens": ["seta", "circulo"],
+    "texto": ["texto"],
+    "ponto": ["congelar", "continua"]
+  },
+  "maximo": 40,
+  "duracao_minima": 0.3,
+  "sobra_minima": 1.0,
+  "velocidade": {"fatores": [0.5, 1.5, 2.0, 3.0, 4.0], "rampa_maxima": 1.0, "degraus_rampa": 4},
+  "replay": {"fatores": [1.0, 0.5]},
+  "congelar": {"segundos": [0.5, 1.0, 2.0, 3.0]},
+  "zoom": {"leve": 1.15, "medio": 1.3, "forte": 1.5},
+  "tremor": {"leve": 10, "forte": 24},
+  "desfoque": [[5, 1.0], [8, 0.6], [12, 0.3]],
+  "raiva": {"tremor": 9, "rabiscos_por_leva": 4, "leva": 0.09},
+  "seta": {
+    "comprimento": 470, "haste": 112, "ponta": 285, "cabeca": 210,
+    "entrada": 0.3, "chegada": 900,
+    "balanco": 0.32, "periodo_balanco": 1.4,
+    "distancia": 40, "ronda": 26, "periodo_ronda": 0.7
+  },
+  "circulo": {"tamanhos": {"pequeno": 0.15, "medio": 0.24, "grande": 0.34}, "desenho": 0.5},
+  "titulo": {
+    "limite": 70,
+    "entradas": ["instantanea", "digitando", "descendo", "glitch"],
+    "digitacao_maxima": 1.2, "descida": 0.45, "glitch": 0.75
+  },
+  "continua": {
+    "segundos": [2.0, 3.0, 4.0, 5.0],
+    "ponta": [52, 1650],
+    "entrada": 0.14,
+    "formas": [
+      [[0, 0], [110, -115], [110, -60], [800, -60], [800, 62], [110, 62], [110, 115]],
+      [[820, -60], [855, -60], [908, 55], [820, 55]],
+      [[878, -60], [902, -60], [893, 30]],
+      [[925, -60], [975, -60], [918, 44]]
+    ]
+  }
+}

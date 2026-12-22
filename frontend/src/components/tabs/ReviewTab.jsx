@@ -15,7 +15,7 @@ import { palavraDestacada } from '../../tituloEstilos';
 import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
 import { ReviewEfeitos } from './ReviewEfeitos';
 import { EnviarCapCut } from '../pipeline/EnviarCapCut';
-import { ajustarEfeitos, duracaoFinal as duracaoComEfeitos, problemaNoIntervalo, totalNoIntervalo } from '../../efeitosCorte';
+import { LIMITE_TITULO, ajustarEfeitos, duracaoFinal as duracaoComEfeitos, problemaNoIntervalo, totalNoIntervalo } from '../../efeitosCorte';
 
 function TempoLegenda({ label, value, onChange }) {
   const [draft, setDraft] = useState(null);
@@ -35,8 +35,7 @@ function TempoLegenda({ label, value, onChange }) {
 /** O que o usuário edita num corte, para saber se há algo a perder ao fechar. */
 const edicao = corte => JSON.stringify([corte.legendas, corte.inicio_corte, corte.fim_corte, corte.titulo, corte.altura_legenda, corte.efeitos,
   corte.destaque_titulo]);
-// Mesmo limite e mesmos caracteres recusados do backend (LIMITE_TITULO em core/subtitles.py).
-const LIMITE_TITULO = 70;
+// Mesmo limite (efeitos.json) e mesmos caracteres recusados do backend.
 const limparTitulo = texto => texto.replace(/[\r\n<>{}\\]+/g, ' ').replace(/ {2,}/g, ' ').slice(0, LIMITE_TITULO);
 
 /** Abas das etapas do corte na Revisão: ① Texto e ② Enquadramento. Os efeitos têm a página Edição de Cortes. */

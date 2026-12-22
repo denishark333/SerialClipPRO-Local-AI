@@ -12,20 +12,23 @@ corte e convertidas para cada eixo, porque a escala horizontal e a vertical são
 import math
 import re
 
+from core.efeitos_valores import VALORES
+
 LARGURA, ALTURA = 1080, 1920
 ESCALA_X, ESCALA_Y = 384 / LARGURA, 288 / ALTURA
 #: Os desenhos que se mexem saem em fatias deste tamanho (s): um evento por fatia, 30 por segundo.
 FATIA = 1 / 30
-#: Seta: comprimento, largura da haste, largura e comprimento da ponta (px do corte).
-SETA = {'comprimento': 470, 'haste': 112, 'ponta': 285, 'cabeca': 210}
+#: Seta: comprimento, largura da haste, largura e comprimento da ponta (px do corte), e como ela se mexe.
+SETA = VALORES['seta']
 #: Círculo: raio horizontal por tamanho (fração da largura do corte) e quanto tempo leva para ser desenhado.
-TAMANHOS_CIRCULO = {'pequeno': 0.15, 'medio': 0.24, 'grande': 0.34}
-DESENHO_CIRCULO = 0.5
+TAMANHOS_CIRCULO = VALORES['circulo']['tamanhos']
+DESENHO_CIRCULO = VALORES['circulo']['desenho']
 #: Título temporário: entradas possíveis e o tempo de cada uma (s).
-ENTRADAS = ('instantanea', 'digitando', 'descendo', 'glitch')
-DIGITACAO_MAXIMA, DESCIDA, GLITCH, FATIA_GLITCH = 1.2, 0.45, 0.75, 0.05
+ENTRADAS = tuple(VALORES['titulo']['entradas'])
+DIGITACAO_MAXIMA, DESCIDA, GLITCH = (VALORES['titulo'][nome] for nome in ('digitacao_maxima', 'descida', 'glitch'))
+FATIA_GLITCH = 0.05
 #: To Be Continued: posição da ponta da seta (px do corte) e o tempo da entrada pelo lado direito (no meme, ~0,13 s).
-PONTA_CONTINUA, ENTRADA_CONTINUA = (52, 1650), 0.14
+PONTA_CONTINUA, ENTRADA_CONTINUA = tuple(VALORES['continua']['ponta']), VALORES['continua']['entrada']
 TEXTO_CONTINUA = 'To Be Continued'
 
 
@@ -76,18 +79,23 @@ def _direcao_da_seta(alvo):
     return math.atan2(-vy, -vx)
 
 
+def pontos_da_seta(alvo, t):
+    """A seta ``t`` segundos depois de aparecer: entra rápido, aponta para o ponto e fica rondando (balança em
+    volta dele e chega perto e longe), sempre com a ponta virada para ele. Igual a setaNoTempo da tela."""
+    s = SETA
+    entrada = min(1.0, t / s['entrada'])
+    angulo = _direcao_da_seta(alvo) + s['balanco'] * math.sin(2 * math.pi * t / s['periodo_balanco'])
+    distancia = (s['distancia'] + s['ronda'] * (1 + math.sin(2 * math.pi * t / s['periodo_ronda'])) / 2
+                 + (1 - entrada) ** 2 * s['chegada'])
+    return _forma_da_seta(alvo, angulo, distancia)
+
+
 def seta(efeito, a, b, tempo):
-    """A seta entra rápido, aponta para o ponto e fica rondando: balança em volta dele e chega perto e
-    longe, sempre com a ponta virada para ele."""
+    """A seta no vídeo, do começo ao fim do bloco (veja ``pontos_da_seta``)."""
     alvo = (efeito.get('x', 50) / 100 * LARGURA, efeito.get('y', 50) / 100 * ALTURA)
-    base = _direcao_da_seta(alvo)
     linhas = []
     for de, ate in _fatias(a, b):
-        t = de - a
-        entrada = min(1.0, t / 0.3)
-        angulo = base + 0.32 * math.sin(2 * math.pi * t / 1.4)
-        distancia = 40 + 26 * (1 + math.sin(2 * math.pi * t / 0.7)) / 2 + (1 - entrada) ** 2 * 900
-        desenho = _desenho(_forma_da_seta(alvo, angulo, distancia))
+        desenho = _desenho(pontos_da_seta(alvo, de - a))
         linhas.append(_linha(4, de, ate, tempo, f'\\an7\\pos(0,0)\\1c&H1A1AFF&\\3c&H000000&{_contorno(11)}\\shad0\\p1', desenho))
     return linhas
 
@@ -275,12 +283,7 @@ def _glitch(camada, de, ate, texto, tempo, forma):
 def formas_continua():
     """A seta do To Be Continued como no meme, apontando para a esquerda, com a ponta em (0, 0) e o meio da
     altura em y = 0: o corpo com a cabeça e os dois recortes inclinados depois dele ([pontos] em px)."""
-    return [
-        [(0, 0), (110, -115), (110, -60), (800, -60), (800, 62), (110, 62), (110, 115)],
-        [(820, -60), (855, -60), (908, 55), (820, 55)],
-        [(878, -60), (902, -60), (893, 30)],
-        [(925, -60), (975, -60), (918, 44)],
-    ]
+    return [[tuple(ponto) for ponto in forma] for forma in VALORES['continua']['formas']]
 
 
 #: Meio do texto na seta (px, a partir da ponta).

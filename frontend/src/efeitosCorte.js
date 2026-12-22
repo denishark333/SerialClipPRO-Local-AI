@@ -1,45 +1,42 @@
 // Efeitos da aba ③ do Editar Corte: as mesmas regras do backend (core/efeitos.py), para a tela avisar
-// antes do Aplicar, e o que a prévia instantânea faz em cada ponto do vídeo.
+// antes do Aplicar, e o que a prévia instantânea faz em cada ponto do vídeo. Os números vêm de efeitos.json, na raiz,
+// o mesmo arquivo que o backend lê.
+import VALORES from '../../efeitos.json';
 
-export const TEMPO = ['velocidade', 'remover', 'replay', 'congelar', 'continua'];
-export const CAMERA = ['zoom', 'tremor'];
-export const TRANSICAO = ['flash', 'escurecer', 'desfoque', 'glitch'];
+export const { tempo: TEMPO, camera: CAMERA, transicao: TRANSICAO } = VALORES.tipos;
 /** Clima: um momento pronto que dura o trecho. Raiva: vermelho, tremor contínuo, borrão e rabiscos das bordas. */
-export const CLIMA = ['raiva', 'continua'];
+export const CLIMA = VALORES.tipos.clima;
 /** Imagens e memes (num ponto da tela vertical) e o título temporário: desenhos por cima da imagem. */
-export const IMAGENS = ['seta', 'circulo'];
-export const TEXTO = ['texto'];
+export const { imagens: IMAGENS, texto: TEXTO } = VALORES.tipos;
 export const SOBREPOSICAO = [...IMAGENS, ...TEXTO];
 /** To Be Continued: quanto tempo a imagem fica congelada; o corte termina nela. */
-export const SEGUNDOS_CONTINUA = [2, 3, 4, 5];
-export const TAMANHOS_CIRCULO = ['pequeno', 'medio', 'grande'];
-/** Raio horizontal do círculo (fração da largura do corte), como core/sobreposicoes.TAMANHOS_CIRCULO. */
-export const RAIO_CIRCULO = { pequeno: 0.15, medio: 0.24, grande: 0.34 };
-export const ENTRADAS = ['instantanea', 'digitando', 'descendo', 'glitch'];
-/** Tempos das entradas do título temporário (s), como core/sobreposicoes. */
-export const DIGITACAO_MAXIMA = 1.2;
-/** Tremor contínuo da Raiva (px no corte), como core/efeitos.TREMOR_RAIVA. */
-export const TREMOR_RAIVA = 9;
+export const SEGUNDOS_CONTINUA = VALORES.continua.segundos;
+/** Raio horizontal do círculo (fração da largura do corte) por tamanho, e quanto ele leva para ser desenhado (s). */
+export const RAIO_CIRCULO = VALORES.circulo.tamanhos;
+export const TAMANHOS_CIRCULO = Object.keys(RAIO_CIRCULO);
+export const DESENHO_CIRCULO = VALORES.circulo.desenho;
+/** Título (o do corte e o temporário): limite de letras, entradas e o tempo de cada uma (s). */
+export const { limite: LIMITE_TITULO, entradas: ENTRADAS, digitacao_maxima: DIGITACAO_MAXIMA, descida: DESCIDA, glitch: GLITCH_TITULO } = VALORES.titulo;
+/** Raiva: tremor contínuo (px no corte), rabiscos por instante e quanto cada leva deles fica na tela (s). */
+export const { tremor: TREMOR_RAIVA, rabiscos_por_leva: RABISCOS_POR_LEVA, leva: LEVA_RABISCOS } = VALORES.raiva;
 /** Efeitos de um instante só: o congelar insere a pausa naquele ponto, sem duração no original. */
-export const PONTO = ['congelar', 'continua'];
-/** Desfoque em degraus (raio, parte central da janela), como core/efeitos.DESFOQUE. */
-const DESFOQUE = [[5, 1], [8, 0.6], [12, 0.3]];
-export const FATORES = [0.5, 1.5, 2, 3, 4];
-export const SEGUNDOS_CONGELAR = [0.5, 1, 2, 3];
-/** Velocidade em rampa, como core/efeitos: pontas de até 1 s, em 4 degraus. */
-const RAMPA_MAXIMA = 1;
-const DEGRAUS_RAMPA = 4;
-export const INTENSIDADES = { zoom: ['leve', 'medio', 'forte'], tremor: ['leve', 'forte'] };
-export const ZOOM = { leve: 1.15, medio: 1.3, forte: 1.5 };
-export const TREMOR = { leve: 10, forte: 24 };
+export const PONTO = VALORES.tipos.ponto;
+/** Desfoque em degraus (raio, parte central da janela). */
+const DESFOQUE = VALORES.desfoque;
+export const SEGUNDOS_CONGELAR = VALORES.congelar.segundos;
+/** Velocidade: fatores oferecidos e a rampa (duração máxima de cada ponta e em quantos degraus). */
+export const { fatores: FATORES } = VALORES.velocidade;
+const { rampa_maxima: RAMPA_MAXIMA, degraus_rampa: DEGRAUS_RAMPA } = VALORES.velocidade;
+export const { zoom: ZOOM, tremor: TREMOR } = VALORES;
+export const INTENSIDADES = { zoom: Object.keys(ZOOM), tremor: Object.keys(TREMOR) };
 /** Pontos da grade do Zoom num ponto (% do corte vertical). */
 export const PONTOS_ZOOM = [0, 50, 100];
-export const DURACAO_MINIMA = 0.3;
+export const DURACAO_MINIMA = VALORES.duracao_minima;
 /** Curto demais: abaixo do mínimo, com folga para o arredondamento (10,6 − 10,3 dá 0,29999…), como
  *  core/efeitos.curto. Toda comparação com o mínimo passa por aqui. */
 export const curto = duracao => duracao < DURACAO_MINIMA - 1e-6;
-export const MAXIMO = 40;
-const SOBRA_MINIMA = 1;
+export const MAXIMO = VALORES.maximo;
+const SOBRA_MINIMA = VALORES.sobra_minima;
 
 /** Tamanho inicial de cada efeito novo, a partir do ponto do player. */
 const DURACAO_INICIAL = { velocidade: 3, remover: 1, replay: 2, zoom: 1, tremor: 0.6, flash: 0.4, escurecer: 0.8, desfoque: 0.6, glitch: 0.5, raiva: 1.5,

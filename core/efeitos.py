@@ -21,52 +21,55 @@ from collections import namedtuple
 import subprocess
 
 from core import sobreposicoes
+from core.efeitos_valores import VALORES
 from core.textos import tr
 
-TEMPO = ('velocidade', 'remover', 'replay', 'congelar', 'continua')
-CAMERA = ('zoom', 'tremor')
-TRANSICAO = ('flash', 'escurecer', 'desfoque', 'glitch')
+# Os números ficam em efeitos.json, o mesmo arquivo que a tela usa.
+TIPOS = VALORES['tipos']
+TEMPO = tuple(TIPOS['tempo'])
+CAMERA = tuple(TIPOS['camera'])
+TRANSICAO = tuple(TIPOS['transicao'])
 #: Clima: um momento pronto que dura o trecho marcado. Raiva: imagem avermelhada e estremecida, com
 #: rastro de movimento e rabiscos brancos riscando das bordas.
-CLIMA = ('raiva', 'continua')
+CLIMA = tuple(TIPOS['clima'])
 #: Imagens e memes (seta e círculo, num ponto da tela) e o título temporário: desenhos por cima da imagem.
-SOBREPOSICAO = ('seta', 'circulo', 'texto')
+SOBREPOSICAO = tuple(TIPOS['imagens'] + TIPOS['texto'])
 #: To Be Continued: quanto tempo a imagem fica congelada (o corte termina nela).
-SEGUNDOS_CONTINUA = (2.0, 3.0, 4.0, 5.0)
+SEGUNDOS_CONTINUA = tuple(VALORES['continua']['segundos'])
 #: Áudio escolhido pela pessoa para o To Be Continued: guardado no app com um nome próprio.
 AUDIO_VALIDO = r'^[0-9a-f]{16}\.(mp3|m4a|aac|wav|ogg|opus|flac)$'
 EXTENSOES_AUDIO = ('mp3', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'flac')
 TAMANHO_MAXIMO_AUDIO = 40 * 1024 * 1024
 #: Tremor contínuo da Raiva (px): mais leve e mais rápido que o Tremor.
-TREMOR_RAIVA = 9
+TREMOR_RAIVA = VALORES['raiva']['tremor']
 #: Rabiscos da Raiva: quantos por instante e quanto tempo cada leva fica na tela (s).
-RABISCOS_POR_LEVA, LEVA_RABISCOS = 4, 0.09
+RABISCOS_POR_LEVA, LEVA_RABISCOS = VALORES['raiva']['rabiscos_por_leva'], VALORES['raiva']['leva']
 #: Efeitos de um ponto só (sem duração no original): o congelar insere a pausa naquele instante.
-PONTO = ('congelar', 'continua')
+PONTO = tuple(TIPOS['ponto'])
 #: Desfoque em degraus (raio, parte central da janela em que vale): sobe até o meio e desce.
-DESFOQUE = ((5, 1.0), (8, 0.6), (12, 0.3))
+DESFOQUE = tuple(tuple(degrau) for degrau in VALORES['desfoque'])
 #: Onda do áudio: picos por segundo do original, para a linha do tempo da aba ③.
 PICOS_POR_SEGUNDO = 20
 #: Fatores oferecidos na biblioteca; o atempo do FFmpeg aceita de 0,5 a 100 numa passada só.
-FATORES = (0.5, 1.5, 2.0, 3.0, 4.0)
+FATORES = tuple(VALORES['velocidade']['fatores'])
 #: Velocidade em rampa: cada ponta do bloco muda aos poucos, em degraus curtos (tempo do original).
-RAMPA_MAXIMA = 1.0
-DEGRAUS_RAMPA = 4
+RAMPA_MAXIMA = VALORES['velocidade']['rampa_maxima']
+DEGRAUS_RAMPA = VALORES['velocidade']['degraus_rampa']
 #: Replay: repete em velocidade normal ou em câmera lenta.
-FATORES_REPLAY = (1.0, 0.5)
+FATORES_REPLAY = tuple(VALORES['replay']['fatores'])
 #: Congelar: quanto tempo (s) a imagem fica parada.
-SEGUNDOS_CONGELAR = (0.5, 1.0, 2.0, 3.0)
-ZOOM = {'leve': 1.15, 'medio': 1.3, 'forte': 1.5}
+SEGUNDOS_CONGELAR = tuple(VALORES['congelar']['segundos'])
+ZOOM = VALORES['zoom']
 #: Tremor: deslocamento máximo, em pixels do corte vertical (1080 de largura).
-TREMOR = {'leve': 10, 'forte': 24}
+TREMOR = VALORES['tremor']
 #: O zoom chega ao alvo neste tempo (s): um "soco" rápido, sem o salto seco de um quadro para outro.
 RAMPA_ZOOM = 0.12
 #: Glitch: as cores se separam e a imagem chia, alternando o lado a cada fatia deste tamanho (s).
 FATIA_GLITCH = 0.06
-DURACAO_MINIMA = 0.3
-MAXIMO = 40
+DURACAO_MINIMA = VALORES['duracao_minima']
+MAXIMO = VALORES['maximo']
 #: O corte precisa continuar com algo depois dos efeitos de tempo.
-SOBRA_MINIMA = 1.0
+SOBRA_MINIMA = VALORES['sobra_minima']
 
 #: Um pedaço do corte final: de ``a`` até ``b`` do original, no ``fator`` de velocidade. ``papel``: 'normal',
 #: 'replay' (a repetição) ou 'congelado' (a imagem de ``a`` parada por ``segundos``, sem som).

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { API_BASE_URL, apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
-import { DIGITACAO_MAXIMA, RAIO_CIRCULO, SOBREPOSICAO } from '../../efeitosCorte';
+import { DESCIDA, DESENHO_CIRCULO, DIGITACAO_MAXIMA, GLITCH_TITULO, RAIO_CIRCULO, SOBREPOSICAO } from '../../efeitosCorte';
 import { FONTES_LEGENDA, letraNoCorte, margemLateralPct } from '../../legendas';
-import { ALTURA, FORMAS_CONTINUA, LEMBRAR_AUDIO, audioLembrado, LARGURA, PONTA_CONTINUA, caminhoDoCirculo, direcaoDaSeta, formaDaSeta } from '../../sobreposicoes';
+import { ALTURA, FORMAS_CONTINUA, LEMBRAR_AUDIO, audioLembrado, LARGURA, PONTA_CONTINUA, caminhoDoCirculo, setaNoTempo } from '../../sobreposicoes';
 import { aparenciaNoTemplate } from '../../templatesVertical';
 import { MontagemCorte } from '../studio/MontagemCorte';
 import { ConteudoTitulo } from './TituloNoVideo';
@@ -24,10 +24,10 @@ function TituloTemporario({ efeito, agora, aparencia }) {
     // Na faixa rasgada o papel entra inteiro, como no vídeo, e só as letras aparecem aos poucos.
     if (aparencia?.estilo_titulo !== 'faixa') mostrado = texto.slice(0, digitadas);
   } else if (efeito.entrada === 'descendo') {
-    const progresso = Math.min(1, passado / 0.45);
+    const progresso = Math.min(1, passado / DESCIDA);
     estilo = { translate: `0 ${-(1 - progresso) * 700}%`, opacity: Math.min(1, passado / 0.35) };
   }
-  const glitch = efeito.entrada === 'glitch' && passado < 0.75;
+  const glitch = efeito.entrada === 'glitch' && passado < GLITCH_TITULO;
   return <span data-testid="previa-texto" className={`pointer-events-none absolute text-center ${glitch ? 'previa-glitch' : ''}`}
     style={{ fontFamily: `'${fonteTitulo.corte}', sans-serif`, ...letraNoCorte(aparencia?.tamanho_titulo), left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`,
       top: `${aparencia?.altura_titulo ?? 22}%`, transform: 'translateY(-50%)', ...estilo }}>
@@ -46,14 +46,11 @@ export function DesenhosNaTela({ efeitos, agora, aparencia }) {
         const y = (e.y ?? 50) / 100 * ALTURA;
         const t = agora - e.inicio;
         if (e.tipo === 'seta') {
-          const entrada = Math.min(1, t / 0.3);
-          const angulo = direcaoDaSeta(x, y) + 0.32 * Math.sin(2 * Math.PI * t / 1.4);
-          const distancia = 40 + 26 * (1 + Math.sin(2 * Math.PI * t / 0.7)) / 2 + (1 - entrada) ** 2 * 900;
-          return <polygon key={`seta-${e.inicio}`} data-testid="previa-seta" points={formaDaSeta(x, y, angulo, distancia)}
+          return <polygon key={`seta-${e.inicio}`} data-testid="previa-seta" points={setaNoTempo(x, y, t)}
             fill="#ff1a1a" stroke="#000" strokeWidth="22" strokeLinejoin="round" paintOrder="stroke" />;
         }
         if (e.tipo === 'circulo') {
-          const desenho = Math.min(0.5, (e.fim - e.inicio) / 2);
+          const desenho = Math.min(DESENHO_CIRCULO, (e.fim - e.inicio) / 2);
           return <path key={`circulo-${e.inicio}`} data-testid="previa-circulo" d={caminhoDoCirculo(x, y, RAIO_CIRCULO[e.tamanho || 'medio'] * LARGURA)}
             fill="none" stroke="#f02020" strokeWidth="26" strokeLinecap="round" pathLength="1" strokeDasharray="1"
             strokeDashoffset={1 - Math.min(1, t / desenho)} />;

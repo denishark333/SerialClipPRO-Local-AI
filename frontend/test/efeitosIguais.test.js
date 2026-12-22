@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import referencia from '../../tests/dados/efeitos_contas.json';
+import { RAIO_CIRCULO, degrausDaRampa, duracaoFinal } from '../src/efeitosCorte';
+import { LARGURA, caminhoDoCirculo, setaNoTempo } from '../src/sobreposicoes';
+
+// A prévia da tela e o vídeo final usam as mesmas contas: esta referência é gravada pelo Python
+// (tests/test_efeitos_valores.py), que também se confere contra ela.
+const pares = texto => texto.split(' ').map(par => par.split(',').map(Number));
+const iguais = (obtidos, esperados, folga) => {
+  expect(obtidos).toHaveLength(esperados.length);
+  obtidos.forEach((valores, i) => valores.forEach((valor, k) =>
+    expect(Math.abs(valor - esperados[i][k]), `ponto ${i}`).toBeLessThan(folga)));
+};
+
+describe('prévia dos efeitos igual ao vídeo final', () => {
+  it('a seta, em vários pontos da tela e instantes', () => {
+    for (const { alvo: [x, y], t, pontos } of referencia.seta) iguais(pares(setaNoTempo(x, y, t)), pontos, 0.06);
+  });
+
+  it('o círculo, nos três tamanhos', () => {
+    for (const { centro: [x, y], tamanho, pontos } of referencia.circulo) {
+      const caminho = caminhoDoCirculo(x, y, RAIO_CIRCULO[tamanho] * LARGURA);
+      iguais(caminho.slice(1).split('L').map(par => par.split(' ').map(Number)), pontos, 0.06);
+    }
+  });
+
+  it('os degraus da velocidade em rampa', () => {
+    for (const { de, ate, fator, degraus } of referencia.rampa) iguais(degrausDaRampa(de, ate, fator), degraus, 0.0002);
+  });
+
+  it('a duração do corte depois dos efeitos', () => {
+    const [inicio, fim] = referencia.intervalo;
+    for (const { nome, efeitos, segundos } of referencia.duracao) expect(duracaoFinal(efeitos, inicio, fim), nome).toBeCloseTo(segundos, 2);
+  });
+});

@@ -6,6 +6,7 @@ inteira, como nas versões anteriores. Fonte, cor e contorno são os mesmos nos
 dois estilos (definidos em ``filtro_legenda``).
 """
 from core.config import BASE_DIR, DATA_DIR
+from core.efeitos_valores import VALORES
 from core.textos import tr
 import math
 import os
@@ -158,7 +159,7 @@ _ESTILO_CENTRO = 'Style: Default,Arial,16,&Hffffff,&Hffffff,&H0,&H0,0,0,0,0,100,
 
 
 #: Tamanho máximo do título (cabe em duas linhas no tamanho padrão).
-LIMITE_TITULO = 70
+LIMITE_TITULO = VALORES['titulo']['limite']
 
 
 def texto_titulo(texto):
