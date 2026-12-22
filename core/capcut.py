@@ -45,6 +45,8 @@ from core.titulo import arquivo_da_fonte, medidas_da_fonte
 
 MOLDE = BASE_DIR / 'assets' / 'capcut' / 'molde.json'
 PASTA_CAPCUT = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'CapCut' / 'User Data'
+#: Versões (o primeiro número) em que os projetos foram abertos e conferidos.
+VERSOES_TESTADAS = (9, 10)
 CONTEUDO, META = 'draft_content.json', 'draft_meta_info.json'
 #: Altura (px) que o CapCut dá a cada ponto do tamanho da letra, medida pelas alturas tipográficas da fonte.
 #: Medido num vídeo exportado: 6,17 a 6,24 na Anton, Bangers, Orbitron e Permanent Marker.
@@ -71,14 +73,23 @@ def pasta_projetos():
     return padrao if padrao.is_dir() else None
 
 
-def nome_livre(raiz, titulo):
-    """Um nome de pasta válido no Windows que ainda não existe: um projeto já editado nunca é trocado."""
+def nome_do_projeto(titulo):
+    """O nome do projeto a partir do título do corte, válido como pasta do Windows."""
     limpo = ' '.join(re.sub(r'[<>:"/\\|?*\x00-\x1f]', ' ', titulo).split())[:60].rstrip('. ')
-    base = f'Serial ClipPRO - {limpo}' if limpo else 'Serial ClipPRO'
-    nome, n = base, 2
+    return f'Serial ClipPRO - {limpo}' if limpo else 'Serial ClipPRO'
+
+
+def nome_livre(raiz, titulo):
+    """O nome do projeto ou, se já houver um, o próximo número: um projeto já editado nunca é trocado."""
+    base = nome = nome_do_projeto(titulo)
+    n = 2
     while (raiz / nome).exists():
         nome, n = f'{base} ({n})', n + 1
     return nome
+
+
+def _titulo(dados):
+    return dados.get('titulo') or Path(dados['nome']).stem
 
 
 def _id():
@@ -397,11 +408,62 @@ def _capa(nome, original, inicio, destino):
         pass
 
 
-def enviar(identificador):
+def versao_testada():
+    """False se a versão mais nova do CapCut neste computador não é uma das conferidas; sem saber, True."""
+    versoes = [int(p.name.split('.')[0]) for p in PASTA_CAPCUT.parent.glob('Apps/*') if re.match(r'\d+\.\d', p.name)]
+    return not versoes or max(versoes) in VERSOES_TESTADAS
+
+
+def _efeitos(dados, inicio, fim):
+    """Os efeitos da Edição que valem no intervalo do corte, conferidos."""
+    return efeitos.validar(efeitos.ajustar(dados.get('efeitos') or [], inicio, fim), inicio, fim)
+
+
+def _frases(dados, lista, partes, inicio, fim):
+    """As palavras das legendas no tempo do corte."""
+    if efeitos.tem_tempo(lista):
+        return efeitos.remapear_palavras(dados['legendas'], partes)
+    return review.palavras_no_intervalo(dados['legendas'], inicio, fim)
+
+
+def resumo(nome, lista=None):
+    """O que a tela mostra antes de enviar o corte: o que ``vai``, o que fica de ``fora`` e o espaço (``bytes``, zero
+    quando o vídeo não precisa ser copiado). Sai da mesma linha do tempo do envio e não grava nada. ``lista``: os
+    efeitos como estão na Edição aberta; ausente, os salvos."""
+    raiz, base = pasta_projetos(), review.base_do_corte(nome)
+    resposta = {'capcut': raiz is not None, 'base': base is not None, 'versao_testada': versao_testada(),
+                'vai': [], 'fora': [], 'bytes': 0, 'projeto': None}
+    if base is None:
+        return resposta
+    dados = review.carregar(base)
+    if lista is not None:
+        dados['efeitos'] = efeitos.normalizar(lista, dados['duracao'])
+    inicio, fim = review.limites(dados)
+    lista = _efeitos(dados, inicio, fim)
+    partes = efeitos.pedacos(lista, inicio, fim)
+    linha = linha_do_tempo.montar(dados, config_legenda(), _frases(dados, lista, partes, inicio, fim), partes, efeitos=lista)
+    nomes = {faixa['nome'] for faixa in linha['faixas'] + linha['textos']}
+    tipos = {e['tipo'] for e in lista}
+    resposta['vai'] = ['video', *(n for n in ('webcam', 'marca', 'titulo', 'legendas') if n in nomes),
+                       *(f'efeito_{tipo}' for tipo in linha_do_tempo.EFEITOS_LEVADOS if tipo in tipos)]
+    resposta['fora'] = linha['fora']
+    original = review.pasta(base) / 'original.mp4'
+    if raiz is not None:
+        novo = nome_livre(raiz, _titulo(dados))
+        # Só quando já há projeto com o nome do corte: a tela avisa que este vai à parte.
+        resposta['projeto'] = novo if novo != nome_do_projeto(_titulo(dados)) else None
+        if os.stat(raiz).st_dev != original.stat().st_dev:
+            resposta['bytes'] = original.stat().st_size
+    return resposta
+
+
+def enviar(identificador, avisar=lambda etapa: None):
     """Cria no CapCut um projeto novo com o corte como está salvo; devolve {'nome', 'fora'}.
 
-    ``fora``: o que este corte tem e não foi levado (ver ``linha_do_tempo.montar``).
+    ``fora``: o que este corte tem e não foi levado (ver ``linha_do_tempo.montar``). ``avisar`` recebe a etapa em
+    que o envio está: 'analisando' (imagem e som) e 'criando' (a pasta do projeto).
     """
+    avisar('analisando')
     raiz = pasta_projetos()
     if raiz is None:
         raise ErroEsperado(tr('capcut.nao_encontrado'), 'arquivos')
@@ -409,7 +471,7 @@ def enviar(identificador):
     inicio, fim = review.limites(dados)
     base = review.pasta(identificador)
     original = base / 'original.mp4'
-    lista = efeitos.validar(efeitos.ajustar(dados.get('efeitos') or [], inicio, fim), inicio, fim)
+    lista = _efeitos(dados, inicio, fim)
     numerador, _, denominador = efeitos.taxa_de_quadros(original, _executar).partition('/')
     taxa = float(numerador) / float(denominador or 1)
     quadros, grade = _instantes_dos_quadros(original), taxa_do_projeto(taxa)
@@ -423,15 +485,15 @@ def enviar(identificador):
             segmentos = segmentos_do_corte(dados['config'], medido, efeitos.duracao_final(partes), _executar,
                                            dados['largura'], dados['altura'])
         volume = ganho_do_volume(medir_volume(medido, _executar, trecho))
-    grupos = (efeitos.remapear_palavras(dados['legendas'], partes) if efeitos.tem_tempo(lista)
-              else review.palavras_no_intervalo(dados['legendas'], inicio, fim))
-    linha = linha_do_tempo.montar(dados, config_legenda(), grupos, partes, grade, segmentos, lista, quadros)
+    linha = linha_do_tempo.montar(dados, config_legenda(), _frases(dados, lista, partes, inicio, fim), partes, grade,
+                                  segmentos, lista, quadros)
+    avisar('criando')
     # O ponto na frente e os arquivos do projeto por último: o CapCut não lê um projeto pela metade.
     provisoria = raiz / f'.serialclippro_{uuid.uuid4().hex}'
     try:
         (provisoria / 'midia').mkdir(parents=True)
         midia = provisoria / 'midia'
-        projeto = Projeto(nome_livre(raiz, dados.get('titulo') or Path(dados['nome']).stem), raiz, taxa)
+        projeto = Projeto(nome_livre(raiz, _titulo(dados)), raiz, taxa)
         _preparar_midias(projeto, linha, dados, base, midia)
         projeto.preencher(linha, volume)
         for fonte in projeto.fontes:

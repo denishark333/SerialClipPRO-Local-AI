@@ -117,6 +117,11 @@ def listar():
     return sorted(videos.values(), key=lambda item: chave_corte(item['nome']))
 
 
+def base_do_corte(nome):
+    """O identificador da base de Revisão do corte com este nome de arquivo; None se ele não tiver."""
+    return next((item['id'] for item in listar() if item['nome'] == nome and item['id']), None)
+
+
 def _tamanho(caminho):
     if caminho.is_file():
         return caminho.stat().st_size

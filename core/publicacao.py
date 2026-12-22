@@ -131,7 +131,7 @@ def fala_mantida(legendas, inicio, fim, efeitos=()):
 def fala_do_corte(nome):
     """Fala que fica no corte (sem a margem da Revisão nem os pedaços removidos) e o título atual dele."""
     from core import review
-    base = next((item['id'] for item in review.listar() if item['nome'] == nome and item['id']), None)
+    base = review.base_do_corte(nome)
     if not base:
         raise ErroEsperado(tr('publicacao.sem_base'), 'arquivos')
     dados = review.carregar(base)

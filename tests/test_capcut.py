@@ -410,7 +410,9 @@ class PastaTests(ComPastaDoCapcut):
 
 
 @skipUnless(shutil.which('ffmpeg'), 'precisa do ffmpeg')
-class EnviarTests(ComPastaDoCapcut):
+class ComCorte(ComPastaDoCapcut):
+    """Um corte de verdade na base de Revisão e um CapCut com um projeto do usuário."""
+
     def setUp(self):
         super().setUp()
         raiz = Path(self.temp.name)
@@ -436,6 +438,8 @@ class EnviarTests(ComPastaDoCapcut):
     def salvar(self):
         (self.base / 'dados.json').write_text(json.dumps(self.dados), encoding='utf-8')
 
+
+class EnviarTests(ComCorte):
     def test_cria_o_projeto_completo_sem_copiar_o_video(self):
         resultado = capcut.enviar(self.id)
         pasta = self.projetos / resultado['nome']
@@ -496,3 +500,89 @@ class EnviarTests(ComPastaDoCapcut):
         with self.assertRaises(ErroEsperado) as erro:
             capcut.enviar(self.id)
         self.assertEqual(str(erro.exception), tr('capcut.nao_encontrado'))
+
+
+class TelaTests(ComCorte):
+    """As rotas da janela Enviar para o CapCut."""
+
+    def setUp(self):
+        super().setUp()
+        from fastapi.testclient import TestClient
+        from api import capcut as rotas
+        from main import app
+        self.rotas, self.cliente = rotas, TestClient(app, base_url='http://127.0.0.1')
+        prontos = Path(self.temp.name) / 'prontos'
+        prontos.mkdir()
+        (prontos / 'corte_1.mp4').write_bytes(b'video')
+        (prontos / 'antigo.mp4').write_bytes(b'video')
+        for nome, valor in (('PASTA_DESTINO', prontos), ('PASTA_EXPORTADOS', prontos)):
+            troca = patch.object(review, nome, valor)
+            troca.start()
+            self.addCleanup(troca.stop)
+        rotas.estado.update(rotas.VAZIO)
+        self.addCleanup(lambda: rotas.estado.update(rotas.VAZIO))
+
+    def resumo(self, nome='corte_1.mp4', **mais):
+        return self.cliente.post('/api/capcut/resumo', json={'nome': nome, **mais}).json()
+
+    def test_resumo_diz_o_que_vai_e_o_que_fica(self):
+        self.dados['efeitos'] = [efeito('zoom', 1.2, 1.6, intensidade='leve'), efeito('flash', 2.0, 2.5)]
+        self.salvar()
+        self.assertEqual(self.resumo(), {'capcut': True, 'base': True, 'versao_testada': True, 'bytes': 0, 'projeto': None,
+                                         'fora': ['efeito_flash'],
+                                         'vai': ['video', 'webcam', 'marca', 'titulo', 'legendas', 'efeito_zoom']})
+        self.assertEqual([p.name for p in self.projetos.iterdir()], ['Projeto do usuario'])
+
+    def test_resumo_da_edicao_aberta_usa_os_efeitos_da_tela(self):
+        na_tela = [efeito('tremor', 1.2, 1.8, intensidade='leve')]
+        self.assertIn('efeito_tremor', self.resumo(efeitos=na_tela)['vai'])
+        self.assertNotIn('efeito_tremor', self.resumo()['vai'])
+        cruzados = [efeito('remover', 1.2, 1.8), efeito('remover', 1.5, 2.0)]
+        resposta = self.cliente.post('/api/capcut/resumo', json={'nome': 'corte_1.mp4', 'efeitos': cruzados})
+        self.assertEqual(resposta.status_code, 422)
+
+    def test_envio_espera_a_edicao_terminar(self):
+        ocupada = {'executando': True, 'erro': None, 'id': self.id}
+        vezes = [ocupada, ocupada, {**ocupada, 'executando': False}]
+        with patch.object(self.rotas.revisao, 'status', side_effect=vezes), patch.object(self.rotas.time, 'sleep') as espera:
+            self.assertEqual(self.cliente.post('/api/capcut/enviar', json={'nome': 'corte_1.mp4'}).status_code, 200)
+        espera.assert_called()
+        self.assertIsNotNone(self.cliente.get('/api/capcut/status').json()['projeto'])
+        # A edição que falha não vira projeto, e a trava fica livre.
+        antes = len(list(self.projetos.iterdir()))
+        vezes = [ocupada, {**ocupada, 'executando': False, 'erro': 'x'}]
+        with patch.object(self.rotas.revisao, 'status', side_effect=vezes), patch.object(self.rotas.registro, 'aviso'):
+            self.cliente.post('/api/capcut/enviar', json={'nome': 'corte_1.mp4'})
+        self.assertEqual(self.cliente.get('/api/capcut/status').json()['erro'], tr('capcut.edicao_falhou', erro='x'))
+        self.assertEqual(len(list(self.projetos.iterdir())), antes)
+        self.assertTrue(self.rotas.reservar_manutencao())
+        self.rotas.liberar_manutencao()
+
+    def test_resumo_sem_base_sem_capcut_e_em_versao_nova(self):
+        self.assertFalse(self.resumo('antigo.mp4')['base'])
+        (self.capcut.parent / 'Apps' / '9.9.0.1').mkdir(parents=True)
+        self.assertTrue(self.resumo()['versao_testada'])
+        (self.capcut.parent / 'Apps' / '11.0.0.1').mkdir()
+        self.assertFalse(self.resumo()['versao_testada'])
+        with patch.object(capcut, 'pasta_projetos', return_value=None):
+            self.assertFalse(self.resumo()['capcut'])
+            self.assertEqual(self.cliente.post('/api/capcut/enviar', json={'nome': 'corte_1.mp4'}).status_code, 422)
+        self.assertEqual(self.cliente.post('/api/capcut/enviar', json={'nome': 'antigo.mp4'}).status_code, 404)
+
+    def test_envia_e_conta_como_foi(self):
+        self.assertEqual(self.cliente.post('/api/capcut/enviar', json={'nome': 'corte_1.mp4'}).status_code, 200)
+        estado = self.cliente.get('/api/capcut/status').json()
+        self.assertEqual((estado['executando'], estado['erro'], estado['nome']), (False, None, 'corte_1.mp4'))
+        self.assertTrue((self.projetos / estado['projeto'] / capcut.CONTEUDO).is_file())
+        # Outro envio vai à parte, e a janela já diz o nome.
+        self.assertEqual(self.resumo()['projeto'], f"{estado['projeto']} (2)")
+
+    def test_falha_tem_frase_clara_e_solta_a_trava(self):
+        for falha, chave in ((RuntimeError('x'), 'capcut.falhou'), (OSError(28, 'No space left on device'), 'capcut.sem_espaco')):
+            with patch.object(capcut, 'enviar', side_effect=falha), patch.object(self.rotas.registro, 'erro'):
+                self.cliente.post('/api/capcut/enviar', json={'nome': 'corte_1.mp4'})
+            self.assertEqual(self.cliente.get('/api/capcut/status').json()['erro'], tr(chave))
+        self.assertTrue(self.rotas.reservar_manutencao())
+        self.addCleanup(self.rotas.liberar_manutencao)
+        ocupado = self.cliente.post('/api/capcut/enviar', json={'nome': 'corte_1.mp4'})
+        self.assertEqual((ocupado.status_code, ocupado.json()['detail']), (409, tr('capcut.aguarde')))

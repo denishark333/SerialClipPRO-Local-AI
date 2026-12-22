@@ -4,6 +4,7 @@ import { notaDoCorte, rotuloDaAvaliacao } from '../../notaCorte';
 import { CirculoNota } from '../layout/CirculoNota';
 import { useDialog } from '../layout/useDialog';
 import { useI18n } from '../../i18n/useI18n';
+import { EnviarCapCut } from './EnviarCapCut';
 import { TextoPublicacao } from './TextoPublicacao';
 import { NavIcon } from '../icons/Icons';
 
@@ -78,6 +79,8 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
           </button>
         ))}
       </div>
+      <EnviarCapCut nome={vidUrl.split('/').pop()} rotulo={`${clipIdentity(vidUrl, t).titulo} · ${clipIdentity(vidUrl, t).sessao}`}
+        className="botao-metal w-full rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-200" />
       <TextoPublicacao nome={vidUrl.split('/').pop()} rotulo={`${clipIdentity(vidUrl, t).titulo} · ${clipIdentity(vidUrl, t).sessao}`} />
     </div>
   );

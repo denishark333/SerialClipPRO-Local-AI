@@ -14,6 +14,7 @@ import { ReviewCutRange } from './ReviewCutRange';
 import { palavraDestacada } from '../../tituloEstilos';
 import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
 import { ReviewEfeitos } from './ReviewEfeitos';
+import { EnviarCapCut } from '../pipeline/EnviarCapCut';
 import { ajustarEfeitos, duracaoFinal as duracaoComEfeitos, problemaNoIntervalo, totalNoIntervalo } from '../../efeitosCorte';
 
 function TempoLegenda({ label, value, onChange }) {
@@ -151,8 +152,9 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
         if (!active) return;
         setBusy(status.executando);
         setRenderizando(status.executando ? status.id ?? null : null);
-        if (status.executando) setMessage(tAtual.current('revisao.reaplicando'));
-        else if (estavaExecutando.current && !status.erro) setMessage(tAtual.current('revisao.concluida'));
+        if (status.executando) setMessage(tAtual.current(naEdicao ? 'edicao.aplicandoAviso' : 'revisao.reaplicando'));
+        // Um render curto pode começar e acabar entre duas consultas: o que foi mandado aplicar também conta.
+        else if ((estavaExecutando.current || (pendente && pendente === enviado.current)) && !status.erro) setMessage(tAtual.current(naEdicao ? 'edicao.concluida' : 'revisao.concluida'));
         estavaExecutando.current = status.executando;
         if (status.erro) setMessage(tAtual.current('revisao.naoConcluida', { erro: status.erro }));
         if (status.executando) emRender.current = status.id ?? null;
@@ -166,6 +168,13 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
         }
         // Só vale uma consulta feita depois do Aplicar: a anterior a ele ainda traz o resultado antigo.
         if (pendente && pendente === enviado.current && !status.executando) {
+          if (!status.erro && haCorteAberto.current) {
+            // A Edição continua aberta: o que foi aplicado passa a ser o salvo, e o que a pessoa mexeu depois fica.
+            const salvo = await (await apiFetch(`/revisao/clips/${pendente.corte.id}`)).json();
+            if (!active) return;
+            comoAbriu.current = edicao(pendente.corte);
+            setCorte(aberto => aberto?.id === salvo.id ? { ...aberto, revisao: salvo.revisao } : aberto);
+          }
           enviado.current = null;
           if (status.erro && !haCorteAberto.current) {
             comoAbriu.current = pendente.comoAbriu;
@@ -178,7 +187,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
     }
     poll();
     return () => { active = false; clearTimeout(timer); };
-  }, [tAtual]);
+  }, [tAtual, naEdicao]);
   async function lerAparencia() {
     const dados = await (await apiFetch('/marca')).json();
     setAparencia(dados); setErroAparencia(false);
@@ -202,7 +211,9 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
     } catch (e) { setMessage(e.message); }
   }
   // Só pergunta antes de fechar quando há algo a perder: legendas, limites ou enquadramento mudados.
-  const alterado = () => Boolean(corte) && (enquadramentoAlterado || edicao(corte) !== comoAbriu.current);
+  // O que já foi mandado aplicar não conta, mesmo com o render ainda andando.
+  const alterado = () => Boolean(corte) && (enquadramentoAlterado || (edicao(corte) !== comoAbriu.current
+    && !(enviado.current?.corte.id === corte.id && edicao(corte) === edicao(enviado.current.corte))));
   async function fechar() {
     if (!alterado() || await ask(t('revisao.fecharPergunta'), t(`${pagina}.titulo`))) {
       player.current?.pause(); modal.current?.close(); setCorte(null);
@@ -216,24 +227,26 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   function alterarEnquadramento(valor) {
     setEnquadramento(valor); setEnquadramentoAlterado(true);
   }
-  async function aplicar() {
+  // ``direto``: a pessoa já confirmou na janela do CapCut, que também mostra o erro.
+  async function aplicar(direto = false) {
+    const recusar = frase => { if (direto) throw new Error(frase); setMessage(frase); };
     try {
       if (!(corte.inicio_corte >= 0 && corte.inicio_corte < corte.fim_corte && corte.fim_corte <= corte.duracao)) {
-        setMessage(t('revisao.limitesInvalidos')); return;
+        recusar(t('revisao.limitesInvalidos')); return;
       }
       const efeitos = ajustarEfeitos(corte.efeitos, corte.inicio_corte, corte.fim_corte);
       const problema = problemaNoIntervalo(corte.efeitos, corte.inicio_corte, corte.fim_corte);
       // Na Revisão não há a linha dos efeitos: a frase diz onde resolver.
       if (problema) {
         const frase = t(`revisao.efeitos.problemas.${problema.chave}`);
-        setMessage(naEdicao ? frase : `${frase} ${t('revisao.efeitosNaEdicao')}`); return;
+        recusar(naEdicao ? frase : `${frase} ${t('revisao.efeitosNaEdicao')}`); return;
       }
       const duracaoFinal = duracaoComEfeitos(efeitos, corte.inicio_corte, corte.fim_corte);
       // Reconsulta antes de confirmar: não usa um resumo que ficou antigo durante a edição.
       const atualizada = await lerAparencia();
       const pergunta = naEdicao ? 'edicao.aplicarPergunta'
         : enquadramentoAlterado ? 'revisao.aplicarPerguntaEnquadramento' : 'revisao.aplicarPergunta';
-      if (!await ask(`${t(pergunta)}\n\n${t('revisao.intervaloResumo', { inicio: decimal(corte.inicio_corte, 2), fim: decimal(corte.fim_corte, 2), duracao: decimal(corte.fim_corte - corte.inicio_corte, 2) })}${efeitos.length ? `\n${t('revisao.efeitos.resumo', { total: efeitos.length, duracao: decimal(duracaoFinal, 1) })}` : ''}\n\n${resumoLegenda(atualizada, t)}${corte.altura_legenda == null ? '' : `\n${t('revisao.legendaNesteCorteResumo', { altura: Math.round(corte.altura_legenda) })}`}`, t(`${pagina}.aplicarTitulo`))) return;
+      if (!direto && !await ask(`${t(pergunta)}\n\n${t('revisao.intervaloResumo', { inicio: decimal(corte.inicio_corte, 2), fim: decimal(corte.fim_corte, 2), duracao: decimal(corte.fim_corte - corte.inicio_corte, 2) })}${efeitos.length ? `\n${t('revisao.efeitos.resumo', { total: efeitos.length, duracao: decimal(duracaoFinal, 1) })}` : ''}\n\n${resumoLegenda(atualizada, t)}${corte.altura_legenda == null ? '' : `\n${t('revisao.legendaNesteCorteResumo', { altura: Math.round(corte.altura_legenda) })}`}`, t(`${pagina}.aplicarTitulo`))) return;
       player.current?.pause();
       await apiFetch(`/revisao/clips/${corte.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ revisao: corte.revisao, legendas: corte.legendas, inicio: corte.inicio_corte, fim: corte.fim_corte,
@@ -241,8 +254,11 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
           titulo: corte.titulo.trim(), destaque_titulo: corte.destaque_titulo, altura_legenda: corte.altura_legenda, efeitos: corte.efeitos,
           ...(enquadramentoAlterado && { enquadramento: enquadramentoParaConfig(enquadramento) }) }) });
       enviado.current = { corte, enquadramento, enquadramentoAlterado, comoAbriu: comoAbriu.current };
-      setBusy(true); setCorte(null); setMessage(t('revisao.iniciada'));
-    } catch (e) { setMessage(e.message); }
+      setBusy(true);
+      // A Edição fica aberta, para ajustar mais ou enviar para o CapCut; a Revisão fecha, como sempre.
+      if (naEdicao) setMessage(t('edicao.aplicandoAviso'));
+      else { setCorte(null); setMessage(t('revisao.iniciada')); }
+    } catch (e) { if (direto) throw e; setMessage(e.message); }
   }
   const atual = corte?.legendas.find(g => time >= g.start && time < g.end);
   return <>
@@ -304,9 +320,11 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
             <h3 id="titulo-revisao" className="text-base sm:text-lg font-bold leading-tight">{t(`${pagina}.janela`)}</h3>
             <button type="button" onClick={async () => { if (await fechar()) window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: pagina })); }} className="rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">? {t('estudio.comoFuncionaPodcast')}</button>
           </div>
-          <div className="flex items-center justify-end gap-2">
-            <button disabled={busy} onClick={aplicar} className={`rounded-lg border px-3 py-2 text-xs sm:text-sm font-bold focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-40 ${naEdicao
-              ? 'border-cyan-300/60 bg-gradient-to-r from-cyan-600 to-blue-600 hover:brightness-110' : 'border-purple-400/60 bg-purple-600 hover:bg-purple-500'}`}>{t(`${pagina}.aplicar`)}</button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {naEdicao && <EnviarCapCut nome={corte.nome} rotulo={`${clipIdentity(corte.nome, t).titulo} · ${clipIdentity(corte.nome, t).sessao}`}
+              edicao={() => ({ efeitos: corte.efeitos, aplicar: alterado() ? () => aplicar(true) : null })} className="botao-metal rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold text-slate-200" />}
+            <button disabled={busy} onClick={() => aplicar()} className={`rounded-lg border px-3 py-2 text-xs sm:text-sm font-bold focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-40 ${naEdicao
+              ? 'border-cyan-300/60 bg-gradient-to-r from-cyan-600 to-blue-600 hover:brightness-110' : 'border-purple-400/60 bg-purple-600 hover:bg-purple-500'}`}>{t(naEdicao && busy ? 'edicao.aplicando' : `${pagina}.aplicar`)}</button>
           </div>
         </div>
         <p role="status" className="text-cyan-300">{message}</p>

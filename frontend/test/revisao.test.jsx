@@ -12,7 +12,7 @@ const CLIPS = [
   { nome: 'corte_20261201_090000_cd34_5.mp4', id: 'c5', origens: ['exportado'] },
 ];
 const CORTE = {
-  id: 'c1', revisao: 3, duracao: 60, inicio_corte: 15, fim_corte: 45, inicio_inicial: 15, fim_inicial: 45,
+  nome: 'corte_20261207_101500_ab12_1.mp4', id: 'c1', revisao: 3, duracao: 60, inicio_corte: 15, fim_corte: 45, inicio_inicial: 15, fim_inicial: 45,
   config: { modo_estudio_ativo: false, layout_estudio: 'webcam', foco_conteudo: 50 },
   legendas: [{ start: 15, end: 17.5, text: 'Olha isso' }, { start: 17.5, end: 20, text: 'que jogada' }],
 };
@@ -294,6 +294,27 @@ describe('Revisão de Cortes: edição', () => {
     // Legendas e enquadramento são da Revisão.
     expect(within(janela).queryByRole('textbox', { name: 'Texto da legenda 1' })).toBeNull();
   });
+
+  it('a Edição continua aberta depois do Aplicar, e o aplicado deixa de contar como mudança', async () => {
+    let status = { executando: false, erro: null };
+    const { aplicados } = backend({ status: () => status });
+    const ask = vi.fn(async () => true);
+    const { janela, painel } = await editarCorte1({ ask });
+    fireEvent.click(painel.getByRole('button', { name: /^Zoom de impacto/ }));
+    status = { executando: true, id: 'c1', erro: null };
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Edição' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect((await within(janela).findByRole('button', { name: 'Aplicando...' })).disabled).toBe(true);
+    expect(painel.getByRole('button', { name: /^Zoom de impacto, de/ })).toBeTruthy();
+    status = { executando: false, erro: null };
+    expect((await within(janela).findByRole('button', { name: 'Aplicar Edição' }, { timeout: 4000 })).disabled).toBe(false);
+    expect(within(janela).getByText(/Edição aplicada/)).toBeTruthy();
+    // Nada pendente: fechar não pergunta.
+    ask.mockClear();
+    fireEvent.click(within(janela).getByRole('button', { name: 'Voltar' }));
+    await waitFor(() => expect(screen.queryByText(/Usando o corte revisado/)).toBeNull());
+    expect(ask).not.toHaveBeenCalled();
+  }, 10000);
 
   it('Efeitos: a biblioteca põe o efeito no ponto do vídeo, o bloco ajusta e o Aplicar leva a lista', async () => {
     const { aplicados } = backend();
