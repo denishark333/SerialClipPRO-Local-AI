@@ -24,19 +24,29 @@ ASPECTO = (1920 / 288) / (1080 / 384)
 LARGURA_MAXIMA = .86
 #: Distância entre as linhas, em vezes o tamanho da letra.
 ENTRELINHA = 1.32
+#: A mesma distância nos estilos que têm a sua.
+ENTRELINHA_ESTILO = {'adesivo': ENTRELINHA, 'caixa': 1.48, 'faixa': 1.48, 'tarja': 1.18}
 _lock = threading.Lock()
 
 
-def metricas(arquivo):
-    """(unidades por em, winAscent + winDescent) da fonte: a altura que o libass dá ao tamanho da letra."""
+def medidas_da_fonte(arquivo):
+    """Medidas verticais da fonte, nas unidades dela: ``upm`` (unidades por em), ``win`` (acima e abaixo da linha
+    de base no Windows, a altura que o libass dá à letra) e ``typo`` (as tipográficas, que outros programas usam)."""
     dados = arquivo.read_bytes()
     tabelas = {}
     for i in range(struct.unpack('>H', dados[4:6])[0]):
         registro = dados[12 + 16 * i:28 + 16 * i]
         tabelas[registro[:4].decode('latin-1')] = struct.unpack('>I', registro[8:12])[0]
     upm = struct.unpack('>H', dados[tabelas['head'] + 18:tabelas['head'] + 20])[0]
-    subida, descida = struct.unpack('>HH', dados[tabelas['OS/2'] + 74:tabelas['OS/2'] + 78])
-    return upm, subida + descida
+    os2 = tabelas['OS/2']
+    typo_cima, typo_baixo = struct.unpack('>hh', dados[os2 + 68:os2 + 72])
+    return {'upm': upm, 'win': struct.unpack('>HH', dados[os2 + 74:os2 + 78]), 'typo': (typo_cima, -typo_baixo)}
+
+
+def metricas(arquivo):
+    """(unidades por em, winAscent + winDescent) da fonte: a altura que o libass dá ao tamanho da letra."""
+    medidas = medidas_da_fonte(arquivo)
+    return medidas['upm'], sum(medidas['win'])
 
 
 @lru_cache(maxsize=16)
@@ -64,6 +74,12 @@ def quebrar(texto, arquivo, tamanho, largura_maxima):
         else:
             atual = tentativa
     return [*linhas, atual] if atual else linhas
+
+
+def linhas_do_titulo(texto, arquivo, tamanho, estilo):
+    """As linhas do título num estilo com forma (ou adesivo), já com a folga da forma descontada da largura."""
+    folga = tamanho * (.55 if estilo in ('caixa', 'faixa') else .3)
+    return quebrar(texto, arquivo, tamanho, 384 / ASPECTO * LARGURA_MAXIMA - 2 * folga)
 
 
 def cor_ass(rgb):
@@ -124,10 +140,9 @@ def eventos(texto, inicio, fim, *, estilo, fonte_ass, arquivo, tamanho, rgb, alt
     ``fonte_ass``: o nome da fonte para o ``\\fn``; ``arquivo``: o TTF dela, para medir. ``tempo``
     formata os instantes do ASS.
     """
-    largura_tela = 384 / ASPECTO
     folga = tamanho * (.55 if estilo in ('caixa', 'faixa') else .3)
-    linhas = quebrar(texto, arquivo, tamanho, largura_tela * LARGURA_MAXIMA - 2 * folga)
-    passo = tamanho * {'caixa': 1.48, 'faixa': 1.48, 'tarja': 1.18}.get(estilo, ENTRELINHA)
+    linhas = linhas_do_titulo(texto, arquivo, tamanho, estilo)
+    passo = tamanho * ENTRELINHA_ESTILO.get(estilo, ENTRELINHA)
     centro_y = 288 * altura
     primeiro_y = centro_y - passo * (len(linhas) - 1) / 2
     escuro = texto_escuro(rgb)

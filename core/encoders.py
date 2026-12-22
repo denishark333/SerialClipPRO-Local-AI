@@ -23,7 +23,8 @@ ENCODERS = (
 
 #: -14 LUFS integrado e -1,5 dBTP: o alvo para o qual as plataformas normalizam.
 #: Entregar o corte já nesse nível evita que elas alterem o volume.
-LOUDNORM = 'loudnorm=I=-14:TP=-1.5:LRA=11'
+ALVO_VOLUME, PICO_MAXIMO = -14.0, -1.5
+LOUDNORM = f'loudnorm=I={ALVO_VOLUME:g}:TP={PICO_MAXIMO:g}:LRA=11'
 
 #: Campos da medição do loudnorm usados na segunda passada.
 _MEDIDAS = (('measured_I', 'input_i'), ('measured_TP', 'input_tp'), ('measured_LRA', 'input_lra'),
@@ -46,9 +47,19 @@ def args_audio(medida=None):
 ARGS_AUDIO = args_audio()
 
 
-def medir_volume(arquivo, executar):
-    """Primeira passada do loudnorm. Retorna as medidas ou None se não der para medir."""
-    resultado = executar(['ffmpeg', '-hide_banner', '-nostats', '-i', str(arquivo), '-vn',
+def ganho_do_volume(medida):
+    """O fator de volume que leva o áudio medido ao alvo sem passar do pico máximo; 1 sem medição."""
+    if not medida:
+        return 1.0
+    ganho = min(ALVO_VOLUME - medida['measured_I'], PICO_MAXIMO - medida['measured_TP'])
+    return 10 ** (ganho / 20)
+
+
+def medir_volume(arquivo, executar, trecho=None):
+    """Primeira passada do loudnorm, no arquivo inteiro ou só no ``trecho`` (início, fim) em segundos.
+    Retorna as medidas ou None se não der para medir."""
+    corte = ['-ss', str(trecho[0]), '-t', str(trecho[1] - trecho[0])] if trecho else []
+    resultado = executar(['ffmpeg', '-hide_banner', '-nostats', *corte, '-i', str(arquivo), '-vn',
                           '-af', LOUDNORM + ':print_format=json', '-f', 'null', '-'])
     if resultado.returncode != 0:
         return None

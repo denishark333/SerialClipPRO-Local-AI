@@ -126,15 +126,8 @@ def snapshot(pasta):
 MARGEM_TOPO_PODCAST = 48
 
 
-def filtro_marca(marca, altura_webcam=0, topo=False, sem_divisao=()):
-    """Sobreposição da marca no corte 1080x1920.
-
-    ``topo``: no Podcast a legenda fica no meio (tela dividida) ou embaixo (close), e a marca vai
-    sempre para cima, em qualquer enquadramento, mantendo a posição horizontal escolhida.
-    ``sem_divisao``: trechos [(início, fim)] em que a Webcam + Conteúdo troca para uma cena sem a
-    divisão (só conteúdo ou close). Com a marca em Divisão, nesses trechos ela sobe para o topo,
-    como no Podcast; nas cenas com webcam, volta para a divisão.
-    """
+def caixa_da_marca(marca, altura_webcam=0, topo=False):
+    """(largura, altura, x, y) em px da marca no corte 1080x1920."""
     largura = round(1080 * marca['largura_pct'] / 100)
     altura = min(1920, max(1, round(largura / marca['aspecto'])))
     largura = min(largura, max(1, round(altura * marca['aspecto'])))
@@ -144,7 +137,19 @@ def filtro_marca(marca, altura_webcam=0, topo=False, sem_divisao=()):
     else:
         y = (round(altura_webcam - altura / 2) if marca['posicao'] == 'divisao' and altura_webcam
              else round((1920 - altura) * marca['y_pct'] / 100))
-    y = max(0, min(1920 - altura, y))
+    return largura, altura, x, max(0, min(1920 - altura, y))
+
+
+def filtro_marca(marca, altura_webcam=0, topo=False, sem_divisao=()):
+    """Sobreposição da marca no corte 1080x1920.
+
+    ``topo``: no Podcast a legenda fica no meio (tela dividida) ou embaixo (close), e a marca vai
+    sempre para cima, em qualquer enquadramento, mantendo a posição horizontal escolhida.
+    ``sem_divisao``: trechos [(início, fim)] em que a Webcam + Conteúdo troca para uma cena sem a
+    divisão (só conteúdo ou close). Com a marca em Divisão, nesses trechos ela sobe para o topo,
+    como no Podcast; nas cenas com webcam, volta para a divisão.
+    """
+    largura, altura, x, y = caixa_da_marca(marca, altura_webcam, topo)
     if marca['posicao'] == 'divisao' and altura_webcam and not topo and sem_divisao:
         # O overlay avalia y a cada quadro (t = segundos do corte).
         condicao = '+'.join(f'between(t,{inicio:.3f},{fim:.3f})' if fim != float('inf') else f'gte(t,{inicio:.3f})'

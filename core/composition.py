@@ -14,16 +14,20 @@ def retangulo(box, largura, altura):
     return w, h, x, y
 
 
-def posicao_x(config):
-    """Expressão do FFmpeg para o x do recorte, conforme o foco horizontal (0 a 100, padrão no centro)."""
+def foco_horizontal(config):
+    """O foco horizontal do recorte, de 0 (esquerda) a 100 (direita); inválido ou ausente, o centro."""
     try:
         foco = float(config.get('foco_conteudo', 50))
     except (TypeError, ValueError):
         foco = 50.0
     if not math.isfinite(foco):
         foco = 50.0
-    foco = min(100.0, max(0.0, foco))
-    return f'(iw-ow)*{foco / 100:.4f}'
+    return min(100.0, max(0.0, foco))
+
+
+def posicao_x(config):
+    """Expressão do FFmpeg para o x do recorte, conforme o foco horizontal."""
+    return f'(iw-ow)*{foco_horizontal(config) / 100:.4f}'
 
 
 #: Espaço da webcam no corte com webcam + conteúdo: 1080 x 608 (16:9).
