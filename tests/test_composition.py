@@ -256,7 +256,7 @@ class MarcaNasCenasDaWebcamTests(TestCase):
         from core import branding
         trechos = [(1, 2), (3, math.inf)]
         filtro = branding.filtro_marca(self.marca, 960, sem_divisao=trechos)
-        self.assertIn(f"overlay=432:'if(between(t,1.000,2.000)+gte(t,3.000),{branding.MARGEM_TOPO_PODCAST},852)'", filtro)
+        self.assertIn(f"overlay=432:'if(gte(t,0.998)*lt(t,1.998)+gte(t,2.998),{branding.MARGEM_TOPO_PODCAST},852)'", filtro)
         # Sem trechos, manual ou topo: posição fixa, como antes.
         self.assertIn('overlay=432:852:', branding.filtro_marca(self.marca, 960))
         self.assertIn('overlay=432:', branding.filtro_marca({**self.marca, 'posicao': 'manual'}, 960, sem_divisao=trechos))

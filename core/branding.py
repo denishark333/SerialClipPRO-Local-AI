@@ -11,6 +11,7 @@ from PIL import Image
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from core.composition import instante_da_troca
 from core.config import DATA_DIR
 
 BRAND_DIR = DATA_DIR / 'marca'
@@ -152,7 +153,8 @@ def filtro_marca(marca, altura_webcam=0, topo=False, sem_divisao=()):
     largura, altura, x, y = caixa_da_marca(marca, altura_webcam, topo)
     if marca['posicao'] == 'divisao' and altura_webcam and not topo and sem_divisao:
         # O overlay avalia y a cada quadro (t = segundos do corte).
-        condicao = '+'.join(f'between(t,{inicio:.3f},{fim:.3f})' if fim != float('inf') else f'gte(t,{inicio:.3f})'
+        condicao = '+'.join(f'gte(t,{instante_da_troca(inicio)})'
+                            + (f'*lt(t,{instante_da_troca(fim)})' if fim != float('inf') else '')
                             for inicio, fim in sem_divisao)
         y = f"'if({condicao},{max(0, min(1920 - altura, MARGEM_TOPO_PODCAST))},{y})'"
     return f'[1:v]format=rgba,scale={largura}:{altura}[marca];[v_final][marca]overlay={x}:{y}:eof_action=repeat[v_marca]'

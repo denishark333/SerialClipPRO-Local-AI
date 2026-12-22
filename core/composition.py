@@ -351,6 +351,12 @@ def compor_inteiro(config, legenda=''):
             f'[int_fundo][int_frente]overlay=(W-w)/2:(H-h)/2{legenda}[v_final]'), 0
 
 
+def instante_da_troca(instante):
+    """O instante de uma troca de plano para os filtros: um pouco antes do quadro. No tempo exato, o arredondamento
+    para milésimos podia cair depois dele, e a câmera nova aparecia por um quadro no enquadramento antigo."""
+    return f'{max(0.0, instante - .002):.3f}'
+
+
 def compor_planos(config, largura, altura, legenda, segmentos):
     """Podcast automático: cada trecho com o seu perfil e enquadramento, juntados num vídeo só.
 
@@ -360,8 +366,8 @@ def compor_planos(config, largura, altura, legenda, segmentos):
     partes = ['[0:v]split=' + str(total) + ''.join(f'[s{i}]' for i in range(total))]
     for i, (inicio, fim, perfil, *resto) in enumerate(segmentos):
         enquadramento = resto[0] if resto else None
-        limite = f':end={fim:.3f}' if i < total - 1 else ''
-        partes.append(f'[s{i}]trim=start={inicio:.3f}{limite},setpts=PTS-STARTPTS[t{i}]')
+        limite = f':end={instante_da_troca(fim)}' if i < total - 1 else ''
+        partes.append(f'[s{i}]trim=start={instante_da_troca(inicio)}{limite},setpts=PTS-STARTPTS[t{i}]')
         partes.append(_cadeia_dividida(config, largura, altura, f't{i}', f'r{i}', f'g{i}', enquadramento)
                       if perfil == 'dividido' else _cadeia_vertical(config, f't{i}', f'r{i}', enquadramento))
     partes.append(''.join(f'[r{i}]' for i in range(total)) + f'concat=n={total}:v=1:a=0{legenda}[v_final]')
@@ -419,8 +425,8 @@ def compor_webcam_planos(config, largura, altura, legenda, segmentos):
     total = len(segmentos)
     partes = ['[0:v]split=' + str(total) + ''.join(f'[s{i}]' for i in range(total))]
     for i, (inicio, fim, perfil, dados) in enumerate(segmentos):
-        limite = f':end={fim:.3f}' if i < total - 1 else ''
-        partes.append(f'[s{i}]trim=start={inicio:.3f}{limite},setpts=PTS-STARTPTS[t{i}]')
+        limite = f':end={instante_da_troca(fim)}' if i < total - 1 else ''
+        partes.append(f'[s{i}]trim=start={instante_da_troca(inicio)}{limite},setpts=PTS-STARTPTS[t{i}]')
         if perfil == 'webcam':
             partes.append(_cadeia_webcam_conteudo(config, largura, altura, f't{i}', f'r{i}', f'w{i}', dados))
         else:

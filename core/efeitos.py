@@ -402,8 +402,14 @@ def filtro_camera(efeitos, partes, largura=1080, altura=1920):
     if not zoom:
         return ''
     fator = '(1+' + '+'.join(zoom) + ')'
-    x = f'(in_w-{largura})*(0.5' + ''.join(f'+{p}' for p in px) + ')' + ''.join(f'+{d}' for d in dx)
-    y = f'(in_h-{altura})*(0.5' + ''.join(f'+{p}' for p in py) + ')' + ''.join(f'+{d}' for d in dy)
+
+    def recorte(lado, ancoras, desvios):
+        # A sobra (quanto a imagem ampliada passa do corte) é calculada aqui: o in_w e o in_h do crop ficam no
+        # tamanho do primeiro quadro (FFmpeg 8), dariam sempre zero e o zoom iria para o canto de cima à esquerda.
+        ancora = '(0.5' + ''.join(f'+{p}' for p in ancoras) + ')'
+        return (f'st(0,trunc({lado}*{fator}/2)*2-{lado});clip(ld(0)*{ancora}' + ''.join(f'+{d}' for d in desvios)
+                + ',0,ld(0))')
+    x, y = recorte(largura, px, dx), recorte(altura, py, dy)
     return (f",scale=w='trunc(iw*{fator}/2)*2':h='trunc(ih*{fator}/2)*2':eval=frame"
             f",crop={largura}:{altura}:x='{x}':y='{y}'")
 

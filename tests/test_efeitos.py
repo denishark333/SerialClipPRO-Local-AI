@@ -6,6 +6,8 @@ from pathlib import Path
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
+import numpy as np
+
 from core import efeitos, review
 from core.execution import Execucao
 from core.textos import tr
@@ -96,11 +98,35 @@ class EfeitosTests(TestCase):
                       'trim=duration=1,setpts=PTS-STARTPTS[v1]', recorte)
         self.assertIn('anullsrc=r=48000:cl=stereo,atrim=duration=1,aresample=48000', recorte)
         camera = efeitos.filtro_camera([efeito('zoom', 10, 11, intensidade='forte', x=0.0, y=100.0)], [(10, 14, 1.0)])
-        self.assertIn("x='(in_w-1080)*(0.5+-0.5*between(t,0.000,1.000))'", camera)
-        self.assertIn("y='(in_h-1920)*(0.5+0.5*between(t,0.000,1.000))'", camera)
+        self.assertIn("clip(ld(0)*(0.5+-0.5*between(t,0.000,1.000)),0,ld(0))':y=", camera)
+        self.assertIn("clip(ld(0)*(0.5+0.5*between(t,0.000,1.000)),0,ld(0))'", camera)
+        self.assertNotIn('in_w', camera)   # O FFmpeg 8 não o atualiza com o zoom.
         glitch = efeitos.filtro_transicoes([efeito('glitch', 11, 11.5)], [(10, 14, 1.0)])
         self.assertIn("chromashift=cbh=18:crh=-18:cbv=4:enable='between(t,1.000,1.500)*lt(mod(t-1.000,0.12),0.06)'", glitch)
         self.assertIn("noise=alls=28:allf=t:enable='between(t,1.000,1.500)'", glitch)
+
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_zoom_e_tremor_no_ponto_escolhido_no_video(self):
+        # A imagem é um degradê para a direita e outro para baixo: a cor do primeiro pixel diz onde o recorte começou.
+        largura, altura = 270, 480
+        x, y = np.meshgrid(np.arange(largura) / largura, np.arange(altura) / altura)
+        imagem = np.stack([x * 255, y * 255, x * 0], axis=-1).round().astype(np.uint8)
+
+        def cantos(lista):
+            filtro = efeitos.filtro_camera(lista, [(0, 1, 1.0)], largura, altura).lstrip(',')
+            saida = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{largura}x{altura}',
+                                    '-r', '30', '-i', '-', '-vf', f'format=gbrp,{filtro},crop=1:1:0:0:exact=1', '-pix_fmt', 'rgb24',
+                                    '-f', 'rawvideo', '-'], input=imagem.tobytes() * 30, capture_output=True, timeout=60)
+            self.assertEqual(saida.returncode, 0, saida.stderr.decode(errors='ignore'))
+            return np.frombuffer(saida.stdout, np.uint8).reshape(-1, 3)[6:, :2] / 255
+        sobra = 1 - 1 / efeitos.ZOOM['forte']
+        for ponto_x, ponto_y in ((50, 50), (0, 50), (100, 0), (50, 100)):
+            comeco = cantos([efeito('zoom', 0, 1, intensidade='forte', x=ponto_x, y=ponto_y)])[5]
+            self.assertAlmostEqual(comeco[0], sobra * ponto_x / 100, delta=.02)
+            self.assertAlmostEqual(comeco[1], sobra * ponto_y / 100, delta=.02)
+        # O tremor vai para os dois lados do centro, na mesma medida.
+        tremor = cantos([efeito('tremor', 0, 1, intensidade='forte')])[:, 0] * largura
+        self.assertGreater(tremor.max() - tremor.min(), 1.6 * efeitos.TREMOR['forte'] * .8)
 
     def test_mapear_tempo_do_original_no_corte_final(self):
         partes = [(10, 12, 1.0), (12, 16, 2.0), (16, 18, 1.0), (19, 20, 1.0)]

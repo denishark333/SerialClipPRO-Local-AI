@@ -17,6 +17,9 @@ from core import rostos as detector
 LIMIAR_TROCA = 10
 #: Trocas mais próximas que isso (segundos) são ignoradas: cortes rápidos viram um plano só.
 PLANO_MINIMO = .6
+#: No começo e no fim do corte basta isto: o que sobra da câmera vizinha é uma cena de verdade, cortada pela
+#: seleção, e não um corte rápido. Sem ela, o último instante ficava com o enquadramento da pessoa anterior.
+PONTA_MINIMA = .2
 #: Pontos de cada plano (fração da duração) em que os rostos são contados.
 AMOSTRAS = (.25, .5, .75)
 #: Largura (px) do quadro entregue ao detector: rostos do plano aberto (~5% da tela) ficam com ~60 px.
@@ -134,7 +137,7 @@ def amostrar(video, duracao, executar, largura, altura, regiao=None, memo=None, 
         instantes = sorted(instantes + trocas(video, executar, regiao))
     cortes = [0.0]
     for instante in instantes:
-        if instante - cortes[-1] >= PLANO_MINIMO and duracao - instante >= PLANO_MINIMO:
+        if instante - cortes[-1] >= (PLANO_MINIMO if len(cortes) > 1 else PONTA_MINIMA) and duracao - instante >= PONTA_MINIMA:
             cortes.append(instante)
     memo = {} if memo is None else memo
     cenas = []

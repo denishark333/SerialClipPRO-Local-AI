@@ -140,6 +140,33 @@ class PlanosTests(TestCase):
         self.assertIn(',2,10,10,10,0', caminho.read_text(encoding='utf-8'))  # Estilo continua embaixo.
 
 
+@skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+class TrocaSemPiscarTests(TestCase):
+    """A câmera nova nunca aparece com o enquadramento da anterior, nem por um quadro."""
+
+    def test_nenhum_quadro_da_camera_nova_no_plano_velho(self):
+        # Câmera 1 vermelha; câmera 2 azul na esquerda e verde na direita. O plano velho olha para a esquerda e o
+        # novo para a direita: um quadro azul seria a câmera nova no enquadramento velho.
+        antes, depois = np.zeros((180, 320, 3), np.uint8), np.zeros((180, 320, 3), np.uint8)
+        antes[..., 0] = depois[:, :160, 2] = depois[:, 160:, 1] = 255
+        podcast = {'modo_estudio_ativo': True, 'layout_estudio': 'podcast', 'perfil_podcast': 'automatico'}
+        webcam = {'modo_estudio_ativo': True, 'crop_webcam': {'x': 0, 'y': 0, 'w': 30, 'h': 30}}
+        for config, perfil in ((podcast, 'centralizado'), (webcam, 'close')):
+            for taxa, troca in ((24, 31), (30, 41), (60, 82)):   # Instantes que o milésimo arredonda para cima.
+                planos_do_corte = [(0, troca / taxa, perfil, {'rosto': rosto(.2)}),
+                                   (troca / taxa, (troca + 8) / taxa, perfil, {'rosto': rosto(.8)})]
+                filtro, _ = compor_video(config, 320, 180, '', planos_do_corte)
+                # O tempo contado como num MP4: em quadros inteiros, o arredondamento não apareceria.
+                filtro = filtro.replace('[0:v]', '[0:v]settb=1/15360,', 1)
+                saida = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '320x180',
+                                        '-r', str(taxa), '-i', '-', '-filter_complex', f'{filtro};[v_final]scale=4:4[p]',
+                                        '-map', '[p]', '-fps_mode', 'passthrough', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'],
+                                       input=antes.tobytes() * troca + depois.tobytes() * 8, capture_output=True, timeout=60)
+                self.assertEqual(saida.returncode, 0, saida.stderr.decode(errors='ignore'))
+                cores = np.frombuffer(saida.stdout, np.uint8).reshape(-1, 16, 3).mean(axis=1).argmax(axis=1).tolist()
+                self.assertEqual(cores, [0] * troca + [1] * 8, (perfil, taxa))
+
+
 class HerancaTests(TestCase):
     """Planos sem rosto ou curtos seguem o anterior (no começo, o primeiro decidido)."""
 
@@ -166,6 +193,16 @@ class HerancaTests(TestCase):
         segmentos = self.segmentos([10, 11, 20, 24], [[GRANDE], None, [GRANDE], [], [ESQ, DIR]], duvida)
         self.assertEqual([(s[0], s[1], s[2]) for s in segmentos],
                          [(0, 11, 'centralizado'), (11, 24, 'centralizado'), (24, 30, 'dividido')])
+
+    def test_camera_que_muda_na_ponta_do_corte_tem_o_seu_enquadramento(self):
+        # A 0,4 s do fim (ou do começo) o que sobra é uma cena cortada pela seleção; a 0,1 s já é só um resto.
+        outro = rosto(.3, .16, .2)
+        segmentos = self.segmentos([.4, 29.6], [[outro], [GRANDE], [outro]])
+        self.assertEqual([(s[0], s[1]) for s in segmentos], [(0, .4), (.4, 29.6), (29.6, 30)])
+        self.assertEqual([round(s[3]['rosto']['cx'], 2) for s in segmentos], [.3, .6, .3])
+        self.assertEqual(len(self.segmentos([.1, 29.9], [[GRANDE]] * 3)), 1)
+        # No meio do corte, a troca rápida continua sem virar um pisca-pisca.
+        self.assertEqual(len(self.segmentos([10, 10.4], [[GRANDE], [outro], [GRANDE]])), 2)
 
     def test_plano_curto_com_as_amostras_de_acordo_fica_com_o_seu_perfil(self):
         # O close curto que volta depois da mesa não herda a tela dividida (dois closes cortados ao meio).
