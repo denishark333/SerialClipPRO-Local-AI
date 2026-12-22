@@ -20,6 +20,7 @@ Cortes_Prontos/*
 Cortes_Exportados/*
 !Cortes_Exportados/.gitkeep
 temp_clip_cache/*
+/fila/
 cache_revisao/
 audios_efeitos/
 !temp_clip_cache/.gitkeep

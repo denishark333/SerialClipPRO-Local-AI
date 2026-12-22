@@ -14,17 +14,23 @@ const MOLDURA_CARD = 34;
 
 // `horizontal` (modo Compacto): vídeo e celulares lado a lado, na largura que o editor calcula,
 // até `larguraMaxima`, e na altura da linha do Pipeline.
-export function StudioCropper({ source, previewPronto, buscandoPreview = false, erroPreview = '', prepararRef, horizontal = false, larguraMaxima = Infinity }) {
+// `controle` (Fila): o enquadramento é de um vídeo e fica com quem usa ({valor, mudar, rodape}); nada é
+// lido nem salvo em /studio-config, e o `rodape` entra no lugar do Salvar.
+export function StudioCropper({ source, previewPronto, buscandoPreview = false, erroPreview = '', prepararRef, horizontal = false, larguraMaxima = Infinity, controle = null }) {
   const [larguraEditor, setLarguraEditor] = useState(560);
   const { notify } = useDialog();
   const { t } = useI18n();
   const tAtual = useTAtual();
-  const [enquadramento, setEnquadramento] = useState(ENQUADRAMENTO_PADRAO);
+  const controlado = Boolean(controle);
+  const [presetGlobal, setPresetGlobal] = useState(ENQUADRAMENTO_PADRAO);
+  const enquadramento = controlado ? controle.valor ?? ENQUADRAMENTO_PADRAO : presetGlobal;
+  const setEnquadramento = controlado ? controle.mudar : setPresetGlobal;
 
   const [frameUrl, setFrameUrl] = useState('/serial-healer.png');
   const [isMediaTypeVideo, setIsMediaTypeVideo] = useState(false);
   const [hasFrameError, setHasFrameError] = useState(false);
-  const [isLoadingConfig, setIsLoadingConfig] = useState(true);
+  const [carregandoPreset, setIsLoadingConfig] = useState(true);
+  const isLoadingConfig = controlado ? !controle.valor : carregandoPreset;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [mediaReady, setMediaReady] = useState(false);
@@ -57,6 +63,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
 
   // Carrega o preset uma vez; buscar o preview não deve sobrescrever ajustes em edição.
   useEffect(() => {
+    if (controlado) return undefined;
     const controller = new AbortController();
     fetch(`${API_BASE_URL}/studio-config`, { signal: controller.signal })
       .then(async response => {
@@ -64,13 +71,13 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         const data = await response.json();
         if (controller.signal.aborted) return;
         const carregado = configParaEnquadramento(data);
-        setEnquadramento(carregado);
+        setPresetGlobal(carregado);
         setConfigSalva(JSON.stringify(enquadramentoParaConfig(carregado)));
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setIsLoadingConfig(false); });
     return () => controller.abort();
-  }, [tAtual]);
+  }, [tAtual, controlado]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -131,6 +138,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
     const anterior = enquadramento;
     const novo = { ...enquadramento, ativo: e.target.checked };
     setEnquadramento(novo);
+    if (controlado) return;
     try {
       await saveConfigToBackend(novo);
     } catch (err) {
@@ -229,7 +237,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
           {/* 🟢 BOTÃO DE SALVAR */}
           {/* Salvar: o botão fica sempre na metade direita; a esquerda é do aviso de "não salvo".
               Aparecer ou sumir o aviso não muda o tamanho nem o lugar do botão. */}
-          <div className="grid h-11 shrink-0 grid-cols-2 gap-3">
+          {controlado ? controle.rodape : <div className="grid h-11 shrink-0 grid-cols-2 gap-3">
             {naoSalvo && !isSaving ? (
               <p role="status" className="flex items-center justify-center text-center text-[11px] leading-tight text-amber-300 px-2 bg-amber-950/30 rounded-lg border border-amber-500/20">
                 {t('estudio.naoSalvo')}
@@ -242,7 +250,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
             >
               {isSaving ? `⚡ ${t('estudio.salvando')}` : isLoadingConfig ? t('estudio.carregando') : t('estudio.salvar')}
             </button>
-          </div>
+          </div>}
         </div>
       </div>
     );
@@ -303,7 +311,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
 
       {hasFrameError && <button onClick={loadConfigAndFrame} className="text-xs text-amber-400">{t('estudio.atualizarPreview')}</button>}
       {/* 🟢 BOTÃO DE SALVAR */}
-      <div className="pt-2 border-t border-linha-fraca flex flex-col items-center gap-2">
+      {controlado ? controle.rodape : <div className="pt-2 border-t border-linha-fraca flex flex-col items-center gap-2">
         {naoSalvo && !isSaving && (
           <p role="status" className="w-full text-center text-xs text-amber-300 p-2 bg-amber-950/30 rounded-lg border border-amber-500/20">
             {t('estudio.naoSalvo')}
@@ -316,7 +324,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         >
           {isSaving ? `⚡ ${t('estudio.salvando')}` : isLoadingConfig ? t('estudio.carregando') : t('estudio.salvar')}
         </button>
-      </div>
+      </div>}
 
     </div>
   );

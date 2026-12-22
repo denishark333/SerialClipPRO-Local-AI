@@ -76,11 +76,17 @@ def substituir(origem, destino):
 
 
 def salvar_json(caminho, dados):
+    """Grava por inteiro ou deixa o arquivo anterior como estava, mesmo se o PC desligar no meio."""
     caminho = Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     temporario = caminho.with_name(caminho.name + "." + uuid.uuid4().hex + ".tmp")
     try:
-        temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+        texto = json.dumps(dados, ensure_ascii=False, indent=2, allow_nan=False)
+        with open(temporario, "w", encoding="utf-8") as arquivo:
+            arquivo.write(texto)
+            arquivo.flush()
+            # Sem isto a troca pode chegar ao disco antes do conteúdo: num desligamento, sobra um arquivo zerado.
+            os.fsync(arquivo.fileno())
         substituir(temporario, caminho)
     finally:
         if temporario.exists():

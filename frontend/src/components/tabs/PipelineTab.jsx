@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from 'react';
-import { apiFetch } from '../../api';
+import React, { useRef } from 'react';
 import { useEstimativa } from '../../estimativa';
 import { StudioCropper } from '../studio/StudioCropper';
 import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
+import { usePreview } from '../studio/usePreview';
 import { PainelConfiguracoes } from '../pipeline/PainelConfiguracoes';
 import { PainelMonitoramento } from '../pipeline/PainelMonitoramento';
 import { GaleriaCortes } from '../pipeline/GaleriaCortes';
@@ -25,7 +25,7 @@ export function PipelineTab({
   statusInfo, estadoOllama = null,
   selecionados, toggleCheckbox, marcarVarios, exportarSelecionados,
   selecionarTodos, limparSelecao,
-  deletarSelecionados,
+  deletarSelecionados, fila = null, abrirFila,
 }) {
   const { t } = useI18n();
   const estimativa = useEstimativa({ entrada, modoCuradoria, maxCortes, ignorarInicio, trechos: manual?.trechos,
@@ -51,35 +51,7 @@ export function PipelineTab({
     if (prepararEstudioRef.current && !await prepararEstudioRef.current()) return;
     iniciarGeracao();
   };
-  const [carregandoPreview, setCarregandoPreview] = React.useState(false);
-  const [previewPronto, setPreviewPronto] = React.useState(0);
-  // O pedido do preview falhou (app sem resposta, entrada recusada): o estúdio avisa na hora, sem esperar.
-  const [erroPreview, setErroPreview] = React.useState('');
-
-  // 🚀 Disparador automático do Preview com sincronização de estado e cache-buster
-  useEffect(() => {
-    if (!entrada.trim()) return;
-
-    const timer = setTimeout(async () => {
-      try {
-        setCarregandoPreview(true);
-        setPreviewPronto(0);
-        setErroPreview('');
-        await apiFetch('/gerar-preview', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ entrada })
-        });
-        setPreviewPronto(Date.now());
-      } catch (err) {
-        setErroPreview(err.message);
-      } finally {
-        setCarregandoPreview(false);
-      }
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [entrada, modoInput]);
+  const { carregandoPreview, previewPronto, erroPreview } = usePreview(entrada);
 
   const propsConfiguracoes = {
     modoInput, setModoInput, entrada, setEntrada, carregandoPreview,
@@ -138,7 +110,7 @@ export function PipelineTab({
             <ResumoEtapas itens={resumo} setEtapa={setEtapa} />
             <PainelConfiguracoes {...propsConfiguracoes} parte="acoes" />
           </div>
-          <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} />
+          <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} />
         </div>
         {galeria}
       </>,
@@ -167,7 +139,7 @@ export function PipelineTab({
         <PainelConfiguracoes {...propsConfiguracoes} onExpandido={setPipelineExpandido} />
 
         {/* 2. MONITORAMENTO EM TEMPO REAL */}
-        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} />
+        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} />
 
         {/* 3. MODO ESTÚDIO COMPONENTIZADO (em tela larga, na horizontal: até metade da largura e na altura
             fixa da linha: nada que apareça no card do Pipeline muda a dele) */}

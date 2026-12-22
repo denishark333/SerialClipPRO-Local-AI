@@ -7,10 +7,10 @@ import { useDoacoes, useRelatar } from './useCabecalho';
 
 // Barra lateral. Lugares fixos: trabalho em cima, ajuda no meio, manutenção embaixo.
 // Recolhida, mostra só os ícones e eles navegam direto; o botão do topo abre e recolhe (sem hover).
-const TRABALHO = ['pipeline', 'revisao', 'edicao', 'marca', 'social', 'copyright'];
+const TRABALHO = ['pipeline', 'fila', 'revisao', 'edicao', 'marca', 'social', 'copyright'];
 const AJUDA = ['passos', 'comoUsar', 'novidades'];
 
-export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0, disco = null }) {
+export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0, disco = null, fila = null }) {
   const { t } = useI18n();
   // Aberta no padrão: quem chega pela primeira vez vê o nome de cada lugar.
   const [aberta, setAberta] = usePreferencia('clippro_barra_aberta', true, so.booleano);
@@ -42,6 +42,12 @@ export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel =
   const cache = descartavel >= 100 * 1024 ** 2 &&
     <span className={`ml-auto text-[11px] text-cyan-300 ${aberta ? '' : 'hidden'}`}>{tamanho(descartavel)}</span>;
 
+  // Fila: quantos vídeos faltam (com o que está rodando); recolhida, só um ponto. Rodando, ele pulsa.
+  const faltam = fila ? fila.itens.filter(({ estado }) => ['aguardando', 'processando'].includes(estado)).length : 0;
+  const naFila = faltam > 0 && <span title={t('fila.faltam', { total: faltam })} className={`${aberta
+    ? 'ml-auto min-w-5 rounded-full bg-cyan-950/60 px-1.5 text-center text-[11px] font-bold text-cyan-300'
+    : 'absolute right-1 top-1 h-2 w-2 overflow-hidden rounded-full bg-cyan-400 text-transparent'} ${fila.rodando ? 'animate-pulse' : ''}`}>{faltam}</span>;
+
   return (
     <nav aria-label={t('compacto.navegacao')}
       className={`flex shrink-0 flex-col gap-0.5 overflow-y-auto overflow-x-hidden whitespace-nowrap border-r border-linha-fraca bg-barra px-2.5 py-3 transition-[width] duration-[260ms] ease-[cubic-bezier(.2,.8,.2,1)] ${aberta ? 'w-[212px]' : 'w-14'}`}>
@@ -53,7 +59,7 @@ export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel =
       </button>
 
       {grupo('compacto.trabalho')}
-      {TRABALHO.map(id => item(id, t(`compacto.itens.${id}`)))}
+      {TRABALHO.map(id => item(id, t(`compacto.itens.${id}`), id, id === 'fila' && naFila))}
       {grupo('compacto.ajuda')}
       {AJUDA.map(id => item(id, t(`abas.${id}`)))}
 

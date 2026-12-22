@@ -48,20 +48,34 @@ class MarcaConfig(BaseModel):
     altura_titulo: float = Field(default=22, ge=5, le=95, allow_inf_nan=False)
 
 
-def carregar():
+def carregar(pasta=None):
+    """A marca salva, ou a cópia guardada em ``pasta`` (ver ``copiar``)."""
     with lock:
-        arquivo = BRAND_DIR / 'config.json'
+        pasta = Path(pasta or BRAND_DIR)
+        arquivo = pasta / 'config.json'
         config = MarcaConfig.model_validate_json(arquivo.read_text(encoding='utf-8')) if arquivo.exists() else MarcaConfig()
-        return {**config.model_dump(), 'tem_imagem': (BRAND_DIR / 'logo.png').is_file()}
+        return {**config.model_dump(), 'tem_imagem': (pasta / 'logo.png').is_file()}
 
 
 def estilo_legenda():
     return carregar()['estilo_legenda']
 
 
-def config_legenda():
+def copiar(destino):
+    """Guarda em ``destino`` a marca e a legenda como estão agora: a fila usa a mesma em todos os vídeos."""
+    destino = Path(destino)
+    with lock:
+        destino.mkdir(parents=True, exist_ok=True)
+        for nome in ('config.json', 'logo.png'):
+            if (BRAND_DIR / nome).is_file():
+                shutil.copyfile(BRAND_DIR / nome, destino / nome)
+            else:
+                (destino / nome).unlink(missing_ok=True)
+
+
+def config_legenda(origem=None):
     """Cópia das escolhas da legenda e do título, mesmo com a marca desativada."""
-    return {k: v for k, v in carregar().items() if k.endswith(('_legenda', '_titulo'))}
+    return {k: v for k, v in carregar(origem).items() if k.endswith(('_legenda', '_titulo'))}
 
 
 def salvar(config):
@@ -111,13 +125,14 @@ def remover():
         (BRAND_DIR / 'logo.png').unlink(missing_ok=True)
 
 
-def snapshot(pasta):
+def snapshot(pasta, origem=None):
+    """Cópia da marca para uma execução; ``origem`` é uma cópia feita antes (``copiar``) no lugar da salva."""
     with lock:
-        config = carregar()
+        config = carregar(origem)
         if not config['ativo'] or not config['tem_imagem']:
             return None
         caminho = Path(pasta) / 'marca.png'
-        shutil.copyfile(BRAND_DIR / 'logo.png', caminho)
+        shutil.copyfile(Path(origem or BRAND_DIR) / 'logo.png', caminho)
         with Image.open(caminho) as img:
             config['aspecto'] = img.width / img.height
         return {**config, 'arquivo': str(caminho)}

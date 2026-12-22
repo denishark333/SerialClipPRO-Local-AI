@@ -4,7 +4,14 @@ import os
 import uvicorn
 
 from core.execution import solicitar_cancelamento
+from core.fila import fila
 from core import registro
+
+
+def parar_tudo():
+    """A fila primeiro: ela precisa saber que é o app fechando, e não a pessoa desistindo do vídeo."""
+    fila.parar()
+    solicitar_cancelamento()
 
 
 class LocalServer(uvicorn.Server):
@@ -19,9 +26,9 @@ class LocalServer(uvicorn.Server):
     def handle_exit(self, sig, frame):
         if not self.should_exit:
             registro.atividade('app', 'Encerrando ClipPRO; cancelando pipeline e aguardando tarefas pendentes...')
-            solicitar_cancelamento()
+            parar_tudo()
         super().handle_exit(sig, frame)
 
     async def shutdown(self, sockets=None):
-        solicitar_cancelamento()
+        parar_tudo()
         await super().shutdown(sockets=sockets)

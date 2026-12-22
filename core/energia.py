@@ -8,12 +8,15 @@ Fora do Windows, não faz nada.
 """
 import ctypes
 import sys
+import threading
 from contextlib import contextmanager
 
 from core import registro
 
 ES_CONTINUOUS = 0x80000000
 ES_SYSTEM_REQUIRED = 0x00000001
+#: Threads com o pedido feito: a fila envolve vários vídeos, e o fim de cada um não pode retirar o dela.
+_pedido = threading.local()
 
 
 def _definir_estado(flags):
@@ -31,14 +34,22 @@ def _definir_estado(flags):
 
 @contextmanager
 def manter_acordado():
-    """Pede ao Windows para não suspender durante o bloco e sempre retira o pedido ao sair."""
+    """Pede ao Windows para não suspender durante o bloco e sempre retira o pedido ao sair.
+
+    Dentro de outro ``manter_acordado`` da mesma thread, não faz nada: quem pediu primeiro é quem retira.
+    """
+    if getattr(_pedido, 'ativo', False):
+        yield True
+        return
     ativo = _definir_estado(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
     if ativo:
         registro.atividade('pipeline', '[Energia] O Windows não vai suspender enquanto a execução durar.')
     elif sys.platform == 'win32':
         registro.aviso('pipeline', '[Energia] Não foi possível pedir ao Windows para não suspender.')
+    _pedido.ativo = ativo
     try:
         yield ativo
     finally:
+        _pedido.ativo = False
         if ativo:
             _definir_estado(ES_CONTINUOUS)

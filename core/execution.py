@@ -25,11 +25,19 @@ class Execucao:
 
 _ativa = None
 _manutencao = False
+#: A fila de vídeos está rodando: entre dois vídeos não há execução ativa, mas o app não está livre.
+_fila = False
+
+
+def marcar_fila(rodando):
+    global _fila
+    with estado_lock:
+        _fila = rodando
 
 
 def operacao_em_andamento():
     with estado_lock:
-        return _ativa is not None or _manutencao
+        return _ativa is not None or _manutencao or _fila
 
 
 def reservar_manutencao():
@@ -63,9 +71,10 @@ def reservar_execucao():
         return _ativa
 
 
-def solicitar_cancelamento():
+def solicitar_cancelamento(execucao=None):
+    """Cancela a execução ativa; com ``execucao``, só se a ativa for ela."""
     with estado_lock:
-        if _ativa is None:
+        if _ativa is None or (execucao is not None and _ativa is not execucao):
             return False
         _ativa.cancelamento.set()
         estado_pipeline.update(cancelando=True, status=tr('status.cancelando'))

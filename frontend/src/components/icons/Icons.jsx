@@ -95,6 +95,8 @@ export function BiliBiliIcon({ className = 'w-5 h-5' }) {
 // Ícones da barra lateral do modo Compacto: formas cheias, no mesmo prata metálico do sino.
 const ICONES_NAVEGACAO = {
   pipeline: <path fillRule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm6 4.5v7l6-3.5-6-3.5Z" />,
+  // Fila: a lista de vídeos, com o play do que está rodando.
+  fila: <path d="M3 4h18v2.6H3V4Zm0 6.7h9v2.6H3v-2.6Zm0 6.7h9V20H3v-2.6Zm12.2-7.3v9.8l6.6-4.9-6.6-4.9Z" />,
   revisao: <path d="M15.2 3.6a2 2 0 0 1 2.8 0l2.4 2.4a2 2 0 0 1 0 2.8L9 20.2 3 21l.8-6L15.2 3.6Z" />,
   // Edição de Cortes: a claquete.
   edicao: <><path d="M3 10.5h18V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8.5Z" />

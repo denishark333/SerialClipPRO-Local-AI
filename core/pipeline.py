@@ -349,8 +349,10 @@ def executar_pipeline_background(*args, **kwargs):
         return _executar_pipeline(*args, **kwargs)
 
 
-def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco="", trechos=None, juntar=False, enquadramento=None):
+def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco="", trechos=None, juntar=False, enquadramento=None, marca_de=None):
     # enquadramento: a config do Estúdio deste vídeo; sem ela, vale a que estiver salva ao começar.
+    # marca_de: a pasta com a cópia da Marca do Canal (a fila usa a mesma em todos); sem ela, a salva.
+    copia_da_marca = {'origem': marca_de} if marca_de else {}
     execucao = execucao or reservar_execucao()
     if execucao is None:
         raise RuntimeError(tr('pipeline.em_andamento'))
@@ -365,8 +367,8 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         execucao.verificar()
         temporarios = tempfile.TemporaryDirectory(prefix="pipeline_", dir=PASTA_TEMP)
         pasta_temp = temporarios.name
-        marca = snapshot_marca(pasta_temp)
-        opcoes_legenda = config_legenda()  # fixadas no início: todos os cortes usam as mesmas escolhas
+        marca = snapshot_marca(pasta_temp, **copia_da_marca)
+        opcoes_legenda = config_legenda(**copia_da_marca)  # fixadas no início: todos os cortes usam as mesmas escolhas
         estilo = opcoes_legenda['estilo_legenda']
         config_estudio = carregar_config_estudio() if enquadramento is None else normalizar_enquadramento(enquadramento)
         registro.atividade('pipeline', '[Marca] ' + ('Ativa nesta execução.' if marca else 'Desativada ou sem imagem nesta execução.'))

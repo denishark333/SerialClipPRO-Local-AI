@@ -37,7 +37,8 @@ export function PainelConfiguracoes({
   modoCuradoria, setModoCuradoria, termosJogo, setTermosJogo,
   idioma, setIdioma, foco, setFoco, limiteAmostras, setLimiteAmostras,
   carregando, iniciar, statusInfo, manual,
-  // 'tudo' = o painel completo; 'origem', 'analise' e 'acoes' = um passo do Pipeline em etapas.
+  // 'tudo' = o painel completo; 'origem', 'analise' e 'acoes' = um passo do Pipeline em etapas;
+  // 'escolhas' = só as escolhas de um vídeo, sem card, para a Fila.
   parte = 'tudo',
   // Painel completo: avisa se há seção aberta.
   onExpandido,
@@ -45,6 +46,7 @@ export function PainelConfiguracoes({
 }) {
   // "Eu marco os trechos": a IA não escolhe; o limite de cortes, o foco e a abertura não se aplicam.
   const marcaManual = modoCuradoria === 'manual' && Boolean(manual);
+  const noCard = parte === 'tudo' || parte === 'escolhas';
   const { notify } = useDialog();
   const { t } = useI18n();
   const presetAtual = presetDoFoco(foco);
@@ -201,7 +203,7 @@ export function PainelConfiguracoes({
   // Modo manual: no lugar do limite de cortes, os trechos marcados (cada um vira um corte). Nas etapas,
   // os trechos ficam numa coluna própria do passo ③ (PipelineEmEtapas), não aqui.
   const quantidade = <>
-        {marcaManual && parte === 'tudo' && <MeusTrechos entrada={entrada} modoInput={modoInput} trechos={manual.trechos} setTrechos={manual.setTrechos}
+        {marcaManual && noCard && <MeusTrechos entrada={entrada} modoInput={modoInput} trechos={manual.trechos} setTrechos={manual.setTrechos}
           juntar={manual.juntar} setJuntar={manual.setJuntar} videos={manual.videos} setVideos={manual.setVideos}
           carregando={carregando} aberto={manual.aberto} setAberto={manual.setAberto} />}
         {/* O título fica só para leitores de tela e o "Até N cortes" vai ao lado da barra. */}
@@ -226,9 +228,9 @@ export function PainelConfiguracoes({
   </>;
   const dicasModo = <>
       {/* No painel completo, o quadro dos trechos já explica o Meus trechos; nas etapas a dica aparece aqui. */}
-      <label className={`text-sm text-slate-400 flex flex-col gap-1 ${modoCuradoria === 'contexto' || (marcaManual && parte !== 'tudo') ? 'mb-3' : ''}`}>
+      <label className={`text-sm text-slate-400 flex flex-col gap-1 ${modoCuradoria === 'contexto' || (marcaManual && !noCard) ? 'mb-3' : ''}`}>
         {modoCuradoria === 'contexto' && <span className="text-sm">{t('pipeline.dicaContexto')}</span>}
-        {marcaManual && parte !== 'tudo' && <span className="text-sm">{t('pipeline.dicaManual')}</span>}
+        {marcaManual && !noCard && <span className="text-sm">{t('pipeline.dicaManual')}</span>}
       </label>
   </>;
   const analiseAvancada = <>
@@ -345,6 +347,20 @@ export function PainelConfiguracoes({
     {analiseAvancada}
     {avancadas}
   </div>;
+  // A parte que muda com o modo fica na mesma célula que as silhuetas dos outros modos (invisíveis):
+  // a célula tem a altura do maior em qualquer largura, então trocar de modo no carrossel não muda a
+  // altura do card, e as avançadas e o Iniciar ficam no mesmo lugar.
+  const parteDoModo = (
+    <div data-parte-do-modo className="grid [&>*]:[grid-area:1/1]">
+      <div>
+        {quantidade}
+        {dicasModo}
+        {analiseAvancada}
+      </div>
+      <SilhuetasModos t={t} />
+    </div>
+  );
+  if (parte === 'escolhas') return <div>{parteDoModo}{avancadas}</div>;
   if (parte === 'acoes') return <div style={estiloModo(modoCuradoria)} className="flex flex-col gap-2.5">{botoes}</div>;
 
   // Em tela larga o card fechado tem a altura fixa da linha (--altura-cards, a mesma do Modo Estúdio) e só ele
@@ -364,17 +380,7 @@ export function PainelConfiguracoes({
           {chaveFonte}
         </div>
         {fontes}
-        {/* A parte que muda com o modo fica na mesma célula que as silhuetas dos outros modos (invisíveis):
-            a célula tem a altura do maior em qualquer largura, então trocar de modo no carrossel não muda a
-            altura do card, e as avançadas e o Iniciar ficam no mesmo lugar. */}
-        <div data-parte-do-modo className="grid [&>*]:[grid-area:1/1]">
-          <div>
-            {quantidade}
-            {dicasModo}
-            {analiseAvancada}
-          </div>
-          <SilhuetasModos t={t} />
-        </div>
+        {parteDoModo}
       </div>
       <div>
         {avancadas}

@@ -2,9 +2,10 @@ import { API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { CopiarDiagnostico } from './PainelHardware';
 import { faixaDeTempo } from '../../estimativa';
+import { FilaCompacta } from '../fila/FilaCompacta';
 
 // Painel 2: o que a execução está fazendo agora, o resumo da curadoria e os tempos.
-export function PainelMonitoramento({ statusInfo, carregando, estimativa = null }) {
+export function PainelMonitoramento({ statusInfo, carregando, estimativa = null, fila = null, abrirFila }) {
   const { t } = useI18n();
   return (
     <div className="bg-barra border border-linha-fraca p-5 rounded-2xl shadow-xl flex flex-col justify-between">
@@ -16,6 +17,9 @@ export function PainelMonitoramento({ statusInfo, carregando, estimativa = null 
           </h2>
           <CopiarDiagnostico soBotao />
         </div>
+        {/* No Pipeline, só enquanto ela roda; na aba Fila (sem abrirFila), sempre que há vídeos nela. */}
+        {fila && (fila.rodando || (!abrirFila && fila.itens.length > 0)) && <FilaCompacta fila={fila} progresso={statusInfo.progresso_pct} rotuloAbrir={t(abrirFila ? 'fila.abrir' : 'fila.verLista')}
+          abrir={abrirFila ?? (() => document.getElementById('lista-fila')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))} />}
         {/* Altura fixa de três linhas, texto centralizado: trocar de etapa (ou um erro longo) não empurra o painel.
             Um texto maior é cortado com reticências; ele aparece inteiro em Detalhes da execução e ao passar o mouse. */}
         <div className="h-[6.5rem] bg-card border border-linha p-4 rounded-xl mb-4 flex items-center gap-3 justify-between text-sm font-mono">

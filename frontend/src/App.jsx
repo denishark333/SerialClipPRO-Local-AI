@@ -11,6 +11,8 @@ import { usePreferencia, so } from './preferencias';
 import { DURACAO_MONTAGEM, IDIOMAS_LIVE, LIMITE_AMOSTRAS, LIMITE_CORTES, MODOS_CURADORIA, ORIGENS, TAMANHO_TEXTO, trechosDoPedido } from './opcoesPipeline';
 import { useEstadoOllama } from './useEstadoOllama';
 import { PipelineTab } from './components/tabs/PipelineTab';
+import { FilaTab } from './components/tabs/FilaTab';
+import { campoAtual, rascunhosIniciais, useFila } from './fila';
 import { tomDaPagina } from './components/pipeline/coresModo';
 import { StepsTab } from './components/tabs/StepsTab';
 import { SocialTab } from './components/tabs/SocialTab';
@@ -27,7 +29,7 @@ import { BarraLateral } from './components/layout/BarraLateral';
 // O preview do vídeo aberto no estúdio não entra na limpeza.
 const consultaCache = entrada => entrada.trim() ? `?entrada=${encodeURIComponent(entrada.trim())}` : '';
 
-const PAGINAS_SEM_TITULO = ['pipeline'];
+const PAGINAS_SEM_TITULO = ['pipeline', 'fila'];
 
 function App() {
   const { notify, ask } = useDialog();
@@ -88,6 +90,10 @@ function App() {
     videos: doVideo.videos, setVideos: mudar => mudarTrechos('videos', mudar),
     aberto: trechosAbertos, setAberto: setTrechosAbertos,
   };
+  // Fila de vídeos: o estado vem do backend; os campos ainda não enviados ficam aqui, para trocar de aba não perdê-los.
+  const { estado: fila, pedir: pedirFila } = useFila();
+  const [rascunhos, setRascunhos] = useState(rascunhosIniciais);
+  const escolhasPadrao = { modoCuradoria, maxCortes, ignorarInicio, limiteAmostras, termosJogo, idioma, foco };
   const executandoRef = useRef(false);
   const [statusInfo, setStatusInfo] = useState({ 
     status: 'Awaiting', 
@@ -99,6 +105,7 @@ function App() {
   const [carregando, setCarregando] = useState(false);
   const [modoInput, setModoInput] = usePreferencia('clippro_pipeline_origem', 'arquivo', so.opcao(ORIGENS));
   const [abaAtiva, setAbaAtiva] = useState('pipeline');
+  const modoDaPagina = { pipeline: modoCuradoria, fila: campoAtual(rascunhos).escolhas.modoCuradoria ?? modoCuradoria }[abaAtiva];
   // Espaço que Limpar cache liberaria; medido a cada troca de aba, só para mostrar no botão.
   const [descartavel, setDescartavel] = useState(0);
   const [disco, setDisco] = useState(null);
@@ -163,11 +170,12 @@ function App() {
     // Mede de novo quando cortes chegam ou saem da galeria: é o que mais muda o espaço livre.
   }, [abaAtiva, entrada, remedir, statusInfo.videos.length]);
 
-  // Carrega os clipes salvos assim que a aplicação é montada
+  // Carrega os clipes salvos assim que a aplicação é montada. Na fila, um vídeo começa logo depois do outro:
+  // os cortes de cada um chegam à Galeria quando ele termina.
   useEffect(() => {
     const timer = setTimeout(carregarClipsSalvos, 0);
     return () => clearTimeout(timer);
-  }, [abaAtiva]);
+  }, [abaAtiva, fila.rodada.feitos, fila.rodada.cortes]);
 
   // Recupera também execuções iniciadas antes de recarregar a página.
   useEffect(() => {
@@ -327,8 +335,11 @@ function App() {
           selecionarTodos={selecionarTodos} limparSelecao={limparSelecao}
           exportarSelecionados={exportarSelecionados}
           deletarSelecionados={deletarSelecionados}
+          fila={fila} abrirFila={() => setAbaAtiva('fila')}
         />
       )}
+      {abaAtiva === 'fila' && <FilaTab rascunhos={rascunhos} setRascunhos={setRascunhos} padrao={escolhasPadrao}
+        fila={fila} pedir={pedirFila} statusInfo={statusInfo} carregando={carregando} estadoOllama={estadoOllama} irPara={setAbaAtiva} />}
       {abaAtiva === 'passos' && <StepsTab statusInfo={statusInfo} estadoOllama={estadoOllama} />}
       {abaAtiva === 'social' && <SocialTab />}
       {abaAtiva === 'marca' && <BrandTab />}
@@ -348,10 +359,10 @@ function App() {
     <div className="flex h-screen flex-col overflow-hidden bg-fundo font-sans text-slate-100 selection:bg-[#9333ea] selection:text-white">
       <BarraSuperior estadoOllama={estadoOllama} abrirHardware={() => setAbaAtiva('passos')} />
       <div className="flex min-h-0 flex-1">
-        <BarraLateral abaAtiva={abaAtiva} setAbaAtiva={id => { setCorteParaAbrir(null); setAbaAtiva(id); }} limparCache={limparCache} descartavel={descartavel} disco={disco} />
-        {/* No Pipeline, o tom da página acompanha a cor do modo escolhido no carrossel. */}
+        <BarraLateral abaAtiva={abaAtiva} setAbaAtiva={id => { setCorteParaAbrir(null); setAbaAtiva(id); }} limparCache={limparCache} descartavel={descartavel} disco={disco} fila={fila} />
+        {/* No Pipeline e na Fila, o tom da página acompanha a cor do modo escolhido no carrossel. */}
         <main className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5"
-          style={abaAtiva === 'pipeline' ? { backgroundImage: tomDaPagina(modoCuradoria) } : undefined}>
+          style={modoDaPagina ? { backgroundImage: tomDaPagina(modoDaPagina) } : undefined}>
           {/* Toda página abre com o mesmo título (TituloCompacto). O Pipeline não tem um
               próprio; as outras abas o desenham elas mesmas, com o Como Funciona de cada uma. */}
           {PAGINAS_SEM_TITULO.includes(abaAtiva) && (

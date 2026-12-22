@@ -147,6 +147,15 @@ class MapaCheckpointTests(unittest.TestCase):
 
 
 class GravacaoTests(unittest.TestCase):
+    def test_conteudo_chega_ao_disco_antes_da_troca(self):
+        ordem = []
+        fsync, trocar = transcription.os.fsync, transcription.substituir
+        with tempfile.TemporaryDirectory() as pasta, \
+                patch.object(transcription.os, 'fsync', lambda n: (ordem.append('disco'), fsync(n))), \
+                patch.object(transcription, 'substituir', lambda a, b: (ordem.append('troca'), trocar(a, b))):
+            transcription.salvar_json(Path(pasta) / 'a.json', {'estado': 'ok'})
+        self.assertEqual(ordem, ['disco', 'troca'])
+
     def test_arquivo_preso_por_instantes_nao_derruba_a_execucao(self):
         # No Windows, antivírus ou download do relatório seguram o arquivo por instantes.
         real = transcription.os.replace

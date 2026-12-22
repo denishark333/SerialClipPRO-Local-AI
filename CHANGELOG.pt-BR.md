@@ -6,6 +6,13 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 
 ## Serial ClipPRO 3.6.1
 
+**Fila de Vídeos**
+
+- **Vários vídeos, um depois do outro:** a página nova **Fila de Vídeos** já abre com três campos para links ou arquivos. Clique em **Iniciar fila** e deixe rodando: só o app precisa ficar aberto, e o PC não entra em suspensão enquanto isso.
+- **Cada vídeo do seu jeito:** modo, quantidade de cortes e enquadramento são guardados com cada um. A **Marca do Canal** é uma só para a fila toda.
+- **Um problema não para a noite:** se um vídeo falhar, a fila segue para o próximo. Ela só para quando o problema vale para todos, como disco cheio ou IA fora do ar, e diz o motivo.
+- **Sempre à vista:** o **Monitoramento** mostra uma linha por vídeo, com a barra de progresso. A lista fica salva: se o app fechar ou o PC desligar, é só abrir e continuar.
+
 **Enviar para o CapCut (experimental)**
 
 - **Termine o corte no CapCut, se quiser:** o botão novo, no card da galeria e na **Edição de Cortes**, cria no CapCut para Windows um projeto novo com o corte separado em faixas: vídeo já cortado, webcam, marca, título e legendas. O título e as legendas continuam sendo texto.

@@ -28,7 +28,7 @@ const LARGURAS = process.env.CLIPPRO_LARGURAS
   : [minimo - BORDAS_DA_JANELA, 1100, 1280, 1366];
 // Onde a altura dos cards muda (--altura-cards, lido do index.css): cada degrau a partir daí.
 const IDIOMAS = { 'pt-BR': pt, en };
-const ABAS = ['pipeline', 'revisao', 'marca', 'social', 'copyright', 'passos', 'comoUsar', 'novidades'];
+const ABAS = ['pipeline', 'fila', 'revisao', 'marca', 'social', 'copyright', 'passos', 'comoUsar', 'novidades'];
 
 // Roda dentro da página: lista o que está visível mas cortado na horizontal por um pai que esconde o
 // que passa (overflow hidden/clip) ou pela própria janela. Pais com rolagem horizontal são legítimos

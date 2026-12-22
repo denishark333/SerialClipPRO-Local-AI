@@ -21,6 +21,7 @@ from api.video_local import router as video_local_router
 from api.publicacao import router as publicacao_router
 from api.estimativa import router as estimativa_router
 from api.capcut import router as capcut_router
+from api.fila import router as fila_router
 from core.version import APP_VERSION
 
 from fastapi import Request
@@ -84,6 +85,7 @@ app.include_router(video_local_router, prefix="/api")
 app.include_router(publicacao_router, prefix="/api")
 app.include_router(estimativa_router, prefix="/api")
 app.include_router(capcut_router, prefix="/api")
+app.include_router(fila_router, prefix="/api")
 
 # API and media routes take precedence over the built React interface.
 frontend_dist = BASE_DIR / "frontend" / "dist"

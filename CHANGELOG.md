@@ -6,6 +6,13 @@ Release notes, newest first. Entries describe each release; for current features
 
 ## Serial ClipPRO 3.6.1
 
+**Video Queue**
+
+- **Several videos, one after the other:** the new **Video Queue** page opens with three fields for links or files. Click **Start queue** and let it run: just keep the app open, and the PC does not go to sleep meanwhile.
+- **Each video your way:** the mode, the number of clips and the framing are saved with each one. **Channel Branding** is the same for the whole queue.
+- **One problem does not stop the night:** if a video fails, the queue moves on to the next. It only stops when the problem affects them all, such as a full disk or the AI not responding, and it tells you why.
+- **Always in sight:** **Monitoring** shows one line per video, with its progress bar. The list is saved: if the app closes or the PC shuts down, just open it and continue.
+
 **Send to CapCut (experimental)**
 
 - **Finish the clip in CapCut, if you like:** the new button, on the gallery card and in **Clip Editing**, creates a new project in CapCut for Windows with the clip split into tracks: the video already cut, the webcam, the watermark, the title and the subtitles. The title and subtitles are still text.
