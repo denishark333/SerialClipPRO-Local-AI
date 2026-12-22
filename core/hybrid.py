@@ -12,7 +12,9 @@ from core.idiomas import para_whisper
 from core.audio import detectar_segmentos_narrativos, medir_duracao
 from core.config import atualizar_estado, formatar_tempo
 from core.execution import executar_vigiado
-from core.erros import ErroFFmpeg
+from core.erros import ErroFFmpeg, com_motivo
+from core.janela_hls import abrir_em
+from core import registro
 
 
 def planejar_janelas(picos, duracao, limite=40, ignorar_inicio=0):
@@ -80,8 +82,9 @@ def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempo
     """
     t = time.monotonic()
     # Lê da rede (na transcrição integral, até 1 h de áudio): com vigia, uma queda da CDN não trava a execução.
+    opcoes, origem, inicio = abrir_em(fonte, janela['inicio'], janela['fim'], Path(arquivo).parent)
     res = executar_vigiado([
-        'ffmpeg', '-y', '-ss', str(janela['inicio']), '-i', fonte,
+        'ffmpeg', '-y', *opcoes, '-ss', str(inicio), '-i', origem,
         '-t', str(janela['fim']-janela['inicio']), '-vn', '-map', '0:a:0',
         '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', str(arquivo),
     ], execucao=execucao, arquivo_progresso=Path(arquivo).with_suffix('.progresso.txt'),
@@ -93,6 +96,9 @@ def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempo
     try:
         with wave.open(str(arquivo), 'rb') as wav:
             duracao = wav.getnframes()/wav.getframerate()
+        if not duracao:
+            registro.aviso('fonte', f"[Amostra {janela['inicio']:.0f}s–{janela['fim']:.0f}s] A fonte não devolveu áudio.")
+            return {'versao': 1, 'duracao': 0., 'segmentos': []}
         t = time.monotonic()
         iterator, _ = modelo.transcribe(str(arquivo), language=para_whisper(idioma), word_timestamps=True,
                                         beam_size=5, vad_filter=True, hotwords=termos or None)
@@ -173,7 +179,7 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
     else:
         plano = planejar_janelas(mapa['picos'], mapa['duracao'], limite, ignorar_inicio)
     if not plano:
-        raise ValueError(tr('pipeline.sem_amostras'))
+        raise com_motivo(ValueError(tr('pipeline.sem_amostras')), 'sem_cortes')
     registrar({'amostragem': plano, 'orcamento_trechos': limite,
                'segundos_audio_planejados': sum(j['fim']-j['inicio'] for j in plano), 'tempos_hibrido': tempos})
     execucao.verificar()
@@ -192,7 +198,8 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
                 'amostra_hibrido', 1, transcription.identidade_entrada(entrada), round(janela['inicio'], 3),
                 round(janela['fim'], 3), MODELO, idioma, termos) + '.json')
         dados = transcription.ler_json(cache) if cache else None
-        if dados and dados.get('versao') == 1 and isinstance(dados.get('segmentos'), list):
+        # Duração zero é uma leitura que falhou calada, não um trecho sem fala: não vale como cache.
+        if dados and dados.get('versao') == 1 and isinstance(dados.get('segmentos'), list) and dados.get('duracao'):
             tempos['amostras_do_cache'] += 1
         else:
             if modelo is None:
@@ -209,7 +216,7 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
             dados = _transcrever_amostra(modelo, fonte, janela, Path(pasta_temp) / f"amostra_{indice}.wav",
                                          execucao, termos, tempos, idioma, ao_progresso=progresso)
             execucao.verificar()
-            if cache:
+            if cache and dados.get('duracao'):
                 transcription.salvar_json(cache, dados)
         offset = janela['inicio']
         grupo = []

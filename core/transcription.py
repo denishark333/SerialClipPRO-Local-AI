@@ -14,7 +14,7 @@ from core.whisper import carregar_modelo, dispositivo
 from core.idiomas import para_whisper
 from core.config import DATA_DIR, atualizar_estado
 from core.execution import executar_vigiado
-from core.erros import ErroFFmpeg
+from core.erros import ErroFFmpeg, com_motivo
 
 CACHE_DIR = DATA_DIR / "transcricoes"
 VERSAO = 1
@@ -113,7 +113,7 @@ def transcrever_completo(fonte, entrada, pasta_temp, execucao, termos="", idioma
         raise ErroFFmpeg(tr('ffmpeg.preparar_audio'), resultado.stderr)
     blocos = sorted(pasta_audio.glob("bloco_*.wav"))
     if not blocos:
-        raise ValueError(tr('pipeline.sem_audio'))
+        raise com_motivo(ValueError(tr('pipeline.sem_audio')), 'video')
 
     execucao.verificar()
     modelo = carregar_modelo()

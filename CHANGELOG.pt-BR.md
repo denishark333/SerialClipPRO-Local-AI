@@ -23,6 +23,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Troca de câmera:** um quadro da câmera nova podia aparecer no enquadramento da anterior. Uma troca bem no começo ou no fim do corte também ganha o enquadramento dela.
 - **Título Adesivo na cor branca:** as letras saíam grudadas.
 - **Edição de Cortes:** a janela continua aberta depois de **Aplicar Edição**.
+- **VODs com mais de 26 horas:** o app só achava cortes nas primeiras 26 horas da live, e a prévia do **Modo Estúdio** mostrava um momento só. Agora a live inteira conta. Se você já processou uma assim, gere de novo: a análise do áudio é reaproveitada.
 
 ## Serial ClipPRO 3.6.0
 

@@ -241,7 +241,7 @@ class ChaveDoVideoTests(TestCase):
     def test_chave_do_pipeline_bate_com_a_do_preview(self):
         from core.pipeline import obter_chave_unica
         url = 'https://www.twitch.tv/videos/2940759508'
-        self.assertEqual(obter_chave_unica(url), 'twitch_2940759508_6trechos')
+        self.assertEqual(obter_chave_unica(url), 'twitch_2940759508_6trechos_v2')
         self.assertEqual(obter_chave_unica(f' "{url}" '), obter_chave_unica(url))
         self.assertEqual(obter_chave_unica('"C:/videos/a.mp4"'), obter_chave_unica('C:/videos/a.mp4'))
 

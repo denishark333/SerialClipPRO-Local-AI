@@ -20,7 +20,7 @@ from core import efeitos as efeitos_corte
 from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando, PipelineCancelado
 from core.encoders import renderizar, medir_volume, args_audio
-from core.erros import ErroEsperado, ErroFFmpeg
+from core.erros import ErroEsperado, ErroFFmpeg, com_motivo
 from core import registro
 from core.registro import ARQUIVO_ATIVIDADE
 
@@ -40,7 +40,7 @@ def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None):
     ROOT.mkdir(parents=True, exist_ok=True)
     tamanho = Path(corte['trecho_path']).stat().st_size
     if shutil.disk_usage(ROOT).free < tamanho + 64 * 1024 * 1024:
-        raise OSError(tr('revisao.sem_espaco'))
+        raise com_motivo(OSError(tr('revisao.sem_espaco')), 'disco')
     identificador = uuid.uuid4().hex
     with tempfile.TemporaryDirectory(prefix='pendente_', dir=ROOT) as temporario:
         base = Path(temporario)

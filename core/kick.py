@@ -7,6 +7,7 @@ apresenta como navegador, por isso a busca usa o curl_cffi.
 """
 import html
 import re
+from core.erros import com_motivo
 from core.textos import tr
 from urllib.parse import urljoin
 
@@ -51,7 +52,7 @@ def fontes_pela_pagina(url, buscar=None):
     buscar = buscar or _buscar
     achado = RE_OG_VIDEO.search(buscar(url))
     if not achado:
-        raise ValueError(tr('link.kick_sem_video'))
+        raise com_motivo(ValueError(tr('link.kick_sem_video')), 'video')
     master = html.unescape(achado.group(1))
     opcoes = variantes(buscar(master), master)
     if not opcoes:

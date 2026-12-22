@@ -29,7 +29,10 @@ from core.curation_status import verificar_ollama, mensagem_conclusao
 from core.encoders import renderizar, medir_volume, args_audio
 from core.curation import conferir_servico
 from core.ia import modelo as modelo_ia, servico as servico_ia
-from core.erros import ErroEsperado, ErroFFmpeg
+from core.erros import ErroEsperado, ErroFFmpeg, com_motivo, resumir_ffmpeg
+from core.janela_hls import abrir_em
+from core.estudio import normalizar as normalizar_enquadramento
+from core.resultado import CANCELADO, CONCLUIDO, FALHOU, SEM_CORTES, Resultado, motivo_da_falha
 from core import cores, registro
 from core.audio import medir_duracao
 from core.disco import conferir_espaco, eh_disco_cheio
@@ -90,7 +93,8 @@ def obter_stream_youtube(url_limpa):
 
     video_streaming_url = url_do_video(info)
     if not video_streaming_url:
-        raise ValueError(tr('link.so_audio'))
+        # Restrição da conexão (VPN, muitos acessos), não do vídeo: mais tarde pode abrir.
+        raise com_motivo(ValueError(tr('link.so_audio')), 'rede')
     return video_streaming_url
 
 
@@ -226,7 +230,7 @@ def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
         registro.atividade('fonte', f"Usando o arquivo local: {video_corte_fonte}")
         # Sem fala não há transcrição nem curadoria: avisa já, em vez de um erro do FFmpeg depois.
         if modo_curadoria != 'manual' and not tem_audio(video_corte_fonte, execucao):
-            raise RuntimeError(tr('pipeline.arquivo_sem_audio'))
+            raise com_motivo(RuntimeError(tr('pipeline.arquivo_sem_audio')), 'video')
     return audio_analise_path, video_corte_fonte
 
 
@@ -338,18 +342,22 @@ def _fechar_relatorio(tempos, execucao, detalhe_erro):
 
 
 def executar_pipeline_background(*args, **kwargs):
+    """Roda uma execução do começo ao fim e devolve como ela terminou (``core.resultado.Resultado``)."""
     # O pedido de "não suspender" vale só para a thread que o fez: por isso envolve a execução
     # inteira aqui, na mesma thread, e é retirado ao terminar, falhar ou ser cancelada.
     with manter_acordado():
         return _executar_pipeline(*args, **kwargs)
 
 
-def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco="", trechos=None, juntar=False):
+def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco="", trechos=None, juntar=False, enquadramento=None):
+    # enquadramento: a config do Estúdio deste vídeo; sem ela, vale a que estiver salva ao começar.
     execucao = execucao or reservar_execucao()
     if execucao is None:
         raise RuntimeError(tr('pipeline.em_andamento'))
     temporarios = None
     detalhe_erro = None
+    falha = None
+    videos_gerados = []
     marco_etapa = time.monotonic()
     etapa_medida = "preparacao_origem"
     tempos = {}
@@ -360,7 +368,7 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         marca = snapshot_marca(pasta_temp)
         opcoes_legenda = config_legenda()  # fixadas no início: todos os cortes usam as mesmas escolhas
         estilo = opcoes_legenda['estilo_legenda']
-        config_estudio = carregar_config_estudio()
+        config_estudio = carregar_config_estudio() if enquadramento is None else normalizar_enquadramento(enquadramento)
         registro.atividade('pipeline', '[Marca] ' + ('Ativa nesta execução.' if marca else 'Desativada ou sem imagem nesta execução.'))
         entrada = limpar_entrada(entrada)
         if not entrada or not 1 <= max_cortes <= 50:
@@ -425,7 +433,7 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         registro.atividade('ia', f"Total de ganchos liberados para curadoria: {total_validos}")
 
         if total_validos == 0:
-            raise ErroEsperado(tr('pipeline.sem_gancho'))
+            raise com_motivo(ErroEsperado(tr('pipeline.sem_gancho')), SEM_CORTES)
 
         # -------------------------------------------------------------
         # PASSO 3: Geração de Legendas SRT & Renderização Vertical
@@ -434,7 +442,6 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         marco_etapa = time.monotonic()
         etapa_medida = "renderizacao"
         timestamp_sessao = time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8]
-        videos_gerados = []
 
         for idx, corte in enumerate(cortes_validados):
             execucao.verificar()
@@ -463,7 +470,7 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         # Disco cheio no meio (Python, yt-dlp ou FFmpeg): uma frase só, com o que fazer; a causa técnica vai ao log.
         if not isinstance(e, ErroEsperado) and eh_disco_cheio(e):
             registro.aviso('arquivos', f"Disco cheio durante a execução: {e}")
-            e = ErroEsperado(tr('disco.cheio'), categoria='arquivos')
+            e = com_motivo(ErroEsperado(tr('disco.cheio'), categoria='arquivos'), 'disco')
         with estado_lock:
             inicio = estado_pipeline["tempo_inicio"]
             estado_pipeline["tempo_total"] = formatar_tempo(time.time() - inicio if inicio > 0 else 0)
@@ -478,6 +485,7 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         else:
             registro.erro(registro.categoria_de(e), f"Execução interrompida: {e}{detalhe}", None if esperado else e)
         atualizar_estado(tr('status.erro', erro=str(e)), -1, pct)
+        falha = motivo_da_falha(e), str(e)
         if isinstance(e, ErroFFmpeg):
             detalhe_erro = e.detalhe
 
@@ -490,6 +498,13 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
                 temporarios.cleanup()
         finally:
             finalizar_execucao(execucao)
+    cortes = [os.path.basename(video) for video in videos_gerados]
+    if execucao.cancelamento.is_set():
+        return Resultado(CANCELADO, cortes)
+    if falha:
+        # A análise foi até o fim e não havia o que cortar: não é um defeito do vídeo nem do app.
+        return Resultado(CONCLUIDO if falha[0] == SEM_CORTES else FALHOU, cortes, *falha)
+    return Resultado(CONCLUIDO, cortes)
 
 
 def tem_audio(caminho, execucao=None):
@@ -525,11 +540,11 @@ def obter_chave_unica(entrada: str) -> str:
     if plataforma(entrada) == 'twitch':
         twitch_match = re.search(r"videos/(\d+)", entrada)
         identificador = twitch_match.group(1) if twitch_match else resumo
-        # O sufixo muda junto com os pontos e a duração do preview: previews antigos não são reaproveitados.
-        return f"twitch_{identificador}_6trechos"
+        # O sufixo muda junto com o conteúdo do preview: os antigos não são reaproveitados (v2: VOD com mais de 26,5 h).
+        return f"twitch_{identificador}_6trechos_v2"
 
     # Para outros links ou arquivos locais, o resumo MD5 do texto
-    return resumo + "_6trechos"
+    return resumo + "_6trechos_v2"
 
 
 def arquivo_local(entrada: str) -> str:
@@ -539,7 +554,7 @@ def arquivo_local(entrada: str) -> str:
     avisar, outro vídeo quando o escolhido foi movido ou apagado.
     """
     if not os.path.isfile(entrada):
-        raise FileNotFoundError(tr('pipeline.arquivo_ausente', entrada=entrada))
+        raise com_motivo(FileNotFoundError(tr('pipeline.arquivo_ausente', entrada=entrada)), 'video')
     return os.path.abspath(entrada)
 
 
@@ -557,11 +572,13 @@ DURACAO_PREVIEW = len(PONTOS_PREVIEW) * DURACAO_TRECHO_PREVIEW
 LIMITE_SEM_AVANCO_PREVIEW = 90
 
 
-def _comando_preview_trechos(fonte, duracao, saida, filtro_cor=cores.OITO_BITS):
+def _comando_preview_trechos(fonte, duracao, saida, pasta, filtro_cor=cores.OITO_BITS):
     """Um comando que corta os trechos nos pontos do VOD e junta só o vídeo (o editor roda mudo)."""
     comando = ["ffmpeg", "-y"]
     for ponto in PONTOS_PREVIEW:
-        comando += ["-ss", f"{duracao * ponto:.3f}", "-t", str(DURACAO_TRECHO_PREVIEW), "-i", fonte]
+        instante = duracao * ponto
+        opcoes, origem, inicio = abrir_em(fonte, instante, instante + DURACAO_TRECHO_PREVIEW, pasta)
+        comando += [*opcoes, "-ss", f"{inicio:.3f}", "-t", str(DURACAO_TRECHO_PREVIEW), "-i", origem]
     total = len(PONTOS_PREVIEW)
     filtro = ''.join(f'[{i}:v:0]' for i in range(total)) + f'concat=n={total}:v=1:a=0,{filtro_cor}[v]'
     return comando + ["-filter_complex", filtro, "-map", "[v]", "-c:v", "libx264", "-preset", "ultrafast", saida]
@@ -597,12 +614,15 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
         trecho_preview_mp4 = os.path.join(pasta_temp, nome_arquivo)
         registro.atividade('ffmpeg', f"[Preview Isolado] Extraindo {DURACAO_PREVIEW} segundos para: {nome_arquivo}...")
 
-        cmd_preview = [
-            "ffmpeg", "-y", "-ss", "00:01:00", "-i", video_corte_fonte,
-            "-t", str(DURACAO_PREVIEW), "-vf", filtro_cor, "-c:v", "libx264", "-preset", "ultrafast",
-            "-c:a", "aac", trecho_preview_mp4
-        ]
-            
+        def comando_seguido(inicio):
+            opcoes, origem = [], video_corte_fonte
+            if isinstance(inicio, float):
+                opcoes, origem, inicio = abrir_em(origem, inicio, inicio + DURACAO_PREVIEW, pasta_temp)
+                inicio = f"{inicio:.3f}"
+            return ["ffmpeg", "-y", *opcoes, "-ss", inicio, "-i", origem,
+                    "-t", str(DURACAO_PREVIEW), "-vf", filtro_cor, "-c:v", "libx264", "-preset", "ultrafast",
+                    "-c:a", "aac", trecho_preview_mp4]
+
         # A metade do vídeo quase sempre mostra a live em andamento, com a webcam: a
         # abertura (Starting Soon) varia de canal para canal e nenhum ponto fixo serve.
         # Sem duração conhecida, valem os pontos antigos (30 min na Twitch, 1 min nos demais).
@@ -615,23 +635,22 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
             except OSError as erro:
                 registro.aviso('arquivos', f"[Preview Isolado] Duração não guardada: {erro}")
         if duracao and duracao > 20:
-            inicios = (f"{duracao / 2:.3f}",) + inicios
+            inicios = (duracao / 2,) + inicios
         tentativas = []
         # Com duração conhecida e VOD longo o bastante, primeiro os trechos espalhados.
         if duracao and duracao >= 4 * DURACAO_PREVIEW:
-            tentativas.append(_comando_preview_trechos(video_corte_fonte, duracao, trecho_preview_mp4, filtro_cor))
-        for inicio in inicios:
-            comando = list(cmd_preview)
-            comando[3] = inicio
-            tentativas.append(comando)
+            tentativas.append(lambda: _comando_preview_trechos(video_corte_fonte, duracao, trecho_preview_mp4,
+                                                              pasta_temp, filtro_cor))
+        tentativas += [lambda inicio=inicio: comando_seguido(inicio) for inicio in inicios]
         # Cada tentativa tem o próprio vigia: travou, o FFmpeg é encerrado e a próxima começa.
         # Sem ele, uma queda de rede prendia o preview para sempre, e com ele o fechar e o atualizar.
         progresso = os.path.join(pasta_temp, "progresso_preview.txt")
-        for tentativa, comando in enumerate(tentativas):
+        for tentativa, montar in enumerate(tentativas):
             ultima = tentativa == len(tentativas) - 1
             try:
                 if os.path.exists(progresso):
                     os.remove(progresso)
+                comando = montar()
                 executar_comando(comando[:1] + ["-nostats", "-progress", progresso] + comando[1:],
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
                                  monitor=vigiar_avanco(progresso, LIMITE_SEM_AVANCO_PREVIEW, "[Preview Isolado]"))
@@ -641,7 +660,9 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
                 registro.aviso('ffmpeg', f"Preview do estúdio: {parada} (tentativa {tentativa + 1}/{len(tentativas)}).")
                 if ultima:
                     raise RuntimeError(tr('preview.sem_avanco', segundos=LIMITE_SEM_AVANCO_PREVIEW)) from parada
-            except (RuntimeError, subprocess.CalledProcessError):
+            except (RuntimeError, subprocess.CalledProcessError) as falha:
+                causa = resumir_ffmpeg(falha.stderr) if isinstance(falha, subprocess.CalledProcessError) else falha
+                registro.aviso('ffmpeg', f"Preview do estúdio: {causa} (tentativa {tentativa + 1}/{len(tentativas)}).")
                 if ultima:
                     raise
 

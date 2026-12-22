@@ -2,6 +2,7 @@
 import httpx
 import ollama
 from core.provedores import ErroProvedor
+from core.erros import com_motivo
 from core.textos import tr
 
 
@@ -16,11 +17,11 @@ def verificar_ollama(execucao, modelo=None):
     except ollama.ResponseError as erro:
         execucao.verificar()
         if erro.status_code == 404:
-            raise RuntimeError(tr('ollama.modelo_ausente', modelo=modelo)) from erro
-        raise RuntimeError(tr('ollama.recusou', erro=erro)) from erro
+            raise com_motivo(RuntimeError(tr('ollama.modelo_ausente', modelo=modelo)), 'ia') from erro
+        raise com_motivo(RuntimeError(tr('ollama.recusou', erro=erro)), 'ia') from erro
     except (ConnectionError, httpx.HTTPError) as erro:
         execucao.verificar()
-        raise RuntimeError(tr('ollama.offline')) from erro
+        raise com_motivo(RuntimeError(tr('ollama.offline')), 'ia') from erro
     execucao.verificar()
     from core.ia import em_nuvem
     if em_nuvem(modelo):

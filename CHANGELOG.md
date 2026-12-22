@@ -23,6 +23,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Camera changes:** one frame of the new camera could show up in the previous framing. A change right at the start or end of the clip also gets its own framing now.
 - **Sticker title in white:** the letters came out stuck together.
 - **Clip Editing:** the window stays open after **Apply Edits**.
+- **VODs longer than 26 hours:** the app only found clips in the first 26 hours of the stream, and the **Studio Mode** preview showed a single moment. Now the whole stream counts. If you already processed one like this, generate it again: the audio analysis is reused.
 
 ## Serial ClipPRO 3.6.0
 

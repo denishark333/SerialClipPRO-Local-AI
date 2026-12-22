@@ -10,7 +10,7 @@ import os
 import shutil
 
 from core import interface
-from core.erros import ErroEsperado
+from core.erros import ErroEsperado, com_motivo
 from core.textos import tr
 
 ESPACO_MINIMO = 2 * 1024 ** 3
@@ -48,8 +48,8 @@ def conferir_espaco(pasta, minimo=ESPACO_MINIMO):
     except OSError:
         return
     if livre < minimo:
-        raise ErroEsperado(tr('disco.pouco_espaco', livre=gigabytes(livre), minimo=gigabytes(minimo)),
-                           categoria='arquivos')
+        raise com_motivo(ErroEsperado(tr('disco.pouco_espaco', livre=gigabytes(livre), minimo=gigabytes(minimo)),
+                                      categoria='arquivos'), 'disco')
 
 
 def eh_disco_cheio(erro):

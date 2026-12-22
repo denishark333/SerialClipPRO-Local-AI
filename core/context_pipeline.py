@@ -11,7 +11,8 @@ from core.transcription import transcrever_completo, salvar_json
 from core.curation import analisar_contexto
 from core.hybrid import transcrever_hibrido, estender_bordas
 from core.curation_status import resumir_curadoria
-from core.erros import ErroFFmpeg
+from core.erros import ErroEsperado, ErroFFmpeg, com_motivo
+from core.janela_hls import abrir_em
 from core import cores, registro
 from core.plataformas import plataforma
 from core.review_margin import MARGEM as MARGEM_REVISAO
@@ -64,16 +65,15 @@ def trechos_manuais(trechos, fonte_audio, fonte_video, pasta_temp, execucao, ter
     """
     from core.audio import medir_duracao
     from core.config import formatar_tempo
-    from core.erros import ErroEsperado
     from core.hybrid import _transcrever_amostra
     from core.whisper import carregar_modelo
     duracao = medir_duracao(fonte_video, execucao)
     if not duracao:
-        raise ErroEsperado(tr('manual.sem_duracao'))
+        raise com_motivo(ErroEsperado(tr('manual.sem_duracao')), 'video')
     ordenados = sorted(trechos, key=lambda t: (t['inicio'], t['fim']))
     fora = [str(n) for n, t in enumerate(ordenados, 1) if t['fim'] > duracao + .5]
     if fora:
-        raise ErroEsperado(tr('manual.fora_do_video', duracao=formatar_tempo(duracao), trechos=', '.join(fora)))
+        raise com_motivo(ErroEsperado(tr('manual.fora_do_video', duracao=formatar_tempo(duracao), trechos=', '.join(fora))), 'video')
     modelo = carregar_modelo() if com_audio else None
     tempos = {'extracao_audio_trechos': 0., 'transcricao_trechos': 0.}
     palavras, selecionados = [], []
@@ -168,19 +168,20 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 # segmentos diferentes: o vídeo chegava a começar quase 2 s depois do áudio, e o corte saía
                 # dessincronizado.
                 margem = min(MARGEM_EXTRACAO, a)
-                antes = f"{a - margem:.3f}"
-                cmd = ["ffmpeg", "-y", "-nostats", "-progress", str(progresso), "-ss", antes, "-i", fonte_video]
+                def abrir(fonte):
+                    opcoes, origem, antes = abrir_em(fonte, a - margem, b, pasta_temp)
+                    return [*opcoes, "-ss", f"{antes:.3f}", "-i", origem]
+                cmd = ["ffmpeg", "-y", "-nostats", "-progress", str(progresso), *abrir(fonte_video)]
                 if not com_audio:
                     # Vídeo mudo: silêncio do tamanho do trecho, para o corte e a Revisão terem áudio.
                     cmd += ["-f", "lavfi", "-t", f"{b - a + margem:.3f}", "-i", "anullsrc=r=48000:cl=stereo",
                             "-map", "0:v:0", "-map", "1:a:0"]
                 elif fonte_audio != fonte_video:
-                    cmd += ["-ss", antes, "-i", fonte_audio, "-map", "0:v:0", "-map", "1:a:0"]
+                    cmd += [*abrir(fonte_audio), "-map", "0:v:0", "-map", "1:a:0"]
                 # crf 18: este arquivo vira a base da Revisão, que é renderizada de novo a cada ajuste.
                 return cmd + ["-ss", f"{margem:.3f}", "-t", str(b-a), "-vf", filtro_cor,
                               "-c:v", "libx264", "-preset", "ultrafast",
                               "-crf", "18", "-c:a", "aac", "-b:a", "192k", ampliado]
-            cmd = montar_comando()
             marco_corte = time.monotonic()
             # Sem -rw_timeout de propósito: no HLS ele faz o FFmpeg pular o pedaço que não chegou e seguir,
             # e o corte sairia com um salto. Travou, o trecho inteiro é baixado de novo.
@@ -188,13 +189,14 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 progresso.unlink(missing_ok=True)
                 marco_tentativa = time.monotonic()
                 try:
-                    res = executar_comando(cmd, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    # A cada tentativa: os links podem ter sido renovados.
+                    res = executar_comando(montar_comando(), execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                            monitor=vigiar_avanco(progresso, LIMITE_SEM_AVANCO, identificacao))
                     falha = f"FFmpeg terminou com erro {res.returncode}" if res.returncode else None
                 except PipelineCancelado:
                     registro.atividade('fonte', f"{identificacao} Cancelado após {time.monotonic()-marco_corte:.1f}s.")
                     raise
-                except SemAvanco as parada:
+                except (SemAvanco, ErroFFmpeg) as parada:   # ErroFFmpeg: a lista do VOD longo não abriu
                     res, falha = None, str(parada)
                 finally:
                     progresso.unlink(missing_ok=True)
@@ -203,7 +205,9 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 registro.aviso('ffmpeg', f"{identificacao} {falha} após {time.monotonic()-marco_tentativa:.1f}s "
                                          f"(tentativa {tentativa}/{TENTATIVAS_EXTRACAO}).")
                 if tentativa == TENTATIVAS_EXTRACAO:
-                    raise ErroFFmpeg(tr('ffmpeg.extrair_trecho'), res.stderr if res is not None else falha)
+                    erro = ErroFFmpeg(tr('ffmpeg.extrair_trecho'), res.stderr if res is not None else falha)
+                    # Travou sem avançar em todas as tentativas: foi a conexão, não o vídeo.
+                    raise erro if res is not None else com_motivo(erro, 'rede')
                 execucao.verificar()
                 time.sleep(ESPERA_NOVA_TENTATIVA)
                 execucao.verificar()
@@ -211,7 +215,6 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 if resolver_video:
                     try:
                         fonte_audio, fonte_video = renovar_fontes(resolver_video, fonte_audio, fonte_video)
-                        cmd = montar_comando()
                         registro.atividade('fonte', f"{identificacao} Links novos obtidos da plataforma.")
                     except Exception as erro:  # noqa: BLE001 - sem links novos, tenta com os atuais
                         registro.aviso('fonte', f"{identificacao} Não foi possível renovar os links ({erro}); usando os atuais.")
@@ -219,7 +222,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 registro.atividade('fonte', f"{identificacao} Baixando o trecho de novo.")
             # Um trecho sem imagem (a fonte só liberou o áudio) quebraria só na renderização, com o erro do FFmpeg.
             if not tem_trilha(ampliado, 'v', execucao):
-                raise ValueError(tr('link.so_audio'))
+                raise com_motivo(ValueError(tr('link.so_audio')), 'rede')
             cortar_trecho_local(ampliado, trecho, inicio - a, fim - inicio, execucao)
             registro.atividade('fonte', f"{identificacao} Extração concluída em {time.monotonic()-marco_corte:.1f}s.")
             palavras = [
@@ -235,7 +238,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
         registrar({"estado": "selecao_concluida", "tempo_extracao_video": time.monotonic()-inicio_extracao,
                    "observacao": "A renderização dos arquivos é uma etapa posterior."})
         if not cortes:
-            raise ValueError(tr('pipeline.sem_cortes_falas'))
+            raise com_motivo(ValueError(tr('pipeline.sem_cortes_falas')), 'sem_cortes')
         return cortes
     except PipelineCancelado:
         registrar({"estado": "cancelado"})

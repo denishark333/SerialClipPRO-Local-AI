@@ -21,18 +21,32 @@ def _texto(stderr):
     return stderr.decode(errors="replace") if isinstance(stderr, bytes) else (stderr or "")
 
 
-def resumir_ffmpeg(stderr):
-    """Uma frase sobre o que deu errado, sem o cabeçalho do FFmpeg nem URLs gigantes."""
+def causa_ffmpeg(stderr):
+    """(chave de texto, código HTTP) da causa conhecida na saída do FFmpeg, ou None."""
     texto = _texto(stderr)
     for padrao, chave in _CAUSAS:
         achado = padrao.search(texto)
         if achado:
-            codigo = next((g for g in achado.groups() if g), "") if achado.groups() else ""
-            return tr(chave, codigo=codigo or "erro")
+            return chave, next((g for g in achado.groups() if g), "")
+    return None
+
+
+def resumir_ffmpeg(stderr):
+    """Uma frase sobre o que deu errado, sem o cabeçalho do FFmpeg nem URLs gigantes."""
+    texto = _texto(stderr)
+    causa = causa_ffmpeg(texto)
+    if causa:
+        return tr(causa[0], codigo=causa[1] or "erro")
     linhas = [l.strip() for l in texto.splitlines() if l.strip() and not _BANNER.search(l)]
     # URLs assinadas ocupam centenas de caracteres e não ajudam quem lê.
     linhas = [re.sub(r"https?://\S{60,}", tr('ffmpeg.link_video'), l) for l in linhas]
     return " ".join(linhas[-3:])[:500] or tr('ffmpeg.sem_detalhe')
+
+
+def com_motivo(erro, motivo):
+    """O próprio erro, com o motivo que a fila usa para decidir (core/resultado.py). O tipo e a frase não mudam."""
+    erro.motivo = motivo
+    return erro
 
 
 class ErroEsperado(RuntimeError):

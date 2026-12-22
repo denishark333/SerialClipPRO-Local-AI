@@ -60,15 +60,15 @@ def conferir_fins(trechos, entrada, caminhos, execucao=None):
     """ErroEsperado com o vídeo e os números dos trechos (na ordem da lista) que passam do fim dele."""
     from core.audio import medir_duracao
     from core.config import formatar_tempo
-    from core.erros import ErroEsperado
+    from core.erros import ErroEsperado, com_motivo
     for fonte, caminho in caminhos.items():
         duracao = medir_duracao(caminho, execucao)
         if not duracao:
-            raise ErroEsperado(tr('manual.sem_duracao'))
+            raise com_motivo(ErroEsperado(tr('manual.sem_duracao')), 'video')
         fora = [str(n) for n, t in enumerate(trechos, 1) if (t.get('fonte') or entrada) == fonte and t['fim'] > duracao + .5]
         if fora:
-            raise ErroEsperado(tr('montagem.fora_do_video', video=os.path.basename(caminho),
-                                  duracao=formatar_tempo(duracao), trechos=', '.join(fora)))
+            raise com_motivo(ErroEsperado(tr('montagem.fora_do_video', video=os.path.basename(caminho),
+                                             duracao=formatar_tempo(duracao), trechos=', '.join(fora))), 'video')
 
 
 def tamanho(largura, altura):

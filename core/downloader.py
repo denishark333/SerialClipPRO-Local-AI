@@ -5,7 +5,7 @@ import yt_dlp
 
 from core import kick
 from core.plataformas import plataforma
-from core.erros import ErroEsperado
+from core.erros import ErroEsperado, com_motivo
 from core import registro
 
 
@@ -35,7 +35,7 @@ def recusar_live(info: dict) -> None:
     """Lives não têm começo fixo nem links duráveis: a varredura só ouviria os minutos
     seguintes e os trechos sumiriam da janela da transmissão antes do corte."""
     if info.get('is_live') or info.get('live_status') in ('is_live', 'is_upcoming'):
-        raise ValueError(tr('link.live'))
+        raise com_motivo(ValueError(tr('link.live')), 'video')
 
 
 def extrair_info(opcoes: dict, url: str) -> dict:
@@ -46,18 +46,18 @@ def extrair_info(opcoes: dict, url: str) -> dict:
     except yt_dlp.utils.DownloadError as erro:
         texto = re.sub(r"\x1b\[[0-9;]*m", "", str(erro)).replace("ERROR: ", "").strip()
         if re.search(r"is (currently )?offline|not (currently )?live", texto, re.I):
-            raise ValueError(tr('link.offline')) from erro
+            raise com_motivo(ValueError(tr('link.offline')), 'video') from erro
         if plataforma(url) == 'kick' and re.search(r"HTTP Error (403|404)", texto):
-            raise ValueError(tr('link.kick_api')) from erro
+            raise com_motivo(ValueError(tr('link.kick_api')), 'video') from erro
         # Os casos mais comuns numa frase clara, no idioma da interface; os outros seguem com o
         # texto técnico. "Sign in to confirm you're not a bot" (YouTube) não é vídeo privado: vem antes.
         if eh_bloqueio_youtube(texto):
             raise BloqueioYoutube() from erro
         if re.search(r"does not exist|has been removed|no longer available|video (is )?unavailable|"
                      r"HTTP Error 404|not found", texto, re.I):
-            raise ValueError(tr('link.inexistente')) from erro
+            raise com_motivo(ValueError(tr('link.inexistente')), 'video') from erro
         if re.search(r"private video|video is private|subscriber|members[- ]only|requires authentication", texto, re.I):
-            raise ValueError(tr('link.privado')) from erro
+            raise com_motivo(ValueError(tr('link.privado')), 'video') from erro
         raise ValueError(tr('link.nao_abre', erro=texto[:300])) from erro
 
 
@@ -85,7 +85,7 @@ def _url_video(info: dict) -> str:
     for formato in [*(info.get('requested_formats') or []), *reversed(info.get('formats') or [])]:
         if formato.get('url') and formato.get('vcodec') != 'none':
             return formato['url']
-    raise ValueError(tr('link.sem_formatos'))
+    raise com_motivo(ValueError(tr('link.sem_formatos')), 'video')
 
 
 def _fontes_kick(url_vod: str, erro: Exception) -> tuple[str, str]:

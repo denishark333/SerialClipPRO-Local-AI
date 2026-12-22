@@ -237,6 +237,7 @@ TEXTOS = {
     'rede.etapa_amostra': ('a transcrição das amostras', 'the transcription of the samples'),
     'rede.etapa_contexto': ('a preparação do áudio', 'the audio preparation'),
     'ffmpeg.analisar_audio': ('Falha ao analisar o áudio', 'Failed to analyze the audio'),
+    'ffmpeg.ler_lista': ('Falha ao ler a lista do vídeo', 'Failed to read the video playlist'),
     'ffmpeg.extrair_trecho': ('Falha ao extrair o trecho do corte', 'Failed to extract the clip segment'),
     'ffmpeg.extrair_amostra': ('Falha ao extrair amostra de áudio', 'Failed to extract an audio sample'),
     'ffmpeg.renderizar': ('Falha ao renderizar o corte {numero}', 'Failed to render clip {numero}'),
