@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { PainelHardware } from '../pipeline/PainelHardware';
 import { avisarMudancaDaIA } from '../../useEstadoOllama';
+import { useTrocaPorAba } from '../../useTrocaPorAba';
 import { IaPorChave } from './IaPorChave';
 import { IaPorConta } from './IaPorConta';
 import { EnderecoProprio, PROPRIO } from './EnderecoProprio';
@@ -47,10 +48,11 @@ function ModelCard() {
   const [atualizando, setAtualizando] = useState(false);
   // Sem escolha da pessoa, abre na IA que está em uso.
   const [abaEscolhida, setAba] = useState(null);
-  const [erroTroca, setErroTroca] = useState('');
-  // A última resposta do backend e a fila das trocas: cliques seguidos nas abas valem na ordem, e o último fica.
-  const atualRef = useRef(null);
-  const filaRef = useRef(Promise.resolve());
+  const { erro: erroTroca, trocar } = useTrocaPorAba('/ia/provedor', info, novo => {
+    setInfo(novo);
+    setEscolhido(novo.modelo_id);
+    avisarMudancaDaIA();
+  });
 
   async function carregar() {
     setAtualizando(true);
@@ -64,29 +66,16 @@ function ModelCard() {
   // Perfil e descrição dos modelos vêm do backend no idioma da interface: recarrega ao trocar.
   useEffect(() => { const timer = setTimeout(carregar, 0); return () => clearTimeout(timer); }, [idioma]);
 
-  useEffect(() => { atualRef.current = info; }, [info]);
-
   /** Abrir uma aba passa a usar a IA dela. Sem chave ou conta guardada, a aba só mostra como começar. */
   function abrirAba(id) {
-    setAba(id); setErroTroca(''); setMensagem('');
-    filaRef.current = filaRef.current.then(async () => {
-      const dados = atualRef.current;
+    setAba(id); setMensagem('');
+    trocar(dados => {
       // Com chave em mais de um serviço, volta o último usado. O endereço próprio vale só na aba Avançado.
-      const servicos = dados?.servicos || [];
+      const servicos = dados.servicos || [];
       const comChave = servicos.filter(s => s.chave_final && s.id !== PROPRIO);
-      const provedor = { local: 'ollama', chave: (comChave.find(s => s.id === dados.servico_chave) || comChave[0])?.id,
-        conta: dados?.chatgpt?.conectado && dados.chatgpt.id,
+      return { local: 'ollama', chave: (comChave.find(s => s.id === dados.servico_chave) || comChave[0])?.id,
+        conta: dados.chatgpt?.conectado && dados.chatgpt.id,
         avancado: servicos.find(s => s.id === PROPRIO && s.endereco)?.id }[id];
-      if (!dados || !provedor || provedor === dados.provedor) return;
-      try {
-        const novo = await (await apiFetch('/ia/provedor', {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provedor }),
-        })).json();
-        atualRef.current = novo;
-        setInfo(novo);
-        setEscolhido(novo.modelo_id);
-        avisarMudancaDaIA();
-      } catch (e) { setErroTroca(e.message); }
     });
   }
 

@@ -25,6 +25,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **For those who wait long for the transcription:** in **First Steps**, the new **Speech Transcription** card lets a larger Whisper, from Groq, transcribe instead of your PC, with your API key. The Whisper on your PC is still the default, free and with no limit.
 - **You know what leaves your PC:** the speech audio goes to Groq; the picture does not. A notice near **Start** reminds you while the option is on. The key is tested before it counts and is kept in the Windows vault.
 - **Never paying twice:** pauses are not sent, and the same audio never goes again. If your account's hourly limit runs out in the middle, the app shows a countdown and continues on its own.
+- **How to Use:** new **Speech Transcription** section, with the steps and the most common questions.
 
 **Previews that match the video**
 

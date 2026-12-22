@@ -25,6 +25,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Para quem espera muito pela transcrição:** em **Primeiros Passos**, o card novo **Transcrição das Falas** deixa um Whisper maior, da Groq, transcrever no lugar do seu PC, com a sua API Key. O padrão continua sendo o Whisper do PC, grátis e sem limite.
 - **Você sabe o que sai do PC:** o áudio das falas vai para a Groq; a imagem, não. Um aviso perto do **Iniciar** lembra disso enquanto a opção estiver ligada. A chave é testada antes de valer e fica no cofre do Windows.
 - **Sem pagar duas vezes:** as pausas não são enviadas, e o mesmo áudio nunca vai de novo. Se o limite por hora da conta acabar no meio, o app mostra a contagem e continua sozinho.
+- **Como Usar:** seção nova **Transcrição das Falas**, com o passo a passo e as dúvidas mais comuns.
 
 **Prévias iguais ao vídeo**
 

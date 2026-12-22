@@ -951,7 +951,7 @@ export default {
         },
         enviado: {
           pergunta: 'What leaves my PC?',
-          resposta: 'With local AI, nothing that is said in the stream. With the others, only text: the transcribed speech and what you wrote in What to look for and in the game terms. The video and audio are never sent. On the free tier, some services may use that text to improve their products: avoid streams with personal data and read the notice at the end of each tab.',
+          resposta: 'With local AI, nothing that is said in the stream. With the others, only text: the transcribed speech and what you wrote in What to look for and in the game terms. These AIs never receive the video or the audio; the speech audio only leaves if you turn on cloud transcription (Speech Transcription section). On the free tier, some services may use that text to improve their products: avoid streams with personal data and read the notice at the end of each tab.',
         },
         oQueE: {
           pergunta: 'What is an API key?',
@@ -976,6 +976,51 @@ export default {
         nuvem: {
           pergunta: 'What is the "cloud" badge on an Ollama model?',
           resposta: 'That model shows in the local list, but it runs on Ollama\'s servers. The speech text leaves your PC, and their account and limits apply.',
+        },
+      },
+    },
+    transcricao: {
+      menu: 'Speech Transcription',
+      imagem: 'The Speech Transcription card, in First Steps, with its two tabs: On This PC, with Whisper Small; and In The Cloud (API Key), with the two Groq models and the steps to create and paste the key.',
+      resumo: 'Before picking the clips, the app turns speech into text. That text is what the AI reads and what becomes the captions. The Whisper that comes with the app does this on your PC, for free: you only need this section if the transcription takes too long or the captions have many mistakes.',
+      etapas: {
+        abrir: {
+          titulo: '① Open First Steps',
+          texto: 'In the sidebar, under First Steps, look for the Speech Transcription card, beside or right below the Curation AI Model. If you change nothing, the On This PC tab is used.',
+        },
+        chave: {
+          titulo: '② Create the key and test it',
+          texto: 'Open the In The Cloud (API Key) tab, choose the model and click Create key: Groq. On their website, sign in or create an account and generate the key. Copy it, paste it here and click Test and use: it is only used if it works.',
+        },
+        conferir: {
+          titulo: '③ Check it and generate',
+          texto: 'The In use badge shows who will transcribe, and a notice near Start Generation reminds you that the audio leaves your PC. To go back, open the On This PC tab: the key stays saved.',
+        },
+      },
+      duvidas: {
+        qual: {
+          pergunta: 'Is it worth switching?',
+          resposta: 'If your PC transcribes in a reasonable time and the captions come out well, you do not need to. It is worth trying if it has no NVIDIA card, because then the processor does everything and takes longer, or if the captions have many mistakes. Start with a short video and compare.',
+        },
+        modelo: {
+          pergunta: 'Turbo or Large v3?',
+          resposta: 'Start with Turbo: it is faster and costs about a third. Large v3 is worth it for difficult speech, with slang, accents, music or game sound over the voice.',
+        },
+        enviado: {
+          pergunta: 'What leaves my PC?',
+          resposta: 'The speech audio, without the pauses, and the game terms you wrote. The picture does not leave, and the video is put together on your PC. Groq says it does not store audio by default, but may keep data for up to 30 days to investigate failures and abuse. Avoid streams with personal data.',
+        },
+        custo: {
+          pergunta: 'Will I have to pay anything?',
+          resposta: 'Serial ClipPRO charges nothing. Groq has free use with limits, and the rules and prices are theirs: check their website before a long stream. Hybrid mode uses less of the limit, because it sends only the samples; In-depth sends the speech of the whole stream. The same audio is never sent twice.',
+        },
+        limite: {
+          pergunta: 'A countdown showed up during the generation. Is it stuck?',
+          resposta: 'No. Your account reached its hourly limit, and the app waits and continues on its own. If it is the daily limit, the generation stops with a notice. What was already transcribed is saved: generate the same video again later, or go back to the On This PC tab.',
+        },
+        cortes: {
+          pergunta: 'Will the clips change?',
+          resposta: 'They may change a little, because the AI reads a different text. The moments are still picked by the AI in the Curation AI Model card. Clips that are already done stay as they are: the switch applies to the next videos.',
         },
       },
     },
@@ -1675,7 +1720,7 @@ export default {
     transcricao: {
       titulo: 'Speech Transcription',
       oQueE: 'The first step of every clip: speech becomes text. The AI picks the moments by reading that text, and it becomes the captions.',
-      abas: { local: 'On this PC', nuvem: 'In the cloud (API key)' },
+      abas: { local: 'On This PC', nuvem: 'In The Cloud (API Key)' },
       noPc: 'Whisper Small runs on your PC: free, with no usage limit, and the audio never leaves it. With an NVIDIA card it uses the GPU; other PCs use the processor and take longer.',
       paraQuem: 'Optional. Meant for those who wait long for the transcription or get captions with mistakes: a larger Whisper, online, transcribes instead of the Whisper Small on your PC.',
       funcionou: 'It works! {modelo} will transcribe the next videos.',
@@ -1683,7 +1728,7 @@ export default {
       notas: {
         oQueMuda: 'Only the transcription moves. Pauses are not sent, clips are still picked by the AI in the Curation AI Model card, and the video is put together on your PC.',
         naoRepete: 'The same audio is never sent twice: redoing a video, or continuing after a failure, reuses what was already transcribed.',
-        voltar: 'The open tab is the one in use. To transcribe here again, just open the On this PC tab: the key stays saved.',
+        voltar: 'The open tab is the one in use. To transcribe here again, just open the On This PC tab: the key stays saved.',
       },
     },
     consultandoOllama: 'Checking Ollama...',

@@ -951,7 +951,7 @@ export default {
         },
         enviado: {
           pergunta: 'O que sai do meu PC?',
-          resposta: 'Com a IA local, nada do que é falado na live. Com as outras, só texto: as falas transcritas e o que você escreveu em O que procurar e nos termos do jogo. O vídeo e o áudio nunca são enviados. Na versão grátis, alguns serviços podem usar esse texto para melhorar os produtos deles: evite lives com dados pessoais e leia o aviso no fim de cada aba.',
+          resposta: 'Com a IA local, nada do que é falado na live. Com as outras, só texto: as falas transcritas e o que você escreveu em O que procurar e nos termos do jogo. Estas IAs nunca recebem o vídeo nem o áudio; o áudio das falas só sai se você ligar a transcrição na nuvem (seção Transcrição das Falas). Na versão grátis, alguns serviços podem usar esse texto para melhorar os produtos deles: evite lives com dados pessoais e leia o aviso no fim de cada aba.',
         },
         oQueE: {
           pergunta: 'O que é uma API Key?',
@@ -976,6 +976,51 @@ export default {
         nuvem: {
           pergunta: 'O que é o selo "nuvem" num modelo do Ollama?',
           resposta: 'Esse modelo aparece na lista local, mas roda nos servidores do Ollama. O texto das falas sai do PC, e valem a conta e os limites de lá.',
+        },
+      },
+    },
+    transcricao: {
+      menu: 'Transcrição das Falas',
+      imagem: 'O card Transcrição das Falas, em Primeiros Passos, com as duas abas: Neste PC, com o Whisper Small; e Na Nuvem (API Key), com os dois modelos da Groq e os passos para criar e colar a chave.',
+      resumo: 'Antes de escolher os cortes, o app transforma a fala em texto. É esse texto que a IA lê e que vira a legenda. O Whisper que já vem no app faz isso no seu PC, de graça: você só precisa desta seção se a transcrição demora demais ou se a legenda sai com muitos erros.',
+      etapas: {
+        abrir: {
+          titulo: '① Abra Primeiros Passos',
+          texto: 'Na barra lateral, em Primeiros Passos, veja o card Transcrição das Falas, ao lado ou logo abaixo do Modelo de IA da Curadoria. Sem mexer em nada, vale a aba Neste PC.',
+        },
+        chave: {
+          titulo: '② Crie a chave e teste',
+          texto: 'Abra a aba Na Nuvem (API Key), escolha o modelo e clique em Criar chave: Groq. No site deles, entre ou crie uma conta e gere a chave. Copie, cole aqui e clique em Testar e usar: ela só passa a valer se funcionar.',
+        },
+        conferir: {
+          titulo: '③ Confira e gere',
+          texto: 'O selo Em uso mostra quem vai transcrever, e um aviso perto do Iniciar Geração lembra que o áudio sai do PC. Para voltar, abra a aba Neste PC: a chave continua guardada.',
+        },
+      },
+      duvidas: {
+        qual: {
+          pergunta: 'Vale a pena trocar?',
+          resposta: 'Se o seu PC transcreve num tempo aceitável e a legenda sai boa, não precisa. Vale tentar se ele não tem placa NVIDIA, porque aí o processador faz tudo e demora mais, ou se a legenda erra muito. Comece com um vídeo curto e compare.',
+        },
+        modelo: {
+          pergunta: 'Turbo ou Large v3?',
+          resposta: 'Comece pelo Turbo: é mais rápido e custa cerca de um terço. O Large v3 vale para fala difícil, com gíria, sotaque, música ou jogo por cima da voz.',
+        },
+        enviado: {
+          pergunta: 'O que sai do meu PC?',
+          resposta: 'O áudio das falas, sem as pausas, e os termos do jogo que você escreveu. A imagem não sai, e o vídeo é montado no seu PC. A Groq diz que não guarda o áudio por padrão, mas pode manter dados por até 30 dias para investigar falhas e abusos. Evite lives com dados pessoais.',
+        },
+        custo: {
+          pergunta: 'Vou pagar alguma coisa?',
+          resposta: 'O Serial ClipPRO não cobra nada. A Groq tem uso grátis com limite, e as regras e os preços são dela: confira no site antes de uma live longa. O modo Híbrido gasta menos do limite, porque envia só as amostras; o Aprofundado envia a fala da live inteira. O mesmo áudio nunca é enviado duas vezes.',
+        },
+        limite: {
+          pergunta: 'Apareceu uma contagem no meio da geração. Travou?',
+          resposta: 'Não. O limite por hora da sua conta acabou, e o app espera e continua sozinho. Se for o limite do dia, a geração para com um aviso. O que já foi transcrito fica guardado: gere o mesmo vídeo de novo mais tarde, ou volte para a aba Neste PC.',
+        },
+        cortes: {
+          pergunta: 'Os cortes mudam?',
+          resposta: 'Podem mudar um pouco, porque a IA lê um texto diferente. Quem escolhe os momentos continua sendo a IA do card Modelo de IA da Curadoria. Os cortes já prontos ficam como estão: a troca vale para os próximos vídeos.',
         },
       },
     },
@@ -1675,7 +1720,7 @@ export default {
     transcricao: {
       titulo: 'Transcrição das Falas',
       oQueE: 'O primeiro passo de todo corte: a fala vira texto. A IA escolhe os momentos lendo esse texto, e ele vira a legenda.',
-      abas: { local: 'Neste PC', nuvem: 'Na nuvem (API Key)' },
+      abas: { local: 'Neste PC', nuvem: 'Na Nuvem (API Key)' },
       noPc: 'O Whisper Small roda no seu PC: grátis, sem limite de uso, e o áudio não sai daqui. Com placa NVIDIA, ele usa a GPU; nos outros PCs, usa o processador e demora mais.',
       paraQuem: 'Opcional. Serve para quem espera muito pela transcrição ou recebe legendas com erros: um Whisper maior, na internet, transcreve no lugar do Whisper Small do PC.',
       funcionou: 'Funcionou! O {modelo} vai transcrever os próximos vídeos.',

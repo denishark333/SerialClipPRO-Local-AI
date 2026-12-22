@@ -45,6 +45,10 @@ describe('Card da transcrição', () => {
     const card = screen.getByRole('region', { name: t('passos.transcricao.titulo') });
     await waitFor(() => expect(emUso('local')).toBe(true));
     expect(within(card).getByText(t('passos.transcricao.noPc'))).toBeTruthy();
+    const abrirGuia = vi.fn(evento => evento.detail);
+    window.addEventListener('clippro:como-usar', abrirGuia, { once: true });
+    fireEvent.click(within(card).getByRole('button', { name: new RegExp(t('estudio.comoFuncionaPodcast')) }));
+    expect(abrirGuia).toHaveReturnedWith('transcricao');
     fireEvent.click(aba('nuvem'));
     expect(within(card).getByRole('link', { name: new RegExp(t('passos.chave.criar', { nome: 'Groq' })) }).href).toBe('https://console.groq.com/keys');
     expect(within(card).getByText(t('passos.chave.servicos.groq.aviso'))).toBeTruthy();
@@ -52,6 +56,20 @@ describe('Card da transcrição', () => {
     expect(within(card).getByLabelText(t('passos.chave.passoColar')).type).toBe('password');
     expect(emUso('local')).toBe(true);
     expect(pedidos).toEqual([]);
+  });
+
+  it('com chave guardada, a aba aberta é a que vale; cliques seguidos valem na ordem e o último fica', async () => {
+    const pedidos = backend({ guardada: '7890' });
+    renderizar(<CartaoTranscricao />);
+    await waitFor(() => expect(emUso('local')).toBe(true));
+    fireEvent.click(aba('nuvem'));
+    await waitFor(() => expect(emUso('nuvem')).toBe(true));
+    fireEvent.click(aba('local'));
+    fireEvent.click(aba('nuvem'));
+    fireEvent.click(aba('local'));
+    await waitFor(() => expect(pedidos).toHaveLength(4));
+    await waitFor(() => expect(emUso('local')).toBe(true));
+    expect(pedidos.map(([, , corpo]) => corpo.provedor)).toEqual(['groq', 'local', 'groq', 'local']);
   });
 
   it('testa a chave, guarda e passa a valer; as outras telas são avisadas', async () => {

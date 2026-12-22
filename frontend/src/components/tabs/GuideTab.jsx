@@ -28,6 +28,17 @@ const SECOES = [
     duvidas: ['qual', 'enviado', 'oQueE', 'custo', 'parou', 'nemotron', 'chatgpt', 'nuvem'],
   },
   {
+    // A outra escolha de Primeiros Passos, também opcional: quem transforma a fala em texto.
+    id: 'transcricao',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'abrir', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'chave', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'conferir', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
+    ],
+    duvidas: ['qual', 'modelo', 'enviado', 'custo', 'limite', 'cortes'],
+  },
+  {
     id: 'curadoria',
     grupo: 'comecar',
     etapas: [
@@ -190,11 +201,11 @@ export function GuideTab({ secao }) {
 
   // A impressão do conteúdo no endereço: imagem trocada, endereço novo, nunca a antiga guardada no navegador.
   const arquivo = `${id}.${idioma}.png`;
-  const imagem = versoesDoGuia[arquivo] ? `/guia/${arquivo}?v=${versoesDoGuia[arquivo]}` : `/guia/${arquivo}`;
+  const imagem = `/guia/${arquivo}?v=${versoesDoGuia[arquivo]}`;
   // Seção nova cuja imagem ainda não foi gerada: um aviso no lugar, sem ícone de imagem quebrada.
   // Guarda qual imagem falhou: ao trocar de seção ou de idioma, a nova imagem é tentada sozinha.
   const [imagemQuebrada, setImagemQuebrada] = useState(null);
-  const semImagem = imagemQuebrada === imagem;
+  const semImagem = !versoesDoGuia[arquivo] || imagemQuebrada === imagem;
 
   return (
     // Sem card externo: o conteúdo fica direto na página (o título continua centralizado).

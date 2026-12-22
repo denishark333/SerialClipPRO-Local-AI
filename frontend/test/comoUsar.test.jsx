@@ -33,7 +33,8 @@ describe('GuideTab', () => {
     expect(botoes.indexOf('Meus trechos')).toBe(botoes.indexOf('Curadoria') + 1);
   });
 
-  it.each([['ia', 'O que sai do meu PC?'], ['templates', 'Quero uma faixa preta em cima do corte. Como faço?']])('a seção %s abre pelo botão dela, com as etapas e as dúvidas', (id, pergunta) => {
+  it.each([['ia', 'O que sai do meu PC?'], ['templates', 'Quero uma faixa preta em cima do corte. Como faço?'],
+    ['transcricao', 'Apareceu uma contagem no meio da geração. Travou?']])('a seção %s abre pelo botão dela, com as etapas e as dúvidas', (id, pergunta) => {
     renderizar(<GuideTab secao={{ id }} />);
     expect(screen.getByText(pergunta)).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);

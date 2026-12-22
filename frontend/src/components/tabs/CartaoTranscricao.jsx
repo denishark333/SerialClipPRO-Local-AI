@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { avisarMudancaDaIA } from '../../useEstadoOllama';
+import { useTrocaPorAba } from '../../useTrocaPorAba';
+import { BotaoComoFunciona } from '../studio/LupaWebcam';
 import { AbasEmUso } from './AbasEmUso';
 import { IaPorChave } from './IaPorChave';
 
@@ -29,13 +31,14 @@ export function CartaoTranscricao({ className }) {
   const { t, idioma } = useI18n();
   const [info, setInfo] = useState(null);
   const [abaEscolhida, setAba] = useState(null);
-  const [erro, setErro] = useState('');
+  const [erroLeitura, setErroLeitura] = useState('');
+  const { erro: erroTroca, trocar } = useTrocaPorAba('/transcricao/provedor', info, receber);
 
   // Os nomes e as descrições dos modelos vêm do backend no idioma da interface.
   useEffect(() => {
     let valendo = true;
     apiFetch('/transcricao').then(r => r.json()).then(dados => { if (valendo) setInfo(dados); })
-      .catch(e => { if (valendo) setErro(e.message); });
+      .catch(e => { if (valendo) setErroLeitura(e.message); });
     return () => { valendo = false; };
   }, [idioma]);
 
@@ -45,25 +48,22 @@ export function CartaoTranscricao({ className }) {
   function receber(dados) { setInfo(dados); avisarMudancaDaIA(); }
 
   /** Abrir uma aba passa a usar quem está nela. Sem chave guardada, a da nuvem só mostra como começar. */
-  async function abrirAba(id) {
-    setAba(id); setErro('');
-    const provedor = id === 'local' ? 'local' : info?.servicos.find(s => s.chave_final)?.id;
-    if (!info || !provedor || provedor === info.provedor) return;
-    try {
-      receber(await (await apiFetch('/transcricao/provedor', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provedor }),
-      })).json());
-    } catch (e) { setErro(e.message); }
+  function abrirAba(id) {
+    setAba(id); setErroLeitura('');
+    trocar(dados => (id === 'local' ? 'local' : dados.servicos.find(s => s.chave_final)?.id));
   }
 
   return (
     <section aria-labelledby="titulo-transcricao" className={className}>
       {/* A mesma altura do cabeçalho do card da IA, e a explicação só depois das abas: lado a lado, os títulos e
           as abas dos dois ficam na mesma linha. */}
-      <h3 id="titulo-transcricao" className="flex min-h-9 items-center text-base font-bold text-slate-200">{t('passos.transcricao.titulo')}</h3>
+      <div className="flex min-h-9 items-center gap-2">
+        <h3 id="titulo-transcricao" className="mr-auto text-base font-bold text-slate-200">{t('passos.transcricao.titulo')}</h3>
+        <BotaoComoFunciona secao="transcricao" className="shrink-0" />
+      </div>
       <AbasEmUso grupo="fala" rotulo={t('passos.transcricao.titulo')} aba={aba} onAba={abrirAba} emUso={emUso}
         abas={['local', 'nuvem'].map(id => ({ id, nome: t(`passos.transcricao.abas.${id}`) }))} />
-      <p role="alert" className="text-amber-400 empty:hidden">{erro}</p>
+      <p role="alert" className="text-amber-400 empty:hidden">{erroTroca || erroLeitura}</p>
       <p className="text-slate-400">{t('passos.transcricao.oQueE')}</p>
       <div className="grid flex-1">
         <Painel id="local" aba={aba}><p className="text-slate-300">{t('passos.transcricao.noPc')}</p></Painel>
