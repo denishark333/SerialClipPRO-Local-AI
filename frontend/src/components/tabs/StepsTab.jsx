@@ -7,48 +7,21 @@ import { avisarMudancaDaIA } from '../../useEstadoOllama';
 import { IaPorChave } from './IaPorChave';
 import { IaPorConta } from './IaPorConta';
 import { EnderecoProprio, PROPRIO } from './EnderecoProprio';
-import { CHIP, LinhaModelo } from './LinhaModelo';
+import { LinhaModelo } from './LinhaModelo';
+import { AbasEmUso } from './AbasEmUso';
+import { CartaoTranscricao } from './CartaoTranscricao';
 import { BotaoComoFunciona } from '../studio/LupaWebcam';
 
 // Os dois cartões do topo seguem o mesmo molde: título, ações e notas retráteis.
-const CARTAO = 'bg-card border border-linha p-5 rounded-xl text-sm flex flex-col gap-3';
+const CARTAO = 'min-w-0 bg-card border border-linha p-5 rounded-xl text-sm flex flex-col gap-3';
 const NOTAS = 'text-slate-400 border border-linha rounded-lg p-3';
 
+// As IAs possíveis da curadoria, no mesmo card: a local (Ollama), a do serviço por API Key, a da conta do ChatGPT e,
+// em Avançado, a de um endereço próprio.
 const ABAS = ['local', 'chave', 'conta', 'avancado'];
 /** A aba de cada provedor: a IA local, a conta do ChatGPT, o endereço próprio (Avançado) ou um serviço por API Key. */
 const abaDe = provedor => (!provedor || provedor === 'ollama' ? 'local' : provedor === 'chatgpt' ? 'conta'
   : provedor === PROPRIO ? 'avancado' : 'chave');
-
-/**
- * As IAs possíveis da curadoria, no mesmo card: a local (Ollama), a do serviço por API Key, a da conta do
- * ChatGPT e, em Avançado, a de um endereço próprio. Abrir uma aba já usa aquela IA; por isso as setas do teclado só levam o foco, e Enter abre.
- */
-function AbasIA({ aba, onAba, emUso }) {
-  const { t } = useI18n();
-  function teclado(event) {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    event.preventDefault();
-    const atual = ABAS.findIndex(id => `aba-ia-${id}` === document.activeElement?.id);
-    const proxima = ABAS[(atual + (event.key === 'ArrowRight' ? 1 : -1) + ABAS.length) % ABAS.length];
-    document.getElementById(`aba-ia-${proxima}`)?.focus();
-  }
-  return (
-    <div role="tablist" aria-label={t('passos.modeloTitulo')} onKeyDown={teclado}
-      className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
-      {ABAS.map(id => {
-        const ativa = aba === id;
-        return <button key={id} id={`aba-ia-${id}`} type="button" role="tab" aria-selected={ativa} aria-controls={`painel-ia-${id}`}
-          tabIndex={ativa ? 0 : -1} onClick={() => onAba(id)}
-          className={`flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-bold whitespace-nowrap transition ${ativa
-            ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
-            : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
-          {t(`passos.abasIA.${id}`)}
-          {emUso === id && <span className={`${CHIP} border-cyan-400/40 bg-cyan-950/40 text-cyan-200`}>{t('passos.emUsoCurto')}</span>}
-        </button>;
-      })}
-    </div>
-  );
-}
 
 /**
  * Painel de uma aba. Todos ficam sempre montados, um sobre o outro: o card tem a altura do maior e não
@@ -164,9 +137,10 @@ function ModelCard() {
         </button>
         {botaoAtualizar}</>}
       </div>
-      <AbasIA aba={aba} onAba={abrirAba} emUso={info ? abaEmUso : null} />
+      <AbasEmUso grupo="ia" rotulo={t('passos.modeloTitulo')} aba={aba} onAba={abrirAba} emUso={info ? abaEmUso : null}
+        abas={ABAS.map(id => ({ id, nome: t(`passos.abasIA.${id}`) }))} />
       <p role="alert" className="text-amber-400 empty:hidden">{erroTroca}</p>
-      <div className="grid">
+      <div className="grid flex-1">
         <PainelIA id="chave" aba={aba}>
           {porChave.length > 0 && <IaPorChave servicos={porChave} inicial={info.servico_chave} provedor={info.provedor}
             onMudou={dados => { setAba('chave'); setInfo(dados); setMensagem(''); avisarMudancaDaIA(); }} />}
@@ -290,21 +264,24 @@ export function StepsTab({ statusInfo = {}, estadoOllama = null }) {
     </div>
   );
 
-  // À esquerda, o modelo de IA com o Hardware & Pastas ao lado
-  // e, embaixo, o convite para o Como Usar; numa coluna estreita à direita, checklist, dicas e
-  // dependências, um sobre o outro.
+  // À esquerda, as duas escolhas lado a lado (a IA da curadoria e quem transcreve), uma sobre a outra quando
+  // a coluna é estreita, e embaixo o convite para o Como Usar; numa coluna estreita à direita, Hardware &
+  // Pastas, checklist, dicas e dependências, um sobre o outro.
   return (
     <>
       <TituloCompacto titulo={t('passos.titulo')} subtitulo={t('passos.subtitulo')} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="@container flex min-w-0 flex-col gap-4">
+          <div className="grid grid-cols-1 gap-4 @min-[1040px]:grid-cols-2">
             <ModelCard />
-            <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} />
+            <CartaoTranscricao className={CARTAO} />
           </div>
           {proximo}
         </div>
-        <div className="flex flex-col gap-4">{checklist}{dicas}{dependencias}</div>
+        <div className="flex flex-col gap-4">
+          <PainelHardware statusInfo={statusInfo} estadoOllama={estadoOllama} />
+          {checklist}{dicas}{dependencias}
+        </div>
       </div>
     </>
   );

@@ -16,6 +16,7 @@ from core.janela_hls import abrir_em
 from core import cores, registro
 from core.plataformas import plataforma
 from core.review_margin import MARGEM as MARGEM_REVISAO
+from core.whisper import identificador
 
 REPORT_DIR = DATA_DIR / "relatorios_curadoria"
 #: Modos que transcrevem amostras da fonte em vez da fonte inteira.
@@ -74,7 +75,7 @@ def trechos_manuais(trechos, fonte_audio, fonte_video, pasta_temp, execucao, ter
     fora = [str(n) for n, t in enumerate(ordenados, 1) if t['fim'] > duracao + .5]
     if fora:
         raise com_motivo(ErroEsperado(tr('manual.fora_do_video', duracao=formatar_tempo(duracao), trechos=', '.join(fora))), 'video')
-    modelo = carregar_modelo() if com_audio else None
+    modelo = carregar_modelo(execucao) if com_audio else None
     tempos = {'extracao_audio_trechos': 0., 'transcricao_trechos': 0.}
     palavras, selecionados = [], []
     for indice, trecho in enumerate(ordenados):
@@ -101,7 +102,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
     caminho = REPORT_DIR / report_id
     with estado_lock:
         estado_pipeline["relatorio_curadoria"] = f"/api/relatorios-curadoria/{report_id}"
-    relatorio = {"entrada": entrada, "estado": "transcrevendo", "selecionados": []}
+    relatorio = {"entrada": entrada, "estado": "transcrevendo", "selecionados": [], "transcricao_por": identificador()}
 
     def registrar(dados):
         relatorio.update(dados)

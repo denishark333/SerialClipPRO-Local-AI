@@ -4,6 +4,9 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { StepsTab } from '../src/components/tabs/StepsTab';
 import { renderizar, simularNavegador, t } from './telas';
 
+// O card da transcrição tem os testes dele em transcricaoNuvem.test.jsx.
+vi.mock('../src/components/tabs/CartaoTranscricao', () => ({ CartaoTranscricao: () => null }));
+
 // Primeiros Passos: conferir as dependências e escolher o modelo de IA da curadoria.
 
 const LLAMA = { id: 'llama3.2:3b', nome: 'Llama 3.2 3B', perfil: 'Leve', memoria_gb: 2.5, tamanho_gb: 2, cabe_na_gpu: true,

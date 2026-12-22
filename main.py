@@ -22,6 +22,7 @@ from api.publicacao import router as publicacao_router
 from api.estimativa import router as estimativa_router
 from api.capcut import router as capcut_router
 from api.fila import router as fila_router
+from api.transcricao import router as transcricao_router
 from core.version import APP_VERSION
 
 from fastapi import Request
@@ -78,6 +79,7 @@ app.include_router(environment_router, prefix="/api")
 app.include_router(social_router, prefix="/api")
 app.include_router(review_router, prefix="/api")
 app.include_router(ia_router, prefix="/api")
+app.include_router(transcricao_router, prefix="/api")
 app.include_router(interface_router, prefix="/api")
 app.include_router(atualizacao_router, prefix="/api")
 app.include_router(novidades_router, prefix="/api")

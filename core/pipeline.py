@@ -33,7 +33,7 @@ from core.erros import ErroEsperado, ErroFFmpeg, com_motivo, resumir_ffmpeg
 from core.janela_hls import abrir_em
 from core.estudio import normalizar as normalizar_enquadramento
 from core.resultado import CANCELADO, CONCLUIDO, FALHOU, SEM_CORTES, Resultado, motivo_da_falha
-from core import cores, registro
+from core import cores, registro, transcricao_nuvem
 from core.audio import medir_duracao
 from core.disco import conferir_espaco, eh_disco_cheio
 from core.energia import manter_acordado
@@ -380,6 +380,9 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         video_origem = entrada   # o que a pessoa escolheu; a montagem troca a entrada por um arquivo temporário
         # Antes de baixar ou transcrever: sem espaço, a execução falharia no meio, depois de muito tempo.
         conferir_espaco(PASTA_TEMP)
+        if transcricao_nuvem.servico():
+            atualizar_estado(tr('status.verificando_transcricao', nome=transcricao_nuvem.servico()), 1, 1)
+            transcricao_nuvem.conferir(execucao)
         if modo_curadoria == 'manual':
             # Trechos marcados à mão: a IA não escolhe nada, então o Ollama nem precisa estar aberto.
             registro.atividade('pipeline', f'[Manual] {len(trechos or [])} trecho(s) marcado(s); curadoria da IA desligada.')

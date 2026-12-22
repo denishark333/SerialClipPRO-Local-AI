@@ -5,7 +5,8 @@ import { useDialog } from '../layout/useDialog';
 import { LinhaModelo } from './LinhaModelo';
 
 // Página oficial de cada serviço onde a pessoa cria a própria chave.
-const CRIAR_CHAVE = { gemini: 'https://aistudio.google.com/apikey', nvidia: 'https://build.nvidia.com/settings/api-keys' };
+const CRIAR_CHAVE = { gemini: 'https://aistudio.google.com/apikey', nvidia: 'https://build.nvidia.com/settings/api-keys',
+  groq: 'https://console.groq.com/keys' };
 export const BOTAO = 'h-9 rounded-lg border border-slate-700 px-3 text-slate-200 hover:border-purple-500 disabled:opacity-50';
 
 export function Passo({ numero, children }) {
@@ -21,9 +22,12 @@ export function Passo({ numero, children }) {
  * Usar a IA de um serviço (Gemini, NVIDIA) com a chave da pessoa: escolher o modelo, criar e colar a chave e
  * testar. Os modelos de todos os serviços ficam numa lista só; a chave, os passos e o aviso são os do serviço do
  * modelo marcado. O backend só guarda e ativa o que respondeu ao teste.
+ *
+ * A transcrição na nuvem usa o mesmo formulário, com outra `rota` e, em `textos`, as frases que mudam.
  */
-export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
+export function IaPorChave({ servicos, inicial, provedor, onMudou, rota = '/ia/servico', textos = {}, notas = ['oQueMuda', 'ondeFica', 'voltar'] }) {
   const { t } = useI18n();
+  const tx = (nome, variaveis) => t(textos[nome] || `passos.chave.${nome}`, variaveis);
   const { ask } = useDialog();
   const campo = useId();
   const [modelo, setModelo] = useState((servicos.find(s => s.id === inicial) || servicos[0]).modelo);
@@ -62,15 +66,15 @@ export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
       document.getElementById(campo)?.focus();
       return;
     }
-    pedir('/ia/servico', {
+    pedir(rota, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ provedor: servico.id, modelo, ...(digitada ? { chave: digitada } : {}) }),
-    }, t('passos.chave.funcionou', { modelo: nomeModelo(modelo) }));
+    }, tx('funcionou', { modelo: nomeModelo(modelo) }));
   }
 
   async function remover() {
-    if (!await ask(t(emUso ? 'passos.chave.removerEmUso' : 'passos.chave.removerPergunta', { nome: servico.nome }), t('passos.chave.remover'))) return;
-    pedir(`/ia/servico/${servico.id}`, { method: 'DELETE' }, t('passos.chave.removida'));
+    if (!await ask(tx(emUso ? 'removerEmUso' : 'removerPergunta', { nome: servico.nome }), t('passos.chave.remover'))) return;
+    pedir(`${rota}/${servico.id}`, { method: 'DELETE' }, t('passos.chave.removida'));
   }
 
   const semMudanca = emUso && guardada && modelo === servico.modelo;
@@ -78,7 +82,7 @@ export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
     <form onSubmit={testar} className="flex flex-1 flex-col gap-4">
       <p className="flex items-start gap-2 rounded-lg border border-cyan-400/30 bg-cyan-950/20 px-3 py-2 text-slate-300">
         <span aria-hidden="true" className="font-bold text-cyan-300">i</span>
-        <span>{t('passos.chave.paraQuem')}</span>
+        <span>{tx('paraQuem')}</span>
       </p>
       <div role="radiogroup" aria-label={t('passos.chave.modelos')}
         className="overflow-hidden rounded-lg border border-linha divide-y divide-linha">
@@ -129,7 +133,7 @@ export function IaPorChave({ servicos, inicial, provedor, onMudou }) {
       <details className="mt-auto text-slate-400 border border-linha rounded-lg p-3">
         <summary className="cursor-pointer font-medium text-slate-300">{t('passos.notas')}</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {['oQueMuda', 'ondeFica', 'voltar'].map(nota => <li key={nota}>{t(`passos.chave.notas.${nota}`)}</li>)}
+          {notas.map(nota => <li key={nota}>{tx(`notas.${nota}`)}</li>)}
           <li>{t(`passos.chave.servicos.${servico.id}.limite`)}</li>
         </ul>
       </details>

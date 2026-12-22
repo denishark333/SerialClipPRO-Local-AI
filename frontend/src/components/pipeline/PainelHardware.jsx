@@ -3,6 +3,7 @@ import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { copiarTexto } from '../../copiarTexto';
 import { ouvirMudancaDaIA } from '../../useEstadoOllama';
+import { useTranscricaoNuvem } from '../../useTranscricaoNuvem';
 
 // Versão, Windows, hardware, IA e os últimos erros num clique, prontos para colar numa Issue.
 // `soBotao`: só o botão, com a dica ao passar o mouse (no cabeçalho do Monitoramento, no Compacto).
@@ -54,6 +55,7 @@ export function PainelHardware({ statusInfo, estadoOllama }) {
   const servico = { chaveAtiva: 'apiKey', semChave: 'apiKey', contaAtiva: 'conta', semConta: 'conta' }[estadoOllama] || 'ollama';
   // Modelo da curadoria em uso (escolhido em Primeiros Passos); a aba é remontada ao voltar para ela.
   const [modeloIA, setModeloIA] = React.useState('');
+  const transcricao = useTranscricaoNuvem();
   useEffect(() => {
     let ativo = true;
     const consultar = () => apiFetch('/ia').then(r => r.json()).then(dados => {
@@ -92,6 +94,11 @@ export function PainelHardware({ statusInfo, estadoOllama }) {
               {estadoOllama ? t(`pipeline.ollamaEstado.${estadoOllama}`) : '—'}
             </span>
           </div>
+          {/* Só na nuvem: no PC, é o de sempre. */}
+          {transcricao && <div className="bg-card border border-linha p-2.5 rounded-xl flex justify-between items-center">
+            <span className="text-slate-400">{t('pipeline.transcricao')}</span>
+            <span className="text-cyan-400 font-bold text-right">{transcricao}</span>
+          </div>}
         </div>
       </div>
 

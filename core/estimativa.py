@@ -17,6 +17,7 @@ import statistics
 from core import registro
 from core.context_pipeline import AMOSTRADOS, REPORT_DIR
 from core.plataformas import plataforma
+from core.whisper import MODELO, identificador
 
 #: Só as execuções mais recentes: a máquina, o modelo e os drivers mudam com o tempo.
 EXECUCOES = 12
@@ -41,6 +42,8 @@ def _execucao(dados):
     return {
         'modo': modo,
         'arquivo': plataforma(str(dados.get('entrada') or '')) == 'arquivo',
+        # Os relatórios de antes da transcrição na nuvem não dizem quem transcreveu: foi o PC.
+        'transcricao': dados.get('transcricao_por') or MODELO,
         'duracao': dados.get('duracao') or 0,
         'do_cache': bool((dados.get(f'tempos_{modo}') or {}).get('mapa_do_cache')),
         'por_segundo_de_corte': (extracao + tempos['renderizacao']) / segundos,
@@ -96,7 +99,7 @@ def estimar(modo, arquivo, max_cortes, duracao=None, segundos_dos_trechos=None, 
         if not segundos_dos_trechos:
             return None
         segundos_de_corte, cortes = segundos_dos_trechos, max_cortes
-        manuais = [e for e in execucoes if e['modo'] == 'manual']
+        manuais = _preferir([e for e in execucoes if e['modo'] == 'manual'], transcricao=identificador())
         # A análise do manual é só transcrever os trechos: proporcional ao tamanho deles.
         analise = segundos_de_corte * (_mediana(e['analise'] / e['segundos_de_corte'] for e in manuais) or 0.05)
     else:
@@ -117,7 +120,9 @@ def estimar(modo, arquivo, max_cortes, duracao=None, segundos_dos_trechos=None, 
             novos = [e for e in do_modo if not e['do_cache'] and e['duracao'] > 0]
             if not novos:
                 return None
-            analise = duracao / 60 * _mediana(e['analise'] / (e['duracao'] / 60) for e in _preferir(novos, arquivo=arquivo))
+            # Transcrever no PC ou na nuvem leva tempos bem diferentes: pesa mais do que ser link ou arquivo.
+            parecidos = _preferir(_preferir(novos, transcricao=identificador()), arquivo=arquivo)
+            analise = duracao / 60 * _mediana(e['analise'] / (e['duracao'] / 60) for e in parecidos)
     total = analise + segundos_de_corte * taxa
     return {'minimo': round(total * (1 - FOLGA)), 'maximo': round(total * (1 + FOLGA)), 'cortes': cortes}
 

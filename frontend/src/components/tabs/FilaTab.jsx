@@ -8,6 +8,7 @@ import { CampoVideo } from '../fila/CamposFila';
 import { ListaFila } from '../fila/ListaFila';
 import { CarrosselModos } from '../pipeline/CarrosselModos';
 import { PainelConfiguracoes } from '../pipeline/PainelConfiguracoes';
+import { AvisoForaDoPc } from '../pipeline/AvisoForaDoPc';
 import { PainelMonitoramento } from '../pipeline/PainelMonitoramento';
 import { estiloModo } from '../pipeline/coresModo';
 import { StudioCropper } from '../studio/StudioCropper';
@@ -195,8 +196,7 @@ export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusIn
         </div>
         <div className="flex flex-col gap-2.5">
           {botoes}
-          {usaIa && ['chaveAtiva', 'nuvemAtiva', 'contaAtiva'].includes(estadoOllama) &&
-            <p className="text-center text-xs text-amber-200/90">{t(`pipeline.iaForaDoPc.${estadoOllama}`)}</p>}
+          <AvisoForaDoPc estadoOllama={estadoOllama} usaIa={usaIa} />
         </div>
       </div>
 

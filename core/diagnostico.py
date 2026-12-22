@@ -16,7 +16,7 @@ from pathlib import Path
 
 import httpx
 
-from core import ia
+from core import ia, transcricao_nuvem, whisper
 from core.config import DATA_DIR, estado_pipeline, estado_lock
 from core.interface import idioma
 from core.registro import ARQUIVO_ERROS
@@ -126,6 +126,15 @@ def modelo_de_ia():
     return f'{modelo} ({estado}; {len(instalados)} model(s) in Ollama)'
 
 
+def transcricao():
+    config = transcricao_nuvem.carregar()
+    if config.provedor == transcricao_nuvem.LOCAL:
+        escolha = whisper.escolha()
+        return f'{whisper.MODELO} on this PC ({"/".join(escolha) if escolha else "not used yet in this session"})'
+    guardada = 'saved' if transcricao_nuvem.chave_final(config.provedor) else 'NOT saved'
+    return f'{transcricao_nuvem.modelo_do_servico(config.provedor, config)} ({transcricao_nuvem.servico()} API key, {guardada})'
+
+
 def encoder():
     with estado_lock:
         return estado_pipeline.get('encoder') or 'not used yet in this session'
@@ -162,6 +171,7 @@ def gerar():
         f'GPU: {_seguro(placas_de_video)}',
         f'Encoder: {_seguro(encoder)}',
         f'AI model: {_seguro(modelo_de_ia)}',
+        f'Transcription: {_seguro(transcricao)}',
         f'Interface: {_seguro(idioma)}',
         f'Free disk (app data): {livre}',
         '',

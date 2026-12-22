@@ -20,7 +20,8 @@ from core.energia import manter_acordado
 from core.erros import ErroEsperado
 from core.execution import finalizar_execucao, marcar_fila, reservar_execucao, solicitar_cancelamento
 from core.plataformas import plataforma
-from core.resultado import BLOQUEIO, CANCELADO, CONCLUIDO, DISCO, FALHOU, IA, OUTRO, REDE, Resultado
+from core.resultado import (BLOQUEIO, CANCELADO, CONCLUIDO, DISCO, FALHOU, IA, OUTRO, REDE, TRANSCRICAO,
+                            Resultado)
 from core.textos import tr
 from core.transcription import ler_json, salvar_json, substituir
 
@@ -413,8 +414,8 @@ class Fila:
                 self._pausa = {'motivo': PELA_PESSOA, 'mensagem': ''}
         elif situacao == FALHOU:
             mensagem = resultado.mensagem or tr('api.erro_inesperado')
-            if resultado.motivo == DISCO:
-                self._pausa, volta = {'motivo': DISCO, 'mensagem': mensagem}, True
+            if resultado.motivo in (DISCO, TRANSCRICAO):
+                self._pausa, volta = {'motivo': resultado.motivo, 'mensagem': mensagem}, True
             elif resultado.motivo == IA and usa_ia(item):
                 self._sem_ia, volta = mensagem, True
             elif resultado.motivo == BLOQUEIO and do_youtube(item):

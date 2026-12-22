@@ -7,7 +7,7 @@ import wave
 from core.textos import tr
 
 from core import transcription
-from core.whisper import MODELO, carregar_modelo, dispositivo
+from core.whisper import carregar_modelo, dispositivo, identificador
 from core.idiomas import para_whisper
 from core.audio import detectar_segmentos_narrativos, medir_duracao
 from core.config import atualizar_estado, formatar_tempo
@@ -196,7 +196,7 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
         if entrada is not None:
             cache = transcription.CACHE_DIR / 'amostras' / (transcription.chave(
                 'amostra_hibrido', 1, transcription.identidade_entrada(entrada), round(janela['inicio'], 3),
-                round(janela['fim'], 3), MODELO, idioma, termos) + '.json')
+                round(janela['fim'], 3), identificador(), idioma, termos) + '.json')
         dados = transcription.ler_json(cache) if cache else None
         # Duração zero é uma leitura que falhou calada, não um trecho sem fala: não vale como cache.
         if dados and dados.get('versao') == 1 and isinstance(dados.get('segmentos'), list) and dados.get('duracao'):
@@ -204,7 +204,7 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
         else:
             if modelo is None:
                 t = time.monotonic()
-                modelo = carregar_modelo()
+                modelo = carregar_modelo(execucao)
                 tempos['carregamento_whisper'] = time.monotonic()-t
             progresso = None
             if janela.get('origem') == 'integral':
@@ -275,7 +275,7 @@ def estender_bordas(selecionados, transcricao, fonte, pasta_temp, execucao, term
     if not pedidos:
         return 0
 
-    modelo = carregar_modelo()
+    modelo = carregar_modelo(execucao)
     tempos = {'extracao_audio_trechos': 0., 'transcricao_trechos': 0.}
     palavras = transcricao['palavras']
     feitas = {}

@@ -43,11 +43,11 @@ class EscolhaModelo(BaseModel):
     modelo: str
 
 
-def _recusar_durante_geracao():
+def recusar_durante_geracao(frase='ia.geracao_em_andamento'):
     """A IA de uma geração não muda no meio dela: o texto poderia sair do PC sem a pessoa esperar."""
     with estado_lock:
         if estado_pipeline.get('executando'):
-            raise HTTPException(409, tr('ia.geracao_em_andamento'))
+            raise HTTPException(409, tr(frase))
 
 
 @router.get('')
@@ -93,7 +93,7 @@ def estado():
 @router.put('')
 def salvar(config: ia.ModeloLocal):
     """Usa um modelo do Ollama. As chaves dos serviços continuam guardadas."""
-    _recusar_durante_geracao()
+    recusar_durante_geracao()
     try:
         instalados = ia.modelos_instalados()
     except (httpx.HTTPError, ValueError) as erro:
@@ -110,7 +110,7 @@ def alternar(escolha: EscolhaProvedor):
 
     Sem testar nada: a chave só foi guardada porque funcionou, e a geração confere a IA antes de começar.
     """
-    _recusar_durante_geracao()
+    recusar_durante_geracao()
     if escolha.provedor != ia.LOCAL:
         if escolha.provedor not in PROVEDORES:
             raise HTTPException(422, tr('provedor.desconhecido'))
@@ -132,7 +132,7 @@ def _testar(provedor, modelo, chave=None, endereco=None):
         testar_servico(provedor, modelo, chave, endereco)
 
 
-def _chave_digitada(chave):
+def chave_digitada(chave):
     try:
         return cofre.limpar(chave.get_secret_value()) if chave else None
     except ValueError as erro:
@@ -149,12 +149,12 @@ def _endereco(texto):
 @router.put('/servico')
 def usar_servico(escolha: EscolhaServico):
     """Testa a chave com o modelo escolhido; só o que funcionou é guardado e passa a valer."""
-    _recusar_durante_geracao()
+    recusar_durante_geracao()
     if ia.personalizado(escolha.provedor):
         return _usar_endereco_proprio(escolha)
     if escolha.modelo not in PROVEDORES.get(escolha.provedor, {}).get('modelos', ()):
         raise HTTPException(422, tr('provedor.desconhecido'))
-    nova = _chave_digitada(escolha.chave)
+    nova = chave_digitada(escolha.chave)
     try:
         _testar(escolha.provedor, escolha.modelo, nova or cofre.ler(escolha.provedor))
         if nova:
@@ -177,7 +177,7 @@ def _usar_endereco_proprio(escolha):
     if not modelo or len(modelo) > 200 or any(c.isspace() for c in modelo):
         raise HTTPException(422, tr('provedor.modelo_invalido'))
     endereco = _endereco(escolha.endereco)
-    nova = _chave_digitada(escolha.chave)
+    nova = chave_digitada(escolha.chave)
     try:
         mesmo_endereco = endereco == ia.carregar().endereco
         chave = nova or (cofre.ler(escolha.provedor) if mesmo_endereco else None)
@@ -198,7 +198,7 @@ def _usar_endereco_proprio(escolha):
 def modelos_do_endereco(pedido: EnderecoProprio):
     """Os modelos que o endereço lista, para a pessoa escolher sem digitar. Não muda nada no app."""
     endereco = _endereco(pedido.endereco)
-    chave = _chave_digitada(pedido.chave)
+    chave = chave_digitada(pedido.chave)
     try:
         if not chave and endereco == ia.carregar().endereco:
             chave = cofre.ler('personalizado')
@@ -228,7 +228,7 @@ def _voltar_para_local(provedor):
 @router.post('/chatgpt/login')
 def entrar_no_chatgpt():
     """Abre a página da OpenAI no navegador; a tela acompanha pelo GET. Um login novo cancela o anterior."""
-    _recusar_durante_geracao()
+    recusar_durante_geracao()
     cancelar_login()
     _login['entrada'] = chatgpt.Entrada().iniciar()
     return situacao_do_login()
@@ -251,7 +251,7 @@ def cancelar_login():
 @router.put('/chatgpt')
 def usar_chatgpt(escolha: EscolhaModelo):
     """Testa um modelo da conta com o formato da curadoria; só o que funcionou passa a valer."""
-    _recusar_durante_geracao()
+    recusar_durante_geracao()
     try:
         if escolha.modelo not in [m['id'] for m in chatgpt.atualizar_modelos()]:
             raise HTTPException(422, tr('provedor.modelo', nome=chatgpt.NOME, modelo=escolha.modelo))
@@ -264,7 +264,7 @@ def usar_chatgpt(escolha: EscolhaModelo):
 @router.delete('/chatgpt')
 def sair_do_chatgpt():
     """Sai da conta neste PC."""
-    _recusar_durante_geracao()
+    recusar_durante_geracao()
     cancelar_login()
     chatgpt.sair()
     return _voltar_para_local(chatgpt.ID)
@@ -273,7 +273,7 @@ def sair_do_chatgpt():
 @router.delete('/servico/{provedor}')
 def remover_chave(provedor: str):
     """Apaga a chave do cofre. Se o serviço estava em uso, a curadoria volta para a IA local."""
-    _recusar_durante_geracao()
+    recusar_durante_geracao()
     if provedor not in PROVEDORES or ia.por_conta(provedor):
         raise HTTPException(422, tr('provedor.desconhecido'))
     try:

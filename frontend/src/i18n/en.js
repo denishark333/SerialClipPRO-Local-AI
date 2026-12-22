@@ -375,6 +375,11 @@ export default {
       nuvemAtiva: 'Cloud AI: only the speech text leaves your PC.',
       contaAtiva: 'ChatGPT plan: only text leaves your PC.',
     },
+    transcricao: 'Transcription:',
+    transcricaoForaDoPc: {
+      so: 'Cloud transcription: the speech audio goes to {nome}; the picture does not.',
+      comIa: 'Transcription and AI outside your PC: the speech audio goes to {nome}, and the text to the AI; the picture does not.',
+    },
     ollamaEstado: { ativo: 'Active', fechado: 'Closed', modeloAusente: 'Model missing', nuvemAtiva: 'Cloud', chaveAtiva: 'Saved', semChave: 'Key missing', contaAtiva: 'Connected', semConta: 'Sign in again' },
     ollamaDica: {
       fechado: 'Ollama is not responding. Open Ollama to generate clips.',
@@ -478,6 +483,7 @@ export default {
     motivos: {
       pessoa: 'It stopped because you asked. Click Continue queue whenever you like.',
       ia: 'The curation AI did not respond, and the remaining videos need it. Check the AI in First Steps and continue.',
+      transcricao: 'Cloud transcription stopped, and the remaining videos need it. Check the Speech Transcription card in First Steps and continue. If you prefer, switch back there to transcribing on this PC.',
       disco: 'The disk is full. Free up some space, for example with Clear cache, and continue.',
       bloqueio: 'YouTube is refusing downloads from this network for now. The YouTube videos are still waiting; try continuing later.',
       outro: 'An unexpected error happened. The remaining videos are still in the list.',
@@ -1589,7 +1595,7 @@ export default {
       saiu: 'You signed out of ChatGPT on this PC.',
       aviso: 'The text of what is said leaves your PC and goes to OpenAI; the video does not. Avoid streams with personal data. OpenAI decides which plans work in other apps: a free account may be refused on its page.',
       notas: {
-        oQueMuda: 'ChatGPT picks the clips and suggests the text to publish. Transcription and rendering stay on your PC.',
+        oQueMuda: 'ChatGPT picks the clips and suggests the text to publish. Rendering stays on your PC; you choose who transcribes in the Speech Transcription card.',
         ondeFica: 'The sign-in stays on this PC, encrypted by Windows. It gives no access to your conversations and never goes to logs, reports or Copy diagnostics.',
         limite: 'Usage counts toward your plan limit, together with ChatGPT itself. If it runs out, the generation stops and the finished blocks are kept.',
         creditos: 'If you allowed other apps to use credits in the ChatGPT settings, they can be used after the limit. That option is off by default.',
@@ -1633,7 +1639,7 @@ export default {
         removerEmUso: 'Forget the custom endpoint on this PC? Its key is deleted too, and curation goes back to the local AI.',
         removido: 'Endpoint forgotten on this PC.',
         notas: {
-          oQueMuda: 'The model at that address picks the clips and suggests the text to publish. Transcription and rendering stay on your PC.',
+          oQueMuda: 'The model at that address picks the clips and suggests the text to publish. Rendering stays on your PC; you choose who transcribes in the Speech Transcription card.',
           ondeFica: 'The key, if any, stays in Windows Credential Manager and only works for this address. Changing the address asks for the key again.',
           semTroca: 'If the program switches models on its own (combos, fallback), the clips may change from one run to the next. For stable results, choose a fixed model.',
           instrucao: 'Serial ClipPRO does not know which model is on the other side, so it sends the general curation instruction. The model must answer in the requested JSON format: the test checks that.',
@@ -1647,6 +1653,12 @@ export default {
           limite: 'The free version has per-minute and per-day usage limits, set by Google. On the paid version, Google charges your account.',
           aviso: 'The text of what is said leaves your PC and goes to Google; the video does not. On the free version, Google can use that text to improve its products, and reviewers may read it. Avoid streams with personal data. In Europe, Switzerland and the United Kingdom, use the paid version. You must be 18 or older.',
         },
+        groq: {
+          preco: 'free with limits',
+          criar: 'Open the Groq page, sign in or create an account and generate a key.',
+          limite: 'The free account limits audio per hour and per day: see yours on the Groq website. If the hourly limit runs out in the middle of a video, the app shows a countdown and continues on its own. On a paid account Groq does the charging: in December 2026, US$ 0.04 (Turbo) or US$ 0.111 (Large v3) per hour of audio.',
+          aviso: 'The speech audio leaves your PC and goes to Groq; the picture does not. Groq says it does not store audio by default, but may keep data for up to 30 days to investigate failures and abuse. Avoid streams with personal data.',
+        },
         nvidia: {
           preco: 'free for testing',
           criar: 'Open the NVIDIA page, sign in or create a free account, and generate a key.',
@@ -1655,9 +1667,23 @@ export default {
         },
       },
       notas: {
-        oQueMuda: 'The API key picks the clips and suggests the text to post. Transcription and rendering stay on your PC.',
+        oQueMuda: 'The API key picks the clips and suggests the text to post. Rendering stays on your PC; you choose who transcribes in the Speech Transcription card.',
         ondeFica: 'The key is kept in Windows Credential Manager. It never goes to logs, reports or Copy diagnostics.',
         voltar: 'The open tab is the AI in use. To go back to the local AI, just open the Local AI tab: the key stays saved.',
+      },
+    },
+    transcricao: {
+      titulo: 'Speech Transcription',
+      oQueE: 'The first step of every clip: speech becomes text. The AI picks the moments by reading that text, and it becomes the captions.',
+      abas: { local: 'On this PC', nuvem: 'In the cloud (API key)' },
+      noPc: 'Whisper Small runs on your PC: free, with no usage limit, and the audio never leaves it. With an NVIDIA card it uses the GPU; other PCs use the processor and take longer.',
+      paraQuem: 'Optional. Meant for those who wait long for the transcription or get captions with mistakes: a larger Whisper, online, transcribes instead of the Whisper Small on your PC.',
+      funcionou: 'It works! {modelo} will transcribe the next videos.',
+      removerEmUso: 'Remove the {nome} key from this PC? Transcription will be done here again.',
+      notas: {
+        oQueMuda: 'Only the transcription moves. Pauses are not sent, clips are still picked by the AI in the Curation AI Model card, and the video is put together on your PC.',
+        naoRepete: 'The same audio is never sent twice: redoing a video, or continuing after a failure, reuses what was already transcribed.',
+        voltar: 'The open tab is the one in use. To transcribe here again, just open the On this PC tab: the key stays saved.',
       },
     },
     consultandoOllama: 'Checking Ollama...',
@@ -1684,7 +1710,7 @@ export default {
     instalarOutroFim: 'and click the refresh button.',
     proximoTitulo: 'All set? See how to make your first clips.',
     proximoBotao: 'How to Use · Curation',
-    checklist: 'Quick checklist',
+    checklist: 'Quick Checklist',
     itensChecklist: {
       ffmpeg: 'FFmpeg installed and on the PATH',
       ollama: 'Ollama running',
@@ -1692,7 +1718,7 @@ export default {
       entrada: 'Valid input and curation mode selected',
       preview: 'Preview generated before the main pipeline',
     },
-    dicas: 'Useful tips',
+    dicas: 'Useful Tips',
     itensDicas: {
       hibrido: 'Use Hybrid mode for long VODs and large volumes of content.',
       contexto: 'In-depth mode is better for thorough curation and narrative analysis.',

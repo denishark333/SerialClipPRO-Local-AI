@@ -155,6 +155,38 @@ def executar_comando(comando, execucao=None, timeout=None, check=False, monitor=
         return resultado
 
 
+#: De quanto em quanto tempo (s) uma espera confere se a pessoa cancelou.
+INTERVALO_CANCELAMENTO = 0.5
+
+
+def aguardar(funcao, execucao, ao_cancelar=None):
+    """Roda ``funcao`` à parte e confere o cancelamento enquanto ela não termina.
+
+    A resposta de uma IA pode levar minutos; o cancelamento vale na hora, e o que ainda chegar é descartado.
+    ``ao_cancelar`` interrompe o que ficou rodando (fechar a conexão, por exemplo).
+    """
+    resultado = {}
+
+    def rodar():
+        try:
+            resultado['valor'] = funcao()
+        except BaseException as erro:  # noqa: BLE001 - devolvida para quem esperava
+            resultado['erro'] = erro
+    tarefa = threading.Thread(target=rodar, name='espera-cancelavel', daemon=True)
+    tarefa.start()
+    while tarefa.is_alive():
+        try:
+            execucao.verificar()
+        except PipelineCancelado:
+            if ao_cancelar:
+                ao_cancelar()
+            raise
+        tarefa.join(INTERVALO_CANCELAMENTO)
+    if 'erro' in resultado:
+        raise resultado['erro']
+    return resultado['valor']
+
+
 class SemAvanco(Exception):
     """O FFmpeg ficou sem gravar progresso além do limite."""
 

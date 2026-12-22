@@ -32,11 +32,27 @@ _diretorios_dll = []  # mantém os registros de DLL vivos durante a sessão
 
 
 def dispositivo():
-    """Rótulo curto para mensagens de status: 'GPU' ou 'CPU'."""
-    return "GPU" if _escolha and _escolha[0] == "cuda" else "CPU"
+    """Rótulo curto para mensagens de status: 'GPU', 'CPU' ou o nome do serviço na nuvem."""
+    from core import transcricao_nuvem
+    return transcricao_nuvem.servico() or ("GPU" if _escolha and _escolha[0] == "cuda" else "CPU")
 
 
-def carregar_modelo():
+def identificador():
+    """Quem transcreve, para a chave dos caches: o mesmo áudio em outro modelo é outra transcrição."""
+    from core import transcricao_nuvem
+    return transcricao_nuvem.identificador() or MODELO
+
+
+def carregar_modelo(execucao=None):
+    """O modelo em uso, com o ``transcribe`` do faster-whisper: o do PC ou, se a pessoa escolheu, o da nuvem.
+
+    ``execucao`` deixa a nuvem atender o cancelamento no meio de um pedido.
+    """
+    from core import transcricao_nuvem
+    return transcricao_nuvem.abrir(execucao) or carregar_local()
+
+
+def carregar_local():
     """Devolve um WhisperModel pronto, na GPU quando possível."""
     global _escolha
     from faster_whisper import WhisperModel

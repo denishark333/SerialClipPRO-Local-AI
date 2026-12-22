@@ -128,7 +128,7 @@ class TranscricaoTests(unittest.TestCase):
                 dados, cache = transcription.transcrever_completo('cdn', 'https://twitch.tv/videos/1', pasta, Execucao(), 'stun')
                 self.assertEqual(dados['duracao'], 4)
                 self.assertEqual(dados['palavras'][1]['start'], 2.5)
-                modelo.assert_called_once_with()
+                modelo.assert_called_once()
                 self.assertEqual(modelo.return_value.transcribe.call_args.kwargs['hotwords'], 'stun')
                 segundo, _ = transcription.transcrever_completo('outra-cdn', 'https://twitch.tv/videos/1', pasta, Execucao(), 'stun')
                 self.assertEqual(segundo, dados)

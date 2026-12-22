@@ -54,7 +54,7 @@ def preparar(origem, destino, execucao):
     if faltantes:
         from core.whisper import carregar_modelo
         from core.hybrid import _transcrever_amostra
-        modelo = carregar_modelo()
+        modelo = carregar_modelo(execucao)
         tempos = dict(extracao_audio_trechos=0., transcricao_trechos=0.)
         for i, (x, y) in enumerate(faltantes):
             execucao.verificar()

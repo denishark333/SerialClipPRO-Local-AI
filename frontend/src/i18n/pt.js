@@ -375,6 +375,11 @@ export default {
       nuvemAtiva: 'IA na nuvem: só o texto das falas sai do PC.',
       contaAtiva: 'Plano do ChatGPT: só o texto sai do PC.',
     },
+    transcricao: 'Transcrição:',
+    transcricaoForaDoPc: {
+      so: 'Transcrição na nuvem: o áudio das falas vai para a {nome}; a imagem, não.',
+      comIa: 'Transcrição e IA fora do PC: o áudio das falas vai para a {nome}, e o texto, para a IA; a imagem, não.',
+    },
     ollamaEstado: { ativo: 'Ativo', fechado: 'Fechado', modeloAusente: 'Modelo ausente', nuvemAtiva: 'Nuvem', chaveAtiva: 'Guardada', semChave: 'Falta a chave', contaAtiva: 'Conectado', semConta: 'Entre de novo' },
     ollamaDica: {
       fechado: 'O Ollama não está respondendo. Abra o Ollama para gerar cortes.',
@@ -478,6 +483,7 @@ export default {
     motivos: {
       pessoa: 'Ela parou porque você pediu. Clique em Continuar fila quando quiser.',
       ia: 'A IA da curadoria não respondeu, e os vídeos que faltam precisam dela. Confira a IA em Primeiros Passos e continue.',
+      transcricao: 'A transcrição na nuvem parou, e os vídeos que faltam precisam dela. Confira o card Transcrição das Falas, em Primeiros Passos, e continue. Se preferir, volte lá para a transcrição neste PC.',
       disco: 'O disco está cheio. Libere espaço, com Limpar cache por exemplo, e continue.',
       bloqueio: 'O YouTube recusou os downloads desta rede por enquanto. Os vídeos do YouTube ficaram esperando; tente continuar mais tarde.',
       outro: 'Aconteceu um erro inesperado. Os vídeos que faltam continuam na lista.',
@@ -1589,7 +1595,7 @@ export default {
       saiu: 'Você saiu da conta do ChatGPT neste PC.',
       aviso: 'O texto das falas sai do seu PC e vai para a OpenAI; o vídeo, não. Evite lives com dados pessoais. A OpenAI decide quais planos funcionam em outros apps: conta grátis pode ser recusada na página dela.',
       notas: {
-        oQueMuda: 'O ChatGPT escolhe os cortes e sugere o texto para publicar. A transcrição e a renderização continuam no seu PC.',
+        oQueMuda: 'O ChatGPT escolhe os cortes e sugere o texto para publicar. A renderização continua no seu PC; quem transcreve você escolhe no card Transcrição das Falas.',
         ondeFica: 'O login fica neste PC, cifrado pelo Windows. Ele não dá acesso às suas conversas e não vai para logs, relatórios nem para o Copiar diagnóstico.',
         limite: 'O uso conta para o limite do seu plano, junto com o do próprio ChatGPT. Se ele acabar, a geração para e os blocos prontos ficam guardados.',
         creditos: 'Se você liberou créditos para outros apps nas configurações do ChatGPT, eles podem ser usados depois do limite. Por padrão, essa opção vem desligada.',
@@ -1633,7 +1639,7 @@ export default {
         removerEmUso: 'Esquecer o endereço próprio neste PC? A chave dele também é apagada, e a curadoria volta para a IA local.',
         removido: 'Endereço esquecido neste PC.',
         notas: {
-          oQueMuda: 'O modelo desse endereço escolhe os cortes e sugere o texto para publicar. A transcrição e a renderização continuam no seu PC.',
+          oQueMuda: 'O modelo desse endereço escolhe os cortes e sugere o texto para publicar. A renderização continua no seu PC; quem transcreve você escolhe no card Transcrição das Falas.',
           ondeFica: 'A chave, se houver, fica no Gerenciador de Credenciais do Windows e só vale para este endereço. Trocar o endereço pede a chave de novo.',
           semTroca: 'Se o programa troca de modelo sozinho (combos, fallback), os cortes podem mudar de uma geração para outra. Para resultados estáveis, escolha um modelo fixo.',
           instrucao: 'O Serial ClipPRO não sabe qual modelo está do outro lado, então envia a instrução geral da curadoria. O modelo precisa responder no formato JSON pedido: o teste confere isso.',
@@ -1647,6 +1653,12 @@ export default {
           limite: 'A versão grátis tem limite de uso por minuto e por dia, definido pelo Google. Na paga, quem cobra é o Google, na sua conta.',
           aviso: 'O texto das falas sai do seu PC e vai para o Google; o vídeo, não. Na versão grátis, o Google pode usar esse texto para melhorar os produtos dele, e revisores podem ler. Evite lives com dados pessoais. Na Europa, na Suíça e no Reino Unido, use a versão paga. É preciso ter 18 anos ou mais.',
         },
+        groq: {
+          preco: 'grátis com limite',
+          criar: 'Abra a página da Groq, entre ou crie uma conta e gere uma chave.',
+          limite: 'A conta grátis tem limite de áudio por hora e por dia: veja o seu no site da Groq. Se o limite por hora acabar no meio de um vídeo, o app mostra a contagem e continua sozinho. Na conta paga, quem cobra é a Groq: em dezembro de 2026, US$ 0,04 (Turbo) ou US$ 0,111 (Large v3) por hora de áudio.',
+          aviso: 'O áudio das falas sai do seu PC e vai para a Groq; a imagem, não. A Groq diz que não guarda o áudio por padrão, mas pode manter dados por até 30 dias para investigar falhas e abusos. Evite lives com dados pessoais.',
+        },
         nvidia: {
           preco: 'grátis para testar',
           criar: 'Abra a página da NVIDIA, entre ou crie uma conta grátis e gere uma chave.',
@@ -1655,9 +1667,23 @@ export default {
         },
       },
       notas: {
-        oQueMuda: 'A API Key escolhe os cortes e sugere o texto para publicar. A transcrição e a renderização continuam no seu PC.',
+        oQueMuda: 'A API Key escolhe os cortes e sugere o texto para publicar. A renderização continua no seu PC; quem transcreve você escolhe no card Transcrição das Falas.',
         ondeFica: 'A chave fica no Gerenciador de Credenciais do Windows. Ela não vai para logs, relatórios nem para o Copiar diagnóstico.',
         voltar: 'A aba aberta é a IA em uso. Para voltar à IA local, é só abrir a aba IA local: a chave continua guardada.',
+      },
+    },
+    transcricao: {
+      titulo: 'Transcrição das Falas',
+      oQueE: 'O primeiro passo de todo corte: a fala vira texto. A IA escolhe os momentos lendo esse texto, e ele vira a legenda.',
+      abas: { local: 'Neste PC', nuvem: 'Na nuvem (API Key)' },
+      noPc: 'O Whisper Small roda no seu PC: grátis, sem limite de uso, e o áudio não sai daqui. Com placa NVIDIA, ele usa a GPU; nos outros PCs, usa o processador e demora mais.',
+      paraQuem: 'Opcional. Serve para quem espera muito pela transcrição ou recebe legendas com erros: um Whisper maior, na internet, transcreve no lugar do Whisper Small do PC.',
+      funcionou: 'Funcionou! O {modelo} vai transcrever os próximos vídeos.',
+      removerEmUso: 'Remover a chave do serviço {nome} deste PC? A transcrição volta a ser feita aqui.',
+      notas: {
+        oQueMuda: 'Só a transcrição muda de lugar. As pausas não são enviadas, a escolha dos cortes segue a IA do card Modelo de IA da Curadoria, e o vídeo é montado no seu PC.',
+        naoRepete: 'O mesmo áudio nunca é enviado duas vezes: refazer um vídeo, ou continuar depois de uma falha, aproveita o que já foi transcrito.',
+        voltar: 'A aba aberta é a que está em uso. Para voltar a transcrever aqui, é só abrir a aba Neste PC: a chave continua guardada.',
       },
     },
     consultandoOllama: 'Consultando o Ollama...',
@@ -1684,7 +1710,7 @@ export default {
     instalarOutroFim: 'e clique no botão de atualizar.',
     proximoTitulo: 'Tudo pronto? Veja como gerar seus primeiros cortes.',
     proximoBotao: 'Como Usar · Curadoria',
-    checklist: 'Checklist rápido',
+    checklist: 'Checklist Rápido',
     itensChecklist: {
       ffmpeg: 'FFmpeg instalado e no PATH',
       ollama: 'Ollama em execução',
@@ -1692,7 +1718,7 @@ export default {
       entrada: 'Entrada válida e modo de curadoria selecionado',
       preview: 'Preview gerado antes do pipeline principal',
     },
-    dicas: 'Dicas úteis',
+    dicas: 'Dicas Úteis',
     itensDicas: {
       hibrido: 'Use o modo Híbrido para VODs longas e grandes volumes de conteúdo.',
       contexto: 'O modo Aprofundado é melhor para curadoria aprofundada e análise narrativa.',

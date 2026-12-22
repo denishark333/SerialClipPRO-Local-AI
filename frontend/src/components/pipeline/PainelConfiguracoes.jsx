@@ -1,7 +1,7 @@
 import React from 'react';
 import { YouTubeIcon, TwitchIcon, KickIcon, FolderIcon, GlobeIcon, ClickCursorIcon } from '../icons/Icons';
 import { useDialog } from '../layout/useDialog';
-import { USO_DO_CHATGPT } from '../tabs/IaPorConta';
+import { AvisoForaDoPc } from './AvisoForaDoPc';
 import { apiFetch, escolherVideo } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { IDIOMAS as IDIOMAS_INTERFACE, traduzir } from '../../i18n/traduzir';
@@ -303,14 +303,7 @@ export function PainelConfiguracoes({
         >
           {carregando ? t('pipeline.processando') : t('pipeline.iniciar')}
         </button>
-        {/* Só quando a IA em uso roda fora do PC. Em Meus trechos a IA não participa: o aviso fica invisível,
-            mas guarda o lugar, para o Iniciar não pular ao trocar de modo. */}
-        {['chaveAtiva', 'nuvemAtiva', 'contaAtiva'].includes(estadoOllama) &&
-          <p aria-hidden={marcaManual} inert={marcaManual} className={`text-center text-xs text-amber-200/90 ${marcaManual ? 'invisible' : ''}`}>
-            {t(`pipeline.iaForaDoPc.${estadoOllama}`)}
-            {estadoOllama === 'contaAtiva' && <>{' '}<a href={USO_DO_CHATGPT} target="_blank" rel="noopener noreferrer"
-              className="underline hover:text-forte">{t('passos.conta.gerenciar')}</a></>}
-          </p>}
+        <AvisoForaDoPc estadoOllama={estadoOllama} usaIa={!marcaManual} guardarLugar />
 
         <button 
           onClick={pararPipeline}

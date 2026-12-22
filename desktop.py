@@ -144,7 +144,7 @@ def prepare_models():
         sys.stdout = sys.stderr = output
         try:
             from core import whisper
-            whisper.carregar_modelo()
+            whisper.carregar_local()
             device, precisao = whisper.escolha()
             resultado = {'ok': True, 'modelo': whisper.MODELO, 'device': device, 'precisao': precisao,
                          'cuda_instalada': (whisper.pasta_cuda_instalada() / 'cublas64_12.dll').is_file()}

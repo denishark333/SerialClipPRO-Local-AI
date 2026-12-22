@@ -18,7 +18,7 @@ class PrepararModelosTests(unittest.TestCase):
                 cuda.mkdir(parents=True)
                 (cuda / 'cublas64_12.dll').write_bytes(b'')
             with patch.object(config, 'DATA_DIR', dados), \
-                    patch.object(whisper, 'carregar_modelo') as carregar, \
+                    patch.object(whisper, 'carregar_local') as carregar, \
                     patch.object(whisper, 'escolha', return_value=escolha), \
                     patch.object(whisper, 'pasta_cuda_instalada', return_value=cuda):
                 codigo = desktop.prepare_models()

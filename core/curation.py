@@ -9,7 +9,7 @@ from typing import Literal
 import ollama
 from pydantic import BaseModel, Field, ConfigDict
 from core.config import atualizar_estado
-from core.execution import PipelineCancelado
+from core.execution import PipelineCancelado, aguardar
 from core.curation_status import resumir_curadoria, tipo_falha
 from core.boundaries import refinar
 from core import ia, prompts, transcription
@@ -26,8 +26,6 @@ ESPERAS_NOVA_TENTATIVA = (3, 10)
 #: esperar, vale o que ele pediu, até ESPERA_MAXIMA_SERVICO.
 ESPERAS_SERVICO = (5, 20, 60)
 ESPERA_MAXIMA_SERVICO = 120
-#: De quanto em quanto tempo (s) o cancelamento é conferido enquanto o Ollama responde.
-INTERVALO_CANCELAMENTO = 0.5
 
 
 def falha_passageira(erro):
@@ -44,30 +42,6 @@ def falha_passageira(erro):
     if isinstance(erro, ollama.ResponseError):
         return getattr(erro, 'status_code', -1) in (500, 502, 503, 504)
     return isinstance(erro, (ConnectionError, httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError))
-
-
-def _aguardar(funcao, execucao):
-    """Roda ``funcao`` à parte e confere o cancelamento enquanto ela não termina.
-
-    Uma resposta do Ollama pode levar minutos; o cancelamento vale na hora, e a resposta que ainda
-    chegar daquele bloco é descartada.
-    """
-    import threading
-    resultado = {}
-
-    def rodar():
-        try:
-            resultado['valor'] = funcao()
-        except BaseException as erro:  # noqa: BLE001 - devolvida para quem esperava
-            resultado['erro'] = erro
-    tarefa = threading.Thread(target=rodar, name='curadoria-ollama', daemon=True)
-    tarefa.start()
-    while tarefa.is_alive():
-        execucao.verificar()
-        tarefa.join(INTERVALO_CANCELAMENTO)
-    if 'erro' in resultado:
-        raise resultado['erro']
-    return resultado['valor']
 
 
 def _proxima_espera(erro, tentativa):
@@ -93,7 +67,7 @@ def conversar(cliente, execucao, rotulo, ao_esperar=None, **pedido):
     while True:
         tentativa += 1
         try:
-            return _aguardar(lambda: cliente.chat(**pedido), execucao)
+            return aguardar(lambda: cliente.chat(**pedido), execucao)
         except PipelineCancelado:
             raise
         except Exception as erro:
@@ -164,7 +138,7 @@ def _conferir(teste, execucao):
     Uma falha que costuma passar (serviço lotado) não impede a geração: até a curadoria, ele pode ter voltado.
     """
     try:
-        _aguardar(teste, execucao)
+        aguardar(teste, execucao)
     except ErroProvedor as erro:
         if not erro.passageira:
             raise

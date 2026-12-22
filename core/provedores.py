@@ -92,8 +92,11 @@ class ErroProvedor(ErroEsperado):
     ``esperar`` é quantos segundos o serviço pediu antes da próxima tentativa, quando ele diz.
     """
 
+    #: Grupo das frases em core/textos.py e responsabilidade no log; a transcrição na nuvem tem os dela.
+    TEXTOS, CATEGORIA = 'provedor', 'ia'
+
     def __init__(self, tipo, nome, modelo='', status=0, detalhe='', esperar=None):
-        super().__init__(tr(f'provedor.{tipo}', nome=nome, modelo=modelo, status=status), 'ia')
+        super().__init__(tr(f'{self.TEXTOS}.{tipo}', nome=nome, modelo=modelo, status=status), self.CATEGORIA)
         self.tipo, self.nome, self.status_code, self.detalhe, self.esperar = tipo, nome, status, detalhe, esperar
 
     @property
@@ -105,7 +108,7 @@ class ErroProvedor(ErroEsperado):
         return self.tipo in DEFINITIVAS
 
 
-def _tipo(status, texto):
+def tipo_da_falha(status, texto):
     """O que o código HTTP e o corpo dizem. A uma chave errada, o Google responde 400.
 
     A NVIDIA dá o mesmo 403 para chave errada e para conta sem acesso liberado: daí o tipo próprio.
@@ -124,7 +127,7 @@ def _tipo(status, texto):
     return 'lotado' if status >= 500 else 'recusou'
 
 
-def _espera_pedida(resposta, texto):
+def espera_pedida(resposta, texto):
     """Segundos do cabeçalho Retry-After ou do retryDelay do Google, ou None."""
     achado = re.search(r'"retryDelay"\s*:\s*"([\d.]+)s"', texto)
     for valor in (resposta.headers.get('retry-after'), achado and achado.group(1)):
@@ -148,7 +151,7 @@ class ClienteNuvemOllama(ollama.Client):
             if status not in (401, 402, 403, 429) and status < 500:
                 raise
             tipo = ('conta' if status == 401 else 'sem_saldo' if re.search(r'subscri|credit|upgrade', texto, re.I)
-                    else _tipo(status, texto))
+                    else tipo_da_falha(status, texto))
             registro.atividade('ia', f'{NUVEM_OLLAMA}: {tipo} (HTTP {status}, modelo {model}). {texto[:300]}')
             raise ErroProvedor(tipo, NUVEM_OLLAMA, model, status, texto[:300]) from erro
 
@@ -224,8 +227,8 @@ class ClienteCompativel:
             if resposta.status_code in (400, 422) and 'reasoning_effort' in corpo and 'reasoning' in texto.lower():
                 self._desligar_raciocinio = False
                 return self.chat(model, messages, format, options, think)
-            raise self._erro(_tipo(resposta.status_code, texto), model, resposta.status_code, texto,
-                             _espera_pedida(resposta, texto))
+            raise self._erro(tipo_da_falha(resposta.status_code, texto), model, resposta.status_code, texto,
+                             espera_pedida(resposta, texto))
         try:
             escolha = resposta.json()['choices'][0]
             conteudo = escolha['message']['content']
@@ -249,7 +252,7 @@ class ClienteCompativel:
         except httpx.TransportError as erro:
             raise self._erro('conexao', '', detalhe=type(erro).__name__) from erro
         if resposta.status_code != 200:
-            raise self._erro(_tipo(resposta.status_code, resposta.text), '', resposta.status_code, resposta.text)
+            raise self._erro(tipo_da_falha(resposta.status_code, resposta.text), '', resposta.status_code, resposta.text)
         try:
             lista = resposta.json()['data']
             ids = {item['id'] for item in lista if isinstance(item.get('id'), str) and item['id'].strip()}

@@ -20,6 +20,7 @@ VIDEO = 'video'        # privado, apagado, ao vivo, arquivo movido, sem áudio: 
 REDE = 'rede'          # conexão que caiu ou link recusado: vale tentar de novo mais tarde
 BLOQUEIO = 'bloqueio'  # o YouTube recusou esta rede: vale para todos os vídeos de lá
 IA = 'ia'              # Ollama fechado, modelo ausente, chave, limite: vale para todos os que usam a IA
+TRANSCRICAO = 'transcricao'  # chave, saldo ou limite da transcrição na nuvem: vale para todos os que têm fala
 DISCO = 'disco'        # falta espaço: vale para todos
 OUTRO = 'outro'
 
