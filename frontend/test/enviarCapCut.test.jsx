@@ -43,6 +43,17 @@ describe('Enviar para o CapCut', () => {
     expect(pedidos.some(p => p.caminho === '/capcut/enviar')).toBe(false);
   });
 
+  it('leva ao Como Usar, menos na Edição, onde a saída perderia o que não foi aplicado', async () => {
+    servidor();
+    const pedido = vi.fn();
+    window.addEventListener('clippro:como-usar', pedido);
+    fireEvent.click(within(await abrir()).getByRole('button', { name: /Como Funciona/ }));
+    expect(pedido.mock.calls[0][0].detail).toBe('capcut');
+    window.removeEventListener('clippro:como-usar', pedido);
+    cleanup();
+    expect(within(await abrir({ edicao: () => ({ efeitos: [], aplicar: null }) })).queryByRole('button', { name: /Como Funciona/ })).toBeNull();
+  });
+
   it('cria o projeto e diz o nome dele', async () => {
     const pedidos = servidor({ estados: [PARADO, { ...PARADO, executando: true, nome: NOME, etapa: 'criando' },
       { ...PARADO, nome: NOME, projeto: 'Serial ClipPRO - Teste' }] });

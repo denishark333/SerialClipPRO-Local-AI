@@ -84,6 +84,7 @@ Prefere ir passo a passo? **Ver em etapas**, no topo do Pipeline, abre um caminh
 - Coloca **a sua própria marca d'água** em cada corte. O app não coloca nenhuma marca dele.
 - Galeria com a nota da IA e o **Texto para publicar** (título, descrição e hashtags sugeridos).
 - Revisão de cada corte (texto e enquadramento) e **Edição** com efeitos.
+- **Enviar para o CapCut** (experimental): cria lá um projeto novo com o corte separado em faixas, com título e legendas como texto editável.
 - Interface em português ou inglês, com tema claro, escuro ou igual ao do Windows.
 
 A IA ajuda na seleção. Revise os cortes e as legendas antes de publicar.
@@ -153,6 +154,8 @@ Na **Revisão de Cortes**, cada corte abre em duas abas: **① Texto e título**
 ![Meus trechos com Juntar ligado: três trechos de dois episódios na lista e o corte final, um vídeo só](assets/readme/10_trechos_pt.webp)
 
 ![Corte com o título na tela e a janela Texto para publicar com título, descrição e hashtags sugeridos pela IA](assets/readme/12_publicar_pt.webp)
+
+**Enviar para o CapCut** (experimental, opcional) é para quem gosta de terminar por lá: o app cria um projeto novo no CapCut para Windows, com vídeo, webcam, marca, título e legendas em faixas separadas. Antes de criar, uma janela mostra o que vai e o que fica de fora, e o corte da galeria continua pronto. Testado nas versões 9 e 10 do CapCut; o Serial ClipPRO não tem ligação com ele.
 
 A aba **Social • Publicar** abre os sites do YouTube, TikTok, Instagram, Kick e Twitch dentro do app, já na pasta dos cortes exportados. A publicação é sempre feita por você.
 

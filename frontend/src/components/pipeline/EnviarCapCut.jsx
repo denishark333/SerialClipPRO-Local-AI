@@ -99,6 +99,11 @@ export function EnviarCapCut({ nome, rotulo, edicao, className }) {
             <div className="flex flex-wrap items-center gap-2">
               <h3 id={`${id}-janela`} className="text-lg font-black">{t('capcut.titulo')}</h3>
               <span className="rounded-full border border-amber-500/50 bg-amber-950/30 px-2 py-0.5 text-[10px] font-bold text-amber-200">{t('capcut.experimental')}</span>
+              {/* Na Edição não: sair para o Como Usar perderia o que ainda não foi aplicado. */}
+              {!edicao && <button type="button" onClick={() => { fechar(); window.dispatchEvent(new CustomEvent('clippro:como-usar', { detail: 'capcut' })); }}
+                className="ml-auto rounded-full border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-950/40">
+                ? {t('estudio.comoFuncionaPodcast')}
+              </button>}
             </div>
             <p className="text-xs text-slate-400">{rotulo}</p>
             {envio.fase !== 'criado' && <p className="mt-2 text-xs leading-relaxed text-slate-300">{t('capcut.dica')}</p>}

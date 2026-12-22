@@ -84,6 +84,7 @@ Prefer to go step by step? **View in steps**, at the top of the Pipeline, opens 
 - Puts **your own watermark** on every clip. The app adds no mark of its own.
 - Gallery with the AI score and **Text to post** (suggested title, description and hashtags).
 - Review of each clip (text and framing) and **Editing** with effects.
+- **Send to CapCut** (experimental): creates a new project there with the clip split into tracks, with the title and subtitles as editable text.
 - Interface in English or Portuguese, with a light theme, a dark theme or the same as Windows.
 
 The AI helps with the selection. Review the clips and subtitles before posting.
@@ -153,6 +154,8 @@ In **Clip Review**, each clip opens in two tabs: **① Text and title** (fix sub
 ![My segments with Join turned on: three segments from two episodes in the list and the final clip, a single video](assets/readme/10_trechos_en.webp)
 
 ![A clip with the title on screen and the Text to post window with the title, description and hashtags suggested by the AI](assets/readme/12_publicar_en.webp)
+
+**Send to CapCut** (experimental, optional) is for people who like to finish there: the app creates a new project in CapCut for Windows, with the video, webcam, watermark, title and subtitles on separate tracks. Before creating it, a window shows what goes and what is left out, and the clip in the gallery stays ready. Tested on CapCut versions 9 and 10; Serial ClipPRO is not affiliated with CapCut.
 
 The **Social • Publish** tab opens the YouTube, TikTok, Instagram, Kick and Twitch sites inside the app, already in the exported clips folder. Posting is always done by you.
 

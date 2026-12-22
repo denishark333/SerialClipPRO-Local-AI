@@ -4,6 +4,26 @@
 
 Notas das versões, da mais recente para a mais antiga. As entradas descrevem cada lançamento; para conhecer os recursos atuais e as instruções de uso, veja o [README em português](README.pt-BR.md).
 
+## Serial ClipPRO 3.6.1
+
+**Enviar para o CapCut (experimental)**
+
+- **Termine o corte no CapCut, se quiser:** o botão novo, no card da galeria e na **Edição de Cortes**, cria no CapCut para Windows um projeto novo com o corte separado em faixas: vídeo já cortado, webcam, marca, título e legendas. O título e as legendas continuam sendo texto.
+- **Você vê antes de criar:** a janela mostra o que vai e o que fica de fora daquele corte. O corte da galeria continua pronto, e nenhum outro projeto do CapCut é alterado.
+- **Como Usar:** seção nova, com o passo a passo e as dúvidas mais comuns. Testado nas versões 9 e 10 do CapCut. O Serial ClipPRO não tem ligação com ele.
+
+**Prévias iguais ao vídeo**
+
+- **Tamanho real do título e da legenda:** na **Marca do Canal**, na **Revisão** e no **Título temporário**, a prévia mostrava a letra de 23% a 76% maior do que saía no corte, conforme a fonte. Agora mostra o tamanho de verdade. Os seus vídeos não mudam, mas talvez você queira aumentar a letra na **Marca do Canal**.
+- **Faixa rasgada:** a prévia mostra o mesmo rasgo e a mesma inclinação que saem no corte.
+
+**Correções**
+
+- **Zoom no ponto escolhido:** o **Zoom de impacto** ia sempre para o canto de cima, à esquerda. Agora vai para o ponto que você escolheu, e o **Tremor** oscila para os dois lados. Para corrigir um corte já pronto, abra-o na **Edição** e aplique de novo.
+- **Troca de câmera:** um quadro da câmera nova podia aparecer no enquadramento da anterior. Uma troca bem no começo ou no fim do corte também ganha o enquadramento dela.
+- **Título Adesivo na cor branca:** as letras saíam grudadas.
+- **Edição de Cortes:** a janela continua aberta depois de **Aplicar Edição**.
+
 ## Serial ClipPRO 3.6.0
 
 **IA da curadoria**

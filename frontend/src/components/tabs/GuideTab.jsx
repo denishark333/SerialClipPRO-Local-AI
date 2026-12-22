@@ -134,6 +134,17 @@ const SECOES = [
     duvidas: ['ordem', 'ponto', 'musica', 'intervalo', 'previa', 'emendas', 'exportado'],
   },
   {
+    // Opcional, depois da Edição: terminar o corte em outro programa.
+    id: 'capcut',
+    grupo: 'depois',
+    etapas: [
+      { chave: 'abrir', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'conferir', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'terminar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
+    ],
+    duvidas: ['preciso', 'naoAparece', 'fora', 'deNovo', 'pago', 'excluir', 'experimental'],
+  },
+  {
     id: 'publicar',
     grupo: 'depois',
     etapas: [

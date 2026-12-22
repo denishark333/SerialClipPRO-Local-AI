@@ -4,6 +4,26 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
+## Serial ClipPRO 3.6.1
+
+**Send to CapCut (experimental)**
+
+- **Finish the clip in CapCut, if you like:** the new button, on the gallery card and in **Clip Editing**, creates a new project in CapCut for Windows with the clip split into tracks: the video already cut, the webcam, the watermark, the title and the subtitles. The title and subtitles are still text.
+- **You see it before creating:** the window shows what goes and what is left out for that clip. The clip in the gallery stays ready, and no other CapCut project is changed.
+- **How to Use:** a new section with the steps and the most common questions. Tested on CapCut versions 9 and 10. Serial ClipPRO is not affiliated with CapCut.
+
+**Previews that match the video**
+
+- **Real title and subtitle size:** in **Channel Branding**, **Clip Review** and **Temporary title**, the preview showed the letters 23% to 76% larger than in the clip, depending on the font. Now it shows the real size. Your videos do not change, but you may want to increase the letter size in **Channel Branding**.
+- **Torn strip:** the preview shows the same tear and the same tilt as the clip.
+
+**Fixes**
+
+- **Zoom on the chosen point:** **Impact zoom** always went to the top left corner. Now it goes to the point you picked, and **Shake** moves to both sides. To fix a finished clip, open it in **Clip Editing** and apply again.
+- **Camera changes:** one frame of the new camera could show up in the previous framing. A change right at the start or end of the clip also gets its own framing now.
+- **Sticker title in white:** the letters came out stuck together.
+- **Clip Editing:** the window stays open after **Apply Edits**.
+
 ## Serial ClipPRO 3.6.0
 
 **Curation AI**

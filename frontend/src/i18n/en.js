@@ -1354,6 +1354,55 @@ export default {
         },
       },
     },
+    capcut: {
+      menu: 'Send to CapCut',
+      imagem: 'Send to CapCut: ① the clip card in the gallery, with the Send to CapCut button; ② the window showing what goes to the project, what is left out and the Create project button; ③ an illustration of the project, with the title, subtitles, watermark and video each on its own track.',
+      resumo: 'Optional, for people who like to do the finishing touches in CapCut. The app creates a new project there with the clip split into tracks: the video already cut, the webcam, the watermark, the title and the subtitles. The clip in the gallery stays the same and ready to post.',
+      etapas: {
+        abrir: {
+          titulo: '① Click Send to CapCut',
+          texto: 'The button is on the clip card, in the gallery, and at the top of Clip Editing. You need CapCut for Windows installed and opened at least once.',
+        },
+        conferir: {
+          titulo: '② Check it and create the project',
+          texto: 'The window shows what goes to the project and what is left out for that clip. Click Create project and wait for the message with its name. In Clip Editing, if there are changes not applied yet, the button becomes Apply and create project and does both.',
+        },
+        terminar: {
+          titulo: '③ Finish it in CapCut',
+          texto: 'Open CapCut and look for the project by name on the home screen. The title and subtitles are still text: you can fix them, move them and change the color. When you are done, export from there.',
+        },
+      },
+      duvidas: {
+        preciso: {
+          pergunta: 'Do I need CapCut to use the app?',
+          resposta: 'No. The clip in the gallery is already finished, with subtitles, title and watermark. Sending is only for people who want to change something else in CapCut.',
+        },
+        naoAparece: {
+          pergunta: 'The project does not show up in CapCut.',
+          resposta: 'Close CapCut completely and open it again: it reads the project list when it starts. The name begins with Serial ClipPRO. If the window says CapCut was not found, open CapCut once and try again.',
+        },
+        fora: {
+          pergunta: 'Why are some things left out?',
+          resposta: 'Some effects are drawn by the app itself and have no editable equivalent in CapCut. The highlight on the spoken word, for example, becomes the whole phrase. The Left out list shows what changes for that clip before you create it.',
+        },
+        deNovo: {
+          pergunta: 'I changed the clip here after sending it. Now what?',
+          resposta: 'The CapCut project does not change on its own, and what you edit there does not come back here. Send it again: the app creates another project, with a number in the name, and the previous one stays as it is.',
+        },
+        pago: {
+          pergunta: 'Will I have to pay for anything?',
+          resposta: 'Serial ClipPRO charges nothing, and the project only uses common features, such as video, image and text. If you add a paid effect or feature in CapCut, CapCut\'s own rules apply.',
+        },
+        excluir: {
+          pergunta: 'Can I delete the clip here after sending it?',
+          resposta: 'Yes. The project has its own access to the video and keeps working. The disk space is only freed when you delete both: the clip here and the project in CapCut.',
+        },
+        experimental: {
+          pergunta: 'Why is it marked as experimental?',
+          resposta: 'Because it depends on CapCut\'s project format, which may change in an update. We tested it on versions 9 and 10 for Windows; with another version, the window tells you. If a project does not open, the clip in the gallery is still ready. Serial ClipPRO is not affiliated with CapCut.',
+        },
+      },
+    },
     publicar: {
       menu: 'Publish',
       imagem: 'Three parts of publishing: top left, the gallery bar with two clips selected and Export Selected; below it, the Social tab with the steps and the platform cards (YouTube with the Logged in badge); on the right, a site window with the upload button; on top, the file picker open in Cortes_Exportados with three clips.',

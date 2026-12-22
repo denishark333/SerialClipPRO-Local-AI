@@ -1354,6 +1354,55 @@ export default {
         },
       },
     },
+    capcut: {
+      menu: 'Enviar para o CapCut',
+      imagem: 'Enviar para o CapCut: ① o card do corte na galeria, com o botão Enviar para o CapCut; ② a janela que mostra o que vai para o projeto, o que fica de fora e o botão Criar projeto; ③ uma ilustração do projeto, com o título, as legendas, a marca e o vídeo, cada um na sua faixa.',
+      resumo: 'Opcional, para quem gosta de dar o acabamento no CapCut. O app cria lá um projeto novo com o corte separado em faixas: o vídeo já cortado, a webcam, a marca, o título e as legendas. O corte da galeria continua igual e pronto para publicar.',
+      etapas: {
+        abrir: {
+          titulo: '① Clique em Enviar para o CapCut',
+          texto: 'O botão fica no card do corte, na galeria, e no topo da Edição de Cortes. Você precisa ter o CapCut para Windows instalado e aberto pelo menos uma vez.',
+        },
+        conferir: {
+          titulo: '② Confira e crie o projeto',
+          texto: 'A janela mostra o que vai para o projeto e o que fica de fora naquele corte. Clique em Criar projeto e espere o aviso com o nome dele. Na Edição, se houver mudança ainda não aplicada, o botão vira Aplicar e criar projeto e faz as duas coisas.',
+        },
+        terminar: {
+          titulo: '③ Termine no CapCut',
+          texto: 'Abra o CapCut e procure o projeto pelo nome, na tela inicial. O título e as legendas continuam sendo texto: dá para corrigir, mover e trocar a cor. Quando terminar, exporte por lá.',
+        },
+      },
+      duvidas: {
+        preciso: {
+          pergunta: 'Preciso do CapCut para usar o app?',
+          resposta: 'Não. O corte da galeria já sai pronto, com legenda, título e marca. O envio é só para quem quer mexer em mais alguma coisa no CapCut.',
+        },
+        naoAparece: {
+          pergunta: 'O projeto não aparece no CapCut.',
+          resposta: 'Feche o CapCut por completo e abra de novo: ele lê a lista de projetos ao abrir. O nome começa com Serial ClipPRO. Se a janela disser que não encontrou o CapCut, abra-o uma vez e tente de novo.',
+        },
+        fora: {
+          pergunta: 'Por que algumas coisas ficam de fora?',
+          resposta: 'Alguns efeitos são desenhados pelo próprio app e não existem como peça editável no CapCut. O destaque da palavra falada, por exemplo, vira a frase inteira. A lista Fica de fora mostra o que muda naquele corte, antes de você criar.',
+        },
+        deNovo: {
+          pergunta: 'Mudei o corte aqui depois de enviar. E agora?',
+          resposta: 'O projeto do CapCut não muda sozinho, e o que você editar lá não volta para cá. Envie de novo: o app cria outro projeto, com um número no nome, e o anterior fica como está.',
+        },
+        pago: {
+          pergunta: 'Vou pagar alguma coisa?',
+          resposta: 'O Serial ClipPRO não cobra nada, e o projeto vai só com recursos comuns, como vídeo, imagem e texto. Se você acrescentar no CapCut um efeito ou uma função paga, valem as regras do CapCut.',
+        },
+        excluir: {
+          pergunta: 'Posso excluir o corte daqui depois de enviar?',
+          resposta: 'Pode. O projeto tem o próprio acesso ao vídeo e continua funcionando. O espaço em disco só é liberado quando você exclui os dois: o corte aqui e o projeto no CapCut.',
+        },
+        experimental: {
+          pergunta: 'Por que está marcado como experimental?',
+          resposta: 'Porque depende do formato de projeto do CapCut, que pode mudar numa atualização. Testamos nas versões 9 e 10 para Windows; com outra versão, a janela avisa. Se um projeto não abrir, o corte da galeria continua pronto. O Serial ClipPRO não tem ligação com o CapCut.',
+        },
+      },
+    },
     publicar: {
       menu: 'Publicar',
       imagem: 'Três partes da publicação: em cima à esquerda, a barra da galeria com dois cortes marcados e Exportar Selecionados; embaixo, a aba Social com os passos e os cartões das plataformas (o YouTube com o selo Logado); à direita, a janela de um site com o botão de enviar; por cima, o seletor de arquivos aberto em Cortes_Exportados com três cortes.',
