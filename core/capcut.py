@@ -11,6 +11,8 @@ O que o formato tem de particular:
 
 * tempos em microssegundos; posições com origem no centro, em meias telas, com o Y para cima;
 * escala 1 é o recorte inteiro cabendo na tela;
+* o tempo de um quadro-chave conta no vídeo original, não no começo do clipe;
+* posição animada leva X e Y: só com o X, dois clipes animados ao mesmo tempo trocam de altura a cada quadro;
 * legenda marcada como automática cobra o plano Pro: as nossas são texto comum (``add_type`` 0);
 * o fundo do texto só aparece com o valor 16 somado em ``check_flag``.
 """
@@ -33,7 +35,7 @@ from core.disco import conferir_espaco
 from core.encoders import ganho_do_volume, medir_volume
 from core.erros import ErroEsperado, ErroFFmpeg
 from core.execution import executar_comando
-from core.linha_do_tempo import ALTURA, LARGURA, LayoutNaoSuportado
+from core.linha_do_tempo import ALTURA, LARGURA
 from core.planos import segmentos_do_corte
 from core.subtitles import FONTES
 from core.textos import tr
@@ -50,8 +52,6 @@ TEXTO_COM_FUNDO = 63
 #: Duração que o CapCut dá a uma imagem parada (3 h), em microssegundos.
 DURACAO_IMAGEM = 10_800_000_000
 TAXAS = (24, 25, 30, 50, 60)
-#: Fundo desfocado da webcam: metade do tamanho na tela, com metade do desfoque do render (o visual é o mesmo).
-TAMANHO_FUNDO = (LARGURA // 2, linha_do_tempo.ALTURA_WEBCAM // 2)
 
 
 def pasta_projetos():
@@ -125,6 +125,14 @@ class Projeto:
         self.midias[fonte] = {'arquivo': arquivo, 'id': item['id'], 'largura': largura, 'altura': altura,
                               'duracao': _us(duracao) if duracao else None}
 
+    @staticmethod
+    def _quadros_chave(tipo, pontos):
+        """``pontos``: [(tempo no original em microssegundos, valor)], ligados por retas."""
+        zero = {'x': 0.0, 'y': 0.0}
+        return {'id': _id(), 'material_id': '', 'property_type': tipo, 'keyframe_list': [
+            {'id': _id(), 'curveType': 'Line', 'graphID': '', 'left_control': dict(zero), 'right_control': dict(zero),
+             'string_value': '', 'time_offset': tempo, 'values': [valor]} for tempo, valor in dict(pontos).items()]}
+
     def _faixa(self, tipo, nome, segmentos):
         ordem, trilha = len(self.conteudo['tracks']), self._novo('trilha')
         for segmento in segmentos:
@@ -134,7 +142,7 @@ class Projeto:
         self.conteudo['tracks'].append(trilha)
 
     def _clipe(self, clipe, volume):
-        midia, material, segmento = self.midias[clipe['fonte']], self._novo('video'), self._novo('segmento')
+        midia, material, segmento = self.midias[chave_da_midia(clipe)], self._novo('video'), self._novo('segmento')
         foto, largura, altura = midia['duracao'] is None, midia['largura'], midia['altura']
         # O fundo já é gravado com o recorte da webcam: entra inteiro, como as imagens.
         w, h, x, y = clipe['recorte'] if clipe['recorte'] and clipe['fonte'] == 'video' else (largura, altura, 0, 0)
@@ -160,6 +168,13 @@ class Projeto:
             segmento['last_nonzero_volume'] = som
         segmento['clip'].update(scale={'x': escala, 'y': escala if uniforme else escala_y},
                                 transform={'x': (cx + cw / 2) / (LARGURA / 2) - 1, 'y': 1 - (cy + ch / 2) / (ALTURA / 2)})
+        if clipe.get('movimento'):
+            comeco = segmento['source_timerange']['start']
+            tempos = [comeco + min(duracao, _us(t)) for t, _ in clipe['movimento']]
+            segmento['common_keyframes'] = [
+                self._quadros_chave('KFTypePositionX', [(tempo, x / (LARGURA / 2) - 1) for tempo, (_, x)
+                                                        in zip(tempos, clipe['movimento'], strict=True)]),
+                self._quadros_chave('KFTypePositionY', [(tempo, segmento['clip']['transform']['y']) for tempo in tempos])]
         for tipo, referencia in self.molde['refs'].items():
             nova = {**copy.deepcopy(referencia), 'id': _id()}
             materiais[tipo].append(nova)
@@ -267,13 +282,43 @@ def ligar_ou_copiar(origem, destino):
         shutil.copyfile(origem, destino)
 
 
-def _fundo_da_webcam(original, recorte, destino):
-    """O vídeo inteiro só com a webcam desfocada, com o mesmo tratamento do render."""
-    w, h, x, y = (int(v) & ~1 for v in recorte)
-    largura, altura = TAMANHO_FUNDO
+def _desfocar(original, clipe, destino):
+    """O vídeo inteiro só com o recorte do fundo, desfocado e escurecido como no render. O desfoque é feito numa
+    cópia ``desfoque`` vezes menor que a caixa, que o CapCut amplia. Devolve o tamanho dela."""
+    w, h, x, y = (int(v) & ~1 for v in clipe['recorte'])
+    largura, altura = (round(v / clipe['desfoque'] / 2) * 2 for v in clipe['caixa'][:2])
     _ffmpeg(['-i', str(original), '-map', '0:v:0', '-an', '-vf',
              f'crop={max(2, w)}:{max(2, h)}:{x}:{y},scale={largura}:{altura},boxblur=10:2,eq=brightness=-0.08,setsar=1',
-             '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', str(destino)], timeout=600)
+             '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', str(destino)], timeout=600)
+    return largura, altura
+
+
+def chave_da_midia(clipe):
+    """O que identifica a mídia de um clipe: planos com o mesmo fundo dividem o mesmo arquivo."""
+    return {'fundo': ('fundo', clipe['recorte'], clipe.get('desfoque')),
+            'cor': ('cor', clipe.get('cor'), clipe['caixa'][:2])}.get(clipe['fonte'], clipe['fonte'])
+
+
+def _preparar_midias(projeto, linha, dados, base, pasta):
+    """Põe em ``pasta`` cada mídia que a linha do tempo usa e a registra no projeto."""
+    for clipe in (c for faixa in linha['faixas'] for c in faixa['clipes']):
+        chave, n = chave_da_midia(clipe), len(projeto.midias) + 1
+        if chave in projeto.midias:
+            continue
+        if clipe['fonte'] == 'video':
+            ligar_ou_copiar(base / 'original.mp4', pasta / 'video.mp4')
+            projeto.midia(chave, 'video.mp4', dados['largura'], dados['altura'], dados['duracao'])
+        elif clipe['fonte'] == 'fundo':
+            tamanho = _desfocar(base / 'original.mp4', clipe, pasta / f'fundo_{n}.mp4')
+            projeto.midia(chave, f'fundo_{n}.mp4', *tamanho, dados['duracao'])
+        elif clipe['fonte'] == 'marca':
+            shutil.copyfile(base / 'marca.png', pasta / 'marca.png')
+            projeto.midia(chave, 'marca.png', *_tamanho_png(pasta / 'marca.png'))
+        else:
+            from PIL import Image
+            tamanho = tuple(max(1, round(v)) for v in clipe['caixa'][:2])
+            Image.new('RGBA', tamanho, f"#{clipe['cor']}").save(pasta / f'cor_{n}.png')
+            projeto.midia(chave, f'cor_{n}.png', *tamanho)
 
 
 def _segmentos(dados, original, inicio, fim, temporaria):
@@ -281,10 +326,28 @@ def _segmentos(dados, original, inicio, fim, temporaria):
     config = dados['config']
     if not config.get('modo_estudio_ativo'):
         return None
+    # A mesma cópia que a Revisão analisa: com outra compressão, o rosto sairia alguns pixels para o lado.
     selecao = temporaria / 'selecao.mp4'
     _ffmpeg(['-ss', str(inicio), '-i', str(original), '-t', str(fim - inicio), '-an', '-c:v', 'libx264', '-preset',
-             'ultrafast', '-crf', '23', str(selecao)], timeout=300)
+             'ultrafast', '-crf', '18', str(selecao)], timeout=300)
     return segmentos_do_corte(config, selecao, fim - inicio, _executar, dados['largura'], dados['altura'])
+
+
+def _primeiro_quadro(original, inicio, taxa):
+    """O instante do original que aparece no zero do corte: o do primeiro quadro a partir de ``inicio``, que é de
+    onde o render começa. Sem isso, a seleção que cai entre dois quadros (ou o vídeo cuja imagem começa depois do
+    som) mostraria, a cada troca de plano, um quadro da câmera anterior já com o enquadramento novo. O quarto de
+    quadro a mais deixa o instante dentro do quadro, a salvo do arredondamento."""
+    # O fim é um instante, não "+2": a leitura parte do quadro-chave anterior, que pode estar segundos antes.
+    resultado = _executar(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-read_intervals', f'{inicio:.3f}%{inicio + 2:.3f}',
+                           '-show_entries', 'packet=pts_time:format=start_time', '-of', 'json', str(original)])
+    try:
+        dados = json.loads(resultado.stdout)
+        zero = float(dados.get('format', {}).get('start_time') or 0)
+        quadros = [float(p['pts_time']) - zero for p in dados['packets'] if p.get('pts_time')]
+        return min(q for q in quadros if q >= inicio) + .25 / taxa
+    except (KeyError, TypeError, ValueError):
+        return inicio
 
 
 def _capa(nome, original, inicio, destino):
@@ -311,34 +374,21 @@ def enviar(identificador):
     original = base / 'original.mp4'
     with tempfile.TemporaryDirectory(prefix='capcut_', dir=DATA_DIR) as pasta_temporaria:
         segmentos = _segmentos(dados, original, inicio, fim, Path(pasta_temporaria))
-    try:
-        linha = linha_do_tempo.montar(dados, config_legenda(), review.palavras_no_intervalo(dados['legendas'], inicio, fim),
-                                      inicio, fim, segmentos)
-    except LayoutNaoSuportado as erro:
-        raise ErroEsperado(tr('capcut.layout'), 'arquivos') from erro
     volume = ganho_do_volume(medir_volume(original, _executar, (inicio, fim)))
     numerador, _, denominador = efeitos.taxa_de_quadros(original, _executar).partition('/')
+    taxa = float(numerador) / float(denominador or 1)
+    origem = _primeiro_quadro(original, inicio, taxa)
+    # Uma seleção até o fim do vídeo termina com ele: não há imagem depois.
+    fim = min(fim, dados['duracao'] - (origem - inicio))
+    linha = linha_do_tempo.montar(dados, config_legenda(), review.palavras_no_intervalo(dados['legendas'], inicio, fim),
+                                  inicio, fim, segmentos, origem)
     # O ponto na frente e os arquivos do projeto por último: o CapCut não lê um projeto pela metade.
     provisoria = raiz / f'.serialclippro_{uuid.uuid4().hex}'
     try:
         (provisoria / 'midia').mkdir(parents=True)
         midia = provisoria / 'midia'
-        projeto = Projeto(nome_livre(raiz, dados.get('titulo') or Path(dados['nome']).stem), raiz,
-                          float(numerador) / float(denominador or 1))
-        ligar_ou_copiar(original, midia / 'video.mp4')
-        projeto.midia('video', 'video.mp4', dados['largura'], dados['altura'], dados['duracao'])
-        for faixa in linha['faixas']:
-            if faixa['nome'] == 'fundo_webcam':
-                _fundo_da_webcam(original, faixa['clipes'][0]['recorte'], midia / 'fundo.mp4')
-                projeto.midia('fundo', 'fundo.mp4', *TAMANHO_FUNDO, dados['duracao'])
-            elif faixa['nome'] == 'marca':
-                shutil.copyfile(base / 'marca.png', midia / 'marca.png')
-                projeto.midia('marca', 'marca.png', *_tamanho_png(midia / 'marca.png'))
-            elif faixa['nome'] == 'tarja':
-                from PIL import Image
-                tamanho = tuple(max(1, round(v)) for v in faixa['clipes'][0]['caixa'][:2])
-                Image.new('RGBA', tamanho, (0, 0, 0, 239)).save(midia / 'tarja.png')
-                projeto.midia('tarja', 'tarja.png', *tamanho)
+        projeto = Projeto(nome_livre(raiz, dados.get('titulo') or Path(dados['nome']).stem), raiz, taxa)
+        _preparar_midias(projeto, linha, dados, base, midia)
         projeto.preencher(linha, volume)
         for fonte in projeto.fontes:
             shutil.copyfile(fonte, midia / fonte.name)

@@ -12,7 +12,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from core import capcut, linha_do_tempo, review
-from core.composition import ALTURA_WEBCAM
+from core.composition import ALTURA_WEBCAM, medidas_do_template
 from core.encoders import ganho_do_volume
 from core.erros import ErroEsperado
 from core.subtitles import FONTES
@@ -38,8 +38,16 @@ def corte(config=VERTICAL, **mais):
     return {'config': config, 'largura': 1920, 'altura': 1080, 'duracao': 40.0, 'titulo': 'Um título', 'marca': None, **mais}
 
 
-def montar(dados, opcoes=None, grupos=()):
-    return linha_do_tempo.montar(dados, {**OPCOES, **(opcoes or {})}, list(grupos), 10.0, 30.0)
+PODCAST = {'modo_estudio_ativo': True, 'layout_estudio': 'podcast', 'perfil_podcast': 'automatico'}
+ROSTO = {'x': .45, 'y': .25, 'w': .1, 'h': .18, 'cx': .5}
+
+
+def montar(dados, opcoes=None, grupos=(), segmentos=None):
+    return linha_do_tempo.montar(dados, {**OPCOES, **(opcoes or {})}, list(grupos), 10.0, 30.0, segmentos)
+
+
+def por_nome(linha):
+    return {f['nome']: f['clipes'] for f in linha['faixas']}
 
 
 class LinhaDoTempoTests(TestCase):
@@ -51,26 +59,89 @@ class LinhaDoTempoTests(TestCase):
 
     def test_webcam_estreita_entra_inteira_sobre_o_fundo(self):
         faixas = {f['nome']: f['clipes'][0] for f in montar(corte(WEBCAM))['faixas']}
-        self.assertEqual(list(faixas), ['conteudo', 'fundo_webcam', 'webcam'])
+        self.assertEqual(list(faixas), ['video', 'fundo_webcam', 'webcam'])
         w, h, x, y = faixas['webcam']['caixa']
         self.assertAlmostEqual(h, ALTURA_WEBCAM)
         self.assertAlmostEqual(w / h, faixas['webcam']['recorte'][0] / faixas['webcam']['recorte'][1])
         self.assertAlmostEqual(x, (1080 - w) / 2)
-        self.assertEqual(faixas['conteudo']['caixa'], (1080, 1920 - ALTURA_WEBCAM, 0, ALTURA_WEBCAM))
+        self.assertEqual(faixas['video']['caixa'], (1080, 1920 - ALTURA_WEBCAM, 0, ALTURA_WEBCAM))
         # Só uma faixa toca o som: a mesma fala duas vezes sairia dobrada.
-        self.assertEqual([n for n, c in faixas.items() if c['som']], ['conteudo'])
+        self.assertEqual([n for n, c in faixas.items() if c['som']], ['video'])
 
     def test_webcam_16_9_dispensa_o_fundo(self):
         config = {**WEBCAM, 'crop_webcam': {'w': 25, 'h': 25, 'x': 0, 'y': 0}}
-        self.assertEqual([f['nome'] for f in montar(corte(config))['faixas']], ['conteudo', 'webcam'])
+        self.assertEqual([f['nome'] for f in montar(corte(config))['faixas']], ['video', 'webcam'])
 
-    def test_layouts_que_ainda_nao_vao_sao_recusados(self):
-        for config in ({'modo_estudio_ativo': True, 'layout_estudio': 'podcast'},
-                       {**VERTICAL, 'enquadramento_vertical': 'inteiro'}, {**VERTICAL, 'enquadramento_vertical': 'template'}):
-            with self.assertRaises(linha_do_tempo.LayoutNaoSuportado):
-                montar(corte(config))
-        with self.assertRaises(linha_do_tempo.LayoutNaoSuportado):
-            linha_do_tempo.montar(corte(WEBCAM), OPCOES, [], 10, 30, [(0, 20, 'webcam', {})])
+    def test_video_inteiro_e_templates_sobre_o_fundo(self):
+        inteiro = {**VERTICAL, 'enquadramento_vertical': 'inteiro'}
+        faixas = por_nome(montar(corte(inteiro)))
+        self.assertEqual(list(faixas), ['fundo', 'video'])
+        self.assertEqual((faixas['fundo'][0]['fonte'], faixas['fundo'][0]['caixa']), ('fundo', (1080, 1920, 0, 0)))
+        self.assertEqual(faixas['video'][0]['caixa'], (1080, 607.5, 0, 656.25))
+        preto = por_nome(montar(corte({**inteiro, 'fundo_inteiro': 'preto'})))
+        self.assertEqual(preto['fundo'][0]['cor'], '000000FF')
+        template = {**VERTICAL, 'enquadramento_vertical': 'template', 'template_vertical': 'moldura_branca',
+                    'recorte_ativo': True, 'crop_recorte': {'w': 25, 'h': 25, 'x': 2, 'y': 2}}
+        faixas = por_nome(montar(corte(template)))
+        self.assertEqual(list(faixas), ['fundo', 'video', 'recorte'])
+        self.assertEqual(faixas['fundo'][0]['cor'], 'FFFFFFFF')
+        medidas = medidas_do_template(template, 1920, 1080)
+        self.assertEqual((faixas['video'][0]['caixa'], faixas['recorte'][0]['caixa']), (medidas['video'], medidas['recorte']))
+
+    def test_podcast_troca_de_perfil_sem_buracos_na_primeira_faixa(self):
+        planos = [(0, 8.0, 'dividido', {'esquerda': None, 'direita': None}), (8.0, 14.0, 'centralizado', {'rosto': ROSTO}),
+                  (14.0, 19.9, 'dividido', {'esquerda': None, 'direita': None})]
+        faixas = por_nome(montar(corte(PODCAST), segmentos=planos))
+        self.assertEqual([(c['inicio'], c['duracao']) for c in faixas['pessoa_baixo']], [(0.0, 8.0), (14.0, 6.0)])
+        livre = 0.0
+        for clipe in faixas['video']:
+            self.assertEqual((clipe['inicio'], clipe['som']), (livre, True))
+            self.assertEqual(clipe['origem'], (10 + livre, 10 + livre + clipe['duracao']))
+            livre += clipe['duracao']
+        self.assertEqual(livre, 20.0)
+
+    def test_direita_em_cima_e_perfil_fixo(self):
+        config = {**PODCAST, 'perfil_podcast': 'dividido', 'podcast_direita_em_cima': True}
+        self.assertGreaterEqual(por_nome(montar(corte(config)))['video'][0]['recorte'][2], 960)
+        self.assertEqual(list(por_nome(montar(corte({**PODCAST, 'perfil_podcast': 'centralizado'})))), ['video'])
+
+    def test_percurso_encosta_no_limite_no_instante_certo(self):
+        # O centro vai de 0 a 960 px em 4 s; a janela de 480 px só sai da borda quando ele passa de 240.
+        pontos = linha_do_tempo.percurso([(0, 0.0), (4, .5)], 480, 0, 1920, 1920)
+        self.assertEqual(pontos, [(0, 0), (1.0, 0.0), (4, 720.0)])
+
+    def test_janela_encostada_no_limite_fica_parada(self):
+        planos = [(0, 20.0, 'dividido', {'esquerda': None, 'direita': ROSTO, 'caminho': {'direita': [(0, .4), (19.9, .45)]}})]
+        clipe = por_nome(montar(corte(PODCAST), segmentos=planos))['pessoa_baixo'][0]
+        self.assertNotIn('movimento', clipe)
+
+    def test_acompanhar_o_rosto_mantem_ele_no_meio_da_tela(self):
+        planos = [(0, 20.0, 'centralizado', {'rosto': ROSTO, 'caminho': [(0, .3), (10, .3), (12, .6), (19.9, .6)]})]
+        clipe = por_nome(montar(corte(PODCAST), segmentos=planos))['video'][0]
+        w, _, x, _ = clipe['recorte']
+        largura = clipe['caixa'][0]
+        for instante, centro in clipe['movimento']:
+            rosto = (.3 if instante <= 10 else .6) * 1920
+            self.assertAlmostEqual(centro - largura / 2 + (rosto - x) * largura / w, 540)
+            self.assertLessEqual(centro - largura / 2, 1e-6)       # sem borda vazia à esquerda
+            self.assertGreaterEqual(centro + largura / 2, 1080 - 1e-6)
+
+    def test_webcam_que_muda_leva_a_marca_e_a_legenda_junto(self):
+        marca = {'largura_pct': 40, 'x_pct': 50, 'y_pct': 5, 'posicao': 'divisao', 'aspecto': 4.0}
+        planos = [(0, 10.0, 'webcam', WEBCAM['crop_webcam']), (10.0, 20.0, 'close', {'rosto': ROSTO})]
+        linha = montar(corte(WEBCAM, marca=marca), {'posicao_legenda': 'divisao'},
+                       [frase('na divisão', 1, 2), frase('embaixo', 12, 13)], planos)
+        faixas = por_nome(linha)
+        self.assertEqual([(c['inicio'], c['caixa'][3]) for c in faixas['marca']], [(0.0, ALTURA_WEBCAM - 54), (10.0, 48)])
+        self.assertEqual([c['duracao'] for c in faixas['webcam']], [10.0])
+        bases = [t['base'] for t in linha['textos'][-1]['textos']]
+        self.assertLess(bases[0], 700)
+        self.assertGreater(bases[1], 1700)
+
+    def test_react_centra_o_conteudo_no_rosto(self):
+        planos = [(0, 20.0, 'webcam', {**WEBCAM['crop_webcam'], 'foco_conteudo': .4})]
+        w, _, x, _ = por_nome(montar(corte(WEBCAM), segmentos=planos))['video'][0]['recorte']
+        self.assertAlmostEqual(x + w / 2, .4 * 1920)
 
     def test_o_que_fica_de_fora_e_informado(self):
         dados = corte(efeitos=[{'tipo': 'zoom'}, {'tipo': 'raiva'}, {'tipo': 'zoom'}])
@@ -102,13 +173,26 @@ class LinhaDoTempoTests(TestCase):
 
 
 class ProjetoTests(TestCase):
-    def projeto(self, dados, opcoes=None, grupos=()):
-        projeto = capcut.Projeto('Teste', Path('C:/projetos'), 60000 / 1001)
-        projeto.midia('video', 'video.mp4', 1920, 1080, 40.0)
-        projeto.midia('fundo', 'fundo.mp4', *capcut.TAMANHO_FUNDO, 40.0)
-        projeto.midia('tarja', 'tarja.png', 1080, 200)
-        projeto.preencher(montar(dados, opcoes, grupos), .5)
+    def projeto(self, dados, opcoes=None, grupos=(), segmentos=None):
+        projeto, linha = capcut.Projeto('Teste', Path('C:/projetos'), 60000 / 1001), montar(dados, opcoes, grupos, segmentos)
+        for clipe in (c for faixa in linha['faixas'] for c in faixa['clipes']):
+            projeto.midia(capcut.chave_da_midia(clipe), 'midia', 1920, 1080, None if clipe['fonte'] in ('cor', 'marca') else 40.0)
+        projeto.preencher(linha, .5)
         return projeto.conteudo
+
+    def test_quadros_chave_contam_no_video_original(self):
+        planos = [(0, 5.0, 'centralizado', {'rosto': ROSTO}),
+                  (5.0, 20.0, 'centralizado', {'rosto': ROSTO, 'caminho': [(0, .3), (2, .3), (4, .6), (14.999, .6)]})]
+        parado, andando = self.projeto(corte(PODCAST), segmentos=planos)['tracks'][0]['segments']
+        self.assertEqual(parado['common_keyframes'], [])
+        quadros, altura = andando['common_keyframes']
+        self.assertEqual(quadros['property_type'], 'KFTypePositionX')
+        self.assertEqual([q['time_offset'] for q in quadros['keyframe_list']], [15_000_000, 17_000_000, 19_000_000, 29_999_000])
+        self.assertAlmostEqual(quadros['keyframe_list'][0]['values'][0], andando['clip']['transform']['x'])
+        # Só com o X, o CapCut troca a altura de dois clipes animados ao mesmo tempo.
+        self.assertEqual(altura['property_type'], 'KFTypePositionY')
+        self.assertEqual({q['values'][0] for q in altura['keyframe_list']}, {andando['clip']['transform']['y']})
+        self.assertEqual(len(altura['keyframe_list']), len(quadros['keyframe_list']))
 
     def test_o_molde_publico_nao_tem_dado_de_ninguem(self):
         texto = capcut.MOLDE.read_text(encoding='utf-8')
@@ -226,7 +310,7 @@ class EnviarTests(ComPastaDoCapcut):
     def test_cria_o_projeto_completo_sem_copiar_o_video(self):
         resultado = capcut.enviar(self.id)
         pasta = self.projetos / resultado['nome']
-        self.assertEqual({p.name for p in (pasta / 'midia').iterdir()}, {'video.mp4', 'fundo.mp4', 'marca.png', 'Anton-Regular.ttf'})
+        self.assertEqual({p.name for p in (pasta / 'midia').iterdir()}, {'video.mp4', 'fundo_2.mp4', 'marca.png', 'Anton-Regular.ttf'})
         self.assertTrue(os.path.samefile(pasta / 'midia' / 'video.mp4', self.base / 'original.mp4'))
         conteudo = json.loads((pasta / capcut.CONTEUDO).read_text(encoding='utf-8'))
         for material in conteudo['materials']['videos']:
@@ -237,6 +321,24 @@ class EnviarTests(ComPastaDoCapcut):
         shutil.rmtree(self.base)
         self.assertGreater((pasta / 'midia' / 'video.mp4').stat().st_size, 0)
         self.assertEqual({p.name for p in self.projetos.iterdir()}, {'Projeto do usuario', resultado['nome']})
+
+    def test_cada_plano_comeca_dentro_do_quadro_que_o_render_mostra(self):
+        # A seleção cai entre dois quadros (30 por segundo): o render começa no seguinte, o de número 76. O
+        # quadro-chave anterior está longe, no zero.
+        self.dados.update(inicio_corte=2.51, fim_corte=4.0)
+        self.salvar()
+        webcam = WEBCAM['crop_webcam']
+        with patch.object(capcut, 'segmentos_do_corte', lambda *_: [(0, .6, 'webcam', webcam), (.6, 1.49, 'conteudo', None)]):
+            pasta = self.projetos / capcut.enviar(self.id)['nome']
+        planos = json.loads((pasta / capcut.CONTEUDO).read_text(encoding='utf-8'))['tracks'][0]['segments']
+        self.assertEqual([int(s['source_timerange']['start'] / 1e6 * 30) for s in planos], [76, 94])
+
+    def test_selecao_ate_o_fim_nao_passa_do_video(self):
+        self.dados['fim_corte'] = 4.0
+        self.salvar()
+        pasta = self.projetos / capcut.enviar(self.id)['nome']
+        plano = json.loads((pasta / capcut.CONTEUDO).read_text(encoding='utf-8'))['tracks'][0]['segments'][-1]['source_timerange']
+        self.assertLessEqual(plano['start'] + plano['duration'], 4_000_000)
 
     def test_em_outro_disco_copia_o_video(self):
         with patch.object(capcut.os, 'link', side_effect=OSError(17, 'outro disco')):
@@ -249,12 +351,7 @@ class EnviarTests(ComPastaDoCapcut):
             capcut.enviar(self.id)
         self.assertEqual([p.name for p in self.projetos.iterdir()], ['Projeto do usuario'])
 
-    def test_sem_capcut_ou_com_layout_nao_suportado_explica(self):
-        self.dados['config'] = {'modo_estudio_ativo': True, 'layout_estudio': 'podcast'}
-        self.salvar()
-        with self.assertRaises(ErroEsperado) as erro:
-            capcut.enviar(self.id)
-        self.assertEqual(str(erro.exception), tr('capcut.layout'))
+    def test_sem_capcut_explica(self):
         shutil.rmtree(self.projetos)
         with self.assertRaises(ErroEsperado) as erro:
             capcut.enviar(self.id)
