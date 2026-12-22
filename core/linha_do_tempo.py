@@ -8,20 +8,27 @@ As posições saem das mesmas regras do render (``core/composition``, ``core/tit
 faixa de vídeo é uma lista de clipes, um por plano:
 
 * ``fonte``: ``video`` (o original), ``fundo`` (o original desfocado; ``desfoque`` diz quantas vezes menor é a cópia
-  em que o desfoque é feito), ``marca`` ou ``cor`` (uma cor lisa, ``cor`` em RRGGBBAA);
-* ``origem`` (início e fim no original, em s), ``inicio`` e ``duracao`` no corte;
+  em que o desfoque é feito), ``quadro`` (a ``imagem`` video ou fundo parada no ``instante``), ``marca`` ou ``cor``
+  (uma cor lisa, ``cor`` em RRGGBBAA);
+* ``origem`` (início e fim no original, em s), ``inicio`` e ``duracao`` no corte, ``velocidade`` (2 = o dobro);
 * ``recorte`` (w, h, x, y em px da fonte) e ``caixa`` (w, h, x, y em px da tela 1080 x 1920);
-* ``movimento``: [(s do clipe, x do centro na tela)] quando a imagem acompanha um rosto.
+* ``animacao``: [(s do clipe, x e y do centro na tela, ampliação da caixa)] quando a imagem acompanha um rosto, no
+  zoom e no tremor.
 
 A primeira faixa cobre o corte inteiro, sem buracos; o som vem só da faixa ``video``. Cada texto já vem com as
 linhas quebradas e a altura da linha de base.
 """
+from bisect import bisect_left
 from itertools import pairwise
+import math
+
+import numpy as np
 
 from core.branding import caixa_da_marca
 from core.composition import (ALTURA_PODCAST, ALTURA_WEBCAM, LIMITES_LADO, TOLERANCIA_16_9, foco_horizontal,
                               medidas_do_template, modo_podcast, modo_template, opcoes_no_template, posicao_da_legenda,
                               quadros_do_plano, retangulo, template_do_config, trechos_sem_divisao)
+from core.efeitos import camera_em_pontos, duracao_final, duracao_parte, mapear
 from core.subtitles import CORES, FONTES, LARGURA_UTIL, fonte_do_titulo, texto_titulo
 from core.titulo import (ENTRELINHA_ESTILO, arquivo_da_fonte, largura_texto, linhas_do_titulo, medidas_da_fonte,
                          palavra_destacada, quebrar, texto_escuro)
@@ -34,6 +41,8 @@ MARGEM = 10 * PX_LETRA
 #: Contorno da legenda e do título simples (Outline=2.5 no render), em px.
 CONTORNO = 2.5 * PX_LETRA
 TELA = (LARGURA, ALTURA, 0, 0)
+#: A barra atrás do título no estilo tarja (RRGGBBAA).
+COR_TARJA = '000000EF'
 
 
 def preencher(area, largura, altura, foco=.5, centro=None):
@@ -267,48 +276,191 @@ def _da_marca(marca, config, segmentos, duracao):
     return [t for t in (*trechos, (livre, duracao, caixa)) if t[1] - t[0] > 1e-3]
 
 
-def montar(dados, opcoes, grupos, inicio, fim, segmentos=None, origem=None):
-    """A linha do tempo do corte entre ``inicio`` e ``fim`` (s do original).
+#: Efeitos da Edição que viram trechos, quadros-chave ou texto; os outros ficam de fora do projeto.
+EFEITOS_LEVADOS = ('velocidade', 'remover', 'replay', 'congelar', 'zoom', 'tremor', 'texto')
 
-    ``opcoes``: branding.config_legenda(); ``grupos``: review.palavras_no_intervalo(...); ``segmentos``:
-    planos.segmentos_do_corte(...), None quando o enquadramento é um só; ``origem``: o instante do original que
-    aparece no zero do corte (o do primeiro quadro), se não for o próprio ``inicio``.
+
+def na_grade(instante, taxa):
+    """O primeiro múltiplo de 1/taxa a partir do ``instante``: é onde o CapCut põe o começo de um trecho em
+    velocidade normal, e ali o quadro daquele instante já é o que aparece."""
+    return math.ceil(instante * taxa - 1e-3) / taxa
+
+
+def alinhar(partes, quadros, taxa, limite):
+    """Os pedaços (core/efeitos.pedacos) acertados nos quadros do vídeo: cada um começa no primeiro quadro que o
+    render mostra e dura um número inteiro de quadros do projeto. Sem isso, a cada emenda poderia piscar um quadro
+    do pedaço vizinho. ``quadros``: instantes (s) dos quadros do original; ``taxa``: quadros por segundo do
+    projeto; ``limite``: até onde o vídeo vai.
+
+    Pedaços que continuam o vídeo sem salto (os degraus da rampa) são arredondados juntos: um a um, o corte ficaria
+    alguns quadros mais longo que o do render."""
+    if not quadros:
+        return list(partes)
+
+    def normais(*vizinhas):
+        return all(p.papel == 'normal' for p in vizinhas) and abs(vizinhas[0].b - vizinhas[1].a) < 1e-3
+    alinhadas, fim, soma, usados = [], None, 0.0, 0   # do trecho sem saltos: onde parou, duração e quadros
+    for n, parte in enumerate(partes):
+        seguido = n > 0 and normais(partes[n - 1], parte)
+        continua = n + 1 < len(partes) and normais(parte, partes[n + 1])
+        comeco = quadros[min(len(quadros) - 1, bisect_left(quadros, parte.a - 1e-6))]
+        if parte.papel == 'congelado':
+            alinhadas.append(parte._replace(a=comeco, b=comeco, segundos=max(1, round(parte.segundos * taxa)) / taxa))
+            continue
+        if seguido:
+            # Em velocidade normal o trecho sempre começa num quadro; nos degraus da rampa, onde o anterior parou.
+            comeco = fim if parte.fator != 1 else min(quadros, key=lambda q: abs(q - fim))
+        else:
+            soma, usados = 0.0, 0
+        soma += (parte.b - parte.a) / parte.fator
+        inicio, passo = na_grade(comeco, taxa) if parte.fator == 1 else comeco, parte.fator / taxa
+        if continua:
+            quantos = round(soma * taxa) - usados
+        elif parte.fator == 1:
+            depois = bisect_left(quadros, parte.b - 1e-6)   # o primeiro quadro que já não é deste pedaço
+            quantos = math.ceil(((quadros[depois] if depois < len(quadros) else parte.b) - inicio) / passo - 1e-3)
+        else:
+            quantos = max(1, round((parte.b - comeco) / passo))
+        quantos = max(0, min(quantos, math.floor((limite - inicio) / passo + 1e-3)))
+        usados, fim = usados + quantos, comeco + quantos * passo
+        if quantos:
+            alinhadas.append(parte._replace(a=comeco, b=fim))
+    return alinhadas
+
+
+def _planos(segmentos, trechos, duracao, taxa, quadros=()):
+    """[(início, fim, perfil, dados)] dos planos, em quadros inteiros. Cada um começa onde o anterior acaba e o
+    último vai até o fim: a primeira faixa não pode ter buracos. A troca a um quadro de uma emenda vai para ela; as outras, para
+    o instante em que o quadro da câmera nova aparece no projeto."""
+    emendas, planos, livre = [de for de, _, _ in trechos] + [duracao], [], 0.0
+    segmentos = segmentos or [(0.0, duracao, None, None)]
+    for n, (_, fim, perfil, *resto) in enumerate(segmentos):
+        parte, comeco = next(((p, de) for de, ate, p in trechos if de <= fim < ate), (None, 0.0))
+        if quadros and parte is not None and parte.papel != 'congelado' and parte.fator == 1:
+            troca = min(quadros, key=lambda q: abs(q - parte.a - (fim - comeco)))
+            fim = comeco + math.ceil((troca - na_grade(parte.a, taxa)) * taxa - 1e-3) / taxa
+        fim = min(duracao, round(fim * taxa) / taxa)
+        perto = min(emendas, key=lambda e: abs(e - fim))
+        fim = duracao if n == len(segmentos) - 1 else perto if abs(perto - fim) < 1.5 / taxa else fim
+        if fim - livre > 1e-3:
+            planos.append((livre, fim, perfil, resto[0] if resto else None))
+            livre = fim
+    return planos
+
+
+def _animar(clipe, movimento, inicio_do_plano, instantes, em):
+    """Junta no clipe o percurso do rosto e a câmera (zoom e tremor): ``animacao``, ou só a caixa, se nada anda."""
+    de, ate = clipe['inicio'], clipe['inicio'] + clipe['duracao']
+    w, h, x, y = clipe['caixa']
+    tempos = {de, ate, *(t for t in instantes if de < t < ate)}
+    if movimento:
+        horas, centros = [inicio_do_plano + t for t, _ in movimento], [c for _, c in movimento]
+        tempos |= {t for t in horas if de < t < ate}
+
+    def ponto(t):
+        # Nas pontas valem os valores de dentro do clipe: o que muda na emenda já é do clipe vizinho.
+        dentro = min(max(t, de), ate - 1e-4)
+        fator, dx, dy = em(dentro)
+        centro = float(np.interp(dentro, horas, centros)) if movimento else x + w / 2
+        return t - de, centro * fator - dx, (y + h / 2) * fator - dy, fator
+    pontos = [ponto(t) for t in sorted(tempos)]
+
+    def igual(um, outro):
+        return all(abs(a - b) < tolerancia for a, b, tolerancia in zip(um[1:], outro[1:], (.05, .05, 1e-5), strict=True))
+    pontos = [p for n, p in enumerate(pontos) if n in (0, len(pontos) - 1)
+              or not (igual(p, pontos[n - 1]) and igual(p, pontos[n + 1]))]
+    if all(igual(p, pontos[0]) for p in pontos):
+        _, cx, cy, fator = pontos[0]
+        return {**clipe, 'caixa': (w * fator, h * fator, cx - w * fator / 2, cy - h * fator / 2)}
+    return {**clipe, 'animacao': pontos}
+
+
+def _titulos_temporarios(efeitos, partes, opcoes):
+    """([(texto, tarja)] dos títulos temporários no tempo do corte, detalhes que ficam de fora)."""
+    itens, fora = [], []
+    for efeito in (e for e in efeitos if e['tipo'] == 'texto'):
+        a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
+        if a is None or b is None or b - a < .05:
+            continue
+        texto, tarja, mudou = titulo({'titulo': efeito['texto']}, {**opcoes, 'mostrar_titulo': True}, b - a)
+        if texto:
+            itens.append(({**texto, 'inicio': a}, tarja))
+            fora += mudou + (['texto_entrada'] if efeito.get('entrada', 'instantanea') != 'instantanea' else [])
+    return itens, fora
+
+
+def montar(dados, opcoes, grupos, partes, taxa=30.0, segmentos=None, efeitos=(), quadros=()):
+    """A linha do tempo do corte.
+
+    ``opcoes``: branding.config_legenda(); ``grupos``: as palavras de cada frase, no tempo do corte; ``partes``:
+    efeitos.pedacos(...) já passados por ``alinhar``; ``segmentos``: planos.segmentos_do_corte(...), None quando o
+    enquadramento é um só; ``efeitos``: os da Edição, conferidos; ``taxa`` e ``quadros``: como em ``alinhar``.
     """
-    config, duracao = dados['config'], fim - inicio
+    config, duracao = dados['config'], duracao_final(partes)
     largura, altura = dados['largura'], dados['altura']
     opcoes = opcoes_no_template(config, opcoes, largura, altura)
-    faixas, origem = {}, inicio if origem is None else origem
+    trechos, faixas, saida = [], {}, 0.0
+    for parte in partes:
+        trechos.append((saida, saida + duracao_parte(parte), parte))
+        saida += duracao_parte(parte)
+    planos = _planos(segmentos, trechos, duracao, taxa, quadros)
+    instantes, em = camera_em_pontos(efeitos, partes, taxa)
 
-    def por(camada, de, ate):
-        clipe = {k: v for k, v in camada.items() if k != 'nome'}
-        pedaco = (origem + de, origem + ate) if camada['fonte'] in ('video', 'fundo') else None
-        faixas.setdefault(camada['nome'], []).append({**clipe, 'origem': pedaco, 'inicio': de, 'duracao': ate - de})
-    # Cada plano começa onde o anterior acaba e o último vai até o fim: a primeira faixa não pode ter buracos.
-    de = 0.0
-    for n, (_, ate, perfil, *resto) in enumerate(segmentos or [(0.0, duracao, None)]):
-        ate = duracao if n == len(segmentos or [0]) - 1 else min(ate, duracao)
-        if ate - de <= 1e-3:
-            continue
-        for camada in camadas(config, largura, altura, perfil, resto[0] if resto else None):
-            por(camada, de, ate)
-        de = ate
+    def por(nome, camada, de, ate, **resto):
+        clipe = {**{k: v for k, v in camada.items() if k not in ('nome', 'movimento')}, 'inicio': de, 'duracao': ate - de,
+                 'origem': None, 'velocidade': 1.0, **resto}
+        faixas.setdefault(nome, []).append(clipe)
+        return clipe
+    for de, ate, perfil, enquadramento in planos:
+        for camada in camadas(config, largura, altura, perfil, enquadramento):
+            if camada['fonte'] == 'cor':   # uma cor lisa não muda com a câmera nem com a velocidade
+                por(camada['nome'], camada, de, ate)
+                continue
+            for comeco, final, parte in trechos:
+                x, y = max(de, comeco), min(ate, final)
+                if y - x <= 1e-3:
+                    continue
+                if parte.papel == 'congelado':
+                    resto = {'fonte': 'quadro', 'imagem': camada['fonte'], 'instante': parte.a, 'som': False}
+                else:
+                    zero = na_grade(parte.a, taxa) if parte.fator == 1 else parte.a
+                    resto = {'origem': tuple(zero + (t - comeco) * parte.fator for t in (x, y)), 'velocidade': parte.fator}
+                if camada['fonte'] == 'fundo':
+                    resto['tela'] = camada['caixa'][:2]   # o tamanho dele sem o zoom
+                clipe = por(camada['nome'], camada, x, y, **resto)
+                faixas[camada['nome']][-1] = _animar(clipe, camada.get('movimento'), de, instantes, em)
     faixas = {nome: faixas[nome] for nome in ORDEM if nome in faixas}
     if dados.get('marca'):
-        for de, ate, caixa in _da_marca(dados['marca'], config, segmentos, duracao):
-            por(_camada('marca', 'marca', None, caixa), de, ate)
-    fora = [f"efeito_{tipo}" for tipo in sorted({e['tipo'] for e in dados.get('efeitos') or []})]
+        for de, ate, caixa in _da_marca(dados['marca'], config, planos if segmentos else None, duracao):
+            por('marca', _camada('marca', 'marca', None, caixa), de, ate)
+    fora = [f"efeito_{tipo}" for tipo in sorted({e['tipo'] for e in efeitos} - set(EFEITOS_LEVADOS))]
     texto, tarja, mudou = titulo(dados, opcoes, duracao)
     if tarja:
-        por(_camada('tarja', 'cor', None, tarja, cor='000000EF'), 0.0, duracao)
+        por('tarja', _camada('tarja', 'cor', None, tarja, cor=COR_TARJA), 0.0, duracao)
     textos = [{'nome': 'titulo', 'textos': [texto]}] if texto else []
     if opcoes.get('mostrar_legenda', True):
         altura_legenda = dados.get('altura_legenda')
         lugar = (('manual', altura_legenda) if altura_legenda is not None
                  else (opcoes.get('posicao_legenda', 'automatica'), opcoes.get('altura_legenda', 50)))
-        frases = legendas(grupos, opcoes, posicao_da_legenda(config, segmentos, *lugar))
+        frases = legendas(grupos, opcoes, posicao_da_legenda(config, planos if segmentos else None, *lugar))
         if frases:
             textos.append({'nome': 'legendas', 'textos': frases})
             if opcoes.get('estilo_legenda') == 'destaque':
                 mudou = [*mudou, 'legenda_destaque']
-    return {'duracao': duracao, 'faixas': [{'nome': nome, 'clipes': clipes} for nome, clipes in faixas.items()],
-            'textos': textos, 'fora': fora + mudou}
+    lista = [{'nome': nome, 'clipes': clipes} for nome, clipes in faixas.items()]
+    temporarios, detalhes = _titulos_temporarios(efeitos, partes, opcoes)
+    livres = []   # dois ao mesmo tempo vão em faixas diferentes
+    for texto, tarja in temporarios:
+        de, ate = texto['inicio'], texto['inicio'] + texto['duracao']
+        faixa = next((f for f in livres if f['fim'] <= de + 1e-6), None)
+        if faixa is None:
+            faixa = {'textos': [], 'tarjas': []}
+            livres.append(faixa)
+        faixa['fim'] = ate
+        faixa['textos'].append(texto)
+        if tarja:
+            faixa['tarjas'].append({**_camada('tarja', 'cor', None, tarja, cor=COR_TARJA), 'inicio': de, 'duracao': ate - de,
+                                    'origem': None, 'velocidade': 1.0})
+    lista += [{'nome': 'tarja_temporaria', 'clipes': f['tarjas']} for f in livres if f['tarjas']]
+    textos += [{'nome': 'texto_temporario', 'textos': f['textos']} for f in livres]
+    return {'duracao': duracao, 'faixas': lista, 'textos': textos, 'fora': list(dict.fromkeys(fora + mudou + detalhes))}

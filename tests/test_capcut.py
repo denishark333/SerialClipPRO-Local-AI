@@ -1,4 +1,5 @@
 """Enviar um corte para o CapCut: a linha do tempo sai das contas do render e vira um projeto novo dele."""
+from bisect import bisect_right
 import json
 import os
 import re
@@ -11,7 +12,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from core import capcut, linha_do_tempo, review
+from core import capcut, efeitos, linha_do_tempo, review
 from core.composition import ALTURA_WEBCAM, medidas_do_template
 from core.encoders import ganho_do_volume
 from core.erros import ErroEsperado
@@ -42,8 +43,14 @@ PODCAST = {'modo_estudio_ativo': True, 'layout_estudio': 'podcast', 'perfil_podc
 ROSTO = {'x': .45, 'y': .25, 'w': .1, 'h': .18, 'cx': .5}
 
 
-def montar(dados, opcoes=None, grupos=(), segmentos=None):
-    return linha_do_tempo.montar(dados, {**OPCOES, **(opcoes or {})}, list(grupos), 10.0, 30.0, segmentos)
+def efeito(tipo, inicio, fim=None, **resto):
+    return {'tipo': tipo, 'inicio': inicio, 'fim': inicio if fim is None else fim, **resto}
+
+
+def montar(dados, opcoes=None, grupos=(), segmentos=None, lista=()):
+    # O corte vai de 10 a 30 s de um vídeo com 25 quadros por segundo.
+    partes = linha_do_tempo.alinhar(efeitos.pedacos(lista, 10.0, 30.0), [n / 25 for n in range(1000)], 25.0, 40.0)
+    return linha_do_tempo.montar(dados, {**OPCOES, **(opcoes or {})}, list(grupos), partes, 25.0, segmentos, lista)
 
 
 def por_nome(linha):
@@ -113,14 +120,14 @@ class LinhaDoTempoTests(TestCase):
     def test_janela_encostada_no_limite_fica_parada(self):
         planos = [(0, 20.0, 'dividido', {'esquerda': None, 'direita': ROSTO, 'caminho': {'direita': [(0, .4), (19.9, .45)]}})]
         clipe = por_nome(montar(corte(PODCAST), segmentos=planos))['pessoa_baixo'][0]
-        self.assertNotIn('movimento', clipe)
+        self.assertNotIn('animacao', clipe)
 
     def test_acompanhar_o_rosto_mantem_ele_no_meio_da_tela(self):
         planos = [(0, 20.0, 'centralizado', {'rosto': ROSTO, 'caminho': [(0, .3), (10, .3), (12, .6), (19.9, .6)]})]
         clipe = por_nome(montar(corte(PODCAST), segmentos=planos))['video'][0]
         w, _, x, _ = clipe['recorte']
         largura = clipe['caixa'][0]
-        for instante, centro in clipe['movimento']:
+        for instante, centro, _, _ in clipe['animacao']:
             rosto = (.3 if instante <= 10 else .6) * 1920
             self.assertAlmostEqual(centro - largura / 2 + (rosto - x) * largura / w, 540)
             self.assertLessEqual(centro - largura / 2, 1e-6)       # sem borda vazia à esquerda
@@ -143,10 +150,116 @@ class LinhaDoTempoTests(TestCase):
         w, _, x, _ = por_nome(montar(corte(WEBCAM), segmentos=planos))['video'][0]['recorte']
         self.assertAlmostEqual(x + w / 2, .4 * 1920)
 
+    def test_efeitos_de_tempo_viram_trechos_sem_buracos(self):
+        lista = [efeito('remover', 12, 14), efeito('replay', 16, 18, fator=.5), efeito('velocidade', 20, 24, fator=2.0),
+                 efeito('congelar', 26, segundos=1.0)]
+        for config in (VERTICAL, WEBCAM):
+            faixas = por_nome(montar(corte(config), lista=lista))
+            resumo = [(c['origem'] or c['instante'], c['velocidade'], round(c['duracao'], 6)) for c in faixas['video']]
+            self.assertEqual(resumo, [((10, 12), 1, 2), ((14, 16), 1, 2), ((16, 18), 1, 2), ((16, 18), .5, 4), ((18, 20), 1, 2),
+                                      ((20, 24), 2, 2), ((24, 26), 1, 2), (26, 1, 1), ((26, 30), 1, 4)])
+            for clipes in faixas.values():
+                livre = 0.0
+                for clipe in clipes:
+                    self.assertAlmostEqual(clipe['inicio'], livre)
+                    livre += clipe['duracao']
+                self.assertAlmostEqual(livre, 21)
+            parado = faixas['video'][7]
+            self.assertEqual((parado['fonte'], parado['som']), ('quadro', False))
+
+    def test_pedacos_comecam_nos_quadros_e_a_rampa_nao_deixa_migalhas(self):
+        quadros = [n / 25 + .013 for n in range(1000)]
+        lista = [efeito('remover', 12.01, 14.03), efeito('velocidade', 20, 20.3, fator=4.0, rampa=True)]
+        partes = linha_do_tempo.alinhar(efeitos.pedacos(lista, 10.0, 30.0), quadros, 25.0, 40.0)
+        for parte in (partes[0], partes[1]):   # os que vêm depois de um salto
+            self.assertIn(parte.a, quadros)
+        for parte in partes:
+            inteiros = efeitos.duracao_parte(parte) * 25
+            self.assertAlmostEqual(inteiros, round(inteiros), places=6)
+            self.assertGreaterEqual(round(inteiros), 1)
+        for antes, depois in zip(partes[1:], partes[2:], strict=False):
+            self.assertLessEqual(abs(antes.b - depois.a), 1 / 25)
+        nominal = efeitos.duracao_final(efeitos.pedacos(lista, 10.0, 30.0))
+        self.assertLessEqual(abs(efeitos.duracao_final(partes) - nominal), 2 / 25)
+        # Nada do pedaço removido aparece: o último quadro antes dele e o primeiro depois.
+        self.assertLess(partes[0].b - 1 / 25, 12.01)
+        self.assertGreaterEqual(partes[1].a, 14.03)
+
+    def test_nenhuma_troca_de_camera_pisca_no_capcut(self):
+        # Como o CapCut mostra: começo do trecho no quadro inteiro seguinte e, daí, o último quadro que já começou.
+        for taxa, atraso in ((24, .041016), (25, 0), (25, .013), (30, .0333), (30000 / 1001, 0), (60000 / 1001, .0167), (60, 0)):
+            quadros = [atraso + n / taxa for n in range(int(40 * taxa))]
+            grade = capcut.taxa_do_projeto(taxa)
+            partes = linha_do_tempo.alinhar(efeitos.pedacos([efeito('remover', 14.5, 16.02)], 10.01, 30.0), quadros, grade, 40.0)
+            primeiro = next(n for n, q in enumerate(quadros) if q >= 10.01)
+            trocas = [primeiro + n for n in (31, 71, 97)]
+            planos, livre = [], 0.0
+            for n in [*trocas, None]:
+                fim = 18.48 if n is None else (n - primeiro) / taxa
+                planos.append((livre, fim, 'centralizado', {'rosto': {**ROSTO, 'cx': .3 + .1 * len(planos)}}))
+                livre = fim
+            linha = linha_do_tempo.montar(corte(PODCAST), OPCOES, [], partes, grade, planos, (), quadros)
+            vistos = []
+            for clipe in por_nome(linha)['video']:
+                self.assertAlmostEqual(clipe['origem'][0] * grade, round(clipe['origem'][0] * grade), places=6)
+                tempos = [clipe['origem'][0] + n / grade for n in range(round(clipe['duracao'] * grade))]
+                vistos.append([bisect_right(quadros, t + 1e-5) - 1 for t in tempos])
+            for n, troca_de_camera in enumerate(trocas):
+                self.assertLess(vistos[n][-1], troca_de_camera, (taxa, atraso))
+                self.assertGreaterEqual(vistos[n + 1][0], troca_de_camera, (taxa, atraso))
+            # E nada do trecho removido.
+            mostrados = {q for clipe in vistos for q in clipe}
+            self.assertFalse([q for q in mostrados if 14.5 <= quadros[q] < 16.02], (taxa, atraso))
+
+    def test_troca_de_camera_a_um_quadro_da_emenda_vai_para_ela(self):
+        planos = [(0, 2.04, 'centralizado', {'rosto': ROSTO}), (2.04, 18.0, 'dividido', {'esquerda': None, 'direita': None})]
+        faixas = por_nome(montar(corte(PODCAST), segmentos=planos, lista=[efeito('remover', 12, 14)]))
+        self.assertEqual([c['inicio'] for c in faixas['video']], [0.0, 2.0])
+
+    def test_zoom_amplia_todas_as_imagens_em_volta_do_mesmo_ponto(self):
+        lista = [efeito('zoom', 15, 17, intensidade='forte', x=80, y=20)]
+        marca = {'largura_pct': 40, 'x_pct': 50, 'y_pct': 5, 'posicao': 'manual', 'aspecto': 4.0}
+        faixas = por_nome(montar(corte(WEBCAM, marca=marca), lista=lista))
+        for nome in ('video', 'fundo_webcam', 'webcam'):
+            clipe = faixas[nome][0]
+            w, h, x, y = clipe['caixa']
+            pontos = {round(t, 3): (cx, cy, fator) for t, cx, cy, fator in clipe['animacao']}
+            self.assertEqual((pontos[5.0][2], pontos[7.0][2]), (1.0, 1.0))
+            cx, cy, fator = pontos[5.12]
+            self.assertAlmostEqual(fator, 1.5)
+            self.assertAlmostEqual(cx, 864 + (x + w / 2 - 864) * 1.5)
+            self.assertAlmostEqual(cy, 384 + (y + h / 2 - 384) * 1.5)
+        self.assertNotIn('animacao', faixas['marca'][0])   # a marca, o título e a legenda ficam firmes
+
+    def test_zoom_no_trecho_inteiro_do_clipe_dispensa_quadros_chave(self):
+        lista = [efeito('congelar', 15, segundos=1.0), efeito('zoom', 14, 16, intensidade='forte')]
+        parado = por_nome(montar(corte(), lista=lista))['video'][1]
+        self.assertNotIn('animacao', parado)
+        self.assertEqual(parado['caixa'][:2], (1620, 2880))
+
+    def test_tremor_nao_mostra_a_borda(self):
+        clipe = por_nome(montar(corte(), lista=[efeito('tremor', 15, 16, intensidade='forte')]))['video'][0]
+        w, h, _, _ = clipe['caixa']
+        self.assertGreater(len(clipe['animacao']), 25)
+        for _, cx, cy, fator in clipe['animacao']:
+            self.assertLessEqual(cx - w * fator / 2, 1e-6)
+            self.assertGreaterEqual(cx + w * fator / 2, 1080 - 1e-6)
+            self.assertLessEqual(cy - h * fator / 2, 1e-6)
+            self.assertGreaterEqual(cy + h * fator / 2, 1920 - 1e-6)
+
+    def test_titulo_temporario_e_texto_com_comeco_e_fim(self):
+        lista = [efeito('remover', 11, 12), efeito('texto', 15, 17, texto='Olha isso'), efeito('texto', 16, 18, texto='E isso')]
+        linha = montar(corte(), {'estilo_titulo': 'tarja'}, lista=lista)
+        temporarios = [f['textos'] for f in linha['textos'] if f['nome'] == 'texto_temporario']
+        self.assertEqual([[(t['texto'], t['inicio'], t['duracao']) for t in f] for f in temporarios],
+                         [[('Olha isso', 4.0, 2.0)], [('E isso', 5.0, 2.0)]])
+        self.assertEqual([f['nome'] for f in linha['faixas']], ['video', 'tarja', 'tarja_temporaria', 'tarja_temporaria'])
+
     def test_o_que_fica_de_fora_e_informado(self):
-        dados = corte(efeitos=[{'tipo': 'zoom'}, {'tipo': 'raiva'}, {'tipo': 'zoom'}])
-        linha = montar(dados, {'estilo_titulo': 'faixa', 'estilo_legenda': 'destaque'}, [frase('uma frase', 1, 2)])
-        self.assertEqual(linha['fora'], ['efeito_raiva', 'efeito_zoom', 'titulo_faixa', 'legenda_destaque'])
+        lista = [efeito('raiva', 12, 14), efeito('zoom', 12, 14, intensidade='leve'), efeito('flash', 15, 16), efeito('raiva', 18, 19),
+                 efeito('texto', 20, 22, texto='Olha isso', entrada='digitando')]
+        linha = montar(corte(), {'estilo_titulo': 'faixa', 'estilo_legenda': 'destaque'}, [frase('uma frase', 1, 2)], lista=lista)
+        self.assertEqual(linha['fora'], ['efeito_flash', 'efeito_raiva', 'titulo_faixa', 'legenda_destaque', 'texto_entrada'])
         self.assertEqual(montar(corte())['fora'], [])
 
     def test_titulo_e_legenda_desligados_nao_criam_faixa(self):
@@ -173,10 +286,10 @@ class LinhaDoTempoTests(TestCase):
 
 
 class ProjetoTests(TestCase):
-    def projeto(self, dados, opcoes=None, grupos=(), segmentos=None):
-        projeto, linha = capcut.Projeto('Teste', Path('C:/projetos'), 60000 / 1001), montar(dados, opcoes, grupos, segmentos)
+    def projeto(self, dados, opcoes=None, grupos=(), segmentos=None, lista=()):
+        projeto, linha = capcut.Projeto('Teste', Path('C:/projetos'), 25.0), montar(dados, opcoes, grupos, segmentos, lista)
         for clipe in (c for faixa in linha['faixas'] for c in faixa['clipes']):
-            projeto.midia(capcut.chave_da_midia(clipe), 'midia', 1920, 1080, None if clipe['fonte'] in ('cor', 'marca') else 40.0)
+            projeto.midia(capcut.chave_da_midia(clipe), 'midia', 1920, 1080, 40.0 if clipe['fonte'] in ('video', 'fundo') else None)
         projeto.preencher(linha, .5)
         return projeto.conteudo
 
@@ -187,12 +300,28 @@ class ProjetoTests(TestCase):
         self.assertEqual(parado['common_keyframes'], [])
         quadros, altura = andando['common_keyframes']
         self.assertEqual(quadros['property_type'], 'KFTypePositionX')
-        self.assertEqual([q['time_offset'] for q in quadros['keyframe_list']], [15_000_000, 17_000_000, 19_000_000, 29_999_000])
+        self.assertEqual([q['time_offset'] - andando['source_timerange']['start'] for q in quadros['keyframe_list']],
+                         [0, 2_000_000, 4_000_000, 15_000_000])
         self.assertAlmostEqual(quadros['keyframe_list'][0]['values'][0], andando['clip']['transform']['x'])
         # Só com o X, o CapCut troca a altura de dois clipes animados ao mesmo tempo.
         self.assertEqual(altura['property_type'], 'KFTypePositionY')
         self.assertEqual({q['values'][0] for q in altura['keyframe_list']}, {andando['clip']['transform']['y']})
         self.assertEqual(len(altura['keyframe_list']), len(quadros['keyframe_list']))
+
+    def test_velocidade_e_quadros_chave_andam_juntos(self):
+        lista = [efeito('velocidade', 15, 19, fator=2.0), efeito('zoom', 16, 18, intensidade='leve')]
+        conteudo = self.projeto(corte(WEBCAM), lista=lista)
+        for trilha in conteudo['tracks'][:3]:
+            rapido = trilha['segments'][1]
+            self.assertEqual((rapido['source_timerange']['duration'], rapido['target_timerange']['duration']), (4_000_000, 2_000_000))
+            self.assertEqual(rapido['speed'], 2.0)
+            velocidade = next(m for m in conteudo['materials']['speeds'] if m['id'] in rapido['extra_material_refs'])
+            self.assertEqual(velocidade['speed'], 2.0)
+            curvas = {k['property_type']: k['keyframe_list'] for k in rapido['common_keyframes']}
+            self.assertEqual(list(curvas), ['KFTypePositionX', 'KFTypePositionY', 'KFTypeScaleX'])
+            # O zoom começa meio segundo depois do trecho: 1 s do vídeo original.
+            comeco = rapido['source_timerange']['start']
+            self.assertIn(1_000_000, [q['time_offset'] - comeco for q in curvas['KFTypeScaleX']])
 
     def test_o_molde_publico_nao_tem_dado_de_ninguem(self):
         texto = capcut.MOLDE.read_text(encoding='utf-8')
@@ -218,7 +347,7 @@ class ProjetoTests(TestCase):
                 self.assertGreaterEqual(tempo['start'], livre)
                 livre = tempo['start'] + tempo['duration']
                 self.assertLessEqual(livre, conteudo['duration'])
-        self.assertEqual((conteudo['duration'], conteudo['fps']), (20_000_000, 60.0))
+        self.assertEqual((conteudo['duration'], conteudo['fps']), (20_000_000, 25.0))
 
     def test_posicao_e_escala_no_sistema_do_capcut(self):
         conteudo = self.projeto(corte(WEBCAM))
@@ -331,7 +460,7 @@ class EnviarTests(ComPastaDoCapcut):
         with patch.object(capcut, 'segmentos_do_corte', lambda *_: [(0, .6, 'webcam', webcam), (.6, 1.49, 'conteudo', None)]):
             pasta = self.projetos / capcut.enviar(self.id)['nome']
         planos = json.loads((pasta / capcut.CONTEUDO).read_text(encoding='utf-8'))['tracks'][0]['segments']
-        self.assertEqual([int(s['source_timerange']['start'] / 1e6 * 30) for s in planos], [76, 94])
+        self.assertEqual([round(s['source_timerange']['start'] / 1e6 * 30, 3) for s in planos], [76, 94])
 
     def test_selecao_ate_o_fim_nao_passa_do_video(self):
         self.dados['fim_corte'] = 4.0
@@ -339,6 +468,17 @@ class EnviarTests(ComPastaDoCapcut):
         pasta = self.projetos / capcut.enviar(self.id)['nome']
         plano = json.loads((pasta / capcut.CONTEUDO).read_text(encoding='utf-8'))['tracks'][0]['segments'][-1]['source_timerange']
         self.assertLessEqual(plano['start'] + plano['duration'], 4_000_000)
+
+    def test_com_efeitos_grava_o_quadro_congelado_e_conta_o_que_fica(self):
+        self.dados['efeitos'] = [efeito('congelar', 2.0, segundos=.5), efeito('velocidade', 2.2, 2.8, fator=.5), efeito('flash', 1.2, 1.6)]
+        self.salvar()
+        resultado = capcut.enviar(self.id)
+        self.assertEqual(resultado['fora'], ['efeito_flash'])
+        pasta = self.projetos / resultado['nome']
+        congelados = sorted(p.name for p in (pasta / 'midia').glob('congelado_*.png'))
+        self.assertEqual(len(congelados), 2)   # um do vídeo (conteúdo e webcam dividem) e um do fundo desfocado
+        conteudo = json.loads((pasta / capcut.CONTEUDO).read_text(encoding='utf-8'))
+        self.assertEqual(conteudo['duration'], 3_100_000)
 
     def test_em_outro_disco_copia_o_video(self):
         with patch.object(capcut.os, 'link', side_effect=OSError(17, 'outro disco')):

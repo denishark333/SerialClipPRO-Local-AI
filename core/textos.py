@@ -379,6 +379,8 @@ TEXTOS = {
     'capcut.faixa_webcam': ('Webcam', 'Webcam'),
     'capcut.faixa_marca': ('Marca do Canal', 'Channel Branding'),
     'capcut.faixa_tarja': ('Tarja do título', 'Title bar'),
+    'capcut.faixa_tarja_temporaria': ('Tarja do título temporário', 'Temporary title bar'),
+    'capcut.faixa_texto_temporario': ('Título temporário', 'Temporary title'),
     'capcut.faixa_titulo': ('Título', 'Title'),
     'capcut.faixa_legendas': ('Legendas', 'Subtitles'),
     'revisao.cache_invalido': ('Diretório de cache inválido.', 'Invalid cache folder.'),

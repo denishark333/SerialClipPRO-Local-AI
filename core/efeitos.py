@@ -408,6 +408,50 @@ def filtro_camera(efeitos, partes, largura=1080, altura=1920):
             f",crop={largura}:{altura}:x='{x}':y='{y}'")
 
 
+#: Quadros-chave do tremor por segundo, no máximo: acima disso a linha do tempo do CapCut só fica mais pesada.
+TREMOR_POR_SEGUNDO = 30
+
+
+def camera_em_pontos(efeitos, partes, taxa, largura=1080, altura=1920):
+    """O zoom e o tremor de ``filtro_camera`` em números, para quem anima por quadros-chave: (instantes, em).
+
+    ``em(t)`` dá (fator, dx, dy) no tempo do corte final: o ponto (x, y) da tela aparece em (x * fator - dx,
+    y * fator - dy). ``instantes``: onde os valores mudam de rumo; entre eles, uma reta serve. O tremor é medido
+    nos próprios quadros do vídeo (``taxa``), como no render. A Raiva não entra.
+    """
+    janelas, instantes = [], set()
+    for i, efeito in enumerate(e for e in efeitos if e['tipo'] in CAMERA + ('raiva',)):
+        a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
+        if efeito['tipo'] == 'raiva' or a is None or b is None or b - a < 0.05:
+            continue
+        janelas.append((efeito, i, a, b))
+        instantes |= {a, b - .001, b}
+        if efeito['tipo'] == 'zoom':
+            instantes.add(min(b - .001, a + RAMPA_ZOOM))
+        else:
+            instantes.add(max(0.0, a - .001))
+            passo = max(1, math.ceil(taxa / TREMOR_POR_SEGUNDO - .01))
+            instantes |= {k / taxa for k in range(math.ceil(a * taxa), math.ceil(b * taxa), passo)}
+
+    def em(t):
+        fator, ancora_x, ancora_y, dx, dy = 1.0, .5, .5, 0.0, 0.0
+        for efeito, i, a, b in janelas:
+            if not a <= t < b:
+                continue
+            if efeito['tipo'] == 'zoom':
+                fator += (ZOOM[efeito['intensidade']] - 1) * min(1.0, (t - a) / RAMPA_ZOOM)
+                ancora_x += (efeito.get('x', 50) - 50) / 100
+                ancora_y += (efeito.get('y', 50) - 50) / 100
+            else:
+                amplitude = TREMOR[efeito['intensidade']]
+                fator += (2 * amplitude + 8) / largura
+                dx += amplitude * math.sin(t * 71 + i)
+                dy += amplitude * math.cos(t * 53 + i)
+        sobra_x, sobra_y = largura * (fator - 1), altura * (fator - 1)
+        return fator, min(sobra_x, max(0.0, sobra_x * ancora_x + dx)), min(sobra_y, max(0.0, sobra_y * ancora_y + dy))
+    return sorted(instantes), em
+
+
 def filtro_transicoes(efeitos, partes):
     """Sufixo de filtros com as transições no tempo do corte final (",eq=...,boxblur=..."); vazio sem elas.
 
