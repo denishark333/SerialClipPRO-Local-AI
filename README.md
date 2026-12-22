@@ -88,6 +88,8 @@ Prefer to go step by step? **View in steps**, at the top of the Pipeline, opens 
 
 The AI helps with the selection. Review the clips and subtitles before posting.
 
+![The same Clip Editing screen split between the dark and the light theme](assets/readme/13_temas_en.webp)
+
 ![Gallery of finished clips, each with the AI evaluation](assets/readme/05_curadoria_en.webp)
 
 ## Analysis modes

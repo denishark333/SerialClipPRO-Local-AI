@@ -88,6 +88,8 @@ Prefere ir passo a passo? **Ver em etapas**, no topo do Pipeline, abre um caminh
 
 A IA ajuda na seleção. Revise os cortes e as legendas antes de publicar.
 
+![A mesma tela de Edição de Cortes dividida entre o tema escuro e o claro](assets/readme/13_temas_pt.webp)
+
 ![Galeria de cortes prontos, cada um com a avaliação da IA](assets/readme/05_curadoria_pt.webp)
 
 ## Modos de análise
