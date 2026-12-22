@@ -192,7 +192,7 @@ try {
         await pagina.waitForFunction(id => document.querySelector(`button[lang="${id}"]`)?.getAttribute('aria-pressed') === 'true', idioma);
         for (const aba of ABAS) {
           const rotulo = textos.compacto.itens[aba] || textos.abas[aba];
-          await pagina.locator('nav').first().getByRole('button', { name: rotulo, exact: true }).first().click();
+          await pagina.locator('nav').first().getByRole('button', { name: rotulo }).first().click();
           await pagina.waitForTimeout(400); // transições de abrir e fechar painéis
           for (const problema of await pagina.evaluate(cortados)) falhas.push(`${idioma} ${largura}px ${aba}: ${problema}`);
           conferidas += 1;

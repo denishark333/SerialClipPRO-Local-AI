@@ -197,7 +197,7 @@ class PipelineTests(unittest.TestCase):
         estado, comandos, arquivos = self.simular()
         self.assertEqual(estado['progresso_pct'], 100)
         self.assertEqual(len(estado['videos']), 1)
-        self.assertEqual(len(arquivos), 2)
+        self.assertEqual(len(arquivos), 3)   # o antigo, o novo e a ficha dele
         self.assertTrue(any('h264_nvenc' in cmd for cmd in comandos))
         finais = [cmd[cmd.index('-c:v')+1] for cmd in comandos if '-filter_complex' in cmd]
         self.assertEqual(finais, ['h264_nvenc', 'h264_amf', 'h264_qsv', 'libx264'])
@@ -235,14 +235,14 @@ class PipelineTests(unittest.TestCase):
     def test_amd_disponivel_publica_sem_fallback_cpu(self):
         estado, comandos, arquivos = self.simular(amd_disponivel=True)
         self.assertEqual(estado['progresso_pct'], 100)
-        self.assertEqual(len(arquivos), 2)
+        self.assertEqual(len(arquivos), 3)   # o antigo, o novo e a ficha dele
         finais = [cmd[cmd.index('-c:v')+1] for cmd in comandos if '-filter_complex' in cmd]
         self.assertEqual(finais, ['h264_nvenc', 'h264_amf'])
 
     def test_intel_disponivel_publica_sem_fallback_cpu(self):
         estado, comandos, arquivos = self.simular(intel_disponivel=True)
         self.assertEqual(estado['progresso_pct'], 100)
-        self.assertEqual(len(arquivos), 2)
+        self.assertEqual(len(arquivos), 3)   # o antigo, o novo e a ficha dele
         finais = [cmd[cmd.index('-c:v')+1] for cmd in comandos if '-filter_complex' in cmd]
         self.assertEqual(finais, ['h264_nvenc', 'h264_amf', 'h264_qsv'])
 

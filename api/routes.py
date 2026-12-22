@@ -341,7 +341,7 @@ def get_frame_base(entrada: str = Query(None)):
 
 @router.get("/clips")
 def listar_clips():
-    """Cortes salvos na pasta, com a curadoria de cada um (quando houver)."""
+    """Cortes salvos na pasta, com a curadoria e o vídeo de origem de cada um (quando houver)."""
     clips = []
     if os.path.exists(PASTA_DESTINO):
         for f in sorted(os.listdir(PASTA_DESTINO), key=chave_corte):
@@ -352,10 +352,13 @@ def listar_clips():
                         curadoria = json.load(arquivo)
                 except (OSError, ValueError):
                     pass
+                # Cortes antigos não guardavam a origem; os que só têm a origem não têm curadoria.
+                origem = curadoria.pop("video_origem", None) if isinstance(curadoria, dict) else None
                 clips.append({
                     "nome": f,
                     "url": f"/videos/{f}",
-                    "curadoria": curadoria,
+                    "curadoria": curadoria or None,
+                    "origem": origem,
                 })
     return {"clips": clips}
 

@@ -246,7 +246,7 @@ def _resolvedor_de_links(entrada, modo_curadoria):
 
 
 def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudio, marca, estilo, opcoes_legenda=None,
-                      orig_w, orig_h, execucao):
+                      orig_w, orig_h, execucao, video_origem=None):
     """Legenda, layout, marca e áudio de um corte; renderiza, valida e publica. Devolve o endereço do vídeo."""
     output_video = os.path.abspath(os.path.join(pasta_temp, f"corte_{timestamp_sessao}_{idx+1}.mp4"))
 
@@ -315,8 +315,10 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
     guardar_base_revisao(corte, os.path.basename(output_video), config_estudio, marca, orig_w, orig_h, timestamp_sessao,
                         execucao=execucao)
     os.replace(output_video, os.path.join(PASTA_DESTINO, os.path.basename(output_video)))
-    if "curadoria" in corte:
-        salvar_json(os.path.join(PASTA_DESTINO, os.path.basename(output_video) + ".json"), corte["curadoria"])
+    # Ao lado do corte: a avaliação da IA e de que vídeo ele veio, para a Galeria separar por vídeo.
+    ficha = {**(corte.get("curadoria") or {}), **({"video_origem": video_origem} if video_origem else {})}
+    if ficha:
+        salvar_json(os.path.join(PASTA_DESTINO, os.path.basename(output_video) + ".json"), ficha)
     return f"/videos/corte_{timestamp_sessao}_{idx+1}.mp4"
 
 
@@ -375,6 +377,7 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         entrada = limpar_entrada(entrada)
         if not entrada or not 1 <= max_cortes <= 50:
             raise ValueError(tr('pipeline.entrada_invalida'))
+        video_origem = entrada   # o que a pessoa escolheu; a montagem troca a entrada por um arquivo temporário
         # Antes de baixar ou transcrever: sem espaço, a execução falharia no meio, depois de muito tempo.
         conferir_espaco(PASTA_TEMP)
         if modo_curadoria == 'manual':
@@ -455,7 +458,7 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
             videos_gerados.append(_renderizar_corte(
                 idx, corte, pasta_temp=pasta_temp, timestamp_sessao=timestamp_sessao,
                 config_estudio=config_estudio, marca=marca, estilo=estilo, opcoes_legenda=opcoes_legenda, orig_w=orig_w, orig_h=orig_h,
-                execucao=execucao))
+                execucao=execucao, video_origem=video_origem))
 
             with estado_lock:
                 estado_pipeline["videos"] = list(videos_gerados)

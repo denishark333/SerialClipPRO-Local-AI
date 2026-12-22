@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useEstimativa } from '../../estimativa';
 import { StudioCropper } from '../studio/StudioCropper';
 import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
@@ -25,7 +25,8 @@ export function PipelineTab({
   statusInfo, estadoOllama = null,
   selecionados, toggleCheckbox, marcarVarios, exportarSelecionados,
   selecionarTodos, limparSelecao,
-  deletarSelecionados, fila = null, abrirFila,
+  deletarSelecionados, fila = null, abrirFila, verCortes,
+  porVideo = null, mostrarGaleria = false, aoMostrarGaleria,
 }) {
   const { t } = useI18n();
   const estimativa = useEstimativa({ entrada, modoCuradoria, maxCortes, ignorarInicio, trechos: manual?.trechos,
@@ -33,7 +34,7 @@ export function PipelineTab({
   // As etapas são um recurso a mais, nunca imposto: o app abre no painel completo, quem quiser abre as
   // etapas pelo botão, e a escolha fica lembrada.
   const [visao, setVisao] = usePreferencia('clippro_pipeline_visao', 'completo', so.opcao(['etapas', 'completo']));
-  const [etapa, setEtapa] = React.useState(entrada.trim() ? 'formato' : 'origem');
+  const [etapa, setEtapa] = React.useState(mostrarGaleria ? 'momentos' : entrada.trim() ? 'formato' : 'origem');
   const etapasRef = useRef(null);
   const larguraEtapas = useLargura(etapasRef, visao === 'etapas');
   // O Modo Estúdio salva o enquadramento pendente (e confere as referências) antes de gerar.
@@ -52,6 +53,15 @@ export function PipelineTab({
     iniciarGeracao();
   };
   const { carregandoPreview, previewPronto, erroPreview } = usePreview(entrada);
+  // "Ver os cortes", na Fila ou no Monitoramento: a Galeria fica no fim da página, então a tela desce até ela.
+  useEffect(() => {
+    if (!mostrarGaleria) return undefined;
+    const espera = setTimeout(() => {
+      document.querySelector('[data-card="galeria"]')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      aoMostrarGaleria();
+    }, 100);
+    return () => clearTimeout(espera);
+  }, [mostrarGaleria, aoMostrarGaleria]);
 
   const propsConfiguracoes = {
     modoInput, setModoInput, entrada, setEntrada, carregandoPreview,
@@ -62,7 +72,7 @@ export function PipelineTab({
   };
   const galeria = (
     <GaleriaCortes
-      statusInfo={statusInfo} detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} setOrdenarPorNota={setOrdenarPorNota}
+      statusInfo={porVideo ? { ...statusInfo, videos: porVideo.cortes } : statusInfo} porVideo={porVideo} detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} setOrdenarPorNota={setOrdenarPorNota}
       selecionados={selecionados} toggleCheckbox={toggleCheckbox} marcarVarios={marcarVarios}
       exportarSelecionados={exportarSelecionados} selecionarTodos={selecionarTodos} limparSelecao={limparSelecao}
       deletarSelecionados={deletarSelecionados} aoLado={galeriaAoLado}
@@ -110,7 +120,7 @@ export function PipelineTab({
             <ResumoEtapas itens={resumo} setEtapa={setEtapa} />
             <PainelConfiguracoes {...propsConfiguracoes} parte="acoes" />
           </div>
-          <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} />
+          <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} verCortes={verCortes} />
         </div>
         {galeria}
       </>,
@@ -139,7 +149,7 @@ export function PipelineTab({
         <PainelConfiguracoes {...propsConfiguracoes} onExpandido={setPipelineExpandido} />
 
         {/* 2. MONITORAMENTO EM TEMPO REAL */}
-        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} />
+        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} verCortes={verCortes} />
 
         {/* 3. MODO ESTÚDIO COMPONENTIZADO (em tela larga, na horizontal: até metade da largura e na altura
             fixa da linha: nada que apareça no card do Pipeline muda a dele) */}

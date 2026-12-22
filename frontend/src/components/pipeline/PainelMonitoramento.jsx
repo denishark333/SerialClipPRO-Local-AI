@@ -3,10 +3,14 @@ import { useI18n } from '../../i18n/useI18n';
 import { CopiarDiagnostico } from './PainelHardware';
 import { faixaDeTempo } from '../../estimativa';
 import { FilaCompacta } from '../fila/FilaCompacta';
+import { filaAtual, filaTerminou } from '../../fila';
 
 // Painel 2: o que a execução está fazendo agora, o resumo da curadoria e os tempos.
-export function PainelMonitoramento({ statusInfo, carregando, estimativa = null, fila = null, abrirFila }) {
+export function PainelMonitoramento({ statusInfo, carregando, estimativa = null, fila = null, abrirFila, verCortes }) {
   const { t } = useI18n();
+  // No Pipeline, a fila aparece enquanto roda e, quando termina, com o resumo; na aba Fila (sem abrirFila), sempre que há vídeos nela.
+  const mostrarFila = fila && (fila.rodando || (filaAtual(fila).length > 0
+    && (!abrirFila || (!carregando && fila.rodada.feitos > 0 && filaTerminou(fila)))));
   return (
     <div className="bg-barra border border-linha-fraca p-5 rounded-2xl shadow-xl flex flex-col justify-between">
       <div>
@@ -17,8 +21,7 @@ export function PainelMonitoramento({ statusInfo, carregando, estimativa = null,
           </h2>
           <CopiarDiagnostico soBotao />
         </div>
-        {/* No Pipeline, só enquanto ela roda; na aba Fila (sem abrirFila), sempre que há vídeos nela. */}
-        {fila && (fila.rodando || (!abrirFila && fila.itens.length > 0)) && <FilaCompacta fila={fila} progresso={statusInfo.progresso_pct} rotuloAbrir={t(abrirFila ? 'fila.abrir' : 'fila.verLista')}
+        {mostrarFila && <FilaCompacta verCortes={verCortes} fila={fila} progresso={statusInfo.progresso_pct} rotuloAbrir={t(abrirFila ? 'fila.abrir' : 'fila.verLista')}
           abrir={abrirFila ?? (() => document.getElementById('lista-fila')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))} />}
         {/* Altura fixa de três linhas, texto centralizado: trocar de etapa (ou um erro longo) não empurra o painel.
             Um texto maior é cortado com reticências; ele aparece inteiro em Detalhes da execução e ao passar o mouse. */}

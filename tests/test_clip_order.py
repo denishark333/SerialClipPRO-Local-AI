@@ -1,3 +1,4 @@
+import json
 import tempfile
 from pathlib import Path
 from unittest import TestCase
@@ -32,3 +33,15 @@ class ClipOrderTests(TestCase):
                 self.assertEqual(listas(), esperado)
                 (root/(sessao+'2.mp4')).unlink()
                 self.assertEqual(listas(), [n for n in esperado if n != sessao+'2.mp4'])
+
+    def test_galeria_diz_de_que_video_veio_cada_corte(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(routes, 'PASTA_DESTINO', tmp):
+            fichas = {'corte_1.mp4': {'titulo': 'A', 'video_origem': 'C:/a.mp4'}, 'corte_2.mp4': {'video_origem': 'C:/b.mp4'},
+                      'corte_3.mp4': {'titulo': 'Antigo'}, 'corte_4.mp4': None}
+            for nome, ficha in fichas.items():
+                (Path(tmp)/nome).write_bytes(b'video')
+                if ficha:
+                    (Path(tmp)/(nome+'.json')).write_text(json.dumps(ficha), encoding='utf-8')
+            clips = {c['nome']: (c['origem'], c['curadoria']) for c in routes.listar_clips()['clips']}
+        self.assertEqual(clips, {'corte_1.mp4': ('C:/a.mp4', {'titulo': 'A'}), 'corte_2.mp4': ('C:/b.mp4', None),
+                                 'corte_3.mp4': (None, {'titulo': 'Antigo'}), 'corte_4.mp4': (None, None)})

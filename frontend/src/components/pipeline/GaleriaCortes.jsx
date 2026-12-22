@@ -5,6 +5,7 @@ import { useDialog } from '../layout/useDialog';
 import { useI18n } from '../../i18n/useI18n';
 import { CartaoCorte } from './CartaoCorte';
 import { PreviaCorte } from './PreviaCorte';
+import { SeparacaoPorVideo } from './SeparacaoPorVideo';
 
 // O mouse precisa parar no vídeo para a prévia abrir, e tem um instante para ir do card até ela.
 const ESPERA_ABRIR = 450;
@@ -14,7 +15,7 @@ const ESPERA_FECHAR = 200;
 export function GaleriaCortes({
   statusInfo, detalhesClips, ordenarPorNota, setOrdenarPorNota,
   selecionados, toggleCheckbox, marcarVarios, exportarSelecionados,
-  selecionarTodos, limparSelecao, deletarSelecionados, aoLado = false,
+  selecionarTodos, limparSelecao, deletarSelecionados, aoLado = false, porVideo = null,
 }) {
   const { notify } = useDialog();
   const { t } = useI18n();
@@ -156,6 +157,8 @@ export function GaleriaCortes({
           </div>
         </div>
       </div>
+
+      {porVideo?.grupos.length > 1 && <SeparacaoPorVideo {...porVideo} />}
 
       <div className="clip-gallery-grid">
         {videosExibidos.map(vidUrl => (

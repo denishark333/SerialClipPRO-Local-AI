@@ -12,6 +12,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Each video your way:** the mode, the number of clips and the framing are saved with each one. **Channel Branding** is the same for the whole queue.
 - **One problem does not stop the night:** if a video fails, the queue moves on to the next. It only stops when the problem affects them all, such as a full disk or the AI not responding, and it tells you why.
 - **Always in sight:** **Monitoring** shows one line per video, with its progress bar. The list is saved: if the app closes or the PC shuts down, just open it and continue.
+- **Gallery by video:** with clips from more than one video, the **Gallery** gets a button for each one. Selecting, exporting and deleting only apply to the video you picked. Clips made before this version are under **No source saved**.
 
 **Send to CapCut (experimental)**
 

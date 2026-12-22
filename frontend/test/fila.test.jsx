@@ -19,13 +19,14 @@ const item = (id, estado = 'aguardando', extra = {}) => ({ id, entrada: `C:\\vid
 
 function abrir({ fila = {}, pedir = vi.fn(async () => PARADA), ...opcoes } = {}) {
   const irPara = vi.fn();
+  const verCortes = vi.fn();
   function Tela() {
     const [rascunhos, setRascunhos] = useState(rascunhosIniciais);
     return <FilaTab rascunhos={rascunhos} setRascunhos={setRascunhos} padrao={PADRAO} fila={{ ...PARADA, ...fila }} pedir={pedir}
-      statusInfo={STATUS} carregando={false} irPara={irPara} />;
+      statusInfo={STATUS} carregando={false} irPara={irPara} verCortes={verCortes} />;
   }
   renderizar(<Tela />, opcoes);
-  return { pedir, irPara };
+  return { pedir, irPara, verCortes };
 }
 const campos = () => screen.getAllByTestId('campo-fila');
 const digitar = (n, valor) => fireEvent.change(screen.getByRole('textbox', { name: `Vídeo ${n}` }), { target: { value: valor } });
@@ -90,12 +91,16 @@ describe('Campos da fila', () => {
 
 describe('Lista da fila', () => {
   it('mostra o estado, o motivo e a barra do que roda; sobe só entre os que esperam', () => {
-    const { pedir, irPara } = abrir({ fila: { rodando: true, em_curso: 'b', posicao: 2, total: 4, itens: [
+    const { pedir, verCortes } = abrir({ fila: { rodando: true, em_curso: 'b', posicao: 2, total: 4, itens: [
       item('a', 'concluido', { cortes: ['1.mp4', '2.mp4'], inicio: 0, fim: 600 }), item('b', 'processando'),
       item('c', 'falhou', { mensagem: 'VOD não existe mais' }), item('d'), item('e', 'aguardando', { interrompido: true })] } });
-    const [a, b, c, d, e] = screen.getAllByTestId('item-fila');
+    // À esquerda, a fila; à direita, os já processados, com o problema primeiro.
+    const linhas = nome => within(screen.getByRole('region', { name: nome })).getAllByTestId('item-fila');
+    const [b, d, e] = linhas('Na fila');
+    const [c, a] = linhas('Já processados');
+    expect([b, d, e].map(li => li.firstChild.textContent)).toEqual(['2', '4', '5']);
     fireEvent.click(within(a).getByRole('button', { name: '2 cortes · 10 min' }));
-    expect(irPara).toHaveBeenCalledWith('pipeline');
+    expect(verCortes).toHaveBeenCalledWith(expect.objectContaining({ id: 'a', cortes: ['1.mp4', '2.mp4'] }));
     expect(within(b).getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40');
     expect(within(b).queryByRole('button', { name: 'Remover' })).toBeNull();
     expect(c.textContent).toContain('VOD não existe mais');
@@ -165,6 +170,43 @@ describe('Fila compacta no Monitoramento', () => {
     cleanup();
     painel({});
     expect(screen.queryByTestId('andamento-fila')).toBeNull();
+  });
+});
+
+describe('Resumo ao terminar', () => {
+  it('os vídeos de uma fila anterior não contam no Monitoramento', () => {
+    renderizar(<PainelMonitoramento statusInfo={STATUS} carregando fila={{ ...PARADA, rodando: true, em_curso: 'b', posicao: 1, total: 2,
+      itens: [item('a', 'concluido', { cortes: ['1.mp4'], anterior: true }), item('b', 'processando'), item('c')] }} />);
+    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(['1b.mp4Processando', '2c.mp4Esperando']);
+    expect(botao('Ver a lista')).toBeTruthy();
+  });
+
+  const itens = [item('a', 'concluido', { cortes: ['1.mp4', '2.mp4'] }), item('b', 'falhou'), item('c', 'concluido', { cortes: ['3.mp4'] })];
+  const abrirPainel = (fila, extra = {}) => {
+    const verCortes = vi.fn();
+    renderizar(<PainelMonitoramento statusInfo={STATUS} carregando={false} fila={{ ...PARADA, itens, ...fila }} verCortes={verCortes} {...extra} />);
+    return verCortes;
+  };
+
+  it('diz quantos vídeos, cortes e problemas, e leva a todos os cortes', () => {
+    const verCortes = abrirPainel({});
+    expect(screen.getByTestId('andamento-fila').textContent).toMatch(/Fila concluída.*3 vídeos, 3 cortes, 1 com problema/);
+    fireEvent.click(botao('Ver os cortes'));
+    expect(verCortes).toHaveBeenCalledWith();
+    cleanup();
+    abrirPainel({ itens: itens.slice(2) });
+    expect(screen.getByTestId('andamento-fila').textContent).toContain('1 vídeo, 1 corte, nenhum problema');
+  });
+
+  it('no Pipeline, só depois de uma fila rodar com o app aberto, e some quando outro vídeo começa', () => {
+    const rodada = { feitos: 3, cortes: 3, falhas: 1 };
+    abrirPainel({ rodada }, { abrirFila: vi.fn() });
+    expect(botao('Ver os cortes')).toBeTruthy();
+    for (const [fila, extra] of [[{}, {}], [{ rodada }, { carregando: true }], [{ rodada, itens: [...itens, item('d')] }, {}]]) {
+      cleanup();
+      abrirPainel(fila, { abrirFila: vi.fn(), ...extra });
+      expect(screen.queryByTestId('andamento-fila')).toBeNull();
+    }
   });
 });
 

@@ -164,7 +164,11 @@ class Fila:
                     'opcoes': {c: copy.deepcopy(opcoes[c]) for c in OPCOES if c in opcoes},
                     'enquadramento': copy.deepcopy(enquadramento or carregar_config_estudio()),
                     'cortes': [], 'motivo': None, 'mensagem': '', 'adicionado_em': time.time()}
-            self._alterar(lambda: self._itens.append(item))
+
+            def incluir():
+                self._abrir_lote()
+                self._itens.append(item)
+            self._alterar(incluir)
             return copy.deepcopy(item)
 
     def editar(self, identificador, entrada, opcoes, enquadramento=None):
@@ -175,7 +179,7 @@ class Fila:
 
             def mudar():
                 if item['estado'] != AGUARDANDO:
-                    self._devolver(item)
+                    self._repor(item)
                 if entrada != item['entrada']:
                     # Outro vídeo no lugar: o que se sabia do anterior não vale para ele.
                     self._devolver(item)
@@ -205,7 +209,7 @@ class Fila:
         """Um vídeo que já terminou (bem ou mal) volta a esperar; os cortes que ele deu ficam na Galeria."""
         with self._lock:
             item = self._achar(identificador)
-            self._alterar(lambda: self._devolver(item))
+            self._alterar(lambda: self._repor(item))
 
     def limpar(self):
         """Tira da lista os vídeos concluídos. Os cortes não são tocados."""
@@ -213,6 +217,22 @@ class Fila:
             self._carregar()
             self._alterar(lambda: self._itens.__setitem__(
                 slice(None), [i for i in self._itens if i['estado'] != CONCLUIDO]))
+
+    def _abrir_lote(self):
+        """Um vídeo novo numa fila que já tinha terminado começa outra: os de antes ficam como ``anterior``.
+        Pausar e continuar não: com alguém esperando, a fila ainda é a mesma."""
+        if not any(i['estado'] in (AGUARDANDO, PROCESSANDO) for i in self._itens):
+            for item in self._itens:
+                item['anterior'] = True
+
+    def _repor(self, item):
+        """Um vídeo que já terminou entra na fila atual: no lugar dele, ou no fim, se era de uma fila anterior."""
+        if item.get('anterior'):
+            self._itens.remove(item)
+            self._itens.append(item)
+        self._abrir_lote()
+        item.pop('anterior', None)
+        self._devolver(item)
 
     @staticmethod
     def _devolver(item):
@@ -223,12 +243,12 @@ class Fila:
     def status(self):
         with self._lock:
             itens = copy.deepcopy(self._carregar())
-            esperando = sum(i['estado'] == AGUARDANDO for i in itens)
-            feitos = self._rodada['feitos']
+            lote = [i for i in itens if not i.get('anterior')]
+            feitos = sum(i['estado'] not in (AGUARDANDO, PROCESSANDO) for i in lote)
             return {'itens': itens, 'rodando': self.rodando, 'em_curso': self._em_curso, 'esperando': self._esperando,
                     'pausar_depois': self._pausar_depois, 'parando': self._parar and self.rodando,
                     'posicao': feitos + 1 if self._em_curso else feitos,
-                    'total': feitos + esperando + bool(self._em_curso),
+                    'total': len(lote),
                     'pausa': dict(self._pausa) if self._pausa else None, 'rodada': dict(self._rodada)}
 
     # ------------------------------------------------------------------ controle

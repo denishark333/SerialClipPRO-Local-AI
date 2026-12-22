@@ -1,6 +1,6 @@
 import { useI18n } from '../../i18n/useI18n';
 import { useDialog } from '../layout/useDialog';
-import { nomeDoVideo } from '../../fila';
+import { estaPendente, filaAtual, nomeDoVideo } from '../../fila';
 import { ModoIcon } from '../icons/Icons';
 import { BarraProgresso } from './BarraProgresso';
 import { IconeOrigem } from './IconeOrigem';
@@ -17,17 +17,21 @@ const neutro = `${botao} border-linha bg-card text-slate-200 hover:border-purple
 
 const hora = segundos => new Date(segundos * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-/** Os vídeos da fila, na ordem em que rodam: o estado de cada um, o motivo do que falhou e os cortes que saíram. */
-export function ListaFila({ estado, statusInfo, resumoDoItem, ajustando, fazer, ajustar, verGaleria }) {
+/** Duas listas lado a lado: a fila atual, na ordem em que roda, e os vídeos já processados, com os cortes que
+ *  saíram ou o motivo do que falhou. Cada vídeo da fila mantém o número (o do Monitoramento) quando outro termina. */
+export function ListaFila({ estado, statusInfo, resumoDoItem, ajustando, fazer, ajustar, verCortes }) {
   const { t } = useI18n();
   const { ask } = useDialog();
   const { itens } = estado;
   const total = situacao => itens.filter(item => item.estado === situacao).length;
-  const contagem = [['aguardando', 'esperando'], ['concluido', 'concluidos'], ['falhou', 'falhas']]
-    .filter(([situacao]) => total(situacao)).map(([situacao, chave]) => t(`fila.contagem.${chave}`, { total: total(situacao) })).join(' · ');
+  const contar = pares => pares.filter(([situacao]) => total(situacao)).map(([situacao, chave]) => t(`fila.contagem.${chave}`, { total: total(situacao) })).join(' · ');
+  const naFila = filaAtual(estado).filter(({ item }) => estaPendente(item));
+  // Os que deram problema pedem atenção: vêm primeiro. Depois, do mais recente para o mais antigo.
+  const processados = itens.filter(item => !estaPendente(item))
+    .sort((a, b) => (b.estado === 'falhou') - (a.estado === 'falhou') || (b.fim ?? 0) - (a.fim ?? 0));
   const esperando = itens.map((item, i) => item.estado === 'aguardando' ? i : -1).filter(i => i >= 0);
   // Subir e descer entre os que esperam: os que já terminaram não contam.
-  const vizinho = (i, passo) => esperando[esperando.indexOf(i) + passo];
+  const vizinho = (item, passo) => esperando[esperando.indexOf(itens.indexOf(item)) + passo];
   const cortes = n => t(n === 1 ? 'fila.umCorte' : 'fila.cortes', { total: n });
 
   // Rodar de novo um vídeo que já deu cortes gera os mesmos outra vez: melhor saber antes.
@@ -36,56 +40,63 @@ export function ListaFila({ estado, statusInfo, resumoDoItem, ajustando, fazer, 
     fazer(`/itens/${item.id}/repetir`);
   }
 
-  return (
-    <section id="lista-fila" data-card="lista-fila" aria-labelledby="titulo-lista-fila"
-      className="mx-1 scroll-mt-4 flex min-w-0 flex-col gap-3 rounded-2xl border border-linha-fraca bg-barra p-4 shadow-xl sm:mx-3 sm:p-5 md:col-span-full">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 id="titulo-lista-fila" className="text-sm font-bold uppercase tracking-wider text-slate-200">{t('fila.lista')}</h2>
-        <p className="text-xs text-slate-400">{contagem}</p>
-        {total('concluido') > 0 && <button type="button" onClick={() => fazer('/limpar')} title={t('fila.limparDica')} className={`${neutro} ml-auto`}>
-          {t('fila.limpar')}</button>}
+  const linha = (item, numero) => {
+    const espera = item.estado === 'aguardando';
+    const roda = item.estado === 'processando';
+    const nome = nomeDoVideo(item.entrada);
+    const minutos = item.fim > item.inicio && !espera && !roda ? Math.max(1, Math.round((item.fim - item.inicio) / 60)) : 0;
+    const { modo, texto } = resumoDoItem(item);
+    const aviso = item.repetir_em ? t('fila.novaTentativa', { hora: hora(item.repetir_em) })
+      : espera && item.interrompido ? t('fila.interrompido') : '';
+    return <li key={item.id} data-testid="item-fila"
+      className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border p-3 ${ajustando === item.id ? 'border-purple-400 bg-realce'
+        : roda ? 'border-cyan-400/50 bg-realce' : 'border-linha bg-card'}`}>
+      {numero && <span className="w-5 shrink-0 text-center font-mono text-xs text-slate-500">{numero}</span>}
+      <IconeOrigem entrada={item.entrada} className="h-5 w-5 shrink-0" />
+      <div className="min-w-0 flex-1 basis-52">
+        <p title={item.entrada} className="truncate text-sm font-semibold text-slate-100">{nome}</p>
+        <p className="flex items-center gap-1.5 text-xs text-slate-400"><ModoIcon modo={modo} className="h-3.5 w-3.5 shrink-0" />{texto}</p>
+        {['falhou', 'cancelado'].includes(item.estado) && item.mensagem && <p className="mt-1 text-xs leading-snug [overflow-wrap:anywhere] text-rose-300">{item.mensagem}</p>}
+        {aviso && <p className="mt-1 text-xs leading-snug text-amber-300">{aviso}</p>}
+        {roda && <div className="mt-2"><BarraProgresso nome={nome} progresso={statusInfo.progresso_pct} /></div>}
       </div>
-      {!itens.length && <p className="rounded-xl border border-dashed border-linha-fraca bg-card/50 px-4 py-10 text-center text-sm text-slate-400">{t('fila.vazia')}</p>}
-      <ol className="flex flex-col gap-2">
-        {itens.map((item, i) => {
-          const espera = item.estado === 'aguardando';
-          const roda = item.estado === 'processando';
-          const nome = nomeDoVideo(item.entrada);
-          const minutos = item.fim > item.inicio && !espera && !roda ? Math.max(1, Math.round((item.fim - item.inicio) / 60)) : 0;
-          const { modo, texto } = resumoDoItem(item);
-          const aviso = item.repetir_em ? t('fila.novaTentativa', { hora: hora(item.repetir_em) })
-            : espera && item.interrompido ? t('fila.interrompido') : '';
-          return <li key={item.id} data-testid="item-fila"
-            className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border p-3 ${ajustando === item.id ? 'border-purple-400 bg-realce'
-              : roda ? 'border-cyan-400/50 bg-realce' : 'border-linha bg-card'}`}>
-            <span className="w-5 shrink-0 text-center font-mono text-xs text-slate-500">{i + 1}</span>
-            <IconeOrigem entrada={item.entrada} className="h-5 w-5 shrink-0" />
-            <div className="min-w-0 flex-1 basis-60">
-              <p title={item.entrada} className="truncate text-sm font-semibold text-slate-100">{nome}</p>
-              <p className="flex items-center gap-1.5 text-xs text-slate-400"><ModoIcon modo={modo} className="h-3.5 w-3.5 shrink-0" />{texto}</p>
-              {['falhou', 'cancelado'].includes(item.estado) && item.mensagem && <p className="mt-1 text-xs leading-snug [overflow-wrap:anywhere] text-rose-300">{item.mensagem}</p>}
-              {aviso && <p className="mt-1 text-xs leading-snug text-amber-300">{aviso}</p>}
-              {roda && <div className="mt-2"><BarraProgresso nome={nome} progresso={statusInfo.progresso_pct} /></div>}
-            </div>
-            <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${CORES_ESTADO[item.estado]}`}>{t(`fila.estados.${item.estado}`)}</span>
-            {(item.cortes.length > 0 || item.estado === 'concluido') && <button type="button" onClick={verGaleria} title={t('fila.verGaleria')}
-              className="shrink-0 rounded-md text-xs font-semibold text-cyan-300 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-cyan-400">
-              {cortes(item.cortes.length)}{minutos > 0 && ` · ${t('fila.minutos', { minutos })}`}</button>}
-            {!roda && <div role="group" aria-label={t('fila.acoes', { nome })} className="flex shrink-0 items-center gap-1.5">
-              {espera && <>
-                <button type="button" disabled={vizinho(i, -1) === undefined} onClick={() => fazer(`/itens/${item.id}/mover`, { posicao: vizinho(i, -1) })}
-                  title={t('fila.subir')} aria-label={t('fila.subir')} className={neutro}>↑</button>
-                <button type="button" disabled={vizinho(i, 1) === undefined} onClick={() => fazer(`/itens/${item.id}/mover`, { posicao: vizinho(i, 1) })}
-                  title={t('fila.descer')} aria-label={t('fila.descer')} className={neutro}>↓</button>
-              </>}
-              {(espera || item.estado === 'falhou') && <button type="button" onClick={() => ajustar(item)} title={t('fila.ajustarDica')} className={neutro}>{t('fila.ajustar')}</button>}
-              {!espera && <button type="button" onClick={() => repetir(item)} className={neutro}>{t('fila.rodarDeNovo')}</button>}
-              <button type="button" onClick={() => fazer(`/itens/${item.id}`, undefined, 'DELETE')} title={t('fila.removerDica')}
-                className={`${botao} border-rose-400/50 bg-rose-950/60 text-rose-200 hover:bg-rose-900`}>{t('fila.remover')}</button>
-            </div>}
-          </li>;
-        })}
-      </ol>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+        <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${CORES_ESTADO[item.estado]}`}>{t(`fila.estados.${item.estado}`)}</span>
+        {(item.cortes.length > 0 || item.estado === 'concluido') && <button type="button" onClick={() => verCortes(item)} title={t('fila.verGaleria')}
+          className="shrink-0 rounded-md text-xs font-semibold text-cyan-300 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-cyan-400">
+          {cortes(item.cortes.length)}{minutos > 0 && ` · ${t('fila.minutos', { minutos })}`}</button>}
+        {!roda && <div role="group" aria-label={t('fila.acoes', { nome })} className="flex shrink-0 items-center gap-1.5">
+          {espera && <>
+            <button type="button" disabled={vizinho(item, -1) === undefined} onClick={() => fazer(`/itens/${item.id}/mover`, { posicao: vizinho(item, -1) })}
+              title={t('fila.subir')} aria-label={t('fila.subir')} className={neutro}>↑</button>
+            <button type="button" disabled={vizinho(item, 1) === undefined} onClick={() => fazer(`/itens/${item.id}/mover`, { posicao: vizinho(item, 1) })}
+              title={t('fila.descer')} aria-label={t('fila.descer')} className={neutro}>↓</button>
+          </>}
+          {(espera || item.estado === 'falhou') && <button type="button" onClick={() => ajustar(item)} title={t('fila.ajustarDica')} className={neutro}>{t('fila.ajustar')}</button>}
+          {!espera && <button type="button" onClick={() => repetir(item)} className={neutro}>{t('fila.rodarDeNovo')}</button>}
+          <button type="button" onClick={() => fazer(`/itens/${item.id}`, undefined, 'DELETE')} title={t('fila.removerDica')}
+            className={`${botao} border-rose-400/50 bg-rose-950/60 text-rose-200 hover:bg-rose-900`}>{t('fila.remover')}</button>
+        </div>}
+      </div>
+    </li>;
+  };
+  const lista = (id, titulo, contagem, linhas, vazia, acao = null) => (
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-linha-fraca bg-barra p-4 shadow-xl sm:p-5">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 id={id} className="text-sm font-bold uppercase tracking-wider text-slate-200">{titulo}</h2>
+        <p className="text-xs text-slate-400">{contagem}</p>
+        {acao}
+      </div>
+      {linhas.length ? <ol className="flex flex-col gap-2">{linhas}</ol>
+        : <p className="rounded-xl border border-dashed border-linha-fraca bg-card/50 px-4 py-10 text-center text-sm text-slate-400">{vazia}</p>}
     </section>
+  );
+
+  return (
+    <div id="lista-fila" data-card="lista-fila" className="scroll-mt-4 grid min-w-0 items-start gap-3 md:col-span-full lg:grid-cols-2">
+      {lista('titulo-na-fila', t('fila.lista'), contar([['aguardando', 'esperando']]), naFila.map(({ item, numero }) => linha(item, numero)), t('fila.vazia'))}
+      {lista('titulo-processados', t('fila.processados'), contar([['concluido', 'concluidos'], ['falhou', 'falhas']]), processados.map(item => linha(item)), t('fila.processadosVazio'),
+        total('concluido') > 0 && <button type="button" onClick={() => fazer('/limpar')} title={t('fila.limparDica')} className={`${neutro} ml-auto`}>{t('fila.limpar')}</button>)}
+    </div>
   );
 }

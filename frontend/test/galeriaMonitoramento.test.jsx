@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { GaleriaCortes } from '../src/components/pipeline/GaleriaCortes';
+import { nomeCurto, separarPorVideo } from '../src/galeria';
 import { lugarDaPrevia } from '../src/lugarDaPrevia';
 import { PainelMonitoramento } from '../src/components/pipeline/PainelMonitoramento';
 import { ComProvedores, fetchFalso, renderizar } from './telas';
@@ -79,10 +80,10 @@ const DETALHES = {
 };
 
 // Mesmo comportamento das funções de seleção do App.
-function Galeria({ acoes = {}, videos = CORTES }) {
+function Galeria({ acoes = {}, videos = CORTES, porVideo }) {
   const [selecionados, setSelecionados] = useState({});
   const [ordenarPorNota, setOrdenarPorNota] = useState(false);
-  return <GaleriaCortes statusInfo={{ videos }} detalhesClips={DETALHES}
+  return <GaleriaCortes porVideo={porVideo} statusInfo={{ videos }} detalhesClips={DETALHES}
     ordenarPorNota={ordenarPorNota} setOrdenarPorNota={setOrdenarPorNota} selecionados={selecionados}
     toggleCheckbox={url => setSelecionados(s => ({ ...s, [url]: !s[url] }))}
     marcarVarios={urls => setSelecionados(s => ({ ...s, ...Object.fromEntries(urls.map(u => [u, true])) }))}
@@ -94,6 +95,34 @@ function Galeria({ acoes = {}, videos = CORTES }) {
 const cartoes = () => screen.getAllByRole('checkbox').map(caixa => caixa.closest('.group'));
 const titulos = () => cartoes().map(cartao => within(cartao).getByText(/^Corte #\d+$/).textContent);
 const contador = () => screen.getByText(/^\d+ de \d+ selecionados$/).textContent;
+
+describe('Galeria separada por vídeo', () => {
+  const TWITCH = 'https://www.twitch.tv/videos/123';
+  const grupos = separarPorVideo(CORTES, { [CORTES[1]]: TWITCH, [CORTES[2]]: 'C:\\lives\\noite.mp4', [CORTES[3]]: TWITCH });
+
+  it('junta os cortes de cada vídeo; os sem origem vão por último', () => {
+    expect(grupos).toEqual([{ origem: TWITCH, videos: [CORTES[1], CORTES[3]] },
+      { origem: 'C:\\lives\\noite.mp4', videos: [CORTES[2]] }, { origem: '', videos: [CORTES[0]] }]);
+    expect(nomeCurto(TWITCH)).toBe('123');
+    expect(nomeCurto('https://www.youtube.com/watch?v=abc')).toBe('abc');
+    expect(nomeCurto('https://youtu.be/xyz?t=3')).toBe('xyz');
+  });
+
+  it('um botão por vídeo, com a quantidade; com um vídeo só, a linha não aparece', () => {
+    const escolher = vi.fn();
+    renderizar(<Galeria porVideo={{ grupos, escolhido: TWITCH, escolher }} />);
+    const linha = within(screen.getByRole('group', { name: 'Cortes de qual vídeo' }));
+    expect(linha.getAllByRole('button').map(b => b.textContent)).toEqual(['Todos4', '1232', 'noite.mp41', 'Sem origem registrada1']);
+    expect(linha.getByRole('button', { pressed: true }).title).toBe('twitch.tv/videos/123');
+    fireEvent.click(linha.getByRole('button', { name: /noite/ }));
+    expect(escolher).toHaveBeenLastCalledWith('C:\\lives\\noite.mp4');
+    fireEvent.click(linha.getByRole('button', { name: /Todos/ }));
+    expect(escolher).toHaveBeenLastCalledWith(null);
+    cleanup();
+    renderizar(<Galeria porVideo={{ grupos: grupos.slice(0, 1), escolhido: null, escolher }} />);
+    expect(screen.queryByRole('group', { name: 'Cortes de qual vídeo' })).toBeNull();
+  });
+});
 
 describe('Pipeline: galeria de cortes', () => {
   it('sem cortes, explica o que fazer', () => {

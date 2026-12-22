@@ -124,6 +124,24 @@ class OrdemTests(Base):
         with self.assertRaises(ErroFila):
             self.fila.remover(a)
 
+    def test_a_fila_nova_nao_conta_a_que_ja_terminou(self):
+        a, b = self.por('a.mp4', 'b.mp4')
+        self.rodar()
+        c, d = self.por('c.mp4', 'd.mp4')
+
+        def anteriores():
+            return [i['id'] for i in self.nova().status()['itens'] if i.get('anterior')]   # fica salvo
+        self.assertEqual(anteriores(), [a, b])
+        self.assertEqual(self.fila.status()['total'], 2)
+        # De uma fila anterior, "rodar de novo" entra no fim da atual.
+        self.fila.repetir(a)
+        self.assertEqual((anteriores(), [i['id'] for i in self.fila.status()['itens']]), ([b], [b, c, d, a]))
+        # Pausar e continuar é a mesma fila.
+        self.respostas['c.mp4'] = lambda _: self.fila.pausar() or OK
+        self.rodar()
+        status = self.fila.status()
+        self.assertEqual((anteriores(), status['posicao'], status['total']), ([b], 1, 3))
+
     def test_editar_no_mesmo_lugar_e_terminado_volta_a_esperar(self):
         self.respostas['b.mp4'] = falha(r.OUTRO)
         self.por('a.mp4', 'b.mp4', 'c.mp4')

@@ -99,9 +99,11 @@ class ExecucaoTests(unittest.TestCase):
     def rodar(self, cortes=2, falhar_no=None, cancelar_no=None, erro=None, **opcoes):
         """Roda o pipeline com a preparação e a renderização simuladas; devolve o resultado e as configs usadas."""
         configs = []
+        self.origens = []
 
-        def renderizar(idx, corte, *, config_estudio, **_):
+        def renderizar(idx, corte, *, config_estudio, video_origem, **_):
             configs.append(config_estudio)
+            self.origens.append(Path(video_origem).name)
             if cancelar_no == idx:
                 solicitar_cancelamento()
                 raise pipeline.PipelineCancelado()
@@ -129,6 +131,7 @@ class ExecucaoTests(unittest.TestCase):
         resultado, configs = self.rodar()
         self.assertEqual(resultado, r.Resultado(r.CONCLUIDO, ['corte_1.mp4', 'corte_2.mp4']))
         self.assertEqual(configs, [{'salvo': True}] * 2)
+        self.assertEqual(self.origens, ['video.mp4'] * 2)   # cada corte sabe de que vídeo veio
 
     def test_nenhum_momento_bom_e_concluido_sem_cortes(self):
         resultado, _ = self.rodar(cortes=0)

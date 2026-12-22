@@ -12,6 +12,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Cada vídeo do seu jeito:** modo, quantidade de cortes e enquadramento são guardados com cada um. A **Marca do Canal** é uma só para a fila toda.
 - **Um problema não para a noite:** se um vídeo falhar, a fila segue para o próximo. Ela só para quando o problema vale para todos, como disco cheio ou IA fora do ar, e diz o motivo.
 - **Sempre à vista:** o **Monitoramento** mostra uma linha por vídeo, com a barra de progresso. A lista fica salva: se o app fechar ou o PC desligar, é só abrir e continuar.
+- **Galeria por vídeo:** com cortes de mais de um vídeo, a **Galeria** ganha um botão para cada um. Selecionar, exportar e excluir valem só para o vídeo escolhido. Cortes feitos antes desta versão ficam em **Sem origem registrada**.
 
 **Enviar para o CapCut (experimental)**
 

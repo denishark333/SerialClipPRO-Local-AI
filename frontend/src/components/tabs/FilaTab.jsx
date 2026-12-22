@@ -23,7 +23,7 @@ const link = 'shrink-0 rounded-md text-xs font-semibold text-cyan-300 underline-
  * lista que está sendo ajustado). ``padrao``: as escolhas atuais do Pipeline, de onde cada campo parte.
  * ``rascunhos`` fica no App: trocar de aba não perde os vídeos digitados.
  */
-export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusInfo, carregando, estadoOllama = null, irPara }) {
+export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusInfo, carregando, estadoOllama = null, irPara, verCortes }) {
   const { t } = useI18n();
   const { notify } = useDialog();
   const { campos, edicao } = rascunhos;
@@ -207,7 +207,7 @@ export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusIn
           <p className="mt-1 text-xs leading-relaxed">{t(`fila.motivos.${pausa.motivo}`)}</p>
           {pausa.mensagem && <p className="mt-1 text-xs leading-relaxed text-amber-200/80">{pausa.mensagem}</p>}
         </div>}
-        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} fila={fila} />
+        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} fila={fila} verCortes={verCortes} />
         <div className="rounded-2xl border border-linha-fraca bg-barra p-4 shadow-xl">
           <h2 className="text-sm font-bold text-slate-200">{t('fila.marca.titulo')}</h2>
           <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('fila.marca.texto')}{' '}
@@ -229,8 +229,7 @@ export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusIn
       </div>
 
       {/* 4. A FILA, no lugar da Galeria */}
-      <ListaFila estado={fila} statusInfo={statusInfo} resumoDoItem={resumoDoItem} ajustando={edicao?.id} fazer={fazer} ajustar={ajustar}
-        verGaleria={() => irPara('pipeline')} />
+      <ListaFila estado={fila} statusInfo={statusInfo} resumoDoItem={resumoDoItem} ajustando={edicao?.id} fazer={fazer} ajustar={ajustar} verCortes={verCortes} />
     </div>
   );
 }

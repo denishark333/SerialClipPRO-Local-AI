@@ -59,6 +59,15 @@ export function pedidoDoCampo(campo, padrao) {
   } };
 }
 
+const PENDENTES = ['aguardando', 'processando'];
+/** Os vídeos da fila atual, com o número de cada um; os de uma fila que já tinha terminado não contam. */
+export const filaAtual = ({ itens }) => itens.filter(({ anterior }) => !anterior).map((item, i) => ({ item, numero: i + 1 }));
+export const estaPendente = ({ estado }) => PENDENTES.includes(estado);
+
+/** Todos os vídeos da lista já rodaram, com cortes ou com problema. */
+export const filaTerminou = ({ rodando, itens }) => !rodando && itens.length > 0
+  && !itens.some(estaPendente);
+
 /** Nome curto de um vídeo: o arquivo sem a pasta, ou o link sem "https://www.". */
 export function nomeDoVideo(entrada) {
   if (plataformaDoLink(entrada) || /^https?:/i.test(entrada)) return entrada.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '');

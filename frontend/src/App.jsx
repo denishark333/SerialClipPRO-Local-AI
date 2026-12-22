@@ -13,6 +13,7 @@ import { useEstadoOllama } from './useEstadoOllama';
 import { PipelineTab } from './components/tabs/PipelineTab';
 import { FilaTab } from './components/tabs/FilaTab';
 import { campoAtual, rascunhosIniciais, useFila } from './fila';
+import { separarPorVideo } from './galeria';
 import { tomDaPagina } from './components/pipeline/coresModo';
 import { StepsTab } from './components/tabs/StepsTab';
 import { SocialTab } from './components/tabs/SocialTab';
@@ -133,6 +134,23 @@ function App() {
   const [excluindo, setExcluindo] = useState(false);
   const exclusaoRef = useRef(false);
   const [selecionados, setSelecionados] = useState({});
+  // Galeria por vídeo. ``videoEscolhido``: a origem ('' = sem origem guardada) ou null para todos. Um vídeo
+  // que ficou sem cortes, ou o único que resta, volta a mostrar todos.
+  const [origens, setOrigens] = useState({});
+  const [videoEscolhido, setVideoEscolhido] = useState(null);
+  const [mostrarGaleria, setMostrarGaleria] = useState(false);
+  const gruposDaGaleria = separarPorVideo(statusInfo.videos, origens);
+  const grupoEscolhido = gruposDaGaleria.length > 1 ? gruposDaGaleria.find(({ origem }) => origem === videoEscolhido) : undefined;
+  // Marcar todos, exportar e excluir valem só para o que está à vista.
+  const cortesDaGaleria = grupoEscolhido?.videos ?? statusInfo.videos;
+  const marcadosDaGaleria = cortesDaGaleria.filter(url => selecionados[url]);
+  /** Leva à Galeria: com os cortes de um vídeo da fila, ou com todos. */
+  const verCortes = item => {
+    const url = item?.cortes.map(nome => `/videos/${nome}`).find(corte => origens[corte]);
+    setVideoEscolhido(item ? origens[url] ?? item.entrada : null);
+    setMostrarGaleria(true);
+    setAbaAtiva('pipeline');
+  };
 
   // 📂 Função para buscar os clipes físicos salvos na pasta (com sincronização instantânea em tempo real)
   const carregarClipsSalvos = async () => {
@@ -142,6 +160,7 @@ function App() {
       
       const listaClips = data.clips || [];
       setDetalhesClips(Object.fromEntries(listaClips.map(c => [`/videos/${c.nome}`, c.curadoria])));
+      setOrigens(Object.fromEntries(listaClips.map(c => [`/videos/${c.nome}`, c.origem || ''])));
       const pathsClips = listaClips.map(c => {
         const nomeArquivo = typeof c === 'string' ? c : (c.nome || c.filename);
         if (nomeArquivo.startsWith('/videos/')) return nomeArquivo;
@@ -243,13 +262,13 @@ function App() {
   };
 
   const selecionarTodos = () => {
-    setSelecionados(Object.fromEntries(statusInfo.videos.map(url => [url, true])));
+    marcarVarios(cortesDaGaleria);
   };
 
-  const limparSelecao = () => setSelecionados({});
+  const limparSelecao = () => setSelecionados(prev => ({ ...prev, ...Object.fromEntries(cortesDaGaleria.map(url => [url, false])) }));
 
   const exportarSelecionados = async () => {
-    const listaParaExportar = Object.keys(selecionados).filter(k => selecionados[k] === true);
+    const listaParaExportar = marcadosDaGaleria;
     if (listaParaExportar.length === 0) {
       notify(t('app.semSelecaoExportar'));
       return;
@@ -273,7 +292,7 @@ function App() {
 
   // 🗑️ Exclui os cortes selecionados com proteção client-side para libertação de streams
   const deletarSelecionados = () => {
-    const videos = statusInfo.videos.filter(url => selecionados[url]);
+    const videos = marcadosDaGaleria;
     setDialog(videos.length ? {
       title: t('app.excluirTitulo'),
       message: t('app.excluirPergunta', { total: videos.length }),
@@ -335,11 +354,13 @@ function App() {
           selecionarTodos={selecionarTodos} limparSelecao={limparSelecao}
           exportarSelecionados={exportarSelecionados}
           deletarSelecionados={deletarSelecionados}
-          fila={fila} abrirFila={() => setAbaAtiva('fila')}
+          fila={fila} abrirFila={() => setAbaAtiva('fila')} verCortes={verCortes}
+          porVideo={{ grupos: gruposDaGaleria, escolhido: grupoEscolhido?.origem ?? null, escolher: setVideoEscolhido, cortes: cortesDaGaleria }}
+          mostrarGaleria={mostrarGaleria} aoMostrarGaleria={() => setMostrarGaleria(false)}
         />
       )}
       {abaAtiva === 'fila' && <FilaTab rascunhos={rascunhos} setRascunhos={setRascunhos} padrao={escolhasPadrao}
-        fila={fila} pedir={pedirFila} statusInfo={statusInfo} carregando={carregando} estadoOllama={estadoOllama} irPara={setAbaAtiva} />}
+        fila={fila} pedir={pedirFila} statusInfo={statusInfo} carregando={carregando} estadoOllama={estadoOllama} irPara={setAbaAtiva} verCortes={verCortes} />}
       {abaAtiva === 'passos' && <StepsTab statusInfo={statusInfo} estadoOllama={estadoOllama} />}
       {abaAtiva === 'social' && <SocialTab />}
       {abaAtiva === 'marca' && <BrandTab />}
@@ -361,7 +382,8 @@ function App() {
       <div className="flex min-h-0 flex-1">
         <BarraLateral abaAtiva={abaAtiva} setAbaAtiva={id => { setCorteParaAbrir(null); setAbaAtiva(id); }} limparCache={limparCache} descartavel={descartavel} disco={disco} fila={fila} />
         {/* No Pipeline e na Fila, o tom da página acompanha a cor do modo escolhido no carrossel. */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5"
+        {/* relative: os textos só para leitores de tela (absolute) contam na rolagem da página, não na da janela. */}
+        <main className="relative flex min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5"
           style={modoDaPagina ? { backgroundImage: tomDaPagina(modoDaPagina) } : undefined}>
           {/* Toda página abre com o mesmo título (TituloCompacto). O Pipeline não tem um
               próprio; as outras abas o desenham elas mesmas, com o Como Funciona de cada uma. */}
