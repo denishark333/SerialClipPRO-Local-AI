@@ -159,12 +159,14 @@ def eventos(texto, inicio, fim, *, estilo, fonte_ass, arquivo, tamanho, rgb, alt
         if estilo == 'adesivo':
             # Duas camadas, como um adesivo recortado: por baixo o contorno branco grosso com sombra;
             # por cima a letra na cor escolhida, com um contorno escuro fino que separa as letras.
-            cor = cor_ass('111111' if rgb.upper() == 'FFFFFF' else rgb)
+            # A letra preta (a cor branca, que sumiria no contorno) vai sem ele: escuro no escuro, as letras grudariam.
+            preta = rgb.upper() == 'FFFFFF'
+            cor = cor_ass('111111' if preta else rgb)
             posicao = f'{{\\an5\\pos(192,{_num(y)}){base}'
             resultado.append(f'Dialogue: 1,{a},{b},Default,,0,0,0,,{posicao}\\1c&HFFFFFF&\\3c&HFFFFFF&'
                              f'\\bord{_num(tamanho * .24)}\\4c&H000000&\\4a&H70&\\shad{_num(tamanho * .14)}}}{linha}\n')
             resultado.append(f'Dialogue: 2,{a},{b},Default,,0,0,0,,{posicao}\\1c{cor}\\3c&H1A1A1A&'
-                             f'\\bord{_num(tamanho * .07)}\\shad0}}{linha}\n')
+                             f'\\bord{0 if preta else _num(tamanho * .07)}\\shad0}}{linha}\n')
             continue
         if estilo == 'caixa':
             caixa_w, caixa_h = (largura + 2 * folga) * ASPECTO, tamanho * 1.28

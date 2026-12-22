@@ -70,6 +70,9 @@ class EstilosTests(TestCase):
         self.assertEqual(len(eventos), 2)
         self.assertIn('\\3c&HFFFFFF&', eventos[0])
         self.assertIn('\\1c&H00FFFF&', eventos[1])
+        self.assertNotIn('\\bord0', eventos[1])
+        # A letra preta (cor branca) vai sem o contorno escuro: com ele, as letras grudavam.
+        self.assertIn('\\bord0\\shad0}', self.linhas('adesivo', cor_titulo='branco').splitlines()[1])
 
     def test_titulo_longo_quebra_e_nenhuma_linha_passa_da_tela(self):
         texto = 'Que jogada incrível na arena de hoje com todo mundo'
