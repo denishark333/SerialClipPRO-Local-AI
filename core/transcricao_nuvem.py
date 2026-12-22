@@ -10,7 +10,8 @@ O que muda em relação ao PC fica todo aqui:
 - cada pedaço respondido fica guardado: repetir um vídeo, ou continuar depois de uma falha, nunca envia (nem
   cobra) o mesmo áudio duas vezes;
 - o serviço devolve as palavras sem pontuação, e a frase com ela: as duas são casadas, porque o corte e a legenda
-  dependem do ponto final.
+  dependem do ponto final;
+- numa parte das palavras, os tempos do serviço se cruzam: cada uma passa a começar onde a anterior termina.
 """
 import hashlib
 import json
@@ -45,6 +46,8 @@ SERVICOS = {
 CONFIG_PATH = DATA_DIR / 'config_transcricao.json'
 #: Muda quando o que é guardado de cada resposta muda.
 VERSAO = 1
+#: Muda quando muda o que o app faz com a resposta: o que foi guardado depois dela é refeito, sem enviar o áudio de novo.
+TRATAMENTO = 2
 
 TAXA = 16000
 #: Maior pedaço de fala (s) num pedido. Em FLAC, 10 minutos ficam sempre abaixo dos 25 MB que a Groq aceita.
@@ -60,6 +63,8 @@ ESPERAS = (5, 20, 60)
 ESPERA_MAXIMA = 3600
 #: O mesmo critério do faster-whisper para jogar fora uma frase inventada num trecho sem fala.
 SEM_FALA, CONFIANCA_BAIXA = 0.6, -1.0
+#: O menor tempo (s) que uma palavra guarda ao desfazer um cruzamento.
+PALAVRA_MINIMA = 0.1
 #: Até onde (letras) procurar uma palavra que saiu do passo da frase.
 PROCURA = 200
 
@@ -257,6 +262,30 @@ def _limpar(resposta):
     return {'segmentos': segmentos, 'palavras': limpas}
 
 
+def _em_ordem(palavras):
+    """As palavras sem cruzamento, como o faster-whisper entrega: a legenda e os limites dos cortes contam com isso.
+
+    O serviço às vezes estica o fim da última palavra de uma frase por cima da seguinte, ou adianta o começo de uma.
+    Nos dois casos, a palavra que sobra com tempo dos dois lados diz onde fica a divisa; sem isso, fica no meio.
+    """
+    ordenadas = []
+    for palavra in palavras:
+        palavra = dict(palavra)
+        anterior = ordenadas[-1] if ordenadas else None
+        if anterior and palavra['start'] < anterior['end']:
+            fim = max(anterior['end'], palavra['end'])
+            if palavra['end'] - anterior['end'] >= PALAVRA_MINIMA:
+                divisa = anterior['end']
+            elif palavra['start'] - anterior['start'] >= PALAVRA_MINIMA:
+                divisa, fim = palavra['start'], palavra['end']
+            else:
+                divisa = (anterior['start'] + fim) / 2
+            anterior['end'] = palavra['start'] = divisa
+            palavra['end'] = max(divisa, fim)
+        ordenadas.append(palavra)
+    return ordenadas
+
+
 def _letras(texto):
     """[(posição, letra minúscula)] das letras e dos números: o que a frase e a palavra solta têm em comum."""
     return [(i, c.lower()[:1]) for i, c in enumerate(texto) if c.isalnum()]
@@ -328,7 +357,7 @@ class ModeloNuvem:
         for falas in _agrupar(self._aguardar(lambda: _falas(amostras))):
             trecho = np.concatenate([amostras[f['start']:f['end']] for f in falas])
             resposta = self._pedaco(arquivo, trecho, idioma, vocabulario)
-            yield from _no_tempo_original(_casar(resposta['segmentos'], resposta['palavras']), falas)
+            yield from _no_tempo_original(_casar(resposta['segmentos'], _em_ordem(resposta['palavras'])), falas)
 
     def _aguardar(self, funcao, ao_cancelar=None):
         return aguardar(funcao, self._execucao, ao_cancelar) if self._execucao else funcao()

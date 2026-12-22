@@ -7,7 +7,7 @@ import wave
 from core.textos import tr
 
 from core import transcription
-from core.whisper import carregar_modelo, dispositivo, identificador
+from core.whisper import carregar_modelo, dispositivo, para_cache
 from core.idiomas import para_whisper
 from core.audio import detectar_segmentos_narrativos, medir_duracao
 from core.config import atualizar_estado, formatar_tempo
@@ -196,7 +196,7 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
         if entrada is not None:
             cache = transcription.CACHE_DIR / 'amostras' / (transcription.chave(
                 'amostra_hibrido', 1, transcription.identidade_entrada(entrada), round(janela['inicio'], 3),
-                round(janela['fim'], 3), identificador(), idioma, termos) + '.json')
+                round(janela['fim'], 3), para_cache(), idioma, termos) + '.json')
         dados = transcription.ler_json(cache) if cache else None
         # Duração zero é uma leitura que falhou calada, não um trecho sem fala: não vale como cache.
         if dados and dados.get('versao') == 1 and isinstance(dados.get('segmentos'), list) and dados.get('duracao'):

@@ -104,6 +104,22 @@ class RespostaTests(NuvemTests):
         self.assertEqual([(f.start, f.end) for f in frases], [(0, .9), (21, 21.9)])
         self.assertEqual(len(enviados), 1)
 
+    def test_tempos_cruzados_do_servico_ficam_em_ordem(self):
+        # Casos de uma resposta de verdade da Groq (só os tempos; as palavras são outras).
+        casos = {
+            'começo adiantado': (((0, .26), (.26, .7), (.22, .96), (.96, 1.6)), ((0, .26), (.26, .7), (.7, .96), (.96, 1.6))),
+            'fim esticado': (((26.62, 26.8), (26.8, 27.88), (27.48, 27.66), (27.66, 27.74)),
+                             ((26.62, 26.8), (26.8, 27.48), (27.48, 27.66), (27.66, 27.74))),
+            'uma dentro da outra': (((13.8, 14.16), (13.78, 14.1)), ((13.8, 13.98), (13.98, 14.16))),
+            'em ordem, com pausa': (((0, .5), (.5, .9), (2, 2.4)), ((0, .5), (.5, .9), (2, 2.4))),
+        }
+        for nome, (veio, espera) in casos.items():
+            with self.subTest(nome):
+                entrada = palavras(*(('oi', a, b) for a, b in veio))
+                saida = nuvem._em_ordem(entrada)
+                self.assertEqual([(round(p['start'], 3), round(p['end'], 3)) for p in saida], list(espera))
+                self.assertEqual(entrada, palavras(*(('oi', a, b) for a, b in veio)))   # a resposta guardada não muda
+
     def test_audio_sem_fala_nao_e_enviado(self):
         def responder(_):
             raise AssertionError('nada para enviar')
@@ -174,6 +190,15 @@ class CacheTests(NuvemTests):
         self.transcrever(self.modelo(responder), language='en')
         self.transcrever(self.modelo(responder), hotwords='stun')
         self.assertEqual(len(pedidos), 4)
+
+    def test_mudar_o_tratamento_refaz_o_guardado_sem_enviar_de_novo(self):
+        self.usar()
+        antes = transcription.chave_transcricao('vod', '')
+        self.assertEqual((whisper.identificador(), whisper.para_cache()), (f'groq:{TURBO}', f'groq:{TURBO}#{nuvem.TRATAMENTO}'))
+        with patch.object(nuvem, 'TRATAMENTO', nuvem.TRATAMENTO + 1):
+            self.assertNotEqual(transcription.chave_transcricao('vod', ''), antes)
+        nuvem.salvar(nuvem.ConfigTranscricao())
+        self.assertEqual(whisper.para_cache(), whisper.MODELO)
 
     def test_os_caches_do_pc_continuam_valendo_e_nao_se_misturam_com_os_da_nuvem(self):
         no_pc = transcription.chave_transcricao('https://twitch.tv/videos/1', 'stun')

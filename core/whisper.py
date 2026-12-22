@@ -38,9 +38,16 @@ def dispositivo():
 
 
 def identificador():
-    """Quem transcreve, para a chave dos caches: o mesmo áudio em outro modelo é outra transcrição."""
+    """Quem transcreve: o mesmo áudio em outro modelo é outra transcrição."""
     from core import transcricao_nuvem
     return transcricao_nuvem.identificador() or MODELO
+
+
+def para_cache():
+    """``identificador`` na chave do que é guardado depois de transcrever. Na nuvem leva a versão do tratamento."""
+    from core import transcricao_nuvem
+    nuvem = transcricao_nuvem.identificador()
+    return f'{nuvem}#{transcricao_nuvem.TRATAMENTO}' if nuvem else MODELO
 
 
 def carregar_modelo(execucao=None):

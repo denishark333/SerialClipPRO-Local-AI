@@ -10,7 +10,7 @@ import time
 import uuid
 import wave
 
-from core.whisper import carregar_modelo, dispositivo, identificador
+from core.whisper import carregar_modelo, dispositivo, identificador, para_cache
 from core.idiomas import para_whisper
 from core.config import DATA_DIR, atualizar_estado
 from core.execution import executar_vigiado
@@ -53,7 +53,7 @@ def ler_json(caminho):
 def chave_transcricao(entrada, termos, idioma="pt"):
     # "cpu"/"int8" é o rótulo histórico desta configuração; mantido para não
     # invalidar caches existentes. O texto não depende do dispositivo usado.
-    return chave(VERSAO, identidade_entrada(entrada), identificador(), "cpu", "int8", idioma, termos)
+    return chave(VERSAO, identidade_entrada(entrada), para_cache(), "cpu", "int8", idioma, termos)
 
 
 TENTATIVAS_TROCA = (0.05, 0.1, 0.2, 0.4, 0.8, 1.5)
