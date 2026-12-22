@@ -4,7 +4,7 @@ import { apiFetch, API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { BrandRange } from './BrandRange';
-import { CORES_LEGENDA, FONTES_LEGENDA as FONTES, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
+import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA as FONTES, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
 import { ConteudoTitulo } from './TituloNoVideo';
 import { ESTILOS_TITULO } from '../../tituloEstilos';
 import { ZONAS_PLATAFORMAS, centroDaLegenda, conflitoDaLegenda } from '../../zonasPlataformas';
@@ -233,7 +233,8 @@ export function BrandTab() {
                   onClick={() => salvarLegenda({ estilo_titulo: id })}
                   className={`min-w-0 flex flex-col items-stretch gap-1 rounded-lg border p-1 transition focus-visible:outline focus-visible:outline-cyan-300 ${marcado
                     ? 'border-cyan-400 bg-cyan-950/30' : 'border-contorno-roxo/60 bg-realce hover:border-purple-500'}`}>
-                  <span aria-hidden="true" className="sempre-escuro flex h-9 items-center justify-center overflow-hidden rounded-md bg-slate-800 text-center text-[11px] leading-tight">
+                  <span aria-hidden="true" className="sempre-escuro flex h-9 items-center justify-center overflow-hidden rounded-md bg-slate-800 text-center leading-none"
+                    style={{ fontSize: `${(11 / fonteTitulo.ajuste).toFixed(2)}px` }}>
                     <ConteudoTitulo aparencia={{ ...config, estilo_titulo: id }} texto={t('marca.miniaturaTitulo')} fonte={fonteTitulo} />
                   </span>
                   <span className={`truncate text-[10px] font-semibold ${marcado ? 'text-cyan-200' : 'text-slate-400'}`}>{t(`marca.estilosTitulo.${id}`)}</span>
@@ -303,15 +304,15 @@ export function BrandTab() {
           {mostrarLegenda && <span role="slider" tabIndex={0} aria-label={t('marca.alturaLegenda')}
             aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(centroDaLegenda(config))} aria-valuetext={`${Math.round(centroDaLegenda(config))}%`}
             title={t('marca.arrastarLegenda')} onPointerDown={arrastarLegenda} onKeyDown={alturaPeloTeclado} onKeyUp={salvarAlturaDoTeclado}
-            className={`absolute z-10 text-center leading-snug select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoLegenda ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
-            style={{ ...estiloExemplo(fonteAtual), fontSize: `${14.8148 * tamanhoLegenda / 100}cqw`, left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoExemplo }}>
+            className={`absolute z-10 text-center select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoLegenda ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
+            style={{ ...estiloExemplo(fonteAtual), fontFamily: `'${fonteAtual.corte}', sans-serif`, ...CONTORNO_NO_CORTE, ...letraNoCorte(tamanhoLegenda), left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoExemplo }}>
             <ExemploLegenda id={config.estilo_legenda} t={t} />
           </span>}
           {mostrarTitulo && <span role="slider" tabIndex={0} aria-label={t('marca.alturaTitulo')}
             aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(config.altura_titulo ?? 22)} aria-valuetext={`${Math.round(config.altura_titulo ?? 22)}%`}
             title={t('marca.arrastarTitulo')} onPointerDown={arrastarTitulo} onKeyDown={tituloPeloTeclado} onKeyUp={salvarTituloDoTeclado}
-            className={`absolute z-10 text-center leading-snug select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoTitulo ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
-            style={{ fontFamily: `'${fonteTitulo.familia}', sans-serif`, fontSize: `${14.8148 * tamanhoTitulo / 100}cqw`,
+            className={`absolute z-10 text-center select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoTitulo ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
+            style={{ fontFamily: `'${fonteTitulo.corte}', sans-serif`, ...letraNoCorte(tamanhoTitulo),
               left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${config.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>
             <ConteudoTitulo aparencia={config} texto={t('marca.exemploTitulo')} fonte={fonteTitulo} margemTela={margemLateralPct(100)} />
           </span>}

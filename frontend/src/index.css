@@ -104,6 +104,94 @@
   font-display: swap;
 }
 
+/* As mesmas fontes na medida do vídeo, para as prévias do corte: o FFmpeg (libass) dá o tamanho da letra
+   pela altura Windows da fonte, e o CSS, pelo em. Com o ajuste, 1em aqui vale o tamanho usado no render
+   (core/titulo.metricas); tests/test_titulo.py confere os números com os arquivos das fontes. */
+@font-face {
+  font-family: 'Corte Bangers';
+  src: url('../../assets/fonts/Bangers/Bangers-Regular.ttf') format('truetype');
+  size-adjust: 56.915%;
+  ascent-override: 140.100%;
+  descent-override: 35.600%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Anton';
+  src: url('../../assets/fonts/Anton/Anton-Regular.ttf') format('truetype');
+  size-adjust: 57.69%;
+  ascent-override: 140.430%;
+  descent-override: 32.910%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Oswald';
+  src: url('../../assets/fonts/Oswald/Oswald-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  size-adjust: 58.754%;
+  ascent-override: 132.500%;
+  descent-override: 37.700%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Space Grotesk';
+  src: url('../../assets/fonts/SpaceGrotesk/SpaceGrotesk-Bold.ttf') format('truetype');
+  font-weight: 700;
+  size-adjust: 69.348%;
+  ascent-override: 115.000%;
+  descent-override: 29.200%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Orbitron';
+  src: url('../../assets/fonts/Orbitron/Orbitron-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  size-adjust: 79.745%;
+  ascent-override: 101.100%;
+  descent-override: 24.300%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Audiowide';
+  src: url('../../assets/fonts/Audiowide/Audiowide-Regular.ttf') format('truetype');
+  size-adjust: 78.437%;
+  ascent-override: 98.975%;
+  descent-override: 28.516%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Freckle Face';
+  src: url('../../assets/fonts/FreckleFace/FreckleFace-Regular.ttf') format('truetype');
+  size-adjust: 81.367%;
+  ascent-override: 95.020%;
+  descent-override: 27.881%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Permanent Marker';
+  src: url('../../assets/fonts/PermanentMarker/PermanentMarker-Regular.ttf') format('truetype');
+  size-adjust: 70.089%;
+  ascent-override: 110.938%;
+  descent-override: 31.738%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Schoolbell';
+  src: url('../../assets/fonts/Schoolbell/Schoolbell-Regular.ttf') format('truetype');
+  size-adjust: 73.039%;
+  ascent-override: 99.512%;
+  descent-override: 37.402%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+
 body {
   margin: 0;
   background-color: var(--color-pagina); /* Fundo escuro padrão do slate-950 */

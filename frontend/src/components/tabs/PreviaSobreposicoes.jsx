@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { API_BASE_URL, apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { DIGITACAO_MAXIMA, RAIO_CIRCULO, SOBREPOSICAO } from '../../efeitosCorte';
-import { FONTES_LEGENDA, margemLateralPct } from '../../legendas';
+import { FONTES_LEGENDA, letraNoCorte, margemLateralPct } from '../../legendas';
 import { ALTURA, FORMAS_CONTINUA, LEMBRAR_AUDIO, audioLembrado, LARGURA, PONTA_CONTINUA, caminhoDoCirculo, direcaoDaSeta, formaDaSeta } from '../../sobreposicoes';
 import { aparenciaNoTemplate } from '../../templatesVertical';
 import { MontagemCorte } from '../studio/MontagemCorte';
@@ -16,19 +16,22 @@ function TituloTemporario({ efeito, agora, aparencia }) {
   const texto = String(efeito.texto || '').trim();
   if (!texto) return null;
   let mostrado = texto;
+  let digitadas = null;
   let estilo = {};
   if (efeito.entrada === 'digitando') {
     const duracao = Math.min(DIGITACAO_MAXIMA, (efeito.fim - efeito.inicio) * 0.6);
-    mostrado = texto.slice(0, Math.max(1, Math.ceil(Math.min(1, passado / duracao) * texto.length)));
+    digitadas = Math.max(1, Math.ceil(Math.min(1, passado / duracao) * texto.length));
+    // Na faixa rasgada o papel entra inteiro, como no vídeo, e só as letras aparecem aos poucos.
+    if (aparencia?.estilo_titulo !== 'faixa') mostrado = texto.slice(0, digitadas);
   } else if (efeito.entrada === 'descendo') {
     const progresso = Math.min(1, passado / 0.45);
     estilo = { translate: `0 ${-(1 - progresso) * 700}%`, opacity: Math.min(1, passado / 0.35) };
   }
   const glitch = efeito.entrada === 'glitch' && passado < 0.75;
-  return <span data-testid="previa-texto" className={`pointer-events-none absolute text-center leading-snug ${glitch ? 'previa-glitch' : ''}`}
-    style={{ fontFamily: `'${fonteTitulo.familia}', sans-serif`, fontSize: `${14.8148 * (aparencia?.tamanho_titulo || 100) / 100}cqw`, left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`,
+  return <span data-testid="previa-texto" className={`pointer-events-none absolute text-center ${glitch ? 'previa-glitch' : ''}`}
+    style={{ fontFamily: `'${fonteTitulo.corte}', sans-serif`, ...letraNoCorte(aparencia?.tamanho_titulo), left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`,
       top: `${aparencia?.altura_titulo ?? 22}%`, transform: 'translateY(-50%)', ...estilo }}>
-    <ConteudoTitulo aparencia={aparencia} texto={mostrado} fonte={fonteTitulo} margemTela={margemLateralPct(100)} />
+    <ConteudoTitulo aparencia={aparencia} texto={mostrado} digitadas={digitadas} fonte={fonteTitulo} margemTela={margemLateralPct(100)} />
   </span>;
 }
 

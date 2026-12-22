@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { MontagemCorte } from '../studio/MontagemCorte';
-import { CORES_LEGENDA, FONTES_LEGENDA, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
+import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
 import { centroDaLegenda } from '../../zonasPlataformas';
 import { ConteudoTitulo } from './TituloNoVideo';
 import { aparenciaNoTemplate } from '../../templatesVertical';
@@ -24,18 +24,17 @@ function TextosNoCorte({ aparencia, titulo, destaque, legenda, fantasma, arrasta
   const fonte = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_legenda) || FONTES_LEGENDA[0];
   // O título pode ter fonte própria; "igual" (o padrão) fica com a da legenda.
   const fonteTitulo = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_titulo) || fonte;
-  const texto = cor => ({ fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso, color: cor,
-    WebkitTextStroke: '0.65px #000', paintOrder: 'stroke fill', textShadow: '1px 2px 0 #000' });
+  const texto = cor => ({ fontFamily: `'${fonte.corte}', sans-serif`, fontWeight: fonte.peso, color: cor, ...CONTORNO_NO_CORTE });
   const tamanhoLegenda = aparencia?.tamanho_legenda || 100;
   const margemLegenda = margemLateralPct(tamanhoLegenda);
   const frase = legenda || (arrastar && fantasma);
   return <>
     {aparencia?.mostrar_legenda !== false && frase && <span data-testid="legenda-na-previa" {...arrastar}
-      className={`absolute text-center leading-snug ${legenda ? '' : 'opacity-50'} ${arrastar ? arrastar.className : 'pointer-events-none'}`}
-      style={{ ...texto(CORES_LEGENDA[aparencia?.cor_legenda] || CORES_LEGENDA.amarelo), fontSize: `${14.8148 * tamanhoLegenda / 100}cqw`,
+      className={`absolute text-center ${legenda ? '' : 'opacity-50'} ${arrastar ? arrastar.className : 'pointer-events-none'}`}
+      style={{ ...texto(CORES_LEGENDA[aparencia?.cor_legenda] || CORES_LEGENDA.amarelo), ...letraNoCorte(tamanhoLegenda),
         left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoLegendaCss(aparencia) }}>{frase}</span>}
-    {aparencia?.mostrar_titulo && titulo?.trim() && <span data-testid="titulo-na-previa" className="pointer-events-none absolute text-center leading-snug"
-      style={{ fontFamily: `'${fonteTitulo.familia}', sans-serif`, fontSize: `${14.8148 * (aparencia.tamanho_titulo || 100) / 100}cqw`,
+    {aparencia?.mostrar_titulo && titulo?.trim() && <span data-testid="titulo-na-previa" className="pointer-events-none absolute text-center"
+      style={{ fontFamily: `'${fonteTitulo.corte}', sans-serif`, ...letraNoCorte(aparencia.tamanho_titulo),
         left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${aparencia.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>
       <ConteudoTitulo aparencia={aparencia} texto={titulo.trim()} fonte={fonteTitulo} destaque={destaque} margemTela={margemLateralPct(100)} /></span>}
   </>;
