@@ -21,7 +21,7 @@ import threading
 RAIZ = 'clippro'
 #: Responsabilidade de cada registro: diz de onde veio o problema (o Ollama, o link, o disco...).
 CATEGORIAS = frozenset({'ia', 'transcricao', 'fonte', 'ffmpeg', 'rostos', 'arquivos', 'player', 'pipeline', 'app',
-                        'interface'})
+                        'interface', 'celular'})
 #: Bibliotecas que registram cada pedido ou trecho como informação: só os avisos delas interessam.
 FALANTES = ('httpx', 'httpx2', 'httpcore', 'httpcore2', 'faster_whisper', 'huggingface_hub', 'urllib3')
 ARQUIVO_ERROS = 'errors.log'

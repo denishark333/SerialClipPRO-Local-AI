@@ -8,6 +8,7 @@ import { GalleryDialog } from './components/layout/GalleryDialog';
 import { Footer } from './components/layout/Footer';
 import { tamanho } from './tamanho';
 import { usePreferencia, so } from './preferencias';
+import { NO_CELULAR } from './noCelular';
 import { DURACAO_MONTAGEM, IDIOMAS_LIVE, LIMITE_AMOSTRAS, LIMITE_CORTES, MODOS_CURADORIA, ORIGENS, TAMANHO_TEXTO, trechosDoPedido } from './opcoesPipeline';
 import { useEstadoOllama } from './useEstadoOllama';
 import { PipelineTab } from './components/tabs/PipelineTab';
@@ -19,6 +20,7 @@ import { StepsTab } from './components/tabs/StepsTab';
 import { SocialTab } from './components/tabs/SocialTab';
 import { BrandTab } from './components/tabs/BrandTab';
 import { ReviewTab } from './components/tabs/ReviewTab';
+import { CelularTab } from './components/tabs/CelularTab';
 import { CopyrightTab } from './components/tabs/CopyrightTab';
 import { GuideTab } from './components/tabs/GuideTab';
 import { TituloCompacto } from './components/layout/TituloCompacto';
@@ -104,7 +106,7 @@ function App() {
     tempo_total: '00:00'
   });
   const [carregando, setCarregando] = useState(false);
-  const [modoInput, setModoInput] = usePreferencia('clippro_pipeline_origem', 'arquivo', so.opcao(ORIGENS));
+  const [modoInput, setModoInput] = usePreferencia('clippro_pipeline_origem', NO_CELULAR ? 'url' : 'arquivo', so.opcao(ORIGENS));
   const [abaAtiva, setAbaAtiva] = useState('pipeline');
   const modoDaPagina = { pipeline: modoCuradoria, fila: campoAtual(rascunhos).escolhas.modoCuradoria ?? modoCuradoria }[abaAtiva];
   // Espaço que Limpar cache liberaria; medido a cada troca de aba, só para mostrar no botão.
@@ -369,6 +371,7 @@ function App() {
       {['revisao', 'edicao'].includes(abaAtiva) && <ReviewTab key={`${abaAtiva}-${corteParaAbrir?.vez ?? 0}`} modo={abaAtiva}
         abrirCorte={corteParaAbrir} detalhesClips={detalhesClips} ordenarPorNota={ordenarPorNota} />}
       {abaAtiva === 'copyright' && <CopyrightTab />}
+      {abaAtiva === 'celular' && <CelularTab />}
       {abaAtiva === 'comoUsar' && <GuideTab key={secaoGuia?.vez} secao={secaoGuia} />}
       {abaAtiva === 'novidades' && <NovidadesTab />}
     </TelaDeErro>

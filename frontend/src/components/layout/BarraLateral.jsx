@@ -3,17 +3,18 @@ import { useI18n } from '../../i18n/useI18n';
 import { NavIcon } from '../icons/Icons';
 import { tamanho } from '../../tamanho';
 import { usePreferencia, so } from '../../preferencias';
+import { NO_CELULAR } from '../../noCelular';
 import { useDoacoes, useRelatar } from './useCabecalho';
 
 // Barra lateral. Lugares fixos: trabalho em cima, ajuda no meio, manutenção embaixo.
 // Recolhida, mostra só os ícones e eles navegam direto; o botão do topo abre e recolhe (sem hover).
-const TRABALHO = ['pipeline', 'fila', 'revisao', 'edicao', 'marca', 'social', 'copyright'];
+const TRABALHO = ['pipeline', 'fila', 'revisao', 'edicao', 'marca', 'social', 'copyright', ...(NO_CELULAR ? [] : ['celular'])];
 const AJUDA = ['passos', 'comoUsar', 'novidades'];
 
 export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0, disco = null, fila = null }) {
   const { t } = useI18n();
-  // Aberta no padrão: quem chega pela primeira vez vê o nome de cada lugar.
-  const [aberta, setAberta] = usePreferencia('clippro_barra_aberta', true, so.booleano);
+  // Aberta no padrão: quem chega pela primeira vez vê o nome de cada lugar. No celular ela tomaria a tela.
+  const [aberta, setAberta] = usePreferencia('clippro_barra_aberta', !NO_CELULAR, so.booleano);
   const [doacoesAbertas, setDoacoesAbertas] = useState(false);
   const doacoes = useDoacoes();
   const relatar = useRelatar();
@@ -84,7 +85,7 @@ export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel =
             ))}
           </div>
         )}
-        {item('limparCache', t('abas.limparCache'), 'limparCache', cache, { onClick: limparCache, 'aria-current': undefined })}
+        {!NO_CELULAR && item('limparCache', t('abas.limparCache'), 'limparCache', cache, { onClick: limparCache, 'aria-current': undefined })}
         <EspacoLivre disco={disco} aberta={aberta} />
       </div>
     </nav>

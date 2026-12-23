@@ -6,7 +6,7 @@ import { RecorteMidia } from './RecorteMidia';
 // Recorte da tela: a chave que liga uma parte do vídeo à montagem (FPS, minimapa, chat) e, com ela
 // ligada, a lupa do que foi recortado, no formato do quadro. Sem reconhecimento de rosto: o quadro vale
 // do começo ao fim do corte. Nos modos que ainda não usam o recorte, a chave fica apagada, sem sumir.
-export function RecorteDaTela({ ligado, recorte, aspecto, disponivel, mostrarMidia, mediaUrl, videoRef, onMediaError, atualizar }) {
+export function RecorteDaTela({ ligado, recorte, aspecto, disponivel, mostrarMidia, atualizar }) {
   const { t } = useI18n();
   const formato = recorte.width / recorte.height * aspecto;
   return (
@@ -25,7 +25,7 @@ export function RecorteDaTela({ ligado, recorte, aspecto, disponivel, mostrarMid
             {mostrarMidia && (
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
                 style={{ aspectRatio: formato, ...(formato > 16 / 9 ? { width: '100%' } : { height: '100%' }) }}>
-                <RecorteMidia box={recorte} mediaUrl={mediaUrl} videoRef={videoRef} onError={onMediaError} />
+                <RecorteMidia box={recorte} />
               </div>
             )}
           </div>

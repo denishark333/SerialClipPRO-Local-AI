@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { TEMPLATES_VERTICAL, medidasDoTemplate, templateVertical } from '../../templatesVertical';
+import { QuadroDoVideo } from './QuadroDoVideo';
 import { RecorteMidia } from './RecorteMidia';
 
 // Corte vertical sem o Modo Estúdio: preencher a tela (as laterais saem), o vídeo inteiro no meio,
@@ -45,28 +46,24 @@ export function SeletorVertical({ vertical, fundo, atualizar, empilhado = false 
   );
 }
 
+const FUNDO_DESFOCADO = 'absolute inset-0 h-full w-full scale-110 object-cover blur-[6px] brightness-90';
 const emPorcentagem = medidas => Object.fromEntries(Object.entries(medidas).map(([lado, valor]) => [lado, `${valor}%`]));
 
 /** A tela 9:16 do template: o fundo (liso ou o vídeo desfocado) e o vídeo inteiro no centro. ``espelho``: na Revisão,
- *  o vídeo segue o player escondido. ``recorte``: a parte da tela mostrada acima do vídeo, ou null. */
-export function TelaTemplate({ template, aspecto, mediaUrl, recorte = null, espelho = false, mostrarMidia = true, videoRef, fundoRef, recorteRef, onMediaError }) {
+ *  vídeos próprios que seguem o player escondido. ``recorte``: a parte da tela mostrada acima do vídeo, ou null. */
+export function TelaTemplate({ template, aspecto, mediaUrl, recorte = null, espelho = false, mostrarMidia = true }) {
   const modelo = templateVertical(template);
   const medidas = medidasDoTemplate(modelo, aspecto || 16 / 9, recorte);
+  const video = (props, leve) => espelho
+    ? <video src={mediaUrl} muted playsInline preload="auto" data-espelho {...props} />
+    : <QuadroDoVideo leve={leve} {...props} />;
   return (
     <div data-testid="montagem-template" data-template={modelo.id} className="absolute inset-0" style={{ background: modelo.fundo || '#000' }}>
-      {!modelo.fundo && mostrarMidia && (
-        <video ref={fundoRef} src={mediaUrl} muted playsInline onError={onMediaError} data-testid="fundo-do-template"
-          {...(espelho ? { preload: 'auto', 'data-espelho': true } : { autoPlay: true, loop: true })}
-          className="absolute inset-0 h-full w-full scale-110 object-cover blur-[6px] brightness-90" />
-      )}
-      {mostrarMidia && (
-        <video ref={videoRef} src={mediaUrl} muted playsInline onError={onMediaError}
-          {...(espelho ? { preload: 'auto', 'data-espelho': true } : { autoPlay: true, loop: true })}
-          className="absolute object-fill" style={emPorcentagem(medidas.video)} />
-      )}
+      {!modelo.fundo && mostrarMidia && video({ 'data-testid': 'fundo-do-template', className: FUNDO_DESFOCADO }, true)}
+      {mostrarMidia && video({ className: 'absolute object-fill', style: emPorcentagem(medidas.video) })}
       {medidas.recorte && (
         <div data-testid="recorte-no-template" className="absolute overflow-hidden" style={emPorcentagem(medidas.recorte)}>
-          {mostrarMidia && <RecorteMidia espelho={espelho} box={recorte} mediaUrl={mediaUrl} videoRef={recorteRef} onError={onMediaError} />}
+          {mostrarMidia && <RecorteMidia espelho={espelho} box={recorte} mediaUrl={mediaUrl} />}
         </div>
       )}
     </div>
@@ -76,10 +73,8 @@ export function TelaTemplate({ template, aspecto, mediaUrl, recorte = null, espe
 // O celular do corte vertical nos três modos, sempre no mesmo lugar e do mesmo tamanho: preencher (o
 // recorte na posição escolhida), vídeo inteiro (com o fundo) ou o template. As setas, fora do celular,
 // passam entre os templates; nos outros modos ficam apagadas. O nome do modo ou do template fica embaixo.
-export function CelularVertical({ vertical, template, fundo, foco = 50, aspecto, recorte = null, mostrarMidia, mediaUrl, onMediaError,
-  videoRefs, atualizar, larguraCelular }) {
+export function CelularVertical({ vertical, template, fundo, foco = 50, aspecto, recorte = null, mostrarMidia, atualizar, larguraCelular }) {
   const { t } = useI18n();
-  const [fundoRef, frenteRef, recorteRef] = videoRefs || [];
   const emTemplate = vertical === 'template';
   const modelo = templateVertical(template);
   const indice = TEMPLATES_VERTICAL.indexOf(modelo);
@@ -97,12 +92,11 @@ export function CelularVertical({ vertical, template, fundo, foco = 50, aspecto,
     <div className="flex flex-col items-center gap-1">
       <div className="flex items-center gap-2">
         {seta(-1, t('estudio.templateAnterior'), '‹')}
-        <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-24 '}overflow-hidden rounded-[10px] bg-black outline outline-1 outline-white/70`}
+        <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-24 max-md:w-36 '}overflow-hidden rounded-[10px] bg-black outline outline-1 outline-white/70`}
           style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
           {emTemplate ? (
             <>
-              <TelaTemplate template={modelo.id} aspecto={aspecto} mediaUrl={mediaUrl} mostrarMidia={mostrarMidia}
-                recorte={recorte} videoRef={frenteRef} fundoRef={fundoRef} recorteRef={recorteRef} onMediaError={onMediaError} />
+              <TelaTemplate template={modelo.id} aspecto={aspecto} mostrarMidia={mostrarMidia} recorte={recorte} />
               {/* O título no meio da faixa de cima, como no corte. */}
               <span className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[9px] font-black uppercase"
                 style={{ top: `${faixa / 2}%`, color: modelo.texto || '#ffffff', textShadow: modelo.texto ? undefined : '0 0 3px #000, 0 0 3px #000' }}>{t('estudio.tituloAqui')}</span>
@@ -110,11 +104,9 @@ export function CelularVertical({ vertical, template, fundo, foco = 50, aspecto,
           ) : mostrarMidia && (
             <>
               {vertical === 'inteiro' && fundo !== 'preto' && (
-                <video ref={fundoRef} src={mediaUrl} autoPlay loop muted playsInline onError={onMediaError}
-                  data-testid="fundo-desfocado" className="absolute inset-0 h-full w-full scale-110 object-cover blur-[6px] brightness-90" />
+                <QuadroDoVideo leve data-testid="fundo-desfocado" className={FUNDO_DESFOCADO} />
               )}
-              <video ref={frenteRef} src={mediaUrl} autoPlay loop muted playsInline onError={onMediaError}
-                className={`absolute inset-0 h-full w-full ${vertical === 'inteiro' ? 'object-contain' : 'object-cover'}`}
+              <QuadroDoVideo className={`absolute inset-0 h-full w-full ${vertical === 'inteiro' ? 'object-contain' : 'object-cover'}`}
                 style={vertical === 'inteiro' ? undefined : { objectPosition: `${foco}% 50%` }} />
             </>
           )}

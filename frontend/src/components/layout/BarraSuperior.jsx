@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { version } from '../../../../version.json';
 import { useI18n } from '../../i18n/useI18n';
+import { NO_CELULAR } from '../../noCelular';
 import { AtualizacaoDialog } from './AtualizacaoDialog';
 import { FiltroMetalLiquido, MetalLiquido } from './MetalLiquido';
 import { Notificacao } from './Notificacao';
@@ -9,7 +10,8 @@ import { SeletorTema } from './SeletorTema';
 import { useNovaVersao } from './useCabecalho';
 
 // Barra superior: identidade, versão e atualização à esquerda; estado da IA, idioma e notificações
-// à direita. O estado do app fica num lugar só.
+// à direita. O estado do app fica num lugar só. No celular ficam só a identidade, o estado da IA e o tema:
+// versão, atualização, idioma e avisos são os do PC.
 export function BarraSuperior({ estadoOllama = null, abrirHardware }) {
   const { t } = useI18n();
   const [atualizacaoAberta, setAtualizacaoAberta] = useState(false);
@@ -31,18 +33,18 @@ export function BarraSuperior({ estadoOllama = null, abrirHardware }) {
       {/* Duas chapas de metal líquido: a versão (roxa) e a atualização (verde; toda verde e com o ponto
           pulsando quando há versão nova). */}
       <FiltroMetalLiquido />
-      <span title={t('cabecalho.versao', { versao: version })} className="chapa shrink-0 whitespace-nowrap px-3 pt-1 pb-[5px] text-xs font-extrabold leading-[17px]">
+      {!NO_CELULAR && <span title={t('cabecalho.versao', { versao: version })} className="chapa shrink-0 whitespace-nowrap px-3 pt-1 pb-[5px] text-xs font-extrabold leading-[17px]">
         <MetalLiquido />
         <span aria-hidden="true" className="chapa-letra">{version}</span>
         <span className="sr-only">{t('cabecalho.versao', { versao: version })}</span>
-      </span>
+      </span>}
       {/* O ponto fica fora do fluxo, à esquerda, com a mesma folga dos dois lados: o texto fica no centro. */}
-      <button type="button" onClick={() => setAtualizacaoAberta(true)}
+      {!NO_CELULAR && <button type="button" onClick={() => setAtualizacaoAberta(true)}
         className={`chapa chapa--atualizacao shrink-0 cursor-pointer whitespace-nowrap pt-1 pb-[5px] text-center text-xs font-extrabold uppercase leading-[17px] ${novaVersao ? 'chapa--nova px-6' : 'px-4'}`}>
         <MetalLiquido />
         {novaVersao && <span aria-hidden="true" className="absolute left-2.5 top-1/2 -mt-[3px] h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--cor-a)]" />}
         <span className="chapa-letra">{novaVersao ? t('cabecalho.atualizacaoDisponivel', { versao: novaVersao }) : t('cabecalho.verificarAtualizacoes')}</span>
-      </button>
+      </button>}
 
       <div className="flex-1" />
 
@@ -53,8 +55,7 @@ export function BarraSuperior({ estadoOllama = null, abrirHardware }) {
         <span role="status" className="truncate">{t(texto ? `cabecalho.${texto}` : indisponivel ? 'cabecalho.motorIndisponivel' : 'cabecalho.motorVerificando')}</span>
       </button>
       <SeletorTema />
-      <SeletorIdioma />
-      <Notificacao />
+      {!NO_CELULAR && <><SeletorIdioma /><Notificacao /></>}
       <AtualizacaoDialog aberto={atualizacaoAberta} onFechar={() => setAtualizacaoAberta(false)} />
     </header>
   );

@@ -9,11 +9,10 @@ import { BotaoComoFunciona } from './LupaWebcam';
 // onde ela vai sair. A montagem do plano atual fica acesa e marcada "Este plano".
 // Os dois celulares do Podcast. `larguraCelular` fixa o tamanho (Estúdio horizontal); sem ela, w-28.
 export function CelularesPodcast({
-  montagemAtiva, ordemCorte, quadroClose, mostrarMidia, mediaUrl, videoRefs, onMediaError, rotuloLado,
+  montagemAtiva, ordemCorte, quadroClose, mostrarMidia, rotuloLado,
   planoAtual, ajustarAreas, larguraCelular,
 }) {
   const { t } = useI18n();
-  const [videoCima, videoBaixo, videoClose] = videoRefs;
   return (
     <div className={`flex items-start justify-center ${larguraCelular ? 'gap-2' : 'gap-3'}`}>
       {['dividido', 'close'].map(tipo => {
@@ -25,16 +24,16 @@ export function CelularesPodcast({
             </span>
             <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-28 '}overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
               style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
-              {tipo === 'dividido' ? ordemCorte.map(([lado, box], indice) => (
+              {tipo === 'dividido' ? ordemCorte.map(([lado, box]) => (
                 <div key={lado} className={`relative h-1/2 w-full overflow-hidden ring-2 ring-inset ${CORES_QUADRO[lado].anel}`}>
                   {mostrarMidia
-                    ? <RecorteMidia box={box} mediaUrl={mediaUrl} videoRef={indice ? videoBaixo : videoCima} onError={onMediaError} />
+                    ? <RecorteMidia box={box} />
                     : <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">{rotuloLado(lado)}</span>}
                 </div>
               )) : (
                 <div className={`absolute inset-0 overflow-hidden ring-2 ring-inset ${CORES_QUADRO.centro.anel}`}>
                   {mostrarMidia
-                    ? <RecorteMidia box={quadroClose} mediaUrl={mediaUrl} videoRef={videoClose} onError={onMediaError} />
+                    ? <RecorteMidia box={quadroClose} />
                     : <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">{t('estudio.quadroClose')}</span>}
                 </div>
               )}

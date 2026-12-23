@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { ENQUADRAMENTO_PADRAO } from './enquadramento';
+import { FonteDoVideo, criarFonteDoVideo } from './fonteDoVideo';
 import { arrastarMoldura, iniciarArraste } from './gestos';
 import { BotaoComoFunciona, LarguraWebcam, LupaWebcam, QuadroLupa, StatusCena } from './LupaWebcam';
 import { MontagensWebcam } from './MontagensWebcam';
@@ -64,21 +65,13 @@ export function EditorEnquadramento({
   const mediaReady = urlCarregada === mediaUrl;
   const mostrarMidia = isVideo && mediaReady && !hasMediaError;
   const sourceVideoRef = useRef(null);
-  // Vídeos recortados (lupa e montagens do Podcast), sincronizados com o principal.
-  const pipVideoRef = useRef(null);
-  const pipFundoRef = useRef(null);
-  const podcastVideo1Ref = useRef(null);
-  const podcastVideo2Ref = useRef(null);
-  const podcastVideo3Ref = useRef(null);
-  // Montagens da Webcam + Conteúdo e do React: webcam (e o fundo desfocado), conteúdo e cena sem webcam.
-  const montagemWebcamRef = useRef(null);
-  const montagemWebcamFundoRef = useRef(null);
-  const montagemConteudoRef = useRef(null);
-  const montagemSemWebcamRef = useRef(null);
-  const inteiroFundoRef = useRef(null);
-  const inteiroFrenteRef = useRef(null);
-  const recorteLupaRef = useRef(null);
-  const recorteTelaRef = useRef(null);
+  // A lupa, os celulares e as montagens desenham os quadros deste vídeo.
+  const [fonte] = useState(criarFonteDoVideo);
+  useEffect(() => {
+    if (!isVideo || hasMediaError) return undefined;
+    fonte.usar(sourceVideoRef.current);
+    return () => fonte.usar(null);
+  }, [fonte, isVideo, hasMediaError, mediaUrl]);
   const containerRef = useRef(null);
   const boxRef = useRef(null);
 
@@ -129,20 +122,9 @@ export function EditorEnquadramento({
   // O container é lido no evento, não durante a renderização.
   const editor = () => ({ container: containerRef.current, value, atualizar, setIsInteracting });
 
-  const videosRecortados = () => [pipVideoRef, pipFundoRef, podcastVideo1Ref, podcastVideo2Ref, podcastVideo3Ref,
-    montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef, inteiroFundoRef, inteiroFrenteRef,
-    recorteLupaRef, recorteTelaRef].map(ref => ref.current).filter(Boolean);
-  const syncPreview = () => {
-    const sourceVideo = sourceVideoRef.current;
-    if (sourceVideo) setTempo(sourceVideo.currentTime || 0);
-    for (const pipVideo of videosRecortados()) {
-      if (sourceVideo && Math.abs(sourceVideo.currentTime - pipVideo.currentTime) > 0.12) {
-        pipVideo.currentTime = sourceVideo.currentTime;
-      }
-    }
-  };
+  const lerTempo = evento => setTempo(evento.currentTarget.currentTime || 0);
 
-  // Pausar o preview para enquadrar com calma: o vídeo principal e todos os recortes param no mesmo quadro.
+  // Pausar o preview para enquadrar com calma: as prévias param no mesmo quadro.
   const [pausado, setPausado] = useState(false);
   const alternarPausa = () => {
     const sourceVideo = sourceVideoRef.current;
@@ -150,18 +132,14 @@ export function EditorEnquadramento({
     if (sourceVideo.paused) sourceVideo.play().catch(() => {});
     else sourceVideo.pause();
   };
-  useEffect(() => {
-    // Também vale para os recortes que aparecem depois (trocar de aba, mudar de cena).
-    const sourceVideo = sourceVideoRef.current;
-    for (const pipVideo of videosRecortados()) {
-      if (pausado) {
-        pipVideo.pause();
-        if (sourceVideo) pipVideo.currentTime = sourceVideo.currentTime;
-      } else if (pipVideo.paused) {
-        pipVideo.play().catch(() => {});
-      }
-    }
-  });
+  // Começa por aqui, e não pelo autoPlay: no celular, o navegador para um vídeo com autoPlay quando ele sai
+  // da tela, e a prévia vertical, que fica acima dele, pararia junto.
+  const aoCarregar = evento => {
+    const video = evento.currentTarget;
+    setMediaAspect(video.videoWidth / video.videoHeight);
+    setUrlCarregada(mediaUrl);
+    video.play()?.catch(() => setPausado(true));
+  };
 
   // Formato do quadro da webcam em px da imagem. Até 3% fora do 16:9 preenche o espaço; além disso,
   // a webcam entra inteira e as sobras ficam desfocadas (mesma regra de core/composition.py).
@@ -228,13 +206,12 @@ export function EditorEnquadramento({
         <video
           key={mediaUrl}
           ref={sourceVideoRef}
-          onLoadedMetadata={event => { setMediaAspect(event.currentTarget.videoWidth / event.currentTarget.videoHeight); setUrlCarregada(mediaUrl); }}
-          onTimeUpdate={syncPreview}
-          onSeeked={syncPreview}
+          onLoadedMetadata={aoCarregar}
+          onTimeUpdate={lerTempo}
+          onSeeked={lerTempo}
           onPlay={() => setPausado(false)}
           onPause={() => setPausado(true)}
           src={mediaUrl}
-          autoPlay
           loop
           muted
           playsInline
@@ -310,27 +287,23 @@ export function EditorEnquadramento({
   // Sem o estúdio, o celular do corte vertical aparece nos três modos, sempre no mesmo lugar.
   const celularVertical = (larguraDoCelular) => isVideo && (
     <CelularVertical vertical={vertical} template={template} fundo={fundo} foco={foco} aspecto={proporcaoQuadro}
-      mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}
-      recorte={verRecorte ? recorte : null}
-      videoRefs={[inteiroFundoRef, inteiroFrenteRef, recorteTelaRef]} atualizar={atualizar} larguraCelular={larguraDoCelular} />
+      mostrarMidia={mostrarMidia} recorte={verRecorte ? recorte : null} atualizar={atualizar} larguraCelular={larguraDoCelular} />
   );
   const recorteDaTela = isVideo && (
     <RecorteDaTela ligado={recorteAtivo} recorte={recorte} aspecto={proporcaoQuadro} disponivel={verTemplate}
-      mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} videoRef={recorteLupaRef} onMediaError={onMediaError} atualizar={atualizar} />
+      mostrarMidia={mostrarMidia} atualizar={atualizar} />
   );
   const dicaVertical = t(verRecorte ? 'estudio.dicaRecorte' : verTemplate ? 'estudio.dicaTemplate' : verInteiro ? 'estudio.dicaInteiro' : 'estudio.dicaMoldura');
   const alternarAreas = () => setAjustarAreas(valor => !valor);
   const inverterPessoas = () => atualizar({ direitaEmCima: !direitaEmCima });
   const propsPodcast = {
-    montagemAtiva, ordemCorte, quadroClose, mostrarMidia, mediaUrl, onMediaError,
-    videoRefs: [podcastVideo1Ref, podcastVideo2Ref, podcastVideo3Ref], rotuloLado,
+    montagemAtiva, ordemCorte, quadroClose, mostrarMidia, rotuloLado,
     planoAtual, planos, analisando, erroAnalise, ajustarAreas,
     onAlternarAreas: alternarAreas, onInverterPessoas: inverterPessoas,
   };
   const montagensWebcam = (larguraDoCelular) => isVideo && (
     <MontagensWebcam
-      mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}
-      videoRefs={[montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef]}
+      mostrarMidia={mostrarMidia}
       webcamBox={webcamMovida || webcamBox} webcamPreenche={webcamPreenche} proporcaoWebcam={proporcaoWebcam}
       conteudoBox={{ x: esquerdaMoldura, y: 0, width: larguraMoldura, height: 100 }}
       semWebcamBox={semWebcamBox} perfilSemWebcam={perfilSemWebcam} planoAtual={planoAtual}
@@ -341,7 +314,7 @@ export function EditorEnquadramento({
   if (horizontal && !ativo) {
     const larguraVideo = alturaQuadro * proporcaoQuadro;
     return (
-      <>
+      <FonteDoVideo.Provider value={fonte}>
         {/* Sem o estúdio: o vídeo com a linha da pausa embaixo, o celular no meio usando a altura toda e as
             opções à direita. As opções que não valem no modo escolhido ficam apagadas, sem sumir. */}
         <div className="flex min-h-0 flex-1" style={{ gap: ESPACO }}>
@@ -374,13 +347,13 @@ export function EditorEnquadramento({
           <span className="text-center text-[11px] text-slate-500">{dicaVertical}</span>
           <BotaoComoFunciona secao="templates" className="shrink-0" />
         </div>}
-      </>
+      </FonteDoVideo.Provider>
     );
   }
 
   if (horizontal) {
     return (
-      <>
+      <FonteDoVideo.Provider value={fonte}>
         {ativo && (
           <div className="flex items-center gap-3">
             <div className="flex-1">{seletorLayout}</div>
@@ -408,8 +381,7 @@ export function EditorEnquadramento({
           )}
           {ativo && !podcast && (
             <MontagensWebcam
-              mostrarMidia={mostrarMidia} mediaUrl={mediaUrl} onMediaError={onMediaError}
-              videoRefs={[montagemWebcamRef, montagemWebcamFundoRef, montagemConteudoRef, montagemSemWebcamRef]}
+              mostrarMidia={mostrarMidia}
               webcamBox={webcamMovida || webcamBox} webcamPreenche={webcamPreenche} proporcaoWebcam={proporcaoWebcam}
               conteudoBox={{ x: esquerdaMoldura, y: 0, width: larguraMoldura, height: 100 }}
               semWebcamBox={semWebcamBox} perfilSemWebcam={perfilSemWebcam} planoAtual={planoAtual}
@@ -420,7 +392,7 @@ export function EditorEnquadramento({
             <div className="flex shrink-0 flex-col gap-2 pt-4" style={{ width: COLUNA_LUPA }}>
               <QuadroLupa isInteracting={isInteracting} isVideo={isVideo} mediaUrl={mediaUrl} webcamLupa={webcamMovida || webcamBox}
                 webcamPreenche={webcamPreenche} proporcaoWebcam={proporcaoWebcam} cenaSemWebcam={cenaSemWebcam}
-                pipVideoRef={pipVideoRef} pipFundoRef={pipFundoRef} onMediaError={onMediaError} largura={COLUNA_LUPA - 4}
+                largura={COLUNA_LUPA - 4}
                 titulo={t('estudio.lupaCurta')} dica={t(webcamPreenche ? 'estudio.webcam169' : 'estudio.webcamLivre')} />
               <LarguraWebcam webcamBox={webcamBox} mediaReady={mediaReady} atualizar={atualizar} />
             </div>
@@ -454,12 +426,12 @@ export function EditorEnquadramento({
             ? <StatusCena webcamMovida={webcamMovida} cenaSemWebcam={cenaSemWebcam} compacto />
             : <span className="text-center text-[11px] text-slate-400">{t('estudio.dicaPosicionarWebcam')}</span>)}
         </div>}
-      </>
+      </FonteDoVideo.Provider>
     );
   }
 
   return (
-    <>
+    <FonteDoVideo.Provider value={fonte}>
       {/* Seletor do tipo de enquadramento */}
       {seletorLayout}
 
@@ -470,7 +442,7 @@ export function EditorEnquadramento({
           isInteracting={isInteracting} isVideo={isVideo} mediaUrl={mediaUrl} mediaReady={mediaReady}
           webcamBox={webcamBox} webcamLupa={webcamMovida || webcamBox} webcamPreenche={webcamPreenche}
           proporcaoWebcam={proporcaoWebcam} webcamMovida={webcamMovida} cenaSemWebcam={cenaSemWebcam}
-          pipVideoRef={pipVideoRef} pipFundoRef={pipFundoRef} onMediaError={onMediaError} atualizar={atualizar}
+          atualizar={atualizar}
           secaoGuia={layout === 'react' ? 'react' : 'webcam'}
           montagens={montagensWebcam()}
         />
@@ -494,6 +466,6 @@ export function EditorEnquadramento({
       </div>
       {/* Fora do vídeo, para não disputar espaço com a moldura e os quadros arrastáveis. */}
       {botaoPausa && <div className="-mt-1 flex justify-center">{botaoPausa}</div>}
-    </>
+    </FonteDoVideo.Provider>
   );
 }

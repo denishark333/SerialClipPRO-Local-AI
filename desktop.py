@@ -116,6 +116,7 @@ def self_test():
         from main import app
         from faster_whisper import WhisperModel  # noqa: F401
         from PIL import Image  # noqa: F401
+        import segno  # noqa: F401
         from core import rostos
         resultado = {'ok': True, 'frontend': (BASE_DIR / 'frontend/dist/index.html').is_file(),
                      'webview2': winforms._is_chromium(), 'rotas': len(app.routes),

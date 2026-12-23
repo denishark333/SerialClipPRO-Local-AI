@@ -1,14 +1,19 @@
 import { PROPORCAO_PESSOA } from './enquadramento';
 
-// Segue o mouse até soltar o botão, avisando quando o gesto termina.
-function acompanharMouse(aoMover, aoSoltar) {
-  const onMouseUp = () => {
-    window.removeEventListener('mousemove', aoMover);
-    window.removeEventListener('mouseup', onMouseUp);
+// Segue o mouse ou o dedo que começou o gesto até soltar, avisando quando termina. O navegador cancela
+// o gesto (pointercancel) quando o dedo passa a rolar a página.
+function acompanharPonteiro({ pointerId }, aoMover, aoSoltar) {
+  const mover = evento => { if (evento.pointerId === pointerId) aoMover(evento); };
+  const soltar = evento => {
+    if (evento.pointerId !== pointerId) return;
+    window.removeEventListener('pointermove', mover);
+    window.removeEventListener('pointerup', soltar);
+    window.removeEventListener('pointercancel', soltar);
     aoSoltar();
   };
-  window.addEventListener('mousemove', aoMover);
-  window.addEventListener('mouseup', onMouseUp);
+  window.addEventListener('pointermove', mover);
+  window.addEventListener('pointerup', soltar);
+  window.addEventListener('pointercancel', soltar);
 }
 
 // Gestos do editor sobre o vídeo, em porcentagem do container: arrastar a moldura do corte vertical
@@ -16,14 +21,14 @@ function acompanharMouse(aoMover, aoSoltar) {
 // lido no evento), o valor atual, `atualizar` e `setIsInteracting`.
 // Num arrasto só muda o campo arrastado, então o valor do início do gesto basta para o resto.
 export function arrastarMoldura(e, larguraMoldura, { container, value, atualizar, setIsInteracting }) {
-  if (!container || larguraMoldura >= 100) return;
+  if (!container || larguraMoldura >= 100 || e.isPrimary === false) return;
   e.preventDefault();
   setIsInteracting(true);
   const larguraContainer = container.getBoundingClientRect().width;
   const inicioX = e.clientX;
   const focoInicial = value.foco;
   const livre = 100 - larguraMoldura;
-  acompanharMouse((moveEvent) => {
+  acompanharPonteiro(e, (moveEvent) => {
     const deslocamento = (moveEvent.clientX - inicioX) / larguraContainer * 100;
     const novo = Math.max(0, Math.min(100, focoInicial + deslocamento / livre * 100));
     // Ímã no centro: fica fácil voltar exatamente para o meio.
@@ -37,7 +42,7 @@ const MINIMO_LIVRE = { webcam: 5, recorte: 3 };
 // `chave`: 'webcam' ou 'recorte' (formato livre), ou 'esquerda'/'direita' do Podcast (9:8, a proporção de cada metade do corte).
 // Cada lado do Podcast fica preso à sua metade do vídeo: as duas áreas nunca se sobrepõem.
 export function iniciarArraste(e, mode, chave, { container, value, atualizar, setIsInteracting }) {
-  if (!container) return;
+  if (!container || e.isPrimary === false) return;
   e.stopPropagation();
   e.preventDefault();
 
@@ -56,7 +61,7 @@ export function iniciarArraste(e, mode, chave, { container, value, atualizar, se
   let currentW = inicial.width;
   let currentH = inicial.height;
 
-  acompanharMouse((moveEvent) => {
+  acompanharPonteiro(e, (moveEvent) => {
     const dxPercent = ((moveEvent.clientX - startX) / containerRect.width) * 100;
     const dyPercent = ((moveEvent.clientY - startY) / containerRect.height) * 100;
 

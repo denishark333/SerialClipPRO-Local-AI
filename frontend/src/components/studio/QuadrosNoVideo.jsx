@@ -5,6 +5,9 @@ import { CORES_QUADRO } from './enquadramento';
 
 const posicao = (box) => ({ left: `${box.x}%`, top: `${box.y}%`, width: `${box.width}%`, height: `${box.height}%` });
 
+// Na tela de toque, a área que pega a alça passa um pouco do canto do quadro: o dedo é maior que ela.
+const ALCA_NO_DEDO = "touch-none pointer-coarse:after:absolute pointer-coarse:after:left-0 pointer-coarse:after:top-0 pointer-coarse:after:-right-4 pointer-coarse:after:-bottom-4 pointer-coarse:after:content-['']";
+
 // Quadro de formato livre desenhado pelo usuário (a webcam ou o recorte da tela): arrastar move, a alça
 // redimensiona.
 function QuadroLivre({ box, chave, rotulo, dica, iniciarArraste, boxRef }) {
@@ -12,9 +15,9 @@ function QuadroLivre({ box, chave, rotulo, dica, iniciarArraste, boxRef }) {
     <div
       ref={boxRef}
       data-testid={`quadro-${chave}`}
-      onMouseDown={(e) => iniciarArraste(e, 'drag', chave)}
+      onPointerDown={(e) => iniciarArraste(e, 'drag', chave)}
       style={posicao(box)}
-      className="absolute border border-pink-400/80 bg-pink-500/5 rounded-xl cursor-move flex items-center justify-center z-10 box-border will-change-[left,top,width,height]"
+      className="absolute border border-pink-400/80 bg-pink-500/5 rounded-xl cursor-move touch-none flex items-center justify-center z-10 box-border will-change-[left,top,width,height]"
     >
       <div className="box-content bg-black/20 px-2 py-0.5 rounded pointer-events-none flex items-center gap-1 opacity-60">
         <span className="w-2 h-2 rounded-full bg-gradient-to-r from-pink-400 to-rose-400 animate-pulse shrink-0 shadow-[0_0_8px_#ec4899]"></span>
@@ -22,8 +25,8 @@ function QuadroLivre({ box, chave, rotulo, dica, iniciarArraste, boxRef }) {
       </div>
 
       <div
-        onMouseDown={(e) => iniciarArraste(e, 'resize', chave)}
-        className="absolute bottom-0 right-0 w-7 h-7 max-w-1/2 max-h-1/2 bg-gradient-to-br from-pink-400 to-rose-600 rounded-tl-md cursor-se-resize hover:brightness-125 transition flex items-center justify-center shadow-md"
+        onPointerDown={(e) => iniciarArraste(e, 'resize', chave)}
+        className={`${ALCA_NO_DEDO} absolute bottom-0 right-0 w-7 h-7 max-w-1/2 max-h-1/2 bg-gradient-to-br from-pink-400 to-rose-600 rounded-tl-md cursor-se-resize hover:brightness-125 transition flex items-center justify-center shadow-md`}
         title={dica}
       >
         <div className="w-1.5 h-1.5 bg-black/60 rounded-full"></div>
@@ -48,9 +51,9 @@ export function QuadrosNoVideo({
           <div className="absolute inset-y-0 left-0 bg-black/55 pointer-events-none" style={{ width: `${moldura.esquerda}%` }} />
           <div className="absolute inset-y-0 right-0 bg-black/55 pointer-events-none" style={{ width: `${100 - moldura.esquerda - moldura.largura}%` }} />
           <div
-            onMouseDown={onArrastarMoldura}
+            onPointerDown={onArrastarMoldura}
             style={{ left: `${moldura.esquerda}%`, width: `${moldura.largura}%` }}
-            className="absolute inset-y-0 border-2 border-cyan-300/80 cursor-ew-resize z-[5] flex items-start justify-center"
+            className="absolute inset-y-0 border-2 border-cyan-300/80 cursor-ew-resize touch-pan-y z-[5] flex items-start justify-center"
             title={t('estudio.dicaMolduraCurta')}
           >
             <span className="mt-1 bg-black/50 px-2 py-0.5 rounded text-[10px] font-mono text-cyan-200 font-bold pointer-events-none">{t(moldura.noRosto ? 'estudio.corteVerticalRosto' : 'estudio.corteVertical')}</span>
@@ -73,14 +76,14 @@ export function QuadrosNoVideo({
         .map(([chave, box, borda, alca]) => (
         <div
           key={chave}
-          onMouseDown={(e) => iniciarArraste(e, 'drag', chave)}
+          onPointerDown={(e) => iniciarArraste(e, 'drag', chave)}
           style={posicao(box)}
-          className={`absolute border-2 ${borda} rounded-lg cursor-move flex items-start justify-center z-10 box-border will-change-[left,top,width,height]`}
+          className={`absolute border-2 ${borda} rounded-lg cursor-move touch-none flex items-start justify-center z-10 box-border will-change-[left,top,width,height]`}
         >
           <span className="mt-1 bg-black/60 px-2 py-0.5 rounded text-[10px] font-mono text-white font-bold pointer-events-none truncate">{rotuloLado(chave)}</span>
           <div
-            onMouseDown={(e) => iniciarArraste(e, 'resize', chave)}
-            className={`absolute bottom-0 right-0 w-6 h-6 bg-gradient-to-br ${alca} rounded-tl-md cursor-se-resize hover:brightness-125 transition shadow-md`}
+            onPointerDown={(e) => iniciarArraste(e, 'resize', chave)}
+            className={`${ALCA_NO_DEDO} absolute bottom-0 right-0 w-6 h-6 bg-gradient-to-br ${alca} rounded-tl-md cursor-se-resize hover:brightness-125 transition shadow-md`}
             title={t('estudio.dicaRedimensionarPessoa')}
           />
         </div>

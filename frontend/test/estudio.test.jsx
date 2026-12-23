@@ -132,11 +132,52 @@ describe('Pipeline: Modo Estúdio', () => {
     expect(screen.getByTestId('recorte-no-template')).toBeTruthy();
     const quadro = screen.getByTestId('quadro-recorte');
     quadro.parentElement.getBoundingClientRect = () => ({ width: 1000, height: 500 });
-    fireEvent.mouseDown(quadro, { clientX: 0, clientY: 0 });
-    fireEvent.mouseMove(window, { clientX: 100, clientY: 50 });
-    fireEvent.mouseUp(window);
+    const dedo = (tipo, onde, x, y, resto) => fireEvent[tipo](onde, { pointerId: 7, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, ...resto });
+    dedo('pointerDown', quadro, 0, 0);
+    dedo('pointerMove', window, 100, 50);
+    // Um segundo dedo na tela não mexe no quadro.
+    dedo('pointerMove', window, 900, 400, { pointerId: 8, isPrimary: false });
+    dedo('pointerUp', window, 100, 50);
     expect(mudancas.at(-1).recorte).toEqual({ x: 12, y: 12, width: 25, height: 25 });
     expect(mudancas.at(-1).webcam).toEqual(ENQUADRAMENTO_PADRAO.webcam);
+    // Depois de soltar, ou de o navegador assumir o gesto para rolar a página, o quadro não segue mais o dedo.
+    const total = mudancas.length;
+    dedo('pointerMove', window, 300, 300);
+    dedo('pointerDown', quadro, 0, 0);
+    dedo('pointerCancel', window, 0, 0);
+    dedo('pointerMove', window, 300, 300);
+    expect(mudancas).toHaveLength(total);
+  });
+
+  it('um vídeo só toca no editor: as prévias desenham os quadros dele, na área de cada uma, mesmo pausado', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(1920);
+    vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(1080);
+    vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(4);
+    const desenhos = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: (video, ...area) => desenhos.push([video, area.slice(0, 4)]) });
+    function Editor({ inicial }) {
+      const [valor, setValor] = useState({ ...ENQUADRAMENTO_PADRAO, ...inicial });
+      return <EditorEnquadramento value={valor} onChange={setValor} isVideo mediaUrl="/v.mp4" />;
+    }
+    const abrir = inicial => {
+      desenhos.length = 0;
+      const { container } = renderizar(<Editor inicial={inicial} />);
+      const videos = container.querySelectorAll('video');
+      expect(videos).toHaveLength(1);
+      fireEvent.loadedMetadata(videos[0]);
+      expect(container.querySelectorAll('video')).toHaveLength(1);
+      expect(desenhos.every(([video]) => video === videos[0])).toBe(true);
+      const areas = desenhos.map(([, area]) => area);
+      cleanup();
+      return areas;
+    };
+    const tudo = [0, 0, 1920, 1080];
+    expect(abrir({ vertical: 'preencher' })).toEqual([tudo]);
+    expect(abrir({ vertical: 'inteiro', fundo: 'desfocado' })).toEqual([tudo, tudo]);
+    expect(abrir({ vertical: 'inteiro', fundo: 'preto' })).toEqual([tudo]);
+    expect(abrir({ ativo: true, webcam: { x: 50, y: 50, width: 25, height: 25 } })).toContainEqual([960, 540, 480, 270]);
+    expect(abrir({ ativo: true, layout: 'podcast' }).length).toBeGreaterThanOrEqual(3);
   });
 
   it('o celular fica nos três modos; as setas, apagadas fora do template, passam entre os templates', () => {

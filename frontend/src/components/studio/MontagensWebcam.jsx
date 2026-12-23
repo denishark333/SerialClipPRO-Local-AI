@@ -7,19 +7,18 @@ import { RecorteMidia } from './RecorteMidia';
 export const FRACAO_WEBCAM = 608 / 1920;
 
 // Webcam no espaço 16:9: fora do 16:9 ela entra inteira e as sobras recebem a mesma webcam desfocada.
-export function WebcamNoEspaco({ box, preenche, proporcao, mediaUrl, videoRefs = [], onMediaError, espelho = false }) {
-  const [frente, fundo] = videoRefs;
-  if (preenche) return <RecorteMidia box={box} mediaUrl={mediaUrl} videoRef={frente} onError={onMediaError} espelho={espelho} />;
+export function WebcamNoEspaco({ box, preenche, proporcao, mediaUrl, espelho = false }) {
+  if (preenche) return <RecorteMidia box={box} mediaUrl={mediaUrl} espelho={espelho} />;
   const largo = proporcao > 16 / 9;
   return (
     <>
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden blur-sm brightness-90"
         style={{ aspectRatio: proporcao, ...(largo ? { height: '100%' } : { width: '100%' }) }}>
-        <RecorteMidia box={box} mediaUrl={mediaUrl} videoRef={fundo} onError={onMediaError} espelho={espelho} />
+        <RecorteMidia box={box} mediaUrl={mediaUrl} espelho={espelho} />
       </div>
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
         style={{ aspectRatio: proporcao, ...(largo ? { width: '100%' } : { height: '100%' }) }}>
-        <RecorteMidia box={box} mediaUrl={mediaUrl} videoRef={frente} onError={onMediaError} espelho={espelho} />
+        <RecorteMidia box={box} mediaUrl={mediaUrl} espelho={espelho} />
       </div>
     </>
   );
@@ -30,11 +29,10 @@ export function WebcamNoEspaco({ box, preenche, proporcao, mediaUrl, videoRefs =
 // 2) as cenas sem a webcam: close no rosto (câmera em tela cheia) ou só o conteúdo.
 // A montagem da cena atual fica acesa e marcada "Este plano".
 export function MontagensWebcam({
-  mostrarMidia, mediaUrl, onMediaError, videoRefs, webcamBox, webcamPreenche, proporcaoWebcam,
+  mostrarMidia, webcamBox, webcamPreenche, proporcaoWebcam,
   conteudoBox, semWebcamBox, perfilSemWebcam, planoAtual, larguraCelular,
 }) {
   const { t } = useI18n();
-  const [webcamFrente, webcamFundo, conteudo, semWebcam] = videoRefs;
   const cenaComWebcam = !planoAtual || planoAtual.perfil === 'webcam';
   const celulares = [
     { chave: 'webcam', rotulo: t('estudio.montagemWebcam'), ativa: cenaComWebcam },
@@ -51,16 +49,15 @@ export function MontagensWebcam({
             {chave === 'webcam' ? (
               <>
                 <div className="absolute inset-x-0 top-0 overflow-hidden ring-1 ring-inset ring-pink-400/70" style={{ height: `${FRACAO_WEBCAM * 100}%` }}>
-                  {mostrarMidia && <WebcamNoEspaco box={webcamBox} preenche={webcamPreenche} proporcao={proporcaoWebcam}
-                    mediaUrl={mediaUrl} videoRefs={[webcamFrente, webcamFundo]} onMediaError={onMediaError} />}
+                  {mostrarMidia && <WebcamNoEspaco box={webcamBox} preenche={webcamPreenche} proporcao={proporcaoWebcam} />}
                 </div>
                 <div className="absolute inset-x-0 bottom-0 overflow-hidden ring-1 ring-inset ring-cyan-300/70" style={{ height: `${(1 - FRACAO_WEBCAM) * 100}%` }}>
-                  {mostrarMidia && <RecorteMidia box={conteudoBox} mediaUrl={mediaUrl} videoRef={conteudo} onError={onMediaError} />}
+                  {mostrarMidia && <RecorteMidia box={conteudoBox} />}
                 </div>
               </>
             ) : (
               <div className="absolute inset-0 overflow-hidden ring-1 ring-inset ring-fuchsia-400/70">
-                {mostrarMidia && <RecorteMidia box={semWebcamBox} mediaUrl={mediaUrl} videoRef={semWebcam} onError={onMediaError} />}
+                {mostrarMidia && <RecorteMidia box={semWebcamBox} />}
               </div>
             )}
             {/* Fora do Podcast a legenda sai embaixo, nas duas montagens. */}

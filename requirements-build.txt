@@ -9,6 +9,7 @@ ollama
 # Confere a assinatura Ed25519 dos instaladores baixados pelo atualizador.
 cryptography>=42
 pydantic>=2
+segno>=1.6,<2
 Pillow
 pywebview>=6,<7
 pyinstaller>=6,<7

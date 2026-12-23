@@ -1,4 +1,5 @@
 import { idiomaAtual, traduzir } from './i18n/traduzir';
+import { NO_CELULAR } from './noCelular';
 
 // Same-origin in production; Vite proxies these routes during development.
 export const API_BASE_URL = (import.meta.env.VITE_APP_API_BASE_URL || '/api').replace(/\/$/, '');
@@ -24,6 +25,8 @@ export async function apiFetch(path, options) {
     if (erro?.name === 'AbortError') throw erro;
     throw new Error(t('api.semConexao'), { cause: erro });
   }
+  // Desconectado no PC: recarregar mostra como conectar de novo, em vez de um erro em cada parte da tela.
+  if (response.status === 401 && NO_CELULAR) window.location.reload();
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     const detail = Array.isArray(data.detail)

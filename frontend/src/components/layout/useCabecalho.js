@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useDialog } from './useDialog';
 import { useI18n } from '../../i18n/useI18n';
+import { NO_CELULAR } from '../../noCelular';
 import { relatarProblema } from '../../relatarProblema';
 
 // O que o cabeçalho normal e a barra superior do modo Compacto têm em comum: a verificação
@@ -11,6 +12,7 @@ import { relatarProblema } from '../../relatarProblema';
 export function useNovaVersao() {
   const [novaVersao, setNovaVersao] = useState(null);
   useEffect(() => {
+    if (NO_CELULAR) return undefined; // Quem atualiza é o PC.
     let ativo = true;
     const conferir = async () => {
       try {

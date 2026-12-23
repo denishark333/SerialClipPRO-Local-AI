@@ -1,14 +1,14 @@
 import React from 'react';
 
+import { QuadroDoVideo } from './QuadroDoVideo';
+
 // Trecho da mídia recortado numa área: usado pela lupa da webcam e pela prévia do Podcast.
-// ``espelho``: não toca sozinho; quem segue o player (a prévia da Revisão) acha pelo data-espelho.
-export function RecorteMidia({ box, mediaUrl, videoRef, onError, espelho = false }) {
+// ``espelho``: na Revisão, um vídeo próprio que segue o player (ele o acha pelo data-espelho).
+export function RecorteMidia({ box, mediaUrl, espelho = false }) {
+  if (!espelho) return <QuadroDoVideo box={box} />;
   return (
     <video
-      ref={videoRef}
-      src={mediaUrl}
-      autoPlay={!espelho} loop={!espelho} muted playsInline
-      data-espelho={espelho || undefined} preload={espelho ? 'auto' : undefined}
+      src={mediaUrl} muted playsInline data-espelho preload="auto"
       className="absolute max-w-none"
       style={{
         width: `${100 * (100 / box.width)}%`,
@@ -16,7 +16,6 @@ export function RecorteMidia({ box, mediaUrl, videoRef, onError, espelho = false
         left: `-${box.x * (100 / box.width)}%`,
         top: `-${box.y * (100 / box.height)}%`,
       }}
-      onError={onError}
     />
   );
 }

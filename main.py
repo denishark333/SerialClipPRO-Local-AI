@@ -1,6 +1,7 @@
 import os
 import socket
 import webbrowser
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -23,13 +24,24 @@ from api.estimativa import router as estimativa_router
 from api.capcut import router as capcut_router
 from api.fila import router as fila_router
 from api.transcricao import router as transcricao_router
+from api.celular import router as celular_router
 from core.version import APP_VERSION
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from core.servidor_celular import servidor as servidor_celular
 from core.textos import tr
 
-app = FastAPI(title="Serial ClipPRO - Stream/Zero-Download Engine", version=APP_VERSION)
+
+@asynccontextmanager
+async def vida_do_app(app):
+    """O acesso pelo celular liga e desliga junto com o app (se a pessoa o deixou ligado)."""
+    await servidor_celular.iniciar(app)
+    yield
+    await servidor_celular.encerrar()
+
+
+app = FastAPI(title="Serial ClipPRO - Stream/Zero-Download Engine", version=APP_VERSION, lifespan=vida_do_app)
 
 @app.exception_handler(Exception)
 async def erro_inesperado(request: Request, erro: Exception):
@@ -88,6 +100,7 @@ app.include_router(publicacao_router, prefix="/api")
 app.include_router(estimativa_router, prefix="/api")
 app.include_router(capcut_router, prefix="/api")
 app.include_router(fila_router, prefix="/api")
+app.include_router(celular_router, prefix="/api")
 
 # API and media routes take precedence over the built React interface.
 frontend_dist = BASE_DIR / "frontend" / "dist"

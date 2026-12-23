@@ -101,17 +101,17 @@ export function PainelConfiguracoes({
       setSelecionandoArquivo(false);
     }
   }
-  // Função para lidar com a paragem forçada do pipeline
+  // A etapa em andamento leva alguns segundos para encerrar: o botão responde no clique, e a consulta do
+  // status acompanha o encerramento de verdade.
+  const [pediuParar, setPediuParar] = React.useState(false);
+  if (pediuParar && !carregando) setPediuParar(false);
+  const parando = carregando && Boolean(pediuParar || statusInfo.cancelando);
   const pararPipeline = async () => {
+    setPediuParar(true);
     try {
-      const res = await apiFetch('/stop-pipeline', {
-        method: 'POST',
-      });
-      if (res.ok) {
-        console.log("Cancelamento solicitado.");
-        // O polling acompanha o encerramento real da execução.
-      }
+      await apiFetch('/stop-pipeline', { method: 'POST' });
     } catch (err) {
+      setPediuParar(false);
       notify(t('pipeline.erroCancelar', { erro: err.message }));
     }
   };
@@ -307,14 +307,14 @@ export function PainelConfiguracoes({
 
         <button 
           onClick={pararPipeline}
-          disabled={!carregando || statusInfo.cancelando}
+          disabled={!carregando || parando}
           className={`w-full font-bold py-2.5 rounded-xl transition-all uppercase text-xs tracking-wider flex items-center justify-center gap-1.5 ${
-            carregando 
+            parando ? 'bg-slate-800 text-slate-300 animate-pulse cursor-wait' : carregando
               ? 'bg-gradient-to-r from-red-600 via-rose-600 to-orange-600 text-white shadow-[0_0_15px_rgba(239,68,68,0.5)] cursor-pointer hover:opacity-90' 
               : 'bg-gradient-to-r from-red-950/40 via-rose-950/30 to-zinc-900/50 text-slate-500 border border-red-900/20 opacity-40 cursor-not-allowed shadow-none'
           }`}
         >
-          🛑 {t('pipeline.parar')}
+          🛑 {t(parando ? 'pipeline.parando' : 'pipeline.parar')}
         </button>
       </div>
   </>;

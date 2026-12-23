@@ -269,3 +269,31 @@ it('avisa perto do Iniciar só quando a IA em uso roda fora do PC', () => {
   expect(aviso('chaveAtiva').className).toContain('invisible');
   expect(aviso('chaveAtiva').getAttribute('aria-hidden')).toBe('true');
 });
+
+describe('Parar Geração', () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it('responde no primeiro clique, sem esperar o PC, e volta ao normal quando a geração termina', async () => {
+    const pedidos = [];
+    vi.stubGlobal('fetch', vi.fn(url => { pedidos.push(String(url)); return new Promise(() => {}); }));
+    const { rerender } = render(<Painel carregando />);
+    fireEvent.click(screen.getByRole('button', { name: /Parar Geração/ }));
+    const parando = screen.getByRole('button', { name: /Parando/ });
+    expect(parando.disabled).toBe(true);
+    fireEvent.click(parando);
+    expect(pedidos.filter(url => url.endsWith('/stop-pipeline'))).toHaveLength(1);
+    rerender(<Painel carregando={false} />);
+    expect(screen.getByRole('button', { name: /Parar Geração/ }).disabled).toBe(true);
+    rerender(<Painel carregando />);
+    expect(screen.getByRole('button', { name: /Parar Geração/ }).disabled).toBe(false);
+  });
+
+  it('se o pedido falhar, avisa e deixa tentar de novo', async () => {
+    vi.stubGlobal('fetch', vi.fn(url => String(url).endsWith('/stop-pipeline') ? Promise.reject(new Error('sem rede')) : new Promise(() => {})));
+    const notify = vi.fn();
+    render(<Painel carregando notify={notify} />);
+    fireEvent.click(screen.getByRole('button', { name: /Parar Geração/ }));
+    await waitFor(() => expect(notify).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: /Parar Geração/ }).disabled).toBe(false);
+  });
+});

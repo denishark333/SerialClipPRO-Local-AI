@@ -32,6 +32,7 @@ config_layout.json
 config_ia.json
 config_interface.json
 config_transcricao.json
+config_celular.json
 
 # Caches de modelos e segredos locais
 .cache/

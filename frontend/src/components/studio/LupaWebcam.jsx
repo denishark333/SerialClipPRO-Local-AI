@@ -10,7 +10,7 @@ import { BrandRange } from '../tabs/BrandRange';
 // Quadro da lupa: o título e o espaço 16:9 da webcam como vai sair no corte.
 export function QuadroLupa({
   isInteracting, isVideo, mediaUrl, webcamLupa, webcamPreenche, proporcaoWebcam, cenaSemWebcam,
-  pipVideoRef, pipFundoRef, onMediaError, largura, titulo, dica,
+  largura, titulo, dica,
 }) {
   const { t } = useI18n();
   return (
@@ -34,13 +34,13 @@ export function QuadroLupa({
               {!webcamPreenche && (
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden blur-md brightness-90"
                   style={{ aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { height: '100%' } : { width: '100%' }) }}>
-                  <RecorteMidia box={webcamLupa} mediaUrl={mediaUrl} videoRef={pipFundoRef} onError={onMediaError} />
+                  <RecorteMidia box={webcamLupa} />
                 </div>
               )}
               <div className={`absolute overflow-hidden ${webcamPreenche ? 'inset-0' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'}`}
                 style={webcamPreenche ? undefined
                   : { aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { width: '100%' } : { height: '100%' }) }}>
-                <RecorteMidia box={webcamLupa} mediaUrl={mediaUrl} videoRef={pipVideoRef} onError={onMediaError} />
+                <RecorteMidia box={webcamLupa} />
               </div>
             </>
           ) : (
@@ -99,7 +99,7 @@ export function BotaoComoFunciona({ secao, className = '' }) {
 
 export function LupaWebcam({
   isInteracting, isVideo, mediaUrl, mediaReady, webcamBox, webcamLupa, webcamPreenche, proporcaoWebcam,
-  webcamMovida, cenaSemWebcam, pipVideoRef, pipFundoRef, onMediaError, atualizar, montagens, secaoGuia = 'webcam',
+  webcamMovida, cenaSemWebcam, atualizar, montagens, secaoGuia = 'webcam',
 }) {
   const { t } = useI18n();
   return (
@@ -110,8 +110,7 @@ export function LupaWebcam({
         <div className="flex w-full flex-wrap items-center justify-center gap-3">
           {montagens}
           <QuadroLupa isInteracting={isInteracting} isVideo={isVideo} mediaUrl={mediaUrl} webcamLupa={webcamLupa}
-            webcamPreenche={webcamPreenche} proporcaoWebcam={proporcaoWebcam} cenaSemWebcam={cenaSemWebcam}
-            pipVideoRef={pipVideoRef} pipFundoRef={pipFundoRef} onMediaError={onMediaError} />
+            webcamPreenche={webcamPreenche} proporcaoWebcam={proporcaoWebcam} cenaSemWebcam={cenaSemWebcam} />
         </div>
         <span className="mt-2 max-w-80 text-center text-[11px] text-slate-500">
           {t(webcamPreenche ? 'estudio.webcam169' : 'estudio.webcamLivre')}
