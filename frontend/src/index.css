@@ -514,13 +514,24 @@ select:-webkit-autofill {
 
 /* Aba ③ Efeitos do Editar Corte: o vídeo da prévia fica com a altura que sobra da tela depois das faixas e
    dos controles (cerca de 570 px no pior caso, com a Velocidade aberta), para a aba caber sem rolar. */
+/* --altura-previa: a do vídeo na tela larga; a tela vertical do corte, ao lado, acompanha. */
+:root { --altura-previa: clamp(170px, calc(96vh - 570px), 46vh); }
 .efeitos-previa { width: 100%; max-height: 42vh; }
 /* Na tela larga, o vídeo tem a altura que sobra e a largura que a proporção dele pede (sem faixas pretas dos
    lados): o painel do efeito escolhido ocupa o resto da linha. */
-@media (min-width: 1024px) { .efeitos-previa { width: auto; max-width: 100%; max-height: none; height: clamp(170px, calc(96vh - 570px), 46vh); } }
+@media (min-width: 1024px) { .efeitos-previa { width: auto; max-width: 100%; max-height: none; height: var(--altura-previa); } }
 /* Tela vertical do corte ao lado do vídeo: a mesma altura dele (sem o nome embaixo), na proporção 9:16. */
 .efeitos-previa-vertical { width: 150px; }
-@media (min-width: 1024px) { .efeitos-previa-vertical { width: auto; height: calc(clamp(170px, calc(96vh - 570px), 46vh) - 1.25rem); } }
+@media (min-width: 1024px) { .efeitos-previa-vertical { width: auto; height: calc(var(--altura-previa) - 1.25rem); } }
+/* Com a tela vertical, o vídeo deixa lugar para ela, as opções (16rem), a explicação (14rem) e os espaços entre eles.
+   Numa janela mais estreita, as opções descem para a linha de baixo e ele só divide a largura com a tela vertical. */
+@media (min-width: 1024px) { .previas-efeitos__video { max-width: calc(100% - .75rem - (var(--altura-previa) - 1.25rem) * 9 / 16); } }
+@media (min-width: 1280px) { .previas-efeitos__video { max-width: calc(100% - 32.25rem - (var(--altura-previa) - 1.25rem) * 9 / 16); } }
+/* No celular a prévia fica fixa em cima: menor, para sobrar tela para a linha do tempo e as opções. */
+@media (max-width: 767px) {
+  .efeitos-previa { max-height: 32dvh; }
+  .efeitos-previa-vertical { width: auto; height: 32dvh; }
+}
 
 /* Botão neutro do app: fundo escuro com a borda no prata metálico dos ícones. */
 .botao-metal {

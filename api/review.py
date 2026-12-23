@@ -117,8 +117,12 @@ def dados(identificador):
 
 
 @router.get('/clips/{identificador}')
-def detalhe(identificador: str):
-    return dados(identificador)
+def detalhe(identificador: str, leve: bool = False):
+    """``leve``: quem abre é o celular; a resposta só sai com o vídeo leve dele pronto."""
+    resposta = dados(identificador)
+    if leve:
+        review.leve(identificador)
+    return resposta
 
 
 @router.get('/clips/{identificador}/onda')
@@ -130,9 +134,10 @@ def onda(identificador: str):
 
 
 @router.get('/clips/{identificador}/original')
-def original(identificador: str):
+def original(identificador: str, leve: bool = False):
     dados(identificador)
-    return MediaResponse(review.pasta(identificador)/'original.mp4', media_type='video/mp4', headers={'Cache-Control': 'no-store'})
+    arquivo = review.leve(identificador) if leve else review.pasta(identificador)/'original.mp4'
+    return MediaResponse(arquivo, media_type='video/mp4', headers={'Cache-Control': 'no-store'})
 
 
 @router.post('/audios')

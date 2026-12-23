@@ -385,6 +385,20 @@ class ReviewTests(TestCase):
         self.assertIn('disco sumiu', registrar.call_args.args[1])
         self.assertIs(registrar.call_args.args[2], falha)
 
+    def test_sem_a_versao_leve_o_celular_abre_o_original(self):
+        identificador = self.guardar()
+        original = review.pasta(identificador)/'original.mp4'
+        for falha in ({'return_value': subprocess.CompletedProcess([], 1, '', 'quebrou')}, {'side_effect': subprocess.TimeoutExpired('ffmpeg', 45)}):
+            with patch.object(review, 'executar_comando', **falha), patch.object(review.registro, 'aviso') as aviso:
+                self.assertEqual(review.leve(identificador), original)
+            aviso.assert_called_once()
+            self.assertEqual([f.name for f in original.parent.glob('leve*')], [])
+        # Só quem pede a versão leve (o celular) espera por ela.
+        with patch.object(review, 'leve', return_value=original) as leve:
+            for caminho, vezes in (('', 0), ('/original', 0), ('?leve=1', 1), ('/original?leve=1', 2)):
+                self.assertEqual(self.client.get(f'/revisao/clips/{identificador}{caminho}').status_code, 200)
+                self.assertEqual(leve.call_count, vezes, caminho)
+
     def test_revisao_real_do_original_sem_alterar_exportado(self):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=blue:s=320x180:r=5:d=1',
                         '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-c:v', 'libx264',

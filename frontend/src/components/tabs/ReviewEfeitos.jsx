@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { API_BASE_URL, apiFetch } from '../../api';
 import { NavIcon } from '../icons/Icons';
 import { IMAGENS, SOBREPOSICAO, TREMOR, TREMOR_RAIVA, ehPonto, limitarBorda, novoEfeito, previaNoTempo, problemaNoIntervalo, variante } from '../../efeitosCorte';
 import { FonteDoVideo, useFonteDoVideo } from '../studio/fonteDoVideo';
 import { FILTRO_CONTINUA, SetaContinua, TelaVertical } from './PreviaSobreposicoes';
 import { audioLembrado } from '../../sobreposicoes';
+import { useTelaPequena } from '../../telaPequena';
 import { BibliotecaEfeitos } from './efeitos/BibliotecaEfeitos';
 import { LinhaDoTempo } from './efeitos/LinhaDoTempo';
 import { OpcoesDoEfeito } from './efeitos/OpcoesDoEfeito';
@@ -20,20 +21,24 @@ import { useTextosEfeitos } from './efeitos/useTextosEfeitos';
  * Clima: raiva) e a biblioteca, cada parte num arquivo da pasta efeitos/. A prévia é simulada no navegador sobre o original (ritmo do player, pulo dos pedaços removidos,
  * volta do replay, pausa do congelar, zoom, tremor e glitch por CSS); o vídeo final, com a legenda e o
  * enquadramento, sai no Aplicar. Os tempos ficam no relógio do original da base.
+ * No celular a prévia e o Tocar ficam sempre em cima; embaixo rolam a linha do tempo, as opções do efeito escolhido e a biblioteca.
  */
 export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enquadramento = null, aparencia = null }) {
   const { t, relativo, numero, nome } = useTextosEfeitos(corte.inicio_corte);
   const [aspecto, setAspecto] = useState(16 / 9);
   const [ativo, setAtivo] = useState(null);
+  const pequena = useTelaPequena();
+  const topo = useRef(null);
   const [onda, setOnda] = useState(null);
   const inicio = corte.inicio_corte;
   const fim = corte.fim_corte;
-  const { video, musica, agora, setAgora, modo, irPara, tocar, pausar } = usePreviaEfeitos({ efeitos, inicio, fim, visivel });
+  const { video, musica, agora, aoSaltar, modo, irPara, tocar, pausar, segurar, soltar } = usePreviaEfeitos({ efeitos, inicio, fim, visivel });
   // A tela vertical desenha os quadros deste mesmo vídeo.
   const fonte = useFonteDoVideo(video, mediaUrl);
   const previa = previaNoTempo(efeitos, agora, inicio, fim);
   const problema = problemaNoIntervalo(efeitos, inicio, fim);
   const selecionado = ativo !== null && ativo < efeitos.length ? efeitos[ativo] : null;
+  const comTelaVertical = selecionado !== null && SOBREPOSICAO.includes(selecionado.tipo);
   const musicaDoCorte = efeitos.find(e => e.tipo === 'continua' && e.audio)?.audio;
   const emendas = (corte.emendas || []).filter(emenda => emenda > inicio && emenda < fim);
 
@@ -56,6 +61,8 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
       ...(lembrado.apice != null ? { apice: lembrado.apice } : {}) } : novo;
     onChange([...efeitos, efeito]);
     setAtivo(efeitos.length);
+    // No celular a biblioteca fica embaixo: volta para a linha do tempo, onde o efeito acabou de entrar.
+    if (pequena) requestAnimationFrame(() => topo.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
   };
   const excluir = i => { onChange(efeitos.filter((_, n) => n !== i)); setAtivo(null); };
   const moverPara = valor => {
@@ -67,15 +74,23 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
     alterar(ativo, { [lado]: limitarBorda(selecionado, lado, valor, inicio, fim, efeitos) });
   };
 
-  return <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
-    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-contorno-roxo/60 bg-campo p-3">
+  // As opções do efeito escolhido: no PC, à vista ao lado das prévias (embaixo passavam despercebidas, fora da tela);
+  // no celular, no card dele, logo abaixo da linha do tempo.
+  const opcoes = selecionado && <OpcoesDoEfeito efeito={selecionado} onChange={mudanca => alterar(ativo, mudanca)} onExcluir={() => excluir(ativo)}
+    onVer={() => { irPara(Math.max(inicio, selecionado.inicio - 1)); tocar(); }} />;
+
+  return <div className="grid gap-4 max-md:flex max-md:flex-col max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-contorno-roxo/60 bg-campo p-3 max-md:contents">
+      {pequena && <span ref={topo} aria-hidden="true" className="-mb-3 scroll-mt-14" />}
+      <div data-testid="previa-e-controles" className={`flex flex-col gap-3 max-md:sticky max-md:top-14 max-md:z-20 max-md:-mx-2 max-md:gap-2 max-md:border-b max-md:border-linha max-md:bg-card max-md:px-2 max-md:pb-2 ${comTelaVertical
+        ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-[auto_1fr] max-md:items-start' : ''}`}>
       {/* O vídeo no tamanho dele e, com Seta, Círculo ou Título escolhido, a tela vertical do corte ao lado (onde
           se escolhe o ponto), da mesma altura: os dois centralizados. */}
-      <div className="flex flex-col items-center gap-3 lg:flex-row lg:items-start lg:justify-center">
-      <div className={`sempre-escuro relative shrink-0 overflow-hidden rounded-lg bg-black max-lg:w-full ${!selecionado ? '' : SOBREPOSICAO.includes(selecionado.tipo) ? 'lg:max-w-[calc(100%-46rem)]' : temExplicacao(selecionado) ? 'lg:max-w-[calc(100%-32.5rem)]' : 'lg:max-w-[calc(100%-17.5rem)]'}`}>
-        <video ref={video} src={mediaUrl} preload="metadata" aria-label={t('revisao.efeitos.video')}
+      <div className={`previas-efeitos flex flex-col items-center gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-center xl:flex-nowrap ${comTelaVertical ? 'max-md:contents' : ''}`}>
+      <div className={`sempre-escuro relative shrink-0 overflow-hidden rounded-lg bg-black max-lg:w-full ${!selecionado ? '' : comTelaVertical ? 'previas-efeitos__video' : temExplicacao(selecionado) ? 'xl:max-w-[calc(100%-32.5rem)]' : 'xl:max-w-[calc(100%-17.5rem)]'}`}>
+        <video ref={video} src={mediaUrl} preload="metadata" playsInline aria-label={t('revisao.efeitos.video')}
           onLoadedMetadata={e => { e.currentTarget.currentTime = inicio; if (e.currentTarget.videoHeight) setAspecto(e.currentTarget.videoWidth / e.currentTarget.videoHeight); }}
-          onSeeked={e => setAgora(e.currentTarget.currentTime)} onClick={() => (video.current?.paused ? tocar() : video.current.pause())}
+          onSeeked={aoSaltar} onClick={() => (video.current?.paused ? tocar() : video.current.pause())}
           style={{ transform: `scale(${previa.zoom})`, transformOrigin: previa.origem, transition: 'transform 120ms ease-out',
             '--tremor': previa.tremor ? `${TREMOR[previa.tremor] / 4}px` : previa.raiva ? `${TREMOR_RAIVA / 4}px` : '0px',
             filter: [previa.desfoque && `blur(${previa.desfoque * 0.6}px)`, previa.raiva && 'blur(0.8px) contrast(1.12) saturate(1.25)',
@@ -86,15 +101,13 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
         {modo === 'continua' && <SetaContinua />}
         {previa.brilho !== 0 && <div aria-hidden="true" data-testid="previa-brilho" className="pointer-events-none absolute inset-0"
           style={{ background: previa.brilho > 0 ? '#fff' : '#000', opacity: Math.abs(previa.brilho) }} />}
-        <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-slate-200">{t('revisao.efeitos.previa')}</span>
+        <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-slate-200 max-md:left-1 max-md:top-1 max-md:mr-1 max-md:px-1.5 max-md:text-[9px]">{t('revisao.efeitos.previa')}</span>
       </div>
-      {selecionado && SOBREPOSICAO.includes(selecionado.tipo) &&
+      {comTelaVertical &&
         <FonteDoVideo.Provider value={fonte}><TelaVertical enquadramento={enquadramento} aspecto={aspecto} agora={agora} efeitos={efeitos} aparencia={aparencia}
           ponto={IMAGENS.includes(selecionado.tipo) ? { x: selecionado.x ?? 50, y: selecionado.y ?? 50 } : null}
           onPonto={IMAGENS.includes(selecionado.tipo) ? ponto => alterar(ativo, ponto) : null} /></FonteDoVideo.Provider>}
-      {/* À vista, ao lado das prévias (embaixo passavam despercebidas, fora da tela); embaixo ficam só o começo e o fim. */}
-      {selecionado && <OpcoesDoEfeito efeito={selecionado} onChange={mudanca => alterar(ativo, mudanca)} onExcluir={() => excluir(ativo)}
-        onVer={() => { irPara(Math.max(inicio, selecionado.inicio - 1)); tocar(); }} />}
+      {!pequena && opcoes}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={tocar} className={`${botaoEfeito} flex items-center gap-1.5 border-lime-400/60 bg-lime-950/60 text-lime-100 hover:bg-lime-900/60`}><NavIcon nome="tocar" className="h-3.5 w-3.5" />{t('revisao.efeitos.tocar')}</button>
@@ -106,9 +119,10 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
         {musicaDoCorte && <audio ref={musica} src={`${API_BASE_URL}/revisao/audios/${musicaDoCorte}`} preload="auto" className="hidden" />}
         {modo === 'congelado' && <span data-testid="previa-modo" className="rounded-full border border-sky-300/70 px-2 text-[11px] font-bold text-sky-100">{t('revisao.efeitos.emPausa')}</span>}
       </div>
+      </div>
 
       <LinhaDoTempo efeitos={efeitos} ativo={ativo} problema={problema} onda={onda} emendas={emendas} agora={agora} inicio={inicio} fim={fim}
-        onEscolher={setAtivo} onAlterar={alterar} onIrPara={irPara} />
+        onEscolher={setAtivo} onAlterar={alterar} onIrPara={irPara} onSegurar={segurar} onSoltar={soltar} />
 
       {emendas.length > 0 && <p className="flex items-center gap-2 text-[11px] text-slate-400">
         <span aria-hidden="true" className="h-3 border-l-2 border-dashed border-amber-200/80" />{t('revisao.efeitos.emendas', { total: emendas.length })}</p>}
@@ -117,8 +131,8 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
         {t(`revisao.efeitos.problemas.${problema.chave}`)}</p>}
 
       {/* Embaixo, perto da linha do tempo: o efeito escolhido e onde ele começa e termina. As opções dele ficam
-          ao lado das prévias. */}
-      {selecionado ? <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-cyan-500/50 bg-cyan-950/20 p-3 text-xs">
+          ao lado das prévias (no celular, aqui mesmo). */}
+      {selecionado ? <div data-testid="efeito-escolhido" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-cyan-500/50 bg-cyan-950/20 p-3 text-xs">
         <p className="flex items-center gap-2 text-sm font-bold text-cyan-100"><NavIcon nome={variante(selecionado)} className="h-5 w-5 shrink-0" />{nome(variante(selecionado))}
           <span className="ml-2 font-mono font-normal text-slate-300">{ehPonto(selecionado) ? relativo(selecionado.inicio) : `${relativo(selecionado.inicio)} → ${relativo(selecionado.fim)}`}</span></p>
         <div className="flex flex-wrap items-center gap-2">
@@ -129,7 +143,9 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
               <button type="button" onClick={() => marcar('fim', agora)} className={`${botaoEfeito} border-cyan-400/60 bg-cyan-950 text-cyan-100 hover:bg-cyan-900`}>{t('revisao.efeitos.fimAqui')} ]</button>
             </>}
         </div>
-      </div> : <p className="text-xs text-slate-400">{t(efeitos.length ? 'revisao.efeitos.escolhaBloco' : 'revisao.efeitos.nenhum')}</p>}
+        {pequena && <>{opcoes}
+          <button type="button" onClick={() => setAtivo(null)} className={`${botaoEfeito} w-full border-cyan-400/60 bg-cyan-950 text-cyan-100`}>{t('revisao.efeitos.pronto')}</button></>}
+      </div> : (!pequena || efeitos.length === 0) && <p className="text-xs text-slate-400">{t(efeitos.length ? 'revisao.efeitos.escolhaBloco' : 'revisao.efeitos.nenhum')}</p>}
 
     </div>
 

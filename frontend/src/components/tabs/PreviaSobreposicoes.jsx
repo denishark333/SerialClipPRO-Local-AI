@@ -4,7 +4,9 @@ import { useI18n } from '../../i18n/useI18n';
 import { DESCIDA, DESENHO_CIRCULO, DIGITACAO_MAXIMA, GLITCH_TITULO, RAIO_CIRCULO, SOBREPOSICAO } from '../../efeitosCorte';
 import { FONTES_LEGENDA, letraNoCorte, margemLateralPct } from '../../legendas';
 import { ALTURA, FORMAS_CONTINUA, LEMBRAR_AUDIO, audioLembrado, LARGURA, PONTA_CONTINUA, caminhoDoCirculo, setaNoTempo } from '../../sobreposicoes';
+import { useTelaPequena } from '../../telaPequena';
 import { aparenciaNoTemplate } from '../../templatesVertical';
+import { acompanharPonteiro } from '../studio/gestos';
 import { MontagemCorte } from '../studio/MontagemCorte';
 import { ConteudoTitulo } from './TituloNoVideo';
 
@@ -81,23 +83,41 @@ export const FILTRO_CONTINUA = 'sepia(1) contrast(.85) brightness(1.06) saturate
 
 /**
  * A tela vertical do corte (o enquadramento dele), pequena, no instante ``agora``: mostra a seta, o círculo e
- * o título como vão sair. Com ``onPonto``, tocar nela escolhe o ponto (% da tela) e uma mira marca o atual.
+ * o título como vão sair. Com ``onPonto``, tocar nela escolhe o ponto (% da tela) e uma mira marca o atual; arrastar o
+ * dedo leva o ponto junto a partir de onde ele está, sem a mão tampar o lugar.
  * A imagem são os quadros do vídeo da prévia (FonteDoVideo).
  */
 export function TelaVertical({ enquadramento, aspecto, agora, efeitos, aparencia, ponto, onPonto, congelado = false }) {
   const { t } = useI18n();
   const tela = useRef(null);
+  const ultimoToque = useRef(-1000);
+  const limitar = valor => Math.round(Math.max(0, Math.min(100, valor)) * 10) / 10;
+  const arrastarPonto = evento => {
+    const caixa = tela.current?.getBoundingClientRect();
+    if (!onPonto || !ponto || evento.pointerType !== 'touch' || evento.isPrimary === false || !caixa?.width) return;
+    const { clientX, clientY } = evento;
+    let andou = false;
+    acompanharPonteiro(evento, dedo => {
+      const x = dedo.clientX - clientX, y = dedo.clientY - clientY;
+      if (!andou && Math.hypot(x, y) < 6) return;
+      andou = true;
+      onPonto({ x: limitar(ponto.x + x / caixa.width * 100), y: limitar(ponto.y + y / caixa.height * 100) });
+    }, () => {
+      // Sem arrastar, vale onde o dedo encostou: o clique que vem depois pode chegar alguns pixels para o lado.
+      if (!andou) onPonto({ x: limitar((clientX - caixa.left) / caixa.width * 100), y: limitar((clientY - caixa.top) / caixa.height * 100) });
+      ultimoToque.current = performance.now();
+    });
+  };
   const aparenciaNaTela = aparenciaNoTemplate(aparencia, enquadramento, aspecto);
   const escolher = evento => {
     const caixa = tela.current?.getBoundingClientRect();
-    if (!onPonto || !caixa?.width) return;
-    const limitar = valor => Math.round(Math.max(0, Math.min(100, valor)) * 10) / 10;
+    if (!onPonto || !caixa?.width || performance.now() - ultimoToque.current < 400) return;
     onPonto({ x: limitar((evento.clientX - caixa.left) / caixa.width * 100), y: limitar((evento.clientY - caixa.top) / caixa.height * 100) });
   };
-  return <div className="flex shrink-0 flex-col items-center gap-1">
-    <div ref={tela} data-testid="tela-vertical" onClick={escolher} role={onPonto ? 'button' : undefined}
+  return <div className="flex shrink-0 flex-col items-center gap-1 max-md:col-start-2 max-md:row-span-2 max-md:row-start-1">
+    <div ref={tela} data-testid="tela-vertical" onClick={escolher} onPointerDown={arrastarPonto} role={onPonto ? 'button' : undefined}
       aria-label={onPonto ? t('revisao.efeitos.escolherPonto') : undefined} tabIndex={onPonto ? 0 : undefined}
-      className={`efeitos-previa-vertical sempre-escuro relative overflow-hidden rounded-lg bg-black outline outline-1 outline-white/60 ${onPonto ? 'cursor-crosshair' : ''}`}
+      className={`efeitos-previa-vertical sempre-escuro relative overflow-hidden rounded-lg bg-black outline outline-1 outline-white/60 ${onPonto ? 'cursor-crosshair touch-none' : ''}`}
       style={{ aspectRatio: '9 / 16', containerType: 'inline-size' }}>
       <div className="absolute inset-0" style={{ filter: congelado ? FILTRO_CONTINUA : undefined }}>
         {enquadramento && <MontagemCorte value={enquadramento} aspecto={aspecto} />}
@@ -128,6 +148,7 @@ export function TextosContinua({ efeito }) {
  */
 export function AudioContinua({ efeito, onChange }) {
   const { t } = useI18n();
+  const pequena = useTelaPequena();
   const entrada = useRef(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -180,7 +201,7 @@ export function AudioContinua({ efeito, onChange }) {
       className={`flex flex-col gap-2 rounded-lg border-2 border-dashed px-3 py-2 ${arrastando ? 'border-cyan-300 bg-cyan-950/40' : efeito.audio ? 'border-lime-400/60 bg-lime-950/20' : 'border-amber-300/70 bg-amber-950/20'}`}>
       {/* O nome do arquivo numa linha só, abreviado com reticências (o inteiro ao passar o mouse); os botões embaixo. */}
       <span title={efeito.audio ? efeito.nome_audio || efeito.audio : undefined} className="block min-w-0 truncate text-[12px] font-semibold text-forte">
-        {enviando ? t('revisao.efeitos.audioEnviando') : efeito.audio ? `♪ ${efeito.nome_audio || efeito.audio}` : t('revisao.efeitos.audioArraste')}
+        {enviando ? t('revisao.efeitos.audioEnviando') : efeito.audio ? `♪ ${efeito.nome_audio || efeito.audio}` : t(pequena ? 'revisao.efeitos.audioEscolha' : 'revisao.efeitos.audioArraste')}
       </span>
       <input ref={entrada} type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" className="hidden" data-testid="arquivo-audio"
         onChange={e => { enviar(e.target.files?.[0]); e.target.value = ''; }} />

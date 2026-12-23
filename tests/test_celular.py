@@ -66,6 +66,22 @@ class PareamentoTests(ComPasta):
         self.celular.desconectar(self.celular.aparelhos()[0]['id'])
         self.assertNotEqual(self.celular.conectar(self.celular.novo_codigo(), chave_atual=chave), chave)
 
+    def test_sem_a_chave_o_celular_lembrado_troca_de_chave_e_nao_se_repete(self):
+        antiga = self.celular.conectar(self.celular.novo_codigo())
+        outro = self.celular.conectar(self.celular.novo_codigo())
+        identificador = self.celular.aparelho_da_chave(antiga)
+        nova = self.celular.conectar(self.celular.novo_codigo(), conhecido=identificador)
+        self.assertEqual(self.celular.aparelho_da_chave(nova), identificador)
+        self.assertIsNone(self.celular.aparelho_da_chave(antiga))
+        self.assertIsNotNone(self.celular.aparelho_da_chave(outro))
+        self.assertEqual(len(self.celular.aparelhos()), 2)
+        # Lembrar o identificador não substitui o código, e um já removido entra como novo.
+        with self.assertRaises(CodigoRecusado):
+            self.celular.conectar('errado', conhecido=identificador)
+        self.celular.desconectar(identificador)
+        for estranho in (identificador, 5, ['x'], None):
+            self.assertNotEqual(self.celular.aparelho_da_chave(self.celular.conectar(self.celular.novo_codigo(), conhecido=estranho)), identificador)
+
     def test_codigo_vencido_trocado_ou_vazio_e_recusado(self):
         antigo = self.celular.novo_codigo()
         self.celular.novo_codigo()
@@ -152,7 +168,7 @@ class PortaTests(ComPasta):
 
     def conectar(self):
         resposta = self.cliente.post('/conectar', json={'codigo': self.celular.novo_codigo()}, headers=ORIGEM)
-        self.assertEqual(resposta.status_code, 204)
+        self.assertEqual(resposta.status_code, 200)
         return resposta
 
     def test_sem_chave_nada_responde(self):
@@ -178,6 +194,10 @@ class PortaTests(ComPasta):
         self.assertFalse(self.celular.aparelhos()[0]['agora'])
         self.conectar()
         self.assertEqual([(a['id'], a['agora']) for a in self.celular.aparelhos()], [(aparelho, True)])
+        self.cliente.cookies.clear()
+        corpo = {'codigo': self.celular.novo_codigo(), 'aparelho': aparelho}
+        self.assertEqual(self.cliente.post('/conectar', json=corpo, headers=ORIGEM).json(), {'aparelho': aparelho})
+        self.assertEqual(len(self.celular.aparelhos()), 1)
         self.assertEqual(self.cliente.get('/api/status').status_code, 200)
 
     def test_codigo_errado_diz_o_que_fazer(self):
@@ -264,6 +284,14 @@ class PortaTests(ComPasta):
         self.assertTrue(usa_arquivo_do_pc({'trechos': [{'fonte': 'C:/a.mp4'}]}))
         self.assertFalse(usa_arquivo_do_pc({'entrada': ' youtube.com/watch?v=1 ', 'trechos': [{'fonte': None}]}))
         self.assertEqual(self.cliente.post('/api/estimativa', content=b'{', headers=ORIGEM).status_code, 400)
+
+    def test_a_entrada_do_titulo_temporario_nao_e_um_video(self):
+        self.conectar()
+        titulo = {'tipo': 'texto', 'inicio': 1, 'fim': 3, 'texto': 'Olha isso', 'entrada': 'descendo'}
+        corpo = {'revisao': 0, 'legendas': [], 'inicio': 0, 'fim': 9, 'efeitos': [titulo]}
+        # 404: o pedido chegou ao app, que não tem este corte.
+        self.assertEqual(self.cliente.post(f"/api/revisao/clips/{'a' * 32}", json=corpo, headers=ORIGEM).status_code, 404)
+        self.assertEqual(self.cliente.post('/api/iniciar-pipeline', json={'entrada': 'descendo'}, headers=ORIGEM).status_code, 403)
 
     def test_envios_grandes_sao_recusados(self):
         self.conectar()

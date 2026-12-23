@@ -273,6 +273,20 @@ class EfeitosRenderRealTests(TestCase):
                 with patch.object(efeitos, 'picos_do_audio') as recalcular:
                     self.assertEqual(review.onda(identificador)['picos'], onda['picos'])
                 recalcular.assert_not_called()
+                # O vídeo que o celular abre: a versão leve, preparada uma vez, com um quadro completo a cada meio segundo.
+                leve = review.leve(identificador)
+                self.assertEqual(leve.name, 'leve.mp4')
+                quadros = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,flags',
+                                          '-of', 'csv=p=0', str(leve)], capture_output=True, text=True, check=True, timeout=20).stdout.split()
+                completos = [float(q.split(',')[0]) for q in quadros if 'K' in q]
+                self.assertLess(max(b - a for a, b in zip(completos, completos[1:], strict=False)), .6)
+                duracoes = [float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(v)],
+                                                 capture_output=True, text=True, check=True, timeout=20).stdout)
+                            for v in (leve, review.pasta(identificador)/'original.mp4')]
+                self.assertAlmostEqual(*duracoes, delta=.1)
+                with patch.object(review, 'executar_comando') as de_novo:
+                    self.assertEqual(review.leve(identificador), leve)
+                de_novo.assert_not_called()
                 # Aplicar de novo sem mandar efeitos (só a legenda): a lista salva continua valendo.
                 review.aplicar(identificador, legendas, 1)
                 self.assertEqual(len(review.carregar(identificador)['efeitos']), 7)

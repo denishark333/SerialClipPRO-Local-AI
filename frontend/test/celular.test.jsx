@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { CelularTab } from '../src/components/tabs/CelularTab';
 import { BarraLateral } from '../src/components/layout/BarraLateral';
 import { renderizar, simularNavegador } from './telas';
@@ -158,6 +158,30 @@ describe('A mesma interface no celular', () => {
     expect(container.querySelector('video source').getAttribute('src')).toBe(fonte);
     // Baixar continua com o endereço puro.
     expect(container.querySelector('a[download]').getAttribute('href')).toBe('/videos/corte_1.mp4');
+  });
+
+  it.each([[true, '?leve=1'], [false, '']])('abrir um corte: o celular usa o vídeo leve que o PC prepara (celular: %s)', async (noCelular, leve) => {
+    vi.resetModules();
+    vi.doMock('../src/noCelular', () => ({ NO_CELULAR: noCelular }));
+    let entregar;
+    const corte = { id: 'c1', nome: 'corte_1.mp4', revisao: 0, duracao: 30, inicio_corte: 5, fim_corte: 25, config: {}, legendas: [], efeitos: [] };
+    const responder = corpo => ({ ok: true, status: 200, json: async () => corpo });
+    const fetch = vi.fn(async url => {
+      if (url.includes('/revisao/clips/c1?') || url.endsWith('/revisao/clips/c1')) return new Promise(pronto => { entregar = () => pronto(responder(corte)); });
+      return responder(url.endsWith('/revisao/clips') ? [{ nome: 'corte_1.mp4', id: 'c1', origens: ['salvo'] }] : url.endsWith('/onda') ? { picos: [] } : {});
+    });
+    const telas = await import('./telas');
+    telas.simularNavegador();
+    vi.stubGlobal('fetch', fetch);
+    const { ReviewTab } = await import('../src/components/tabs/ReviewTab');
+    telas.renderizar(<ReviewTab modo="edicao" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar corte de corte_1.mp4' }));
+    await waitFor(() => expect(fetch.mock.calls.some(([url]) => url === `/api/revisao/clips/c1${leve}`)).toBe(true));
+    expect(screen.queryAllByText('Preparando o vídeo…').length).toBe(noCelular ? 1 : 0);
+    entregar();
+    const video = await screen.findByLabelText('Prévia dos efeitos do corte');
+    expect(video.getAttribute('src')).toBe(`/api/revisao/clips/c1/original${leve}`);
+    expect(screen.queryByText('Preparando o vídeo…')).toBeNull();
   });
 
   it('no celular com a tela bloqueada, os pedidos avisam que ninguém está olhando', async () => {

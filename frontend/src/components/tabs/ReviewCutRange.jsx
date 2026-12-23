@@ -7,6 +7,7 @@ import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA, letraNoCorte, limitar
 import { centroDaLegenda } from '../../zonasPlataformas';
 import { ConteudoTitulo } from './TituloNoVideo';
 import { aparenciaNoTemplate } from '../../templatesVertical';
+import { pontoDoVideo, saltar, vaiSaltar } from '../../saltoNoVideo';
 
 function Icon({ kind }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -109,7 +110,7 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
     const atual = video.current;
     tocandoSelecao.current = false;
     atual.pause();
-    atual.currentTime = value;
+    saltar(atual, value);
     setPosition(value); onTime(value);
   }
 
@@ -126,8 +127,9 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
   function toggle() {
     const atual = video.current;
     if (!atual.paused) { atual.pause(); return; }
-    if (Math.abs(atual.currentTime - end) < .06) atual.currentTime = start;
-    tocandoSelecao.current = atual.currentTime >= start - .01 && atual.currentTime < end;
+    if (Math.abs(pontoDoVideo(atual) - end) < .06) saltar(atual, start);
+    const ponto = pontoDoVideo(atual);
+    tocandoSelecao.current = ponto >= start - .01 && ponto < end;
     atual.play().catch(() => setPlaying(false));
   }
 
@@ -163,6 +165,7 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
         onEnded={() => setPlaying(false)}
         onTimeUpdate={e => {
           const atual = e.currentTarget;
+          if (vaiSaltar(atual)) return;
           if (tocandoSelecao.current && !atual.paused && atual.currentTime >= end) { atual.pause(); atual.currentTime = end; }
           setPosition(atual.currentTime); onTime(atual.currentTime);
         }} />

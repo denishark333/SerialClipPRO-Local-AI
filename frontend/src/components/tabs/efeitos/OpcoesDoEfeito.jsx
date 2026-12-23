@@ -1,4 +1,5 @@
-import { ENTRADAS, FATORES, INTENSIDADES, LIMITE_TITULO, PONTOS_ZOOM, SEGUNDOS_CONGELAR, SEGUNDOS_CONTINUA, TAMANHOS_CIRCULO } from '../../../efeitosCorte';
+import { ENTRADAS, FATORES, IMAGENS, INTENSIDADES, LIMITE_TITULO, PONTOS_ZOOM, SEGUNDOS_CONGELAR, SEGUNDOS_CONTINUA, TAMANHOS_CIRCULO } from '../../../efeitosCorte';
+import { useTelaPequena } from '../../../telaPequena';
 import { NavIcon } from '../../icons/Icons';
 import { Opcoes } from '../../studio/VideoInteiro';
 import { AudioContinua, TextosContinua } from '../PreviaSobreposicoes';
@@ -6,16 +7,17 @@ import { botaoEfeito } from './estilos';
 import { chaveDaDica, temExplicacao } from './explicacao';
 import { useTextosEfeitos } from './useTextosEfeitos';
 
-/** As opções do efeito escolhido, ao lado das prévias, e a explicação curta dele numa coluna própria. */
+/** As opções do efeito escolhido, ao lado das prévias (no celular, no card dele), e a explicação curta dele numa coluna própria. */
 export function OpcoesDoEfeito({ efeito, onChange, onVer, onExcluir }) {
   const { t, numero } = useTextosEfeitos(0);
+  const pequena = useTelaPequena();
   /** Grupo de opções do efeito escolhido, no padrão do Modo Estúdio: o nome pequeno em cima e uma escolha só. */
   const grupo = (rotulo, itens, atual, escolher, empilhado = false) => <div className="flex flex-col gap-1">
     <span className="text-[11px] text-slate-400">{rotulo}</span>
     <Opcoes rotulo={rotulo} opcoes={itens} valor={atual} onEscolher={escolher} empilhado={empilhado} pequeno={!empilhado && itens.length > 3} />
   </div>;
   return <div className="flex w-full flex-col gap-3 lg:w-auto lg:shrink-0 lg:flex-row">
-  <div data-testid="controles-efeito" className="flex w-full flex-col gap-3 text-xs lg:w-64">
+  <div data-testid="controles-efeito" className="flex w-full flex-col gap-3 text-xs lg:w-64 max-md:[&_[role=radiogroup]>button]:min-h-10">
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={onVer}
         className={`${botaoEfeito} flex items-center gap-1.5 border-lime-400/60 bg-lime-950/60 text-lime-100 hover:bg-lime-900/60`}><NavIcon nome="tocar" className="h-3.5 w-3.5" />{t('revisao.efeitos.verEfeito')}</button>
@@ -37,7 +39,7 @@ export function OpcoesDoEfeito({ efeito, onChange, onVer, onExcluir }) {
           const marcado = (efeito.x ?? 50) === x && (efeito.y ?? 50) === y;
           return <button key={`${x}-${y}`} type="button" role="radio" aria-checked={marcado} aria-label={t(`revisao.efeitos.pontos.${x}-${y}`)}
             title={t(`revisao.efeitos.pontos.${x}-${y}`)} onClick={() => onChange({ x, y })}
-            className={`h-4 w-4 rounded-sm border transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${marcado ? 'border-cyan-300 bg-gradient-to-r from-[#9333ea] to-[#00ffff]/80' : 'border-contorno-roxo/50 bg-painel hover:border-cyan-400'}`} />;
+            className={`h-4 w-4 max-md:w-12 rounded-sm border transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${marcado ? 'border-cyan-300 bg-gradient-to-r from-[#9333ea] to-[#00ffff]/80' : 'border-contorno-roxo/50 bg-painel hover:border-cyan-400'}`} />;
         }))}
       </span>
     </div>}
@@ -56,7 +58,7 @@ export function OpcoesDoEfeito({ efeito, onChange, onVer, onExcluir }) {
   </div>
   {/* As explicações numa coluna própria, ao lado dos controles (embaixo deles a coluna ficava comprida). */}
   {temExplicacao(efeito) && <div data-testid="textos-efeito" className="flex w-full flex-col gap-2 text-[11px] leading-snug text-slate-400 lg:w-56">
-    {efeito.tipo === 'continua' ? <TextosContinua efeito={efeito} /> : <p>{t(chaveDaDica(efeito))}</p>}
+    {efeito.tipo === 'continua' ? <TextosContinua efeito={efeito} /> : <p>{t(pequena && IMAGENS.includes(efeito.tipo) ? 'revisao.efeitos.dicaPontoToque' : chaveDaDica(efeito))}</p>}
   </div>}
   </div>;
 }

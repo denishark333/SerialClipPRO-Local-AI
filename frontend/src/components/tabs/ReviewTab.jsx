@@ -17,7 +17,11 @@ import { ReviewEfeitos } from './ReviewEfeitos';
 import { EnviarCapCut } from '../pipeline/EnviarCapCut';
 import { NO_CELULAR } from '../../noCelular';
 import { useCompartilhado } from '../../painel';
+import { useTelaPequena } from '../../telaPequena';
 import { LIMITE_TITULO, ajustarEfeitos, duracaoFinal as duracaoComEfeitos, problemaNoIntervalo, totalNoIntervalo } from '../../efeitosCorte';
+
+/** O celular abre a versão leve do vídeo, que o PC prepara; o Aplicar usa sempre o original. */
+const VIDEO_LEVE = NO_CELULAR ? '?leve=1' : '';
 
 function TempoLegenda({ label, value, onChange }) {
   const [draft, setDraft] = useState(null);
@@ -84,6 +88,8 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   const [clips, setClips] = useState([]);
   const [corte, setCorte] = useState(null);
   const [busy, setBusy] = useState(false);
+  // O corte que o celular pediu para abrir, enquanto o PC prepara o vídeo.
+  const [abrindo, setAbrindo] = useState(null);
   // Corte que o backend está refazendo agora (borda animada no card dele).
   const [renderizando, setRenderizando] = useState(null);
   const [message, setMessage] = useState('');
@@ -100,6 +106,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   // Tela larga: o editor ocupa a tela, sem rolar, e o enquadramento usa o Estúdio na
   // horizontal, o mesmo do Pipeline.
   const telaLarga = useTelaLarga();
+  const telaPequena = useTelaPequena();
   const horizontal = telaLarga;
   const quadroRef = useRef(null);
   const larguraQuadro = useLargura(quadroRef, horizontal && Boolean(corte));
@@ -198,9 +205,12 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   }
   // A Marca salva na outra tela (PC ou celular) aparece na prévia do corte aberto.
   useCompartilhado('marca_salva', undefined, () => { if (haCorteAberto.current) lerAparencia().catch(() => {}); });
+  const videoDoCorte = corte && `${API_BASE_URL}/revisao/clips/${corte.id}/original${VIDEO_LEVE}`;
   async function abrir(id, naEtapa = etapaInicial) {
+    // Pelo celular, o PC pode levar alguns segundos preparando o vídeo leve na primeira vez.
+    if (NO_CELULAR) setAbrindo(id);
     try {
-      const dados = await (await apiFetch(`/revisao/clips/${id}`)).json();
+      const dados = await (await apiFetch(`/revisao/clips/${id}${VIDEO_LEVE}`)).json();
       // Bases salvas antes do arredondamento guardam resíduos da subtração (10.450000000000001).
       const limite = (valor, padrao) => Math.min(dados.duracao, Math.round((valor ?? padrao) * 1000) / 1000);
       const aberto = { ...dados, titulo: dados.titulo || '', destaque_titulo: dados.destaque_titulo ?? null, altura_legenda: dados.altura_legenda ?? null, efeitos: dados.efeitos ?? [], inicio_corte: limite(dados.inicio_corte, 0), fim_corte: limite(dados.fim_corte, dados.duracao),
@@ -214,6 +224,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       try { await lerAparencia(); }
       catch { setErroAparencia(true); }
     } catch (e) { setMessage(e.message); }
+    finally { setAbrindo(null); }
   }
   // Só pergunta antes de fechar quando há algo a perder: legendas, limites ou enquadramento mudados.
   // O que já foi mandado aplicar não conta, mesmo com o render ainda andando.
@@ -242,7 +253,12 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   }
   // ``direto``: a pessoa já confirmou na janela do CapCut, que também mostra o erro.
   async function aplicar(direto = false) {
-    const recusar = frase => { if (direto) throw new Error(frase); setMessage(frase); };
+    // O aviso fica no alto da janela: no celular, quem tocou em Aplicar mais embaixo não o veria.
+    const avisar = frase => {
+      setMessage(frase);
+      if (telaPequena) requestAnimationFrame(() => modal.current?.scrollTo?.({ top: 0, behavior: 'smooth' }));
+    };
+    const recusar = frase => { if (direto) throw new Error(frase); avisar(frase); };
     try {
       if (!(corte.inicio_corte >= 0 && corte.inicio_corte < corte.fim_corte && corte.fim_corte <= corte.duracao)) {
         recusar(t('revisao.limitesInvalidos')); return;
@@ -269,9 +285,9 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       enviado.current = { corte, enquadramento, enquadramentoAlterado, comoAbriu: comoAbriu.current };
       setBusy(true);
       // A Edição fica aberta, para ajustar mais ou enviar para o CapCut; a Revisão fecha, como sempre.
-      if (naEdicao) setMessage(t('edicao.aplicandoAviso'));
+      if (naEdicao) avisar(t('edicao.aplicandoAviso'));
       else { setCorte(null); setMessage(t('revisao.iniciada')); }
-    } catch (e) { if (direto) throw e; setMessage(e.message); }
+    } catch (e) { if (direto) throw e; avisar(e.message); }
   }
   const atual = corte?.legendas.find(g => time >= g.start && time < g.end);
   return <>
@@ -300,7 +316,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
         return origem === 'salvos' && ordenarPorNota ? ordenarPelaNota(lista, c => detalhesClips[`/videos/${c.nome}`]) : lista;
       })().map(c => <article key={c.nome} data-renderizando={(c.id && c.id === renderizando) || undefined}
         className={`overflow-hidden rounded-xl border border-linha bg-card transition-colors ${naEdicao ? 'hover:border-cyan-500/60' : 'hover:border-purple-500/60'} ${c.id && c.id === renderizando ? 'corte-renderizando' : ''}`}>
-        <button disabled={!c.id || busy} onClick={() => abrir(c.id)} aria-label={t(`${pagina}.abrirDe`, { nome: c.nome })} className="block w-full focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-[-2px]">
+        <button disabled={!c.id || busy || abrindo !== null} onClick={() => abrir(c.id)} aria-label={t(`${pagina}.abrirDe`, { nome: c.nome })} className="block w-full focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-[-2px]">
           <ClipThumbnail src={`${MEDIA_BASE_URL}/${c.origens.includes('salvo') ? 'videos' : 'exportados'}/${encodeURIComponent(c.nome)}${refeitos[c.id] ? `?v=${refeitos[c.id]}` : ''}`} />
         </button>
         <div className="p-3">
@@ -314,12 +330,16 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
             {c.efeitos > 0 && <span className="ml-2 rounded-full bg-cyan-500/20 px-1.5 py-px text-[10px] font-bold text-cyan-200">{t('edicao.comEfeitos', { total: c.efeitos })}</span>}</p>
           {c.id && c.id === renderizando && <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
             <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-cyan-300 motion-reduce:animate-none" />{t('revisao.renderizandoEste')}</p>}
-          <button disabled={!c.id || busy} onClick={() => abrir(c.id)} className={`w-full rounded-lg px-2 py-2 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${naEdicao
-            ? 'bg-gradient-to-r from-cyan-700 to-blue-700 hover:brightness-110' : 'bg-purple-700 hover:bg-purple-600'}`}>{c.id ? t(`${pagina}.abrir`) : t('revisao.semBase')}</button>
+          <button disabled={!c.id || busy || abrindo !== null} onClick={() => abrir(c.id)} className={`w-full rounded-lg px-2 py-2 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${naEdicao
+            ? 'bg-gradient-to-r from-cyan-700 to-blue-700 hover:brightness-110' : 'bg-purple-700 hover:bg-purple-600'}`}>{abrindo === c.id && c.id ? t('revisao.abrindo') : c.id ? t(`${pagina}.abrir`) : t('revisao.semBase')}</button>
         </div>
       </article>)}
     </div>
-    <dialog ref={modal} onCancel={e => { e.preventDefault(); fechar(); }} aria-labelledby="titulo-revisao"
+    <dialog ref={modal} onCancel={e => {
+      // Fechar o seletor de arquivos sem escolher (o áudio do To Be Continued) também avisa "cancel", e o aviso sobe até aqui.
+      if (e.target !== e.currentTarget) return;
+      e.preventDefault(); fechar();
+    }} aria-labelledby="titulo-revisao"
       className={`m-auto overflow-y-auto rounded-2xl ${horizontal ? 'h-[96vh] max-h-[96vh] w-[98vw] max-w-none flex-col open:flex' : 'w-[97vw] max-w-[1440px] max-h-[95vh] max-md:m-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:border-0'} border ${naEdicao ? 'border-cyan-500 shadow-sombra-ciano/60' : 'border-purple-500 shadow-sombra-roxa/60'} bg-card text-forte p-4 md:p-6 max-md:p-2 max-md:pt-0 shadow-2xl backdrop:bg-black/80`}>
       {corte && <>
         <div className="sticky md:-top-6 z-30 md:-mx-6 md:-mt-6 md:px-6 md:pt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 md:mb-5 border-b border-purple-800/60 bg-card md:pb-3 max-md:top-0 max-md:-mx-2 max-md:mb-2 max-md:h-14 max-md:shrink-0 max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:px-2">
@@ -362,7 +382,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
           {!naEdicao && <>
           {/* Etapa Texto e título: um card só, com o título, a prévia vertical (o player do editor) e as legendas. */}
           <div id="etapa-texto" role="tabpanel" aria-labelledby="aba-etapa-texto" hidden={etapa !== 'texto'} className="min-w-0">
-          <ReviewCutRange corte={corte} mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`}
+          <ReviewCutRange corte={corte} mediaUrl={videoDoCorte}
             onPlayer={el => { player.current = el; }} onTime={setTime} aparencia={aparencia} enquadramento={enquadramento}
             onChange={(inicio, fim) => setCorte(prev => ({ ...prev, inicio_corte: inicio, fim_corte: fim }))}
             onAlturaLegenda={altura => setCorte(prev => ({ ...prev, altura_legenda: altura }))}
@@ -464,7 +484,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
               {/* O Estúdio fica com a largura que o tamanho dele pede, centralizado no card. */}
               <div className="mx-auto flex min-h-0 w-full flex-1 flex-col gap-2 text-slate-200" style={{ maxWidth: larguraEditor || undefined }}>
                 <EditorEnquadramento value={enquadramento} onChange={alterarEnquadramento}
-                  mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} isVideo
+                  mediaUrl={videoDoCorte} isVideo
                   hasMediaError={erroOriginal} onMediaError={() => setErroOriginal(true)}
                   horizontal larguraMaxima={larguraQuadro ? larguraQuadro - 24 : 800} onLargura={setLarguraEditor}
                   visivel={etapa === 'enquadramento'} />
@@ -492,7 +512,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
                   </div>
                   {/* No celular, o vídeo deste editor só é baixado quando a etapa abre. */}
                   {(!NO_CELULAR || etapa === 'enquadramento') && <EditorEnquadramento value={enquadramento} onChange={alterarEnquadramento}
-                    mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} isVideo
+                    mediaUrl={videoDoCorte} isVideo
                     hasMediaError={erroOriginal} onMediaError={() => setErroOriginal(true)} visivel={etapa === 'enquadramento'} />}
                 </div>
               </section>
@@ -501,7 +521,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
           </>}
           {/* Edição: player com a prévia instantânea, linha do tempo e biblioteca. */}
           {naEdicao && <section id="etapa-efeitos" aria-label={t('revisao.etapas.efeitos')} className="min-w-0">
-            <ReviewEfeitos corte={corte} mediaUrl={`${API_BASE_URL}/revisao/clips/${corte.id}/original`} visivel
+            <ReviewEfeitos corte={corte} mediaUrl={videoDoCorte} visivel
               enquadramento={enquadramento} aparencia={aparencia}
               efeitos={corte.efeitos} onChange={efeitos => setCorte(prev => ({ ...prev, efeitos }))} />
           </section>}

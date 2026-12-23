@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { previaNoTempo } from '../../../efeitosCorte';
+import { NO_CELULAR } from '../../../noCelular';
+import { pontoDoVideo, saltar, vaiSaltar } from '../../../saltoNoVideo';
 import { ENTRADA_CONTINUA } from '../../../sobreposicoes';
 
 /** Identifica um replay ou um congelar já tocado nesta passada da prévia. */
@@ -48,7 +50,7 @@ export function usePreviaEfeitos({ efeitos, inicio, fim, visivel }) {
         if (fimContinua.current) { fimContinua.current = false; musica.current?.pause(); el.currentTime = fim; setAgora(fim); setModo(null); }
         else { setModo(null); el.play().catch(() => {}); }
       }
-      if (el && !el.paused) {
+      if (el && !el.paused && !vaiSaltar(el)) {
         let tempo = el.currentTime;
         const anterior = ultimo.current;
         if (replayAtual.current && tempo >= replayAtual.current.fim) { replayAtual.current = null; setModo(null); }
@@ -89,7 +91,7 @@ export function usePreviaEfeitos({ efeitos, inicio, fim, visivel }) {
 
   const irPara = segundos => {
     const destino = Math.max(inicio, Math.min(segundos, fim));
-    if (video.current) video.current.currentTime = destino;
+    if (video.current) saltar(video.current, destino);
     recomecar(destino);
     setAgora(destino);
   };
@@ -110,9 +112,14 @@ export function usePreviaEfeitos({ efeitos, inicio, fim, visivel }) {
   const tocar = () => {
     const el = video.current;
     if (!el) return;
-    if (el.currentTime >= fim - 0.05 || el.currentTime < inicio) { el.currentTime = inicio; recomecar(inicio); }
+    const ponto = pontoDoVideo(el);
+    if (ponto >= fim - 0.05 || ponto < inicio) { saltar(el, inicio); recomecar(inicio); }
     if (congeladoAte.current) { congeladoAte.current = 0; fimContinua.current = false; setModo(null); }
-    if (musica.current) delete musica.current.dataset.tocando;
+    if (musica.current) {
+      delete musica.current.dataset.tocando;
+      // O iPhone só deixa um som começar sozinho depois de um play feito no toque da pessoa: este vale pelo da virada.
+      if (NO_CELULAR && musica.current.paused) { musica.current.play()?.catch(() => {}); musica.current.pause(); }
+    }
     el.play().catch(() => {});
   };
   const pausar = () => {
@@ -120,5 +127,18 @@ export function usePreviaEfeitos({ efeitos, inicio, fim, visivel }) {
     musica.current?.pause();
     video.current?.pause();
   };
-  return { video, musica, agora, setAgora, modo, irPara, tocar, pausar };
+  // Com o dedo arrastando a agulha, o vídeo espera parado; ao soltar, continua de onde ela ficou.
+  const esperando = useRef(false);
+  const segurar = () => {
+    if (!video.current || video.current.paused) return;
+    esperando.current = true;
+    pausar();
+  };
+  const soltar = () => {
+    if (!esperando.current) return;
+    esperando.current = false;
+    if (video.current && pontoDoVideo(video.current) < fim - 0.05) tocar();
+  };
+  const aoSaltar = () => { if (video.current && !vaiSaltar(video.current)) setAgora(video.current.currentTime); };
+  return { video, musica, agora, aoSaltar, modo, irPara, tocar, pausar, segurar, soltar };
 }

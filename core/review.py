@@ -7,6 +7,7 @@ import shutil
 from core.textos import tr
 import subprocess
 import tempfile
+import threading
 import uuid
 from pathlib import Path
 
@@ -264,6 +265,44 @@ def onda(identificador):
     if resultado['picos']:
         salvar_json(arquivo, resultado)
     return resultado
+
+
+#: A versão leve do original: o lado menor com até 720 px, 30 quadros por segundo e um quadro completo a cada meio segundo.
+_LEVE = ("scale='if(gte(iw,ih),-2,min(720,iw))':'if(gte(iw,ih),min(720,ih),-2)',fps='min(source_fps,30)'")
+_preparando_leve = threading.Lock()
+
+
+def leve(identificador):
+    """O vídeo que o celular abre na Revisão e na Edição, preparado na primeira vez e guardado na base.
+
+    O original tem o tamanho da live e poucos quadros completos: cada salto na linha do tempo fazia o celular baixar e
+    decodificar até 8 s de vídeo. O Aplicar continua saindo do original; se a versão leve falhar, vale ele mesmo.
+    """
+    base = pasta(identificador)
+    original, arquivo, parcial = base/'original.mp4', base/'leve.mp4', base/'leve.parcial.mp4'
+
+    def pronto():
+        return arquivo.is_file() and arquivo.stat().st_mtime_ns >= original.stat().st_mtime_ns
+
+    if pronto():
+        return arquivo
+    with _preparando_leve:
+        if pronto():
+            return arquivo
+        try:
+            resultado = executar_comando(
+                ['ffmpeg', '-v', 'error', '-y', '-i', str(original), '-map', '0:v:0', '-map', '0:a:0?', '-vf', _LEVE,
+                 '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-force_key_frames', 'expr:gte(t,n_forced*0.5)',
+                 '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', str(parcial)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=45)
+            if resultado.returncode:
+                raise OSError((resultado.stderr or '').strip()[-300:])
+            parcial.replace(arquivo)
+            return arquivo
+        except (OSError, subprocess.SubprocessError) as erro:
+            parcial.unlink(missing_ok=True)
+            registro.aviso('ffmpeg', f'Revisão: sem a versão leve do vídeo para o celular ({erro}).')
+            return original
 
 
 def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, fim=None, titulo=None,

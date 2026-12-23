@@ -152,10 +152,12 @@ class Celular:
             raise CodigoRecusado('tentativas')
         self._tentativas.setdefault(origem, []).append(agora)
 
-    def conectar(self, codigo, origem='', agente='', chave_atual=None):
+    def conectar(self, codigo, origem='', agente='', chave_atual=None, conhecido=None):
         """Troca o código do QR Code pela chave do aparelho. A chave só aparece aqui, uma vez.
 
         ``chave_atual``: a que o celular já tinha. Se ainda vale, continua a mesma, e ele não aparece duas vezes na lista.
+        ``conhecido``: o identificador que a página dele lembra, para quando o navegador não manda a chave (o Safari, ao
+        abrir o link pela câmera): a chave nova entra no lugar da anterior.
         """
         with self._lock:
             self._contar_tentativa(origem)
@@ -167,9 +169,11 @@ class Celular:
                 self._codigo = None
                 return chave_atual
             chave = secrets.token_urlsafe(32)
-            aparelho = {'id': uuid.uuid4().hex, 'nome': nome_do_aparelho(agente), 'hash': _hash(chave), 'criado': time.time()}
+            anterior = next((a for a in self._dados['aparelhos'] if a['id'] == conhecido), None)
+            aparelho = {'id': anterior['id'] if anterior else uuid.uuid4().hex, 'nome': nome_do_aparelho(agente),
+                        'hash': _hash(chave), 'criado': time.time()}
             # Cheio, sai o que está há mais tempo sem usar.
-            outros = sorted(self._dados['aparelhos'], key=self._uso, reverse=True)[:MAXIMO_APARELHOS - 1]
+            outros = sorted((a for a in self._dados['aparelhos'] if a is not anterior), key=self._uso, reverse=True)[:MAXIMO_APARELHOS - 1]
             self._mudar(aparelhos=[*sorted(outros, key=lambda a: a['criado']), aparelho])
             self._codigo = None
             self._vistos[aparelho['id']] = time.time()

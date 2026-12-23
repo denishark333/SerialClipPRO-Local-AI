@@ -40,6 +40,8 @@ _MUDANCAS = {
     'PUT': re.compile(r'/api/marca|/api/marca/imagem|/api/fila/itens/[\w-]+'),
     'DELETE': re.compile(r'/api/fila/itens/[\w-]+'),
 }
+#: O corpo não diz qual vídeo usar: na revisão de um corte, "entrada" é como o título temporário aparece na tela.
+_SEM_VIDEO = re.compile(r'/api/revisao/clips/' + _ID)
 #: Recebem o arquivo cru, não JSON.
 _ENVIOS = {('PUT', '/api/marca/imagem'), ('POST', '/api/revisao/audios')}
 MAXIMO_ENVIO = 50 * 1024 * 1024
@@ -119,16 +121,17 @@ class PortaDoCelular:
     async def _conectar(self, pedido):
         corpo = await _ler(pedido, 1024)
         try:
-            codigo = json.loads(corpo or b'')['codigo']
+            lido = json.loads(corpo or b'')
+            codigo, conhecido = lido['codigo'], lido.get('aparelho')
         except (ValueError, KeyError, TypeError):
-            codigo = ''
+            codigo, conhecido = '', None
         origem = pedido.client.host if pedido.client else ''
         try:
             chave = await run_in_threadpool(self.celular.conectar, codigo, origem, pedido.headers.get('user-agent'),
-                                            _cookie(pedido, self.celular.cookie))
+                                            _cookie(pedido, self.celular.cookie), conhecido)
         except CodigoRecusado as erro:
             return self._recusar(429 if erro.motivo == 'tentativas' else 403, f'celular.recusado_{erro.motivo}')
-        resposta = Response(status_code=204, headers={'Cache-Control': 'no-store'})
+        resposta = JSONResponse({'aparelho': self.celular.aparelho_da_chave(chave)}, headers={'Cache-Control': 'no-store'})
         resposta.set_cookie(self.celular.cookie, chave, max_age=180 * 24 * 3600, httponly=True, samesite='strict')
         return resposta
 
@@ -147,7 +150,8 @@ class PortaDoCelular:
                 conteudo = json.loads(corpo)
             except (ValueError, RecursionError):
                 return self._recusar(400, 'celular.pedido_invalido'), receive
-            if await run_in_threadpool(usa_arquivo_do_pc, conteudo, pedido.url.path == '/api/painel'):
+            caminho = pedido.url.path
+            if not _SEM_VIDEO.fullmatch(caminho) and await run_in_threadpool(usa_arquivo_do_pc, conteudo, caminho == '/api/painel'):
                 return self._recusar(403, 'celular.so_link'), receive
         entregue = False
 
@@ -206,11 +210,17 @@ h1{font-size:1.15rem;margin:1.5rem 0 .5rem}p{margin:0;color:#94a3b8}
 const textos = {{TEXTOS}}, texto = document.getElementById('texto');
 const codigo = location.pathname === '/conectar' ? location.hash.slice(1) : '';
 history.replaceState(null, '', location.pathname);
+// Só o identificador, que não abre nada: evita repetir este celular na lista do PC.
+const LEMBRADO = 'clippro_aparelho';
+let aparelho = null;
+try { aparelho = localStorage.getItem(LEMBRADO); } catch { /* aba privada */ }
 texto.textContent = codigo ? textos.conectando : textos.como;
-if (codigo) fetch('/conectar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo }) })
+if (codigo) fetch('/conectar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo, aparelho }) })
   .then(async resposta => {
-    if (resposta.ok) location.replace('/');
-    else texto.textContent = (await resposta.json()).detail;
+    const dados = await resposta.json();
+    if (!resposta.ok) { texto.textContent = dados.detail; return; }
+    try { localStorage.setItem(LEMBRADO, dados.aparelho); } catch { /* aba privada */ }
+    location.replace('/');
   })
   .catch(() => { texto.textContent = textos.falhou; });
 </script></body></html>"""

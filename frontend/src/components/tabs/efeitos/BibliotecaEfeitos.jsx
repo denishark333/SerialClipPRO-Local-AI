@@ -15,7 +15,7 @@ export function BibliotecaEfeitos({ onEscolher }) {
       <div className="grid grid-cols-2 gap-1.5">
         {tipos.map(tipo => <button key={tipo} type="button" onClick={() => onEscolher(tipo)} aria-describedby={`dica-efeito-${tipo}`}
           title={`${nome(tipo)}: ${t(`revisao.efeitos.tipos.${tipo}.dica`)}`}
-          className="flex min-w-0 items-center gap-2 rounded-lg border border-contorno-roxo/70 bg-painel p-1.5 text-left transition hover:border-cyan-400 hover:bg-cyan-950/30 focus-visible:outline-2 focus-visible:outline-cyan-400">
+          className="flex min-w-0 items-center gap-2 rounded-lg border border-contorno-roxo/70 bg-painel p-1.5 text-left max-md:min-h-12 transition hover:border-cyan-400 hover:bg-cyan-950/30 focus-visible:outline-2 focus-visible:outline-cyan-400">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-500/40 bg-gradient-to-b from-slate-700/40 to-slate-950/60 shadow-[inset_0_1px_0_rgba(255,255,255,.12)]">
             <NavIcon nome={tipo} className="h-4 w-4" /></span>
           <span className="text-[11px] font-bold leading-tight text-forte">{nome(tipo)}</span>

@@ -516,6 +516,19 @@ describe('Revisão de Cortes: edição', () => {
     expect(aplicados[0].efeitos).toEqual([{ tipo: 'continua', inicio: 15, fim: 15, segundos: 5 }]);
   });
 
+  it('Efeitos: fechar o seletor de arquivos sem escolher não pede para sair da Edição', async () => {
+    backend();
+    const ask = vi.fn(async () => false);
+    const { janela, painel } = await editarCorte1({ ask });
+    fireEvent.click(painel.getByRole('button', { name: /^To Be Continued/ }));
+    painel.getByTestId('arquivo-audio').dispatchEvent(new Event('cancel', { bubbles: true }));
+    expect(ask).not.toHaveBeenCalled();
+    expect(janela.hasAttribute('open')).toBe(true);
+    // O Esc continua perguntando.
+    fireEvent(janela, new Event('cancel', { cancelable: true }));
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
   it('Efeitos: arrastar o bloco inteiro move o efeito sem mudar a duração', async () => {
     const { aplicados } = backend();
     const { janela, painel } = await editarCorte1();
