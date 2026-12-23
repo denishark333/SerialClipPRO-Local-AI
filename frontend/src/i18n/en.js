@@ -179,7 +179,7 @@ export default {
       repetidor: 'Repeater or second router: it may create another network. Connect the PC and the phone to the same one.',
       dados: 'Mobile data: if the phone keeps using 4G or 5G, turn data off while you scan the code.',
     },
-    soNoPc: 'Some steps stay on the PC: picking files from the computer, deleting clips, AI keys, accounts and updates.',
+    soNoPc: 'Some steps stay on the PC: picking files from the computer, deleting clips, sending to CapCut, AI keys and accounts, Clear cache and updates.',
   },
   rodape: {
     slogan: 'Your stream lives on in every clip.',
@@ -939,7 +939,7 @@ export default {
       etapas: {
         barra: {
           titulo: '① The sidebar',
-          texto: 'Work has Pipeline & Clips, Clip Review, Clip Editing, Channel Branding, Social • Publish and Copyrights & Channels; Help has First Steps, How to Use and What\'s New. At the bottom: Report a problem, Support the project and Clear cache. The Collapse button leaves only the icons, which still navigate directly.',
+          texto: 'Work has Pipeline & Clips, Video Queue, Clip Review, Clip Editing, Channel Branding, Social • Publish, Copyrights & Channels and Phone; Help has First Steps, How to Use and What\'s New. At the bottom: Report a problem, Support the project and Clear cache. The Collapse button leaves only the icons, which still navigate directly.',
         },
         topo: {
           titulo: '② The top bar',
@@ -977,7 +977,7 @@ export default {
         },
         telaPequena: {
           pergunta: 'What about a small screen?',
-          resposta: 'The interface adapts to the window size. Below about 1280 pixels wide, Studio Mode leaves the horizontal layout and some columns stack; collapsing the sidebar also frees up space.',
+          resposta: 'The interface adapts to the window size. Below about 1280 pixels wide, Studio Mode leaves the horizontal layout and some columns stack; collapsing the sidebar also frees up space. Want to use it from your phone? See the Phone section.',
         },
       },
     },
@@ -1036,7 +1036,7 @@ export default {
     },
     transcricao: {
       menu: 'Speech Transcription',
-      imagem: 'The Speech Transcription card, in First Steps, with its two tabs: On This PC, with Whisper Small; and In The Cloud (API Key), with the two Groq models and the steps to create and paste the key.',
+      imagem: 'The First Steps item in the menu and the Speech Transcription card, with its two tabs: On This PC, with Whisper Small; and In The Cloud (API Key), with the two Groq models. The In use badge shows the tab that applies.',
       resumo: 'Before picking the clips, the app turns speech into text. That text is what the AI reads and what becomes the captions. The Whisper that comes with the app does this on your PC, for free: you only need this section if the transcription takes too long or the captions have many mistakes.',
       etapas: {
         abrir: {
@@ -1121,6 +1121,104 @@ export default {
         publicar: {
           pergunta: 'Can I post the clip right away?',
           resposta: 'Watch it first. The app doesn\'t detect copyrighted music, and platforms may mute or block clips with third-party music. To publish, export and upload the file on the official site; the Social tab opens each of them.',
+        },
+      },
+    },
+    fila: {
+      menu: 'Video Queue',
+      imagem: 'The Video Queue page: on the left, one field per video, each with its own mode and number of clips; on the right, the Start queue button and the lists In the queue, with the video that is running, and Already processed, with the clips each one produced.',
+      resumo: 'For when you have several videos: add them all, choose what each one needs and let the PC work. They run one at a time, in the order of the list, and the clips go to the Gallery. You can leave it running overnight or while you are out.',
+      etapas: {
+        campos: {
+          titulo: '① Add the videos',
+          texto: 'In the sidebar, open Video Queue. Paste a link in each field or choose a file from the PC. You start with three fields, and One more field opens another.',
+        },
+        escolhas: {
+          titulo: '② Choose for each one',
+          texto: 'Click a field: the mode, the number of clips and Studio Mode now belong to that video only. Want them all the same? Click Use in the other fields.',
+        },
+        iniciar: {
+          titulo: '③ Start and follow along',
+          texto: 'Click Start queue. In the queue shows what is left; Already processed, what is done. Click the number of clips of a video to see only those in the Gallery.',
+        },
+      },
+      duvidas: {
+        suspender: {
+          pergunta: 'Can the PC go to sleep during the queue?',
+          resposta: 'While the queue runs, the app keeps Windows from putting the PC to sleep on its own. The screen can turn off and the app can be minimized; just do not close it. On a laptop, keep it plugged in with the lid open: closing the lid usually puts it to sleep.',
+        },
+        problema: {
+          pergunta: 'One video had a problem. Does the queue stop?',
+          resposta: 'No. It goes to Already processed with the reason, and the queue moves on to the next one. If the internet drops, the app tries that video once more, after about 10 minutes. The queue only stops when the problem affects every video, such as the AI being down, a full disk or YouTube refusing the downloads. The remaining ones stay in the list.',
+        },
+        fechei: {
+          pergunta: 'I closed the app midway. Did I lose the queue?',
+          resposta: 'No, the list is saved. The video that was running goes back to waiting and starts over. Open Video Queue and click Start queue.',
+        },
+        mudar: {
+          pergunta: 'Can I change the queue after starting it?',
+          resposta: 'Yes. Put more videos in the fields and click Add to queue. For the ones still waiting, the arrows change the order, Adjust opens the choices again and Remove takes the video off the list.',
+        },
+        parar: {
+          pergunta: 'I need the PC now. How do I stop?',
+          resposta: 'Pause after this video finishes the one that is running and then stops. Stop now interrupts it right away, and that video starts over when you continue.',
+        },
+        marca: {
+          pergunta: 'Can each video have its own Channel Branding?',
+          resposta: 'No. The branding saved when you click Start queue is used for all of them, until the end. The framing, on the other hand, belongs to each video.',
+        },
+        revisar: {
+          pergunta: 'Can I review clips while the queue runs?',
+          resposta: 'You can open, watch and adjust them. Apply only works when no video is running: use Pause after this video, apply, and continue the queue.',
+        },
+      },
+    },
+    celular: {
+      menu: 'Phone',
+      imagem: 'On the left, the Phone page on the PC, with access turned on and the QR Code. On the right, Serial ClipPRO open on the phone in three screens: the Pipeline, the Gallery with the clips and Clip Editing.',
+      resumo: 'Opens this same app in your phone’s browser, linked to your PC. From the couch, you can paste a link, follow the generation, and review and edit clips with your finger. The PC does all the work, and nothing is installed on the phone. It is optional and comes turned off.',
+      etapas: {
+        ligar: {
+          titulo: '① Turn it on, on the PC',
+          texto: 'In the sidebar, open Phone and turn on Phone access. The QR Code appears right away. If Windows asks about the firewall, click Allow.',
+        },
+        ler: {
+          titulo: '② Scan the QR Code',
+          texto: 'Keep the phone on the Wi-Fi of the same router as the PC, which can use a cable. Open the camera, point it at the code and tap the link.',
+        },
+        usar: {
+          titulo: '③ Use it like on the PC',
+          texto: 'The pages are the same, in the menu at the top. What you change on the phone shows up on the PC, and the other way around: you can start on one side and stop on the other.',
+        },
+      },
+      duvidas: {
+        naoAbriu: {
+          pergunta: 'The phone did not open the page. What now?',
+          resposta: 'It is almost always the Windows firewall or the network. On the Phone page, open "The phone did not open the page?": it has the four most common cases and how to fix each one.',
+        },
+        foraDeCasa: {
+          pergunta: 'Does it work away from home, on 4G or 5G?',
+          resposta: 'No. The phone talks directly to your PC, over your home network. Your videos never go through a server of ours, which is why both need to be on the same network.',
+        },
+        bloqueei: {
+          pergunta: 'I locked the phone or closed the browser. Did I lose the generation?',
+          resposta: 'No. It runs on the PC and continues without the phone. When you unlock it, the page comes back on its own. If you closed the browser, scan the QR Code again: the PC shows the code whenever no phone is using it.',
+        },
+        aberto: {
+          pergunta: 'Does the PC have to stay on?',
+          resposta: 'Yes, with the app open; it can be minimized. If the PC goes to sleep, the phone loses the connection until it wakes up. During a generation, the app keeps Windows from going to sleep on its own.',
+        },
+        soNoPc: {
+          pergunta: 'What stays on the PC only?',
+          resposta: 'Picking files from the computer, deleting clips, sending to CapCut, AI keys and accounts, Clear cache and app updates. Want to use a file from the PC? Choose it on the PC: it shows up on the phone, and you continue from there.',
+        },
+        seguro: {
+          pergunta: 'Can someone else get in?',
+          resposta: 'Only someone who scans the QR Code on your PC screen. Each code lasts 2 minutes and works for one phone, and under Your phones you can disconnect anyone. The connection is not encrypted: use it at home, not on public Wi-Fi.',
+        },
+        qual: {
+          pergunta: 'Does it work on any phone?',
+          resposta: 'It opens in the browser, with nothing to install. We tested it on an iPhone, with Safari. We have not tested it on a real Android phone yet: if something looks off, tell us through Report a problem.',
         },
       },
     },

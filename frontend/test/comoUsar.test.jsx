@@ -34,6 +34,7 @@ describe('GuideTab', () => {
   });
 
   it.each([['ia', 'O que sai do meu PC?'], ['templates', 'Quero uma faixa preta em cima do corte. Como faço?'],
+    ['fila', 'Fechei o app no meio. Perdi a fila?'], ['celular', 'Funciona fora de casa, pelo 4G ou 5G?'],
     ['transcricao', 'Apareceu uma contagem no meio da geração. Travou?']])('a seção %s abre pelo botão dela, com as etapas e as dúvidas', (id, pergunta) => {
     renderizar(<GuideTab secao={{ id }} />);
     expect(screen.getByText(pergunta)).toBeTruthy();

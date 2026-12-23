@@ -102,7 +102,7 @@ export function CelularTab() {
 
   return (
     <section className="flex flex-col gap-5">
-      <TituloCompacto titulo={t('celular.titulo')} subtitulo={t('celular.subtitulo')} />
+      <TituloCompacto titulo={t('celular.titulo')} subtitulo={t('celular.subtitulo')} secao="celular" />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className={CARTAO}>
           <div className="flex items-center gap-3">

@@ -179,7 +179,7 @@ export default {
       repetidor: 'Repetidor ou segundo roteador: ele pode criar outra rede. Conecte o PC e o celular ao mesmo aparelho.',
       dados: 'Dados móveis: se o celular insistir em usar o 4G ou 5G, desligue os dados na hora de ler o código.',
     },
-    soNoPc: 'Alguns passos continuam só no PC: escolher arquivos do computador, excluir cortes, chaves de IA, contas e atualizações.',
+    soNoPc: 'Alguns passos continuam só no PC: escolher arquivos do computador, excluir cortes, enviar para o CapCut, chaves e contas de IA, Limpar cache e atualizações.',
   },
   rodape: {
     slogan: 'Sua live continua em cada corte.',
@@ -939,7 +939,7 @@ export default {
       etapas: {
         barra: {
           titulo: '① A barra lateral',
-          texto: 'Em Trabalho ficam Pipeline & Cortes, Revisão de Cortes, Edição de Cortes, Marca do Canal, Social • Publicar e Copyrights & Canais; em Ajuda, Primeiros Passos, Como Usar e Novidades. Embaixo, Relatar um problema, Apoiar o projeto e Limpar cache. O botão Recolher deixa só os ícones, que continuam navegando direto.',
+          texto: 'Em Trabalho ficam Pipeline & Cortes, Fila de Vídeos, Revisão de Cortes, Edição de Cortes, Marca do Canal, Social • Publicar, Copyrights & Canais e Celular; em Ajuda, Primeiros Passos, Como Usar e Novidades. Embaixo, Relatar um problema, Apoiar o projeto e Limpar cache. O botão Recolher deixa só os ícones, que continuam navegando direto.',
         },
         topo: {
           titulo: '② O topo',
@@ -977,7 +977,7 @@ export default {
         },
         telaPequena: {
           pergunta: 'E numa tela pequena?',
-          resposta: 'A interface se ajusta ao tamanho da janela. Abaixo de cerca de 1280 pixels de largura, o Modo Estúdio sai da horizontal e algumas colunas passam a ficar uma embaixo da outra; recolher a barra lateral também libera espaço.',
+          resposta: 'A interface se ajusta ao tamanho da janela. Abaixo de cerca de 1280 pixels de largura, o Modo Estúdio sai da horizontal e algumas colunas passam a ficar uma embaixo da outra; recolher a barra lateral também libera espaço. Quer usar pelo celular? Veja a seção Celular.',
         },
       },
     },
@@ -1036,7 +1036,7 @@ export default {
     },
     transcricao: {
       menu: 'Transcrição das Falas',
-      imagem: 'O card Transcrição das Falas, em Primeiros Passos, com as duas abas: Neste PC, com o Whisper Small; e Na Nuvem (API Key), com os dois modelos da Groq e os passos para criar e colar a chave.',
+      imagem: 'O item Primeiros Passos no menu e o card Transcrição das Falas, com as duas abas: Neste PC, com o Whisper Small; e Na Nuvem (API Key), com os dois modelos da Groq. O selo Em uso mostra a aba que vale.',
       resumo: 'Antes de escolher os cortes, o app transforma a fala em texto. É esse texto que a IA lê e que vira a legenda. O Whisper que já vem no app faz isso no seu PC, de graça: você só precisa desta seção se a transcrição demora demais ou se a legenda sai com muitos erros.',
       etapas: {
         abrir: {
@@ -1121,6 +1121,104 @@ export default {
         publicar: {
           pergunta: 'Posso postar o corte direto?',
           resposta: 'Assista antes. O app não identifica música protegida, e as plataformas podem silenciar ou bloquear cortes com música de terceiros. Para publicar, exporte e envie o arquivo pelo site oficial; a aba Social abre cada um deles.',
+        },
+      },
+    },
+    fila: {
+      menu: 'Fila de Vídeos',
+      imagem: 'A página Fila de Vídeos: à esquerda, um campo por vídeo, com o modo e a quantidade de cortes de cada um; à direita, o botão Iniciar fila e as listas Na fila, com o vídeo que está rodando, e Já processados, com os cortes que cada um gerou.',
+      resumo: 'Para quem tem vários vídeos: coloque todos, escolha o que cada um precisa e deixe o PC trabalhando. Eles rodam um por vez, na ordem da lista, e os cortes vão para a Galeria. Dá para deixar rodando à noite ou enquanto você está fora.',
+      etapas: {
+        campos: {
+          titulo: '① Coloque os vídeos',
+          texto: 'Na barra lateral, abra Fila de Vídeos. Cole um link em cada campo ou escolha um arquivo do PC. São três campos para começar, e Mais um campo abre outro.',
+        },
+        escolhas: {
+          titulo: '② Escolha para cada um',
+          texto: 'Clique num campo: o modo, a quantidade de cortes e o Modo Estúdio passam a ser só daquele vídeo. Quer tudo igual? Clique em Usar nos outros campos.',
+        },
+        iniciar: {
+          titulo: '③ Inicie e acompanhe',
+          texto: 'Clique em Iniciar fila. Na fila mostra o que falta; Já processados, o que terminou. Clique na quantidade de cortes de um vídeo para ver só os dele na Galeria.',
+        },
+      },
+      duvidas: {
+        suspender: {
+          pergunta: 'O PC pode dormir no meio da fila?',
+          resposta: 'Enquanto a fila roda, o app não deixa o Windows suspender o PC sozinho. A tela pode apagar, e o app pode ficar minimizado; só não feche. No notebook, deixe na tomada e com a tampa aberta: fechar a tampa costuma suspender.',
+        },
+        problema: {
+          pergunta: 'Um vídeo deu problema. A fila para?',
+          resposta: 'Não. Ele fica em Já processados com o motivo, e a fila segue para o próximo. Se a internet cair, o app tenta o vídeo mais uma vez, depois de uns 10 minutos. A fila só para quando o problema vale para todos, como a IA fora do ar, o disco cheio ou o YouTube recusando os downloads. Os que faltam continuam na lista.',
+        },
+        fechei: {
+          pergunta: 'Fechei o app no meio. Perdi a fila?',
+          resposta: 'Não, a lista fica guardada. O vídeo que estava rodando volta a esperar e recomeça do início. Abra a Fila de Vídeos e clique em Iniciar fila.',
+        },
+        mudar: {
+          pergunta: 'Dá para mexer na fila depois de iniciar?',
+          resposta: 'Sim. Coloque mais vídeos nos campos e clique em Adicionar à fila. Nos que ainda esperam, as setas mudam a ordem, Ajustar abre as escolhas de novo e Remover tira da lista.',
+        },
+        parar: {
+          pergunta: 'Preciso do PC agora. Como paro?',
+          resposta: 'Pausar depois deste vídeo termina o que está rodando e para. Parar agora interrompe na hora, e esse vídeo recomeça do início quando você continuar.',
+        },
+        marca: {
+          pergunta: 'Cada vídeo pode ter uma Marca do Canal?',
+          resposta: 'Não. A marca salva quando você clica em Iniciar fila vale para todos, até o fim. O enquadramento, sim, é de cada vídeo.',
+        },
+        revisar: {
+          pergunta: 'Posso revisar os cortes enquanto a fila roda?',
+          resposta: 'Pode abrir, ver e ajustar. O Aplicar só funciona quando nenhum vídeo está rodando: use Pausar depois deste vídeo, aplique e continue a fila.',
+        },
+      },
+    },
+    celular: {
+      menu: 'Celular',
+      imagem: 'À esquerda, a página Celular no PC, com o acesso ligado e o QR Code. À direita, o Serial ClipPRO aberto no celular em três telas: o Pipeline, a Galeria com os cortes e a Edição de Cortes.',
+      resumo: 'Abre este mesmo app no navegador do celular, ligado ao seu PC. Do sofá, você cola um link, acompanha a geração, revisa e edita os cortes com o dedo. O PC faz todo o trabalho, e nada é instalado no celular. É opcional e vem desligado.',
+      etapas: {
+        ligar: {
+          titulo: '① Ligue no PC',
+          texto: 'Na barra lateral, abra Celular e ligue o Acesso pelo celular. O QR Code aparece na hora. Se o Windows perguntar sobre o firewall, clique em Permitir.',
+        },
+        ler: {
+          titulo: '② Leia o QR Code',
+          texto: 'Deixe o celular no Wi-Fi do mesmo roteador do PC, que pode estar no cabo. Abra a câmera, aponte para o código e toque no link.',
+        },
+        usar: {
+          titulo: '③ Use como no PC',
+          texto: 'São as mesmas páginas, no menu do topo. O que você muda no celular aparece no PC, e o contrário também: dá para iniciar de um lado e parar do outro.',
+        },
+      },
+      duvidas: {
+        naoAbriu: {
+          pergunta: 'O celular não abriu a página. E agora?',
+          resposta: 'Quase sempre é o firewall do Windows ou a rede. Na página Celular, abra "O celular não abriu a página?": lá estão os quatro casos mais comuns e como resolver cada um.',
+        },
+        foraDeCasa: {
+          pergunta: 'Funciona fora de casa, pelo 4G ou 5G?',
+          resposta: 'Não. O celular fala direto com o seu PC, pela rede de casa. Seus vídeos não passam por nenhum servidor nosso, e por isso os dois precisam estar na mesma rede.',
+        },
+        bloqueei: {
+          pergunta: 'Bloqueei o celular ou fechei o navegador. Perdi a geração?',
+          resposta: 'Não. Ela roda no PC e continua sem o celular. Ao desbloquear, a página volta sozinha. Se você fechou o navegador, leia o QR Code de novo: o PC mostra o código quando nenhum celular está usando.',
+        },
+        aberto: {
+          pergunta: 'O PC precisa ficar ligado?',
+          resposta: 'Sim, com o app aberto; pode ser minimizado. Se o PC entrar em suspensão, o celular perde a conexão até ele acordar. Durante uma geração, o app não deixa o Windows suspender sozinho.',
+        },
+        soNoPc: {
+          pergunta: 'O que continua só no PC?',
+          resposta: 'Escolher arquivos do computador, excluir cortes, enviar para o CapCut, chaves e contas de IA, Limpar cache e atualizar o app. Quer usar um arquivo do PC? Escolha no PC: ele aparece no celular, e você continua por lá.',
+        },
+        seguro: {
+          pergunta: 'Outra pessoa pode entrar?',
+          resposta: 'Só quem ler o QR Code na tela do seu PC. Cada código vale 2 minutos e um celular, e em Seus celulares você desconecta quem quiser. A conexão não é criptografada: use em casa, não em Wi-Fi público.',
+        },
+        qual: {
+          pergunta: 'Funciona em qualquer celular?',
+          resposta: 'Ele abre no navegador, sem instalar nada. Testamos no iPhone, com o Safari. No Android ainda não testamos num aparelho de verdade: se algo ficar estranho, conte para a gente em Relatar um problema.',
         },
       },
     },

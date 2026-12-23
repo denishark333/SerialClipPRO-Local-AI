@@ -82,6 +82,28 @@ const SECOES = [
     duvidas: ['faixa', 'fps', 'apagado', 'diferenca', 'corTitulo', 'depois'],
   },
   {
+    // Vários vídeos de uma vez: usa os modos, a marca e os templates das seções de cima.
+    id: 'fila',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'campos', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'escolhas', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'iniciar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
+    ],
+    duvidas: ['suspender', 'problema', 'fechei', 'mudar', 'parar', 'marca', 'revisar'],
+  },
+  {
+    // Opcional: o mesmo app, controlado pelo celular.
+    id: 'celular',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'ligar', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'ler', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'usar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
+    ],
+    duvidas: ['naoAbriu', 'foraDeCasa', 'bloqueei', 'aberto', 'soNoPc', 'seguro', 'qual'],
+  },
+  {
     id: 'webcam',
     grupo: 'estudio',
     etapas: [

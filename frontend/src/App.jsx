@@ -419,7 +419,7 @@ function App() {
           {/* Toda página abre com o mesmo título (TituloCompacto). O Pipeline não tem um
               próprio; as outras abas o desenham elas mesmas, com o Como Funciona de cada uma. */}
           {PAGINAS_SEM_TITULO.includes(abaAtiva) && (
-            <TituloCompacto titulo={t(`compacto.paginas.${abaAtiva}.titulo`)} subtitulo={t(`compacto.paginas.${abaAtiva}.subtitulo`)} />
+            <TituloCompacto titulo={t(`compacto.paginas.${abaAtiva}.titulo`)} subtitulo={t(`compacto.paginas.${abaAtiva}.subtitulo`)} secao={abaAtiva === 'fila' ? 'fila' : undefined} />
           )}
           <div className="flex flex-col gap-6">{conteudo}</div>
           <div className="mt-auto pt-6"><Footer /></div>
