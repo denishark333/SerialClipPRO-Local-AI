@@ -17,6 +17,7 @@ from api.models import PipelineRequest
 from api.routes import router
 from core import curation, execution, hybrid, transcription
 from core.execution import Execucao, finalizar_execucao
+from core.idiomas import IDIOMAS, reconhecer
 
 
 class PedidoTests(unittest.TestCase):
@@ -92,6 +93,40 @@ class CuradoriaTests(unittest.TestCase):
         enviado = json.loads(cliente.return_value.chat.call_args.kwargs['messages'][1]['content'])
         self.assertEqual(enviado['idioma_da_live'], 'inglês')
         self.assertEqual(enviado['prioridades_do_criador'], 'Lutas contra chefes')
+
+
+FALAS = {
+    'pt': 'Então, eu não sei o que é isso aqui, mas você tá vendo que ele veio com uma força muito grande pra cima de mim. '
+          'Eu tô falando, não é o que eu queria, mas é isso.',
+    'en': 'So I was in the middle of the fight and you know what, this is the best thing that we have. '
+          'It was not what I wanted to do, but that is it.',
+    'es': 'Pero yo no sé qué es eso, está muy fuerte el jefe y los demás no están aquí. '
+          'Con una espada como esta, entonces yo lo puedo matar, pero es muy difícil.',
+    'fr': 'Mais je ne sais pas ce que c\'est, le boss est très fort et vous êtes dans une mauvaise position. '
+          'Je pense que les autres ne sont pas là, on va dans la salle.',
+    'de': 'Ich weiß nicht, was das ist, aber der Boss ist so stark und wir haben ein Problem. '
+          'Du bist nicht hier, und die anderen sind auch nicht da, ja, das ist es.',
+    'it': 'Ma io non so che cosa è questo, il boss è molto forte e gli altri non sono qui. '
+          'Per me è una cosa di pazzi, mi ha colpito e ho perso, non è giusto.',
+    'ja': 'これはとても強いボスですね。みんなはまだここにいないので、ちょっと待ってください。よし、行きましょう。',
+    'ko': '이 보스는 정말 강하네요. 다른 사람들은 아직 여기에 없으니까 조금만 기다려 주세요. 좋아요, 이제 갑시다.',
+}
+
+
+class ReconhecerTests(unittest.TestCase):
+    def test_reconhece_cada_idioma_da_lista(self):
+        self.assertEqual(set(FALAS), set(IDIOMAS) - {'auto'})
+        for codigo, fala in FALAS.items():
+            with self.subTest(idioma=codigo):
+                self.assertEqual(reconhecer(fala), codigo)
+
+    def test_fala_pouca_ou_vazia_nao_e_reconhecida(self):
+        for texto in ('', 'Ok.', 'Vamos lá, pessoal!', '123 !!!'):
+            with self.subTest(texto=texto):
+                self.assertIsNone(reconhecer(texto))
+
+    def test_nomes_de_jogos_em_ingles_nao_mudam_o_idioma(self):
+        self.assertEqual(reconhecer(FALAS['pt'] + ' Path of Exile, The Last of Us, Lord of the Rings.'), 'pt')
 
 
 if __name__ == '__main__':

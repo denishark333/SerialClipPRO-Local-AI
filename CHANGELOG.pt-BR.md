@@ -40,6 +40,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Edição de Cortes:** a janela continua aberta depois de **Aplicar Edição**.
 - **VODs com mais de 26 horas:** o app só achava cortes nas primeiras 26 horas da live, e a prévia do **Modo Estúdio** mostrava um momento só. Agora a live inteira conta. Se você já processou uma assim, gere de novo: a análise do áudio é reaproveitada.
 - **Corte sem o desfecho:** quando a transcrição vinha com pouca pontuação, um corte podia terminar bem antes do fim que a IA escolheu. Agora ele vai até lá.
+- **Motivo do corte no idioma da live:** em vídeos de outros idiomas, a explicação da IA para cada corte saía em português, e às vezes o título também. Agora os dois saem no idioma do vídeo, escolhido por você ou detectado.
 
 ## Serial ClipPRO 3.6.0
 

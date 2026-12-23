@@ -16,7 +16,7 @@ from core import ia, prompts, transcription
 from core.erros import ErroEsperado
 from core.provedores import PROVEDORES, ClienteNuvemOllama, ErroProvedor
 from core import registro as registro_log
-from core.idiomas import nome as nome_idioma
+from core.idiomas import nome as nome_idioma, reconhecer
 
 OPCOES_LLM = {"temperature": 0.1, "num_predict": 2048, "num_ctx": 8192}
 #: Espera (s) antes de cada nova tentativa de um bloco que falhou por um motivo passageiro do Ollama
@@ -457,7 +457,9 @@ def analisar_contexto(transcricao, max_cortes, execucao, ignorar_inicio=0, termo
     # Para ampliar momentos curtos: onde cada segmento está no seu trecho contínuo de fala.
     posicao = {s["id"]: (n, k) for n, grupo in enumerate(trechos) for k, s in enumerate(grupo)}
     modelo_llm, identificador = ia.modelo(), ia.identificador()
-    prompt = prompts.para(identificador)
+    # Na detecção automática, o idioma vem da própria transcrição: a IA segue o idioma do pedido.
+    falado = reconhecer(" ".join(s["text"] for s in segmentos)) if idioma == "auto" else idioma
+    prompt = prompts.para(identificador, falado)
     relatorio = {"modo": "contexto", "modelo": modelo_llm, "prompt_versao": prompts.VERSAO_BASE,
                  "prompt_id": prompts.marca(prompt),
                  "abertura_ignorada": limite_inicio, "duracao": duracao, "janelas": [], "candidatos": [], "selecionados": []}

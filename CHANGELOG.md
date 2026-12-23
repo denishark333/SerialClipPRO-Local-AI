@@ -40,6 +40,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Clip Editing:** the window stays open after **Apply Edits**.
 - **VODs longer than 26 hours:** the app only found clips in the first 26 hours of the stream, and the **Studio Mode** preview showed a single moment. Now the whole stream counts. If you already processed one like this, generate it again: the audio analysis is reused.
 - **Clip missing its ending:** when the transcription came with little punctuation, a clip could end well before the point the AI chose. Now it goes all the way there.
+- **Clip reason in the video's language:** for videos in other languages, the AI's explanation for each clip came in Portuguese, and sometimes the title too. Now both come in the video's language, whether you chose it or it was detected.
 
 ## Serial ClipPRO 3.6.0
 

@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from core import curation, ia, prompts, provedores
 from core.execution import Execucao
+from core.idiomas import IDIOMAS
 
 NEMOTRON = 'nvidia:nvidia/nemotron-3-ultra-550b-a55b'
 
@@ -41,6 +42,35 @@ class PromptsTests(unittest.TestCase):
             self.assertEqual(prompts.para(NEMOTRON), 'do nemotron')
             for outro in ('gemma4:31b-cloud', 'nvidia:outro', 'gemini:gemini-3.1-flash-lite', 'modelo-novo'):
                 self.assertEqual(prompts.para(outro), prompts.BASE)
+
+    def test_motivo_e_titulo_saem_no_idioma_da_live(self):
+        for identificador, prompt in prompts.PROMPTS.items():
+            # Em português nada muda: o que já foi analisado continua valendo.
+            self.assertEqual(prompts.para(identificador, 'pt'), prompt)
+            for idioma in set(IDIOMAS) - {'pt', 'auto'}:
+                with self.subTest(modelo=identificador, idioma=idioma):
+                    pedido = prompts.para(identificador, idioma)
+                    self.assertIn(prompts.TEXTOS_NO_IDIOMA[idioma], pedido)
+                    self.assertNotIn(prompts.TEXTOS_EM_PORTUGUES, pedido)
+                    self.assertIn(f'- motivo (em {IDIOMAS[idioma]}): ', pedido)
+                    self.assertIn(f'- titulo (em {IDIOMAS[idioma]}): ', pedido)
+
+    def test_idioma_nao_reconhecido_fica_com_o_pedido_de_sempre(self):
+        self.assertEqual(prompts.para('gemma4:12b', None), prompts.BASE)
+
+    def test_a_analise_usa_o_idioma_escolhido_ou_o_reconhecido_na_fala(self):
+        fala = 'And this is what we have to do, you know, it was the best of the two.'
+        segmentos = [{'id': f's{n:06}', 'start': n * 10, 'end': n * 10 + 9, 'text': fala} for n in range(4)]
+        enviados = []
+
+        class Cliente:
+            def chat(self, **pedido):
+                enviados.append(pedido['messages'][0]['content'])
+                return {'message': {'content': json.dumps({'momentos': []})}}
+        with patch.object(ia, 'identificador', return_value='gemma4:12b'), patch.object(ia, 'cliente', return_value=Cliente()):
+            for idioma in ('pt', 'en', 'auto'):
+                curation.analisar_contexto({'duracao': 40, 'segmentos': segmentos}, 1, Execucao(), idioma=idioma)
+        self.assertEqual(enviados, [prompts.BASE, *[prompts.para('gemma4:12b', 'en')] * 2])
 
     def test_ajustar_um_modelo_so_refaz_a_analise_dele(self):
         segmentos = [{'id': f's{n:06}', 'start': n * 10, 'end': n * 10 + 9, 'text': 'Fala de teste.'} for n in range(4)]
