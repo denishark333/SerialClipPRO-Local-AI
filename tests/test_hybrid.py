@@ -134,6 +134,18 @@ class EstenderBordasTests(unittest.TestCase):
         self.assertNotIn('comediantes.', [p['word'] for p in transcricao['palavras']])
         self.assertIn('fazem.', [p['word'] for p in transcricao['palavras']])
 
+    def test_fala_quase_sem_pontos_nao_perde_o_desfecho(self):
+        # O caso de verdade: 61 s escolhidos pela IA, com o último ponto aos 17 s. A extensão passa dos
+        # 90 s sem pontuação nenhuma, e o corte voltava até aquele ponto.
+        comeco, _ = self.frase('palavra ' * 33 + 'fim.', 398.0)
+        resto, _ = self.frase('palavra ' * 78, 419.0)
+        extensao, _ = self.frase('palavra ' * 14, 455.5)
+        extensao += [{'start': t, 'end': t + .45, 'word': 'longe', 'amostra': 0} for t in (470.0, 480.0, 489.0)]
+        candidato = {'inicio': 398.0, 'fim': 458.0, 'amostra': 0}
+        self.estender(candidato, comeco + resto, extensao)
+        self.assertGreaterEqual(candidato['fim'], 458.0)
+        self.assertLess(candidato['fim'], 490.0)
+
     def test_corte_longe_da_borda_nao_transcreve_nada(self):
         palavras, _ = self.frase('Uma frase completa no meio da amostra.', 400.0)
         candidato = {'inicio': 400.0, 'fim': 420.0, 'amostra': 0}

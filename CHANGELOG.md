@@ -39,6 +39,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **Sticker title in white:** the letters came out stuck together.
 - **Clip Editing:** the window stays open after **Apply Edits**.
 - **VODs longer than 26 hours:** the app only found clips in the first 26 hours of the stream, and the **Studio Mode** preview showed a single moment. Now the whole stream counts. If you already processed one like this, generate it again: the audio analysis is reused.
+- **Clip missing its ending:** when the transcription came with little punctuation, a clip could end well before the point the AI chose. Now it goes all the way there.
 
 ## Serial ClipPRO 3.6.0
 

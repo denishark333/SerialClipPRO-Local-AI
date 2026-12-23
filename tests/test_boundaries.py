@@ -73,6 +73,29 @@ class RefinarTests(unittest.TestCase):
         self.assertLessEqual(fim, 30.0)
         self.assertGreater(fim, 28.95)
 
+    # Uma frase com ponto até 4,95 s e, depois de 1 s, só palavras soltas, uma a cada 0,5 s.
+    @staticmethod
+    def fala_quase_sem_pontos(palavras):
+        return fala(FRASE, ' '.join(['solta'] * palavras))
+
+    def test_sem_ponto_por_perto_fica_com_o_fim_pedido(self):
+        # A fala segue além do alvo (30 s), e o único ponto ficou em 4,95 s: voltar até ele perderia o desfecho.
+        palavras = self.fala_quase_sem_pontos(44)
+        palavras += [{'word': 'longe', 'start': 34.0, 'end': 34.45}]
+        _, fim = boundaries.refinar(palavras, 0.0, 27.0, minimo=3, maximo=30, tolerancia=40)
+        self.assertGreater(fim, 26.9)
+        self.assertLess(fim, 27.5)
+
+    def test_sem_ponto_por_perto_o_fim_pedido_pode_passar_do_alvo_ate_a_tolerancia(self):
+        _, fim = boundaries.refinar(self.fala_quase_sem_pontos(200), 0.0, 36.0, minimo=3, maximo=30, tolerancia=40)
+        self.assertGreater(fim, 35.9)
+        self.assertLess(fim, 36.5)
+
+    def test_sem_ponto_por_perto_e_pedido_alem_da_tolerancia_para_no_alvo(self):
+        _, fim = boundaries.refinar(self.fala_quase_sem_pontos(200), 0.0, 60.0, minimo=3, maximo=30, tolerancia=40)
+        self.assertGreater(fim, 29.0)
+        self.assertLess(fim, 30.5)
+
     def test_estende_ate_a_duracao_minima(self):
         palavras = fala(*[FRASE] * 6)
         inicio, fim = boundaries.refinar(palavras, 0.0, 4.0, minimo=15, maximo=90)

@@ -6,7 +6,8 @@ A curadoria aponta um intervalo aproximado. Para o corte soar intencional:
    fim para o final da frase mais próxima, para nunca abrir ou fechar no meio
    de um pensamento.
 2. **Duração**: o fim recua ou avança até a duração ficar entre o mínimo e o
-   máximo, sempre parando num final de frase quando possível.
+   máximo, sempre parando num final de frase quando há um por perto. Sem
+   pontuação por perto, vale o fim que a curadoria escolheu.
 3. **Pausas**: as bordas caem dentro da pausa antes da primeira palavra e
    depois da última, em vez de um recuo fixo que corta respirações.
 
@@ -76,7 +77,7 @@ def refinar(palavras, inicio, fim, minimo=15.0, maximo=90.0, tolerancia=None):
     ultima = _ajustar_fim(palavras, dentro[-1])
     if ultima <= primeira:
         return None
-    ultima = _limitar_duracao(palavras, primeira, ultima, minimo, maximo, tolerancia)
+    ultima = _limitar_duracao(palavras, primeira, ultima, minimo, maximo, tolerancia, pedida=dentro[-1])
     if ultima is None:
         return None
 
@@ -119,9 +120,9 @@ def _ajustar_fim(palavras, indice):
     return indice
 
 
-def _limitar_duracao(palavras, primeira, ultima, minimo, maximo, tolerancia=None):
+def _limitar_duracao(palavras, primeira, ultima, minimo, maximo, tolerancia, pedida):
+    """Última palavra que respeita a duração. ``pedida`` é a última do intervalo que a curadoria escolheu."""
     inicio = palavras[primeira]['start']
-    tolerancia = maximo if tolerancia is None else tolerancia
 
     def duracao(i):
         return palavras[i]['end'] - inicio
@@ -137,8 +138,15 @@ def _limitar_duracao(palavras, primeira, ultima, minimo, maximo, tolerancia=None
             cabem = [i for i in range(ultima, primeira, -1) if duracao(i) <= maximo]
             if not cabem:
                 return None
-            frases = [i for i in cabem if termina_frase(palavras[i])]
-            ultima = frases[0] if frases else cabem[0]
+            # Só volta até um final de frase próximo. Com pouca pontuação, o último ponto pode estar
+            # dezenas de segundos antes, e voltar até ele jogaria fora o desfecho do corte.
+            perto = next((i for i in cabem[:BUSCA_PALAVRAS + 1] if termina_frase(palavras[i])), None)
+            if perto is not None:
+                ultima = perto
+            elif pedida > primeira and duracao(pedida) <= tolerancia:
+                ultima = pedida
+            else:
+                ultima = cabem[0]
 
     if duracao(ultima) < minimo:
         for candidato in range(ultima + 1, len(palavras)):
