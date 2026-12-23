@@ -172,9 +172,11 @@ class Celular:
             anterior = next((a for a in self._dados['aparelhos'] if a['id'] == conhecido), None)
             aparelho = {'id': anterior['id'] if anterior else uuid.uuid4().hex, 'nome': nome_do_aparelho(agente),
                         'hash': _hash(chave), 'criado': time.time()}
-            # Cheio, sai o que está há mais tempo sem usar.
-            outros = sorted((a for a in self._dados['aparelhos'] if a is not anterior), key=self._uso, reverse=True)[:MAXIMO_APARELHOS - 1]
-            self._mudar(aparelhos=[*sorted(outros, key=lambda a: a['criado']), aparelho])
+            # A lista guarda a ordem de chegada. Cheio, sai o que está há mais tempo sem usar; na mesma hora, o que chegou antes.
+            outros = [a for a in self._dados['aparelhos'] if a is not anterior]
+            while len(outros) >= MAXIMO_APARELHOS:
+                outros.remove(min(outros, key=self._uso))
+            self._mudar(aparelhos=[*outros, aparelho])
             self._codigo = None
             self._vistos[aparelho['id']] = time.time()
         registro.atividade('celular', f"Aparelho conectado: {aparelho['nome'] or 'sem nome'}")

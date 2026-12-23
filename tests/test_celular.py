@@ -1,5 +1,6 @@
 """Acesso pelo celular: quem entra, o que alcança e o que continua só no PC."""
 import asyncio
+import itertools
 import json
 import socket
 import tempfile
@@ -9,6 +10,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -136,6 +138,17 @@ class PareamentoTests(ComPasta):
         self.assertEqual(len(self.celular.aparelhos()), modulo.MAXIMO_APARELHOS)
         self.assertIsNone(self.celular.aparelho_da_chave(chaves[0]))
         self.assertIsNotNone(self.celular.aparelho_da_chave(chaves[1]))
+
+    def test_conexoes_no_mesmo_instante_ficam_na_ordem_de_chegada(self):
+        # O relógio do Windows anda em passos: dois aparelhos podem receber a mesma hora.
+        passos = itertools.count()
+        for nome, relogio in (('parado', lambda: 1000.0), ('em passos', lambda: 1000.0 + next(passos) // 3)):
+            with self.subTest(relogio=nome), patch.object(modulo, 'time', SimpleNamespace(time=relogio, monotonic=time.monotonic)):
+                celular = Celular(self.arquivo.with_name(f'{nome}.json'))
+                chaves = [celular.conectar(celular.novo_codigo()) for _ in range(modulo.MAXIMO_APARELHOS + 1)]
+                donos = [celular.aparelho_da_chave(chave, em_uso=False) for chave in chaves]
+                self.assertIsNone(donos[0])
+                self.assertEqual([a['id'] for a in celular.aparelhos()], donos[1:])
 
     def test_nome_do_aparelho(self):
         self.assertEqual(nome_do_aparelho('Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0 Mobile Safari/537'), 'Android · Chrome')
