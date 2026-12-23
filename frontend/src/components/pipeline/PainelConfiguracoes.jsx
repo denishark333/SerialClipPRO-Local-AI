@@ -1,4 +1,5 @@
 import React from 'react';
+import { NO_CELULAR } from '../../noCelular';
 import { YouTubeIcon, TwitchIcon, KickIcon, FolderIcon, GlobeIcon, ClickCursorIcon } from '../icons/Icons';
 import { useDialog } from '../layout/useDialog';
 import { AvisoForaDoPc } from './AvisoForaDoPc';
@@ -123,7 +124,8 @@ export function PainelConfiguracoes({
     </button>
   );
   // Peças do painel: o painel completo usa todas; o Pipeline em etapas usa uma parte por passo.
-  const chaveFonte = <>
+  // Pelo celular o vídeo vem sempre de um link: escolher um arquivo abriria a janela no PC.
+  const chaveFonte = !NO_CELULAR && <>
           <div className={`flex shrink-0 whitespace-nowrap bg-trilho rounded-lg border border-linha-fraca gap-0.5 p-0.5`}>
             <button 
               disabled={selecionandoArquivo} onClick={() => trocarModo('arquivo')}
@@ -141,7 +143,7 @@ export function PainelConfiguracoes({
   </>;
   const fontes = <>
         <div className="grid min-w-0">
-          <div aria-hidden={modoInput !== 'arquivo'} inert={modoInput !== 'arquivo'} data-active={modoInput === 'arquivo'} className={`pipeline-source-panel flex min-w-0 flex-col gap-2 relative mb-2`}>
+          {!NO_CELULAR && <div aria-hidden={modoInput !== 'arquivo'} inert={modoInput !== 'arquivo'} data-active={modoInput === 'arquivo'} className={`pipeline-source-panel flex min-w-0 flex-col gap-2 relative mb-2`}>
             <div className="flex items-center gap-3">
             <button type="button" onClick={selecionarArquivo} disabled={selecionandoArquivo}
               title={entrada || t('pipeline.selecionarNoComputador')}
@@ -161,7 +163,7 @@ export function PainelConfiguracoes({
             </div>
             {entrada && <span title={entrada} className="block truncate text-xs text-slate-300">{entrada}</span>}
             <span className="text-sm text-slate-400">{t('pipeline.dicaArquivo')}</span>
-          </div>
+          </div>}
           <div aria-hidden={modoInput !== 'url'} inert={modoInput !== 'url'} data-active={modoInput === 'url'} className={`pipeline-source-panel flex min-w-0 flex-col gap-2 relative mb-2`}>
             <div role="group" aria-label={t('pipeline.plataforma')} className={`flex gap-1 rounded-xl border border-purple-800/60 bg-trilho p-1`}>
               {PLATAFORMAS.map(item => <button key={item.id} type="button" aria-pressed={plataforma === item.id}
@@ -172,7 +174,7 @@ export function PainelConfiguracoes({
               </button>)}
             </div>
             {/* O aviso e o selo ficam dentro do campo, à direita: o campo cola nas plataformas. */}
-            <div className="pointer-events-none absolute right-3 bottom-3 z-10 flex h-5 items-center gap-2">
+            <div className="pointer-events-none absolute right-3 bottom-3 max-md:static max-md:order-1 max-md:justify-end z-10 flex h-5 items-center gap-2">
               <label htmlFor="url-pipeline" className="sr-only">{t('pipeline.urlPlataforma', { plataforma: origem.nome })}</label>
               {carregandoPreview && <span className="text-[10px] font-mono text-amber-400 animate-pulse">({t('pipeline.carregandoPreview')})</span>}
               {entrada && !carregandoPreview && (
@@ -194,7 +196,7 @@ export function PainelConfiguracoes({
                 setEntrada(valor);
               }}
               placeholder={origem.exemplo}
-              className={`w-full bg-card border border-linha rounded-xl p-3 text-xs text-forte focus:outline-none focus:border-[#9333ea] pr-28`}
+              className={`w-full bg-card border border-linha rounded-xl p-3 text-xs text-forte focus:outline-none focus:border-[#9333ea] pr-28 max-md:pr-3`}
             />
             {/* Sem dica embaixo: o exemplo de link já está dentro do campo. */}
           </div>
@@ -308,7 +310,7 @@ export function PainelConfiguracoes({
         <button 
           onClick={pararPipeline}
           disabled={!carregando || parando}
-          className={`w-full font-bold py-2.5 rounded-xl transition-all uppercase text-xs tracking-wider flex items-center justify-center gap-1.5 ${
+          className={`${carregando ? '' : 'max-md:hidden '}w-full font-bold py-2.5 rounded-xl transition-all uppercase text-xs tracking-wider flex items-center justify-center gap-1.5 ${
             parando ? 'bg-slate-800 text-slate-300 animate-pulse cursor-wait' : carregando
               ? 'bg-gradient-to-r from-red-600 via-rose-600 to-orange-600 text-white shadow-[0_0_15px_rgba(239,68,68,0.5)] cursor-pointer hover:opacity-90' 
               : 'bg-gradient-to-r from-red-950/40 via-rose-950/30 to-zinc-900/50 text-slate-500 border border-red-900/20 opacity-40 cursor-not-allowed shadow-none'
@@ -390,7 +392,7 @@ const ocupa = (texto, classe = '') => <span data-texto={texto} className={`block
 /** Silhuetas da parte de cada modo no card: as mesmas caixas e os mesmos textos, sem nada clicável. */
 function SilhuetasModos({ t }) {
   const barra = <div className="mb-4 h-[46px]" />;
-  return <div aria-hidden="true" inert className="invisible pointer-events-none grid [&>*]:[grid-area:1/1]">
+  return <div aria-hidden="true" inert className="max-md:hidden invisible pointer-events-none grid [&>*]:[grid-area:1/1]">
     {/* Aprofundado: a barra e a dica. */}
     <div>{barra}{ocupa(t('pipeline.dicaContexto'), 'mb-3 text-sm')}</div>
     {/* Híbrido: a barra e a Análise avançada fechada. */}

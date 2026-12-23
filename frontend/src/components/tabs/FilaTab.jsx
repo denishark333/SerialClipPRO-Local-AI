@@ -201,7 +201,7 @@ export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusIn
       </div>
 
       {/* 2. O ANDAMENTO E O AVISO DA MARCA */}
-      <div className="flex min-w-0 flex-col gap-3 md:col-start-2 md:row-start-2">
+      <div className={`flex min-w-0 flex-col gap-3 md:col-start-2 md:row-start-2 ${rodando ? '' : 'max-md:order-1'}`}>
         {pausa && !rodando && esperando.length > 0 && <div role="status" className="rounded-2xl border border-amber-500/40 bg-amber-950/30 p-4 text-sm text-amber-200">
           <p className="font-bold">{t('fila.parou', { faltam: esperando.length, total: Math.max(fila.total, esperando.length) })}</p>
           <p className="mt-1 text-xs leading-relaxed">{t(`fila.motivos.${pausa.motivo}`)}</p>

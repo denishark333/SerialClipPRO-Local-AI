@@ -1,30 +1,43 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { NavIcon } from '../icons/Icons';
 import { tamanho } from '../../tamanho';
 import { usePreferencia, so } from '../../preferencias';
 import { NO_CELULAR } from '../../noCelular';
+import { useTelaPequena } from '../../telaPequena';
+import { SeletorTema } from './SeletorTema';
 import { useDoacoes, useRelatar } from './useCabecalho';
 
 // Barra lateral. Lugares fixos: trabalho em cima, ajuda no meio, manutenção embaixo.
 // Recolhida, mostra só os ícones e eles navegam direto; o botão do topo abre e recolhe (sem hover).
+// Na tela pequena ela sai do caminho: o botão da barra de cima a abre por cima da página, com os nomes.
 const TRABALHO = ['pipeline', 'fila', 'revisao', 'edicao', 'marca', 'social', 'copyright', ...(NO_CELULAR ? [] : ['celular'])];
 const AJUDA = ['passos', 'comoUsar', 'novidades'];
 
-export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0, disco = null, fila = null }) {
+export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0, disco = null, fila = null, menuAberto = false, fecharMenu }) {
   const { t } = useI18n();
-  // Aberta no padrão: quem chega pela primeira vez vê o nome de cada lugar. No celular ela tomaria a tela.
-  const [aberta, setAberta] = usePreferencia('clippro_barra_aberta', !NO_CELULAR, so.booleano);
+  const gaveta = useTelaPequena();
+  const barra = useRef(null);
+  // Aberta no padrão: quem chega pela primeira vez vê o nome de cada lugar. No celular deitado ela tomaria a tela.
+  const [preferida, setAberta] = usePreferencia('clippro_barra_aberta', !NO_CELULAR, so.booleano);
+  const aberta = gaveta || preferida;
   const [doacoesAbertas, setDoacoesAbertas] = useState(false);
   const doacoes = useDoacoes();
   const relatar = useRelatar();
+  useEffect(() => {
+    if (!gaveta || !menuAberto) return undefined;
+    barra.current?.querySelector('button')?.focus();
+    const tecla = evento => { if (evento.key === 'Escape') fecharMenu(); };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [gaveta, menuAberto, fecharMenu]);
 
   const item = (id, rotulo, icone = id, extra = null, props = {}) => {
     const ativa = abaAtiva === id;
     return (
       <button key={id} type="button" title={aberta ? undefined : rotulo} aria-label={aberta ? undefined : rotulo}
         aria-current={ativa ? 'page' : undefined} onClick={() => setAbaAtiva(id)} {...props}
-        className={`relative flex w-full items-center gap-2.5 rounded-lg px-[9px] py-[7px] text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${ativa
+        className={`relative flex w-full items-center gap-2.5 rounded-lg px-[9px] py-[7px] max-md:py-3 text-left text-[13px] max-md:text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${ativa
           ? 'bg-gradient-to-r from-[#9333ea]/25 to-[#00ffff]/[.07] text-forte shadow-[inset_2px_0_0_#9333ea]'
           : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
         {/* Novidades: o ícone em verde-limão com um brilho leve, para se diferenciar sem chamar demais. */}
@@ -49,15 +62,22 @@ export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel =
     ? 'ml-auto min-w-5 rounded-full bg-cyan-950/60 px-1.5 text-center text-[11px] font-bold text-cyan-300'
     : 'absolute right-1 top-1 h-2 w-2 overflow-hidden rounded-full bg-cyan-400 text-transparent'} ${fila.rodando ? 'animate-pulse' : ''}`}>{faltam}</span>;
 
-  return (
-    <nav aria-label={t('compacto.navegacao')}
-      className={`flex shrink-0 flex-col gap-0.5 overflow-y-auto overflow-x-hidden whitespace-nowrap border-r border-linha-fraca bg-barra px-2.5 py-3 transition-[width] duration-[260ms] ease-[cubic-bezier(.2,.8,.2,1)] ${aberta ? 'w-[212px]' : 'w-14'}`}>
-      <button type="button" onClick={() => setAberta(valor => !valor)} aria-expanded={aberta}
+  return <>
+    {gaveta && menuAberto && <div data-testid="fundo-do-menu" onClick={fecharMenu} className="fixed inset-0 z-40 bg-black/60" />}
+    <nav ref={barra} aria-label={t('compacto.navegacao')} inert={gaveta && !menuAberto}
+      className={`flex shrink-0 flex-col gap-0.5 overflow-y-auto overflow-x-hidden whitespace-nowrap border-r border-linha-fraca bg-barra px-2.5 py-3 duration-[260ms] ease-[cubic-bezier(.2,.8,.2,1)] ${gaveta
+        ? `fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] shadow-2xl transition-transform ${menuAberto ? 'translate-x-0' : '-translate-x-full'}`
+        : `transition-[width] ${aberta ? 'w-[212px]' : 'w-14'}`}`}>
+      {gaveta ? <div className="mb-1 flex items-center justify-between gap-2 pl-[9px]">
+        <SeletorTema />
+        <button type="button" onClick={fecharMenu} aria-label={t('compacto.fecharMenu')}
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-2xl leading-none text-slate-300 hover:bg-card focus-visible:outline-2 focus-visible:outline-cyan-400">×</button>
+      </div> : <button type="button" onClick={() => setAberta(valor => !valor)} aria-expanded={aberta}
         title={t(aberta ? 'compacto.recolher' : 'compacto.abrir')} aria-label={t(aberta ? 'compacto.recolher' : 'compacto.abrir')}
         className="mb-1 flex w-full items-center gap-2.5 rounded-lg px-[9px] py-[7px] text-xs text-slate-500 hover:bg-card hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-cyan-400">
         <span className={`transition-transform ${aberta ? '-scale-x-100' : ''}`}><NavIcon nome="barra" /></span>
         <Rotulo aberta={aberta}>{t('compacto.recolher')}</Rotulo>
-      </button>
+      </button>}
 
       {grupo('compacto.trabalho')}
       {TRABALHO.map(id => item(id, t(`compacto.itens.${id}`), id, id === 'fila' && naFila))}
@@ -89,7 +109,7 @@ export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel =
         <EspacoLivre disco={disco} aberta={aberta} />
       </div>
     </nav>
-  );
+  </>;
 }
 
 // Espaço livre no disco dos dados do app, no fim da barra: âmbar abaixo de 10 GB, vermelho abaixo do

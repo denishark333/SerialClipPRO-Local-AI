@@ -148,8 +148,9 @@ export function PipelineTab({
         {/* 1. CONFIGURAÇÕES */}
         <PainelConfiguracoes {...propsConfiguracoes} onExpandido={setPipelineExpandido} />
 
-        {/* 2. MONITORAMENTO EM TEMPO REAL */}
-        <PainelMonitoramento statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} verCortes={verCortes} />
+        {/* 2. MONITORAMENTO EM TEMPO REAL. Na tela pequena, parado, ele vem depois do enquadramento; rodando, logo
+            abaixo do Iniciar. */}
+        <PainelMonitoramento className={carregando ? '' : 'max-md:order-1'} statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} verCortes={verCortes} />
 
         {/* 3. MODO ESTÚDIO COMPONENTIZADO (em tela larga, na horizontal: até metade da largura e na altura
             fixa da linha: nada que apareça no card do Pipeline muda a dele) */}

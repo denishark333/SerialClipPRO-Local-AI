@@ -1,21 +1,12 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { useConsultaDeTela } from '../../telaPequena';
 
 // Estúdio na horizontal: só no modo Compacto em tela larga (a partir de 1280 px). Uma regra só
 // para o Pipeline e a Revisão de Cortes.
 const CONSULTA = '(min-width: 1280px)';
 
 /** true enquanto a janela tiver largura para o Estúdio na horizontal. */
-export function useTelaLarga() {
-  const [larga, setLarga] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(CONSULTA).matches));
-  useEffect(() => {
-    const consulta = window.matchMedia?.(CONSULTA);
-    if (!consulta) return undefined;
-    const mudar = () => setLarga(consulta.matches);
-    consulta.addEventListener('change', mudar);
-    return () => consulta.removeEventListener('change', mudar);
-  }, []);
-  return larga;
-}
+export const useTelaLarga = () => useConsultaDeTela(CONSULTA);
 
 /** Largura interna do elemento, acompanhando a janela. Medida antes da pintura: nada pula (CLS). */
 export function useLargura(ref, ativo = true) {

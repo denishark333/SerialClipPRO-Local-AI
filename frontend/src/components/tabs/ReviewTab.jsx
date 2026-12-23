@@ -266,7 +266,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       dela nos botões e na janela, para não se confundir com a Revisão. */}
   <section>
     {/* Uma linha só: atualizar à esquerda e o filtro à direita (o Como Funciona fica no título). */}
-    <div className={`mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3`}>
+    <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-md:flex max-md:flex-wrap max-md:justify-between">
       <button onClick={carregar} className={`justify-self-start rounded-lg border px-3 py-1.5 text-sm font-bold hover:brightness-110 focus-visible:outline-2 focus-visible:outline-cyan-400 ${naEdicao
         ? 'border-cyan-400/60 bg-gradient-to-r from-cyan-700 to-blue-700' : 'border-purple-400/60 bg-gradient-to-r from-purple-600 to-cyan-700'}`}>{t('revisao.atualizarLista')}</button>
       <span />

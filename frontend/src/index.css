@@ -248,6 +248,16 @@ body {
   min-width: 0;
 }
 
+/* Celular em pé: dois cortes por linha. */
+@media (max-width: 767px) {
+  .clip-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .clip-gallery-grid > :not(.col-span-full) { max-width: none; }
+}
+/* No toque, um campo com letra menor que 16 px faz o iPhone aproximar a página sozinho ao digitar. */
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; }
+}
+
 .brand-range {
   position: relative;
   min-width: 0;

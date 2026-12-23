@@ -73,7 +73,8 @@ export function TelaTemplate({ template, aspecto, mediaUrl, recorte = null, espe
 // O celular do corte vertical nos três modos, sempre no mesmo lugar e do mesmo tamanho: preencher (o
 // recorte na posição escolhida), vídeo inteiro (com o fundo) ou o template. As setas, fora do celular,
 // passam entre os templates; nos outros modos ficam apagadas. O nome do modo ou do template fica embaixo.
-export function CelularVertical({ vertical, template, fundo, foco = 50, aspecto, recorte = null, mostrarMidia, atualizar, larguraCelular }) {
+// ``setasEmbaixo`` (tela pequena): as setas ficam dos lados do nome, e só no template.
+export function CelularVertical({ vertical, template, fundo, foco = 50, aspecto, recorte = null, mostrarMidia, atualizar, larguraCelular, setasEmbaixo = false }) {
   const { t } = useI18n();
   const emTemplate = vertical === 'template';
   const modelo = templateVertical(template);
@@ -91,7 +92,7 @@ export function CelularVertical({ vertical, template, fundo, foco = 50, aspecto,
   return (
     <div className="flex flex-col items-center gap-1">
       <div className="flex items-center gap-2">
-        {seta(-1, t('estudio.templateAnterior'), '‹')}
+        {!setasEmbaixo && seta(-1, t('estudio.templateAnterior'), '‹')}
         <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-24 max-md:w-36 '}overflow-hidden rounded-[10px] bg-black outline outline-1 outline-white/70`}
           style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
           {emTemplate ? (
@@ -114,10 +115,14 @@ export function CelularVertical({ vertical, template, fundo, foco = 50, aspecto,
           <span data-testid="legenda-vertical" className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300 ${emTemplate ? '-translate-y-1/2' : ''}`}
             style={emTemplate ? { top: `${100 - faixa / 2}%` } : { bottom: '0.75rem' }}>{t('estudio.legendaAqui')}</span>
         </div>
-        {seta(1, t('estudio.templateSeguinte'), '›')}
+        {!setasEmbaixo && seta(1, t('estudio.templateSeguinte'), '›')}
       </div>
       {/* O nome do modo ou do template embaixo: em cima, o celular fica alinhado com o vídeo e as opções. */}
-      <span data-testid="nome-vertical" className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider whitespace-nowrap">{nome}</span>
+      <div className="flex max-w-full items-center gap-1.5">
+        {setasEmbaixo && emTemplate && seta(-1, t('estudio.templateAnterior'), '‹')}
+        <span data-testid="nome-vertical" className={`text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider ${setasEmbaixo ? 'text-center' : 'whitespace-nowrap'}`}>{nome}</span>
+        {setasEmbaixo && emTemplate && seta(1, t('estudio.templateSeguinte'), '›')}
+      </div>
     </div>
   );
 }

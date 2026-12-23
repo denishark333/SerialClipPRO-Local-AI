@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { ENQUADRAMENTO_PADRAO } from './enquadramento';
 import { FonteDoVideo, criarFonteDoVideo } from './fonteDoVideo';
 import { arrastarMoldura, iniciarArraste } from './gestos';
+import { useTelaPequena } from '../../telaPequena';
 import { BotaoComoFunciona, LarguraWebcam, LupaWebcam, QuadroLupa, StatusCena } from './LupaWebcam';
 import { MontagensWebcam } from './MontagensWebcam';
 import { CelularesPodcast, PreviaPodcast } from './PreviaPodcast';
@@ -43,6 +44,7 @@ export function EditorEnquadramento({
   horizontal = false, larguraMaxima = Infinity, onLargura, semDica = false,
 }) {
   const { t } = useI18n();
+  const pequena = useTelaPequena();
   const { ativo, webcam: webcamBox, foco, layout = 'webcam', esquerda, direita, direitaEmCima = false,
     vertical = 'preencher', template = 'moldura_branca', fundo = 'desfocado',
     recorteAtivo = false, recorte = ENQUADRAMENTO_PADRAO.recorte } = value;
@@ -285,8 +287,8 @@ export function EditorEnquadramento({
     </div>
   );
   // Sem o estúdio, o celular do corte vertical aparece nos três modos, sempre no mesmo lugar.
-  const celularVertical = (larguraDoCelular) => isVideo && (
-    <CelularVertical vertical={vertical} template={template} fundo={fundo} foco={foco} aspecto={proporcaoQuadro}
+  const celularVertical = (larguraDoCelular, setasEmbaixo = false) => isVideo && (
+    <CelularVertical setasEmbaixo={setasEmbaixo} vertical={vertical} template={template} fundo={fundo} foco={foco} aspecto={proporcaoQuadro}
       mostrarMidia={mostrarMidia} recorte={verRecorte ? recorte : null} atualizar={atualizar} larguraCelular={larguraDoCelular} />
   );
   const recorteDaTela = isVideo && (
@@ -430,10 +432,40 @@ export function EditorEnquadramento({
     );
   }
 
+  const videoPrincipal = <>
+    {/* Container 16:9 Principal */}
+    <div className="w-full flex items-center justify-center py-1">
+      {quadroVideo({ aspectRatio: proporcaoQuadro }, 'w-full max-w-[560px]')}
+    </div>
+    {/* Fora do vídeo, para não disputar espaço com a moldura e os quadros arrastáveis. */}
+    {botaoPausa && <div className="-mt-1 flex justify-center">{botaoPausa}</div>}
+  </>;
+  // Celular em pé: o vídeo vem primeiro e, sem o estúdio, a prévia vertical fica ao lado das opções. Assim tudo
+  // o que muda junto cabe na mesma tela.
+  if (pequena && !ativo) {
+    return (
+      <FonteDoVideo.Provider value={fonte}>
+        {videoPrincipal}
+        {posicaoConteudo}
+        <div className={isVideo ? 'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3' : ''}>
+          {isVideo && <div className="w-36">{celularVertical(undefined, true)}</div>}
+          <div className="flex min-w-0 flex-col gap-3">
+            <SeletorVertical vertical={vertical} fundo={fundo} atualizar={atualizar} empilhado={isVideo} />
+            {recorteDaTela}
+            <BotaoComoFunciona secao="templates" className="self-start" />
+          </div>
+        </div>
+        {(verInteiro || verTemplate) && <span className="text-center text-[11px] text-slate-500">{dicaVertical}</span>}
+      </FonteDoVideo.Provider>
+    );
+  }
+
   return (
     <FonteDoVideo.Provider value={fonte}>
       {/* Seletor do tipo de enquadramento */}
       {seletorLayout}
+      {pequena && videoPrincipal}
+      {pequena && posicaoConteudo}
 
       {podcast && <PreviaPodcast {...propsPodcast} />}
 
@@ -458,14 +490,8 @@ export function EditorEnquadramento({
         </div>
       )}
 
-      {posicaoConteudo}
-
-      {/* Container 16:9 Principal */}
-      <div className="w-full flex items-center justify-center py-1">
-        {quadroVideo({ aspectRatio: proporcaoQuadro }, 'w-full max-w-[560px]')}
-      </div>
-      {/* Fora do vídeo, para não disputar espaço com a moldura e os quadros arrastáveis. */}
-      {botaoPausa && <div className="-mt-1 flex justify-center">{botaoPausa}</div>}
+      {!pequena && posicaoConteudo}
+      {!pequena && videoPrincipal}
     </FonteDoVideo.Provider>
   );
 }

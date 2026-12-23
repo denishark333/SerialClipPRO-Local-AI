@@ -1,4 +1,5 @@
 import { MEDIA_BASE_URL } from '../../api';
+import { NO_CELULAR } from '../../noCelular';
 import { clipIdentity } from '../../clipIdentity';
 import { notaDoCorte, rotuloDaAvaliacao } from '../../notaCorte';
 import { CirculoNota } from '../layout/CirculoNota';
@@ -15,7 +16,7 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
   const curadoria = detalhesClips[vidUrl];
   return (
     <div onClickCapture={event => cliqueNoCorte(event, vidUrl)} onMouseDown={semSelecionarTexto}
-      className={`bg-card border p-3 rounded-xl flex flex-col gap-2.5 shadow-lg transition-all group ${selecionados[vidUrl] ? 'border-lima bg-selecionado' : 'border-linha-fraca hover:border-[#9333ea]'}`}>
+      className={`bg-card border p-3 max-md:p-2 rounded-xl flex flex-col gap-2.5 shadow-lg transition-all group ${selecionados[vidUrl] ? 'border-lima bg-selecionado' : 'border-linha-fraca hover:border-[#9333ea]'}`}>
       {curadoria && <button type="button" onClick={event => abrirPrevia(vidUrl, event.currentTarget.parentElement)}
         aria-haspopup="dialog" aria-label={`${rotuloDaAvaliacao(curadoria, t)}. ${t('pipeline.verAvaliacao')}`} title={t('pipeline.verAvaliacao')}
         className="flex min-h-9 items-center justify-between gap-2 rounded-lg text-left text-xs font-bold text-slate-300 transition hover:text-forte focus-visible:outline-2 focus-visible:outline-cyan-400">
@@ -39,7 +40,7 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
             checked={!!selecionados[vidUrl]} 
             onChange={() => marcarCorte(vidUrl)}
             aria-label={t('pipeline.selecionarCorte', { corte: `${clipIdentity(vidUrl, t).titulo} · ${clipIdentity(vidUrl, t).sessao}` })}
-            className="w-5 h-5 accent-lima cursor-pointer rounded shadow"
+            className="w-5 h-5 max-md:w-6 max-md:h-6 accent-lima cursor-pointer rounded shadow"
           />
         </div>
 
@@ -74,13 +75,13 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
         {[['revisao', 'revisarCurto'], ['edicao', 'editarCurto']].map(([pagina, rotulo]) => (
           <button key={pagina} type="button" aria-label={t(`${pagina}.abrirDe`, { nome: vidUrl.split('/').pop() })}
             onClick={() => window.dispatchEvent(new CustomEvent('clippro:abrir-corte', { detail: { pagina, nome: vidUrl.split('/').pop() } }))}
-            className="botao-metal flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-200">
-            <NavIcon nome={pagina} className="h-3.5 w-3.5 shrink-0" />{t(`pipeline.${rotulo}`)}
+            className="botao-metal flex items-center justify-center gap-1.5 rounded-md px-2 py-1 max-md:py-2 text-[11px] font-semibold text-slate-200">
+            <NavIcon nome={pagina} className="h-3.5 w-3.5 shrink-0 max-md:hidden" />{t(`pipeline.${rotulo}`)}
           </button>
         ))}
       </div>
-      <EnviarCapCut nome={vidUrl.split('/').pop()} rotulo={`${clipIdentity(vidUrl, t).titulo} · ${clipIdentity(vidUrl, t).sessao}`}
-        className="botao-metal w-full rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-200" />
+      {!NO_CELULAR && <EnviarCapCut nome={vidUrl.split('/').pop()} rotulo={`${clipIdentity(vidUrl, t).titulo} · ${clipIdentity(vidUrl, t).sessao}`}
+        className="botao-metal w-full rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-200" />}
       <TextoPublicacao nome={vidUrl.split('/').pop()} rotulo={`${clipIdentity(vidUrl, t).titulo} · ${clipIdentity(vidUrl, t).sessao}`} />
     </div>
   );

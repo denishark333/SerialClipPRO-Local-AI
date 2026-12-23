@@ -17,7 +17,7 @@ export function AbasEmUso({ grupo, rotulo, abas, aba, onAba, emUso }) {
   }
   return (
     <div role="tablist" aria-label={rotulo} onKeyDown={teclado} style={{ gridTemplateColumns: `repeat(${abas.length}, minmax(max-content, 1fr))` }}
-      className="grid gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
+      className="grid gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1 max-md:grid-cols-2!">
       {abas.map(({ id, nome }) => {
         const ativa = aba === id;
         return <button key={id} id={`aba-${grupo}-${id}`} type="button" role="tab" aria-selected={ativa} aria-controls={`painel-${grupo}-${id}`}

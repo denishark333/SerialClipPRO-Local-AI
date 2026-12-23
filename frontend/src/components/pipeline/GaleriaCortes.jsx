@@ -1,3 +1,4 @@
+import { NO_CELULAR } from '../../noCelular';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api';
 import { ordenarPelaNota } from '../../notaCorte';
@@ -88,7 +89,7 @@ export function GaleriaCortes({
 
   return (
     // Com o card do Pipeline expandido, a Galeria abre espaço: fica ao lado dele, sob as outras duas colunas.
-    <div data-card="galeria" className={`min-w-0 ${aoLado ? 'col-start-2 col-end-4 row-start-3 self-stretch' : 'md:col-span-full mx-1 sm:mx-3'} bg-barra border border-linha-fraca p-4 sm:p-5 rounded-2xl shadow-xl flex flex-col gap-4`}>
+    <div data-card="galeria" className={`min-w-0 ${aoLado ? 'col-start-2 col-end-4 row-start-3 self-stretch' : 'md:col-span-full mx-1 sm:mx-3 max-md:order-2 max-md:mx-0'} bg-barra border border-linha-fraca p-4 max-md:p-3 sm:p-5 rounded-2xl shadow-xl flex flex-col gap-4`}>
       {/* Dois blocos que quebram inteiros: título e ajuda à esquerda, seleção e ações à direita.
           Assim a arrumação é a mesma em qualquer idioma, mesmo com textos de tamanhos diferentes. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-linha-fraca pb-3">
@@ -130,12 +131,13 @@ export function GaleriaCortes({
             >
               {t('pipeline.limparSelecao')}
             </button>
-            <button 
+            {/* Excluir e abrir a pasta são ações do PC: a porta do celular as recusa. */}
+            {!NO_CELULAR && <button 
               onClick={deletarSelecionados}
               className="bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-90 text-white font-black px-3 py-2 rounded-xl text-xs font-mono tracking-wide shadow transition-all flex items-center gap-1.5 cursor-pointer"
             >
                {t('pipeline.excluirSelecionados')}
-            </button>
+            </button>}
             {/* Um botão dividido: exportar e, na parte mais escura, abrir a pasta de exportação. */}
             <div className="flex items-stretch rounded-xl overflow-hidden shadow">
               <button
@@ -145,14 +147,14 @@ export function GaleriaCortes({
               >
                 {t('pipeline.exportarSelecionados')}
               </button>
-              <button
+              {!NO_CELULAR && <button
                 type="button"
                 onClick={abrirPastaExportados}
                 title={t('pipeline.abrirPastaDica')}
                 className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:brightness-110 border-l border-tinta/40 text-tinta font-black px-3 py-2 text-xs font-mono tracking-wide transition-all cursor-pointer"
               >
                 {t('pipeline.abrirPasta')}
-              </button>
+              </button>}
             </div>
           </div>
         </div>

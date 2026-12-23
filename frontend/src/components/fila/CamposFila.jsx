@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { escolherVideo } from '../../api';
+import { NO_CELULAR } from '../../noCelular';
 import { useI18n } from '../../i18n/useI18n';
 import { plataformaDoLink } from '../../opcoesPipeline';
 import { nomeDoVideo } from '../../fila';
@@ -41,7 +42,7 @@ export function CampoVideo({ numero, campo, resumo, ativo, selecionar, mudarEntr
           <IconeOrigem entrada={campo.entrada} />
           <input type="text" value={digitando || eLink ? campo.entrada : nomeDoVideo(campo.entrada)} onFocus={() => setDigitando(true)} onBlur={() => setDigitando(false)}
              aria-label={rotulo} title={campo.entrada || undefined} spellCheck={false}
-            onChange={e => mudarEntrada(e.target.value)} placeholder={t('fila.placeholder')}
+            onChange={e => mudarEntrada(e.target.value)} placeholder={t(NO_CELULAR ? 'fila.placeholderLink' : 'fila.placeholder')}
             className="min-w-0 flex-1 bg-transparent py-2 text-xs text-forte outline-none" />
         </div>
         {remover && <button type="button" onClick={e => { e.stopPropagation(); remover(); }}
@@ -49,11 +50,11 @@ export function CampoVideo({ numero, campo, resumo, ativo, selecionar, mudarEntr
           className="h-8 w-6 shrink-0 rounded-md text-base font-bold text-slate-400 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-rose-400">×</button>}
       </div>
       <div className={`flex items-center gap-2 ${numero ? 'pl-[30px]' : ''}`}>
-        <button type="button" onClick={escolher} disabled={escolhendo} title={t('fila.escolherArquivo')}
+        {!NO_CELULAR && <button type="button" onClick={escolher} disabled={escolhendo} title={t('fila.escolherArquivo')}
           aria-label={`${t('fila.escolherArquivo')}: ${rotulo}`}
           className="flex shrink-0 items-center gap-1.5 rounded-lg border border-purple-500/60 bg-card px-2 py-1 text-xs font-semibold text-cyan-200 hover:bg-purple-950 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50">
           <FolderIcon metallic className="h-4 w-4 shrink-0" />{t('pipeline.arquivo')}
-        </button>
+        </button>}
         <p title={resumo.texto} className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-slate-400">
           <ModoIcon modo={resumo.modo} className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{resumo.texto}</span></p>
       </div>

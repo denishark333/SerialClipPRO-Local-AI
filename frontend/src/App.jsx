@@ -9,6 +9,7 @@ import { Footer } from './components/layout/Footer';
 import { tamanho } from './tamanho';
 import { usePreferencia, so } from './preferencias';
 import { NO_CELULAR } from './noCelular';
+import { useVoltarNoCelular } from './voltarNoCelular';
 import { DURACAO_MONTAGEM, IDIOMAS_LIVE, LIMITE_AMOSTRAS, LIMITE_CORTES, MODOS_CURADORIA, ORIGENS, TAMANHO_TEXTO, trechosDoPedido } from './opcoesPipeline';
 import { useEstadoOllama } from './useEstadoOllama';
 import { PipelineTab } from './components/tabs/PipelineTab';
@@ -108,6 +109,7 @@ function App() {
   const [carregando, setCarregando] = useState(false);
   const [modoInput, setModoInput] = usePreferencia('clippro_pipeline_origem', NO_CELULAR ? 'url' : 'arquivo', so.opcao(ORIGENS));
   const [abaAtiva, setAbaAtiva] = useState('pipeline');
+  const [menuAberto, setMenuAberto] = useState(false);
   const modoDaPagina = { pipeline: modoCuradoria, fila: campoAtual(rascunhos).escolhas.modoCuradoria ?? modoCuradoria }[abaAtiva];
   // Espaço que Limpar cache liberaria; medido a cada troca de aba, só para mostrar no botão.
   const [descartavel, setDescartavel] = useState(0);
@@ -122,6 +124,8 @@ function App() {
   }, []);
   // Revisar ou Editar num card da galeria: vai para a página e abre aquele corte.
   const [corteParaAbrir, setCorteParaAbrir] = useState(null);
+  const irParaPagina = id => { setMenuAberto(false); setCorteParaAbrir(null); setAbaAtiva(id); };
+  useVoltarNoCelular(abaAtiva, irParaPagina);
   useEffect(() => {
     const abrir = ({ detail }) => {
       if (!['revisao', 'edicao'].includes(detail?.pagina)) return;
@@ -380,13 +384,14 @@ function App() {
 
   // Uma interface só (a que se chamava Compacto): barra superior fina, barra lateral e uma página por vez.
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-fundo font-sans text-slate-100 selection:bg-[#9333ea] selection:text-white">
-      <BarraSuperior estadoOllama={estadoOllama} abrirHardware={() => setAbaAtiva('passos')} />
+    <div className="flex h-screen max-md:h-dvh flex-col overflow-hidden bg-fundo font-sans text-slate-100 selection:bg-[#9333ea] selection:text-white">
+      <BarraSuperior estadoOllama={estadoOllama} abrirHardware={() => setAbaAtiva('passos')} abrirMenu={() => setMenuAberto(true)} />
       <div className="flex min-h-0 flex-1">
-        <BarraLateral abaAtiva={abaAtiva} setAbaAtiva={id => { setCorteParaAbrir(null); setAbaAtiva(id); }} limparCache={limparCache} descartavel={descartavel} disco={disco} fila={fila} />
+        <BarraLateral abaAtiva={abaAtiva} setAbaAtiva={irParaPagina} limparCache={limparCache} descartavel={descartavel} disco={disco} fila={fila}
+          menuAberto={menuAberto} fecharMenu={() => setMenuAberto(false)} />
         {/* No Pipeline e na Fila, o tom da página acompanha a cor do modo escolhido no carrossel. */}
         {/* relative: os textos só para leitores de tela (absolute) contam na rolagem da página, não na da janela. */}
-        <main className="relative flex min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5"
+        <main className="relative flex min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5 max-md:px-3 max-md:py-4"
           style={modoDaPagina ? { backgroundImage: tomDaPagina(modoDaPagina) } : undefined}>
           {/* Toda página abre com o mesmo título (TituloCompacto). O Pipeline não tem um
               próprio; as outras abas o desenham elas mesmas, com o Como Funciona de cada uma. */}

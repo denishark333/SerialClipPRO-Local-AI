@@ -257,7 +257,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
   }
 
   return (
-    <div className="bg-barra border border-linha-fraca p-4 rounded-2xl shadow-2xl w-full flex flex-col gap-2 text-slate-200">
+    <div className="bg-barra border border-linha-fraca p-4 max-md:p-3 rounded-2xl shadow-2xl w-full flex flex-col gap-2 text-slate-200">
 
       {/* Topo */}
       <div>
@@ -275,7 +275,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
 
         <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-linha-fraca to-transparent mb-2"></div>
 
-        <p className="text-xs text-slate-400 text-center px-2 mb-2">
+        <p className="max-md:hidden text-xs text-slate-400 text-center px-2 mb-2">
           {t('estudio.instrucao')}
         </p>
 

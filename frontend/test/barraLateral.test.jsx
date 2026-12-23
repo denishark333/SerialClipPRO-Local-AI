@@ -71,6 +71,32 @@ describe('BarraLateral', () => {
     expect(setAbaAtiva).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
+  describe('na tela pequena', () => {
+    beforeEach(() => vi.stubGlobal('matchMedia', consulta => ({ matches: consulta.includes('max-width: 767px'), addEventListener() {}, removeEventListener() {} })));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('fica fora do caminho até o menu abrir, e aí mostra os nomes mesmo com a barra recolhida no PC', () => {
+      window.localStorage.setItem('clippro_barra_aberta', 'false');
+      const { rerender } = render(<Barra menuAberto={false} fecharMenu={vi.fn()} />);
+      const nav = document.querySelector('nav');
+      expect(nav.hasAttribute('inert')).toBe(true);
+      expect(screen.queryByTestId('fundo-do-menu')).toBeNull();
+      rerender(<Barra menuAberto fecharMenu={vi.fn()} />);
+      expect(nav.hasAttribute('inert')).toBe(false);
+      expect(screen.getByRole('button', { name: 'Revisão de Cortes' }).textContent).toBe('Revisão de Cortes');
+      expect(screen.queryByRole('button', { name: 'Recolher' })).toBeNull();
+    });
+
+    it('fecha pelo ×, pelo fundo e pelo Esc', () => {
+      const fecharMenu = vi.fn();
+      render(<Barra menuAberto fecharMenu={fecharMenu} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar o menu' }));
+      fireEvent.click(screen.getByTestId('fundo-do-menu'));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(fecharMenu).toHaveBeenCalledTimes(3);
+    });
+  });
+
   describe('espaço livre no disco', () => {
     const GB = 1024 ** 3;
     const disco = livre => ({ livre: livre * GB, total: 500 * GB, unidade: 'C:', minimo: 2 * GB, atencao: 10 * GB });

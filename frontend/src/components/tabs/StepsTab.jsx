@@ -117,7 +117,7 @@ function ModelCard() {
   // escolher e confirme em Selecionar. O que cada um é fica na dica e nas Notas.
   return (
     <div className={CARTAO}>
-      <div className="flex min-h-9 items-center gap-2">
+      <div className="flex min-h-9 items-center gap-2 max-md:flex-wrap">
         <h3 className="mr-auto text-base font-bold text-slate-200">{t('passos.modeloTitulo')}</h3>
         <BotaoComoFunciona secao="ia" className="shrink-0" />
         {aba === 'local' && <><button disabled={!info || salvando || semMudanca} onClick={salvar}

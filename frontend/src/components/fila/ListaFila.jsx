@@ -93,7 +93,7 @@ export function ListaFila({ estado, statusInfo, resumoDoItem, ajustando, fazer, 
   );
 
   return (
-    <div id="lista-fila" data-card="lista-fila" className="scroll-mt-4 grid min-w-0 items-start gap-3 md:col-span-full lg:grid-cols-2">
+    <div id="lista-fila" data-card="lista-fila" className="max-md:order-2 scroll-mt-4 grid min-w-0 items-start gap-3 md:col-span-full lg:grid-cols-2">
       {lista('titulo-na-fila', t('fila.lista'), contar([['aguardando', 'esperando']]), naFila.map(({ item, numero }) => linha(item, numero)), t('fila.vazia'))}
       {lista('titulo-processados', t('fila.processados'), contar([['concluido', 'concluidos'], ['falhou', 'falhas']]), processados.map(item => linha(item)), t('fila.processadosVazio'),
         total('concluido') > 0 && <button type="button" onClick={() => fazer('/limpar')} title={t('fila.limparDica')} className={`${neutro} ml-auto`}>{t('fila.limpar')}</button>)}
