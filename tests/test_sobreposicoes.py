@@ -121,6 +121,38 @@ class TituloTemporarioTests(TestCase):
         self.assertTrue(eventos[-1].split(',')[1] == '0:00:02.75' and '0:00:05.00' in eventos[-1])
 
 
+class TituloDoCorteComTemporarioTests(TestCase):
+    """Os dois ficam na mesma altura: enquanto o temporário aparece, o título do corte sai."""
+
+    def trechos(self, *temporarios, inicio=10, fim=20, extras=()):
+        lista = efeitos.validar([*extras, *({'tipo': 'texto', 'inicio': a, 'fim': b, 'texto': 'oi'} for a, b in temporarios)], inicio, fim)
+        partes = efeitos.pedacos(lista, inicio, fim)
+        return [tuple(round(t, 3) for t in trecho) for trecho in efeitos.trechos_do_titulo(lista, partes, efeitos.duracao_final(partes))]
+
+    def test_sai_so_enquanto_o_temporario_aparece(self):
+        self.assertEqual(self.trechos(), [(0, 10)])
+        self.assertEqual(self.trechos((12, 15)), [(0, 2), (5, 10)])
+        self.assertEqual(self.trechos((12, 15), (14, 17)), [(0, 2), (7, 10)])
+        self.assertEqual(self.trechos((10, 20)), [])
+
+    def test_nao_pisca_entre_dois_temporarios_quase_colados(self):
+        self.assertEqual(self.trechos((10.1, 12), (12.2, 15)), [(5, 10)])
+
+    def test_segue_o_tempo_do_corte_final(self):
+        # Com 1 s removido antes, tudo o que vem depois anda para trás.
+        self.assertEqual(self.trechos((14, 16), extras=[{'tipo': 'remover', 'inicio': 11, 'fim': 12}]), [(0, 3), (5, 9)])
+
+    def test_as_linhas_do_titulo_so_mudam_de_tempo(self):
+        for estilo in ('simples', 'adesivo', 'caixa', 'faixa', 'tarja'):
+            with self.subTest(estilo=estilo):
+                linhas = linha_titulo('O chefe caiu', 10, {**OPCOES, 'estilo_titulo': estilo, 'mostrar_titulo': True})
+                self.assertEqual(sobreposicoes.titulo_nos_trechos(linhas, [(0, 10)], _tempo), linhas)
+                partido = sobreposicoes.titulo_nos_trechos(linhas, [(0, 2), (5, 10)], _tempo).splitlines()
+                self.assertEqual(len(partido), 2 * len(linhas.splitlines()))
+                self.assertEqual({tuple(linha.split(',')[1:3]) for linha in partido},
+                                 {('0:00:00.00', '0:00:02.00'), ('0:00:05.00', '0:00:10.00')})
+
+
 class ToBeContinuedTests(TestCase):
     def continua(self, **extra):
         return {'tipo': 'continua', 'inicio': 15, 'fim': 15, 'segundos': 3, **extra}

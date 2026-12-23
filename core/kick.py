@@ -25,6 +25,10 @@ def _buscar(url):
     except ImportError as erro:
         raise ValueError(tr('link.kick_curl')) from erro
     resposta = requests.get(url, impersonate='chrome', timeout=30)
+    if resposta.status_code in (404, 410):   # a Kick apaga as VODs depois de um tempo
+        raise com_motivo(ValueError(tr('link.inexistente')), 'video')
+    if resposta.status_code in (401, 403):
+        raise com_motivo(ValueError(tr('link.kick_sem_video')), 'video')
     resposta.raise_for_status()
     return resposta.text
 

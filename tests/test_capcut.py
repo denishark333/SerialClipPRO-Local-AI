@@ -254,6 +254,10 @@ class LinhaDoTempoTests(TestCase):
         self.assertEqual([[(t['texto'], t['inicio'], t['duracao']) for t in f] for f in temporarios],
                          [[('Olha isso', 4.0, 2.0)], [('E isso', 5.0, 2.0)]])
         self.assertEqual([f['nome'] for f in linha['faixas']], ['video', 'tarja', 'tarja_temporaria', 'tarja_temporaria'])
+        # O título do corte e a tarja dele saem enquanto os temporários estão no lugar dele (de 4 a 7 s).
+        fixo = next(f['textos'] for f in linha['textos'] if f['nome'] == 'titulo')
+        for partes in ([(t['inicio'], t['duracao']) for t in fixo], [(c['inicio'], c['duracao']) for c in por_nome(linha)['tarja']]):
+            self.assertEqual(partes, [(0.0, 4.0), (7.0, linha['duracao'] - 7)])
 
     def test_o_que_fica_de_fora_e_informado(self):
         lista = [efeito('raiva', 12, 14), efeito('zoom', 12, 14, intensidade='leve'), efeito('flash', 15, 16), efeito('raiva', 18, 19),

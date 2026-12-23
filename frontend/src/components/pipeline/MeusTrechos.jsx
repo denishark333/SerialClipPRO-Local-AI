@@ -114,6 +114,8 @@ export function MeusTrechos({ entrada, modoInput, trechos, setTrechos, carregand
       <p className="mt-1 text-sm leading-relaxed text-slate-300">
         {t('pipeline.manual.explicacao', { minimo: DURACAO_TRECHO.minimo, maximo: DURACAO_TRECHO.maximo / 60 })}
         {comPlayer && <> {t('pipeline.manual.player.explicacao')}</>}</p>
+      <p data-testid="aviso-titulo" className="mt-2 rounded-lg border border-cyan-500/30 bg-cyan-950/10 px-3 py-2 text-xs leading-snug text-slate-300">
+        {t('pipeline.manual.avisoTitulo')}</p>
       {comMontagem && <div className="mt-3 flex flex-col gap-2 rounded-xl border border-contorno-roxo/60 bg-realce p-3">
         <button type="button" role="switch" aria-checked={juntar} onClick={() => setJuntar(!juntar)}
           className="flex items-center gap-2 self-start text-sm font-semibold text-slate-100 focus-visible:outline-2 focus-visible:outline-cyan-400">

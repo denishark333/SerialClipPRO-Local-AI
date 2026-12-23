@@ -71,8 +71,8 @@ class LiveTests(unittest.TestCase):
         self.assertNotIn('\x1b', str(contexto.exception))
 
     def test_video_inexistente_ou_privado_tem_frase_clara(self):
-        casos = [('[twitch:vod] 999999999999: Video 999999999999 does not exist', 'não existe ou foi removido'),
-                 ('[youtube] abc: Video unavailable. This video has been removed by the uploader', 'não existe ou foi removido'),
+        casos = [('[twitch:vod] 999999999999: Video 999999999999 does not exist', 'não existe mais ou foi removido'),
+                 ('[youtube] abc: Video unavailable. This video has been removed by the uploader', 'não existe mais ou foi removido'),
                  ('[youtube] abc: Private video. Sign in if you\'ve been granted access', 'privado ou restrito'),
                  ('[twitch:vod] 123: This video is only available to subscribers', 'privado ou restrito')]
         for texto, esperado in casos:

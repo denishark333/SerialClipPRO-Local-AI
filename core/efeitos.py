@@ -590,14 +590,34 @@ def rabiscos_ass(efeitos, partes, tempo, largura=1080, altura=1920):
     return ''.join(linhas)
 
 
+def no_corte(efeitos, partes, tipos):
+    """(efeito, de, até) no tempo do corte final, para os efeitos destes ``tipos`` que aparecem nele."""
+    for efeito in (e for e in efeitos if e['tipo'] in tipos):
+        a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
+        if a is not None and b is not None and b - a >= 0.05:
+            yield efeito, a, b
+
+
+#: Um pedaço do título do corte mais curto que isto (s), entre dois temporários, seria só um piscar.
+TITULO_MINIMO = 0.3
+
+
+def trechos_do_titulo(efeitos, partes, duracao):
+    """[(de, até)] em que o título do corte fica na tela. O temporário usa o mesmo lugar dele: enquanto um
+    temporário está na tela, o do corte sai, e depois volta."""
+    livres, de = [], 0.0
+    for a, b in sorted((a, b) for _, a, b in no_corte(efeitos, partes, TIPOS['texto'])):
+        livres.append((de, a))
+        de = max(de, b)
+    livres.append((de, duracao))
+    return [(a, b) for a, b in livres if b - a >= min(TITULO_MINIMO, duracao)]
+
+
 def desenhos_ass(efeitos, partes, tempo, opcoes, linha_titulo, fonte_continua):
     """Todas as linhas desenhadas por cima da imagem, no tempo do corte final: rabiscos da Raiva, seta,
     círculo, título temporário (no estilo do título da Marca, ``opcoes``) e a seta do To Be Continued."""
     linhas = [rabiscos_ass(efeitos, partes, tempo)]
-    for efeito in (e for e in efeitos if e['tipo'] in SOBREPOSICAO):
-        a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
-        if a is None or b is None or b - a < 0.05:
-            continue
+    for efeito, a, b in no_corte(efeitos, partes, SOBREPOSICAO):
         if efeito['tipo'] == 'seta':
             linhas += sobreposicoes.seta(efeito, a, b, tempo)
         elif efeito['tipo'] == 'circulo':

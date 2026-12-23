@@ -54,6 +54,20 @@ class FallbackTests(unittest.TestCase):
             self.assertTrue(audio.endswith('160p30/playlist.m3u8'))
             self.assertTrue(downloader.obter_url_direta_cdn(VOD).endswith('1080p60/playlist.m3u8'))
 
+    def test_vod_apagada_e_dita_em_frase_clara(self):
+        # A API e a página respondem 404: antes aparecia só "HTTP Error 404".
+        for status, frase in ((404, 'não existe mais ou foi removido'), (410, 'não existe mais ou foi removido'),
+                              (403, 'inscritos')):
+            curl = MagicMock()
+            curl.requests.get.return_value.status_code = status
+            with self.subTest(status=status), self.ydl('ERROR: [kick:vod] 01a1: NOT_FOUND: Requested resource not found'), \
+                    patch.dict('sys.modules', {'curl_cffi': curl}):
+                for abrir in (downloader.obter_fontes_cdn, downloader.obter_url_direta_cdn):
+                    with self.assertRaises(ValueError) as contexto:
+                        abrir(VOD)
+                    self.assertIn(frase, str(contexto.exception))
+                    self.assertEqual(contexto.exception.motivo, 'video')
+
     def test_outros_links_mantem_o_erro_original(self):
         with self.ydl('ERROR: Unsupported URL: https://exemplo.com'), patch.object(kick, '_buscar') as busca:
             with self.assertRaises(ValueError) as contexto:

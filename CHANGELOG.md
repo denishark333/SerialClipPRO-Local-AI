@@ -37,7 +37,10 @@ Release notes, newest first. Entries describe each release; for current features
 - **Zoom on the chosen point:** **Impact zoom** always went to the top left corner. Now it goes to the point you picked, and **Shake** moves to both sides. To fix a finished clip, open it in **Clip Editing** and apply again.
 - **Camera changes:** one frame of the new camera could show up in the previous framing. A change right at the start or end of the clip also gets its own framing now.
 - **Sticker title in white:** the letters came out stuck together.
+- **Temporary title:** it showed on top of the clip title. Now the clip title leaves while the temporary one is on screen, and then comes back. To fix a finished clip, apply the edits again.
 - **Clip Editing:** the window stays open after **Apply Edits**.
+- **Deleted Kick VOD:** instead of "HTTP Error 404", the app says the video no longer exists.
+- **My segments:** the window tells you the title is written afterwards, in **Clip Review**.
 - **VODs longer than 26 hours:** the app only found clips in the first 26 hours of the stream, and the **Studio Mode** preview showed a single moment. Now the whole stream counts. If you already processed one like this, generate it again: the audio analysis is reused.
 - **Clip missing its ending:** when the transcription came with little punctuation, a clip could end well before the point the AI chose. Now it goes all the way there.
 - **Clip reason in the video's language:** for videos in other languages, the AI's explanation for each clip came in Portuguese, and sometimes the title too. Now both come in the video's language, whether you chose it or it was detected.

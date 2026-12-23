@@ -293,8 +293,10 @@ TEXTOS = {
     'link.nao_abre': ('Não foi possível abrir o link: {erro}', 'Could not open the link: {erro}'),
     'link.sem_formatos': ('A plataforma não disponibilizou um formato de vídeo utilizável para esse link. Confira se o vídeo abre no navegador ou baixe o vídeo e use a aba Arquivo.',
                           'The platform did not provide a usable video format for this link. Check that the video opens in your browser, or download it and use the File tab.'),
-    'link.inexistente': ('Esse vídeo não existe ou foi removido. Confira o link copiando-o de novo da página do vídeo.',
-                         'This video does not exist or was removed. Check the link by copying it again from the video page.'),
+    'link.inexistente': ('Esse vídeo não existe mais ou foi removido. A Twitch e a Kick apagam as VODs depois de um tempo. '
+                         'Se ele ainda abre no navegador, copie o link de novo da página do vídeo.',
+                         'This video no longer exists or was removed. Twitch and Kick delete VODs after a while. '
+                         'If it still opens in your browser, copy the link again from the video page.'),
     'link.privado': ('Esse vídeo é privado ou restrito (só para inscritos, membros ou com login). O app abre apenas vídeos públicos.',
                      'This video is private or restricted (subscribers, members or sign-in only). The app only opens public videos.'),
     'link.kick_curl': ('A Kick só entrega a página do VOD a navegadores. Falta o componente curl_cffi, que permite ao app acessar a Kick como um navegador.',

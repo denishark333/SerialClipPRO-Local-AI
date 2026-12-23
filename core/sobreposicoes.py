@@ -209,6 +209,15 @@ def _linhas_digitadas(linhas):
     return antes, soma
 
 
+def titulo_nos_trechos(linhas, trechos, tempo):
+    """As linhas do título do corte (que cobrem o corte inteiro) só nos ``trechos`` [(de, até)]."""
+    saida = []
+    for linha in linhas.splitlines():
+        camada, _, _, texto = _partes(linha)
+        saida += [f'Dialogue: {camada},{tempo(a)},{tempo(b)},Default,,0,0,0,,{texto}\n' for a, b in trechos]
+    return ''.join(saida)
+
+
 def texto_temporario(efeito, a, b, tempo, opcoes, linha_titulo):
     """O título temporário no estilo do título da Marca do Canal (``opcoes``), de ``a`` a ``b``, com a
     entrada escolhida. ``linha_titulo`` monta as linhas do título (core.subtitles)."""

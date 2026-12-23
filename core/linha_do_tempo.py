@@ -28,7 +28,7 @@ from core.branding import caixa_da_marca
 from core.composition import (ALTURA_PODCAST, ALTURA_WEBCAM, LIMITES_LADO, TOLERANCIA_16_9, foco_horizontal,
                               medidas_do_template, modo_podcast, modo_template, opcoes_no_template, posicao_da_legenda,
                               quadros_do_plano, retangulo, template_do_config, trechos_sem_divisao)
-from core.efeitos import camera_em_pontos, duracao_final, duracao_parte, mapear
+from core.efeitos import camera_em_pontos, duracao_final, duracao_parte, no_corte, trechos_do_titulo
 from core.subtitles import CORES, FONTES, LARGURA_UTIL, fonte_do_titulo, texto_titulo
 from core.titulo import (ENTRELINHA_ESTILO, arquivo_da_fonte, largura_texto, linhas_do_titulo, medidas_da_fonte,
                          palavra_destacada, quebrar, texto_escuro)
@@ -378,10 +378,7 @@ def _animar(clipe, movimento, inicio_do_plano, instantes, em):
 def _titulos_temporarios(efeitos, partes, opcoes):
     """([(texto, tarja)] dos títulos temporários no tempo do corte, detalhes que ficam de fora)."""
     itens, fora = [], []
-    for efeito in (e for e in efeitos if e['tipo'] == 'texto'):
-        a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
-        if a is None or b is None or b - a < .05:
-            continue
+    for efeito, a, b in no_corte(efeitos, partes, ('texto',)):
         texto, tarja, mudou = titulo({'titulo': efeito['texto']}, {**opcoes, 'mostrar_titulo': True}, b - a)
         if texto:
             itens.append(({**texto, 'inicio': a}, tarja))
@@ -435,9 +432,12 @@ def montar(dados, opcoes, grupos, partes, taxa=30.0, segmentos=None, efeitos=(),
             por('marca', _camada('marca', 'marca', None, caixa), de, ate)
     fora = [f"efeito_{tipo}" for tipo in sorted({e['tipo'] for e in efeitos} - set(EFEITOS_LEVADOS))]
     texto, tarja, mudou = titulo(dados, opcoes, duracao)
+    # Como no render: o título do corte sai enquanto um temporário está no lugar dele.
+    do_titulo = trechos_do_titulo(efeitos, partes, duracao) if texto else []
     if tarja:
-        por('tarja', _camada('tarja', 'cor', None, tarja, cor=COR_TARJA), 0.0, duracao)
-    textos = [{'nome': 'titulo', 'textos': [texto]}] if texto else []
+        for de, ate in do_titulo:
+            por('tarja', _camada('tarja', 'cor', None, tarja, cor=COR_TARJA), de, ate)
+    textos = [{'nome': 'titulo', 'textos': [{**texto, 'inicio': de, 'duracao': ate - de} for de, ate in do_titulo]}] if do_titulo else []
     if opcoes.get('mostrar_legenda', True):
         altura_legenda = dados.get('altura_legenda')
         lugar = (('manual', altura_legenda) if altura_legenda is not None
