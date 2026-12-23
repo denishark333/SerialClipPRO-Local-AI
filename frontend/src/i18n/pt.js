@@ -840,7 +840,7 @@ export default {
       apiceAntes: 'Virada 0,05 s antes',
       apiceDepois: 'Virada 0,05 s depois',
       ouvirVirada: 'Ouvir a virada',
-      avisoMusica: 'Músicas de terceiros podem ser detectadas pelo Content ID do YouTube, TikTok e Instagram. O app não traz a música: use um áudio que você tem.',
+      avisoMusica: 'Músicas de terceiros podem ser detectadas pelo YouTube, TikTok e Instagram. No YouTube, um Short com mais de 1 minuto e música reivindicada é bloqueado. O app não traz a música: use um áudio que você tem.',
       telaVertical: 'Como fica no corte',
       escolherPonto: 'Clique na tela vertical para escolher o ponto',
       dicaPontoToque: 'Na prévia do corte, toque no lugar do efeito ou arraste o dedo para acertar o ponto.',

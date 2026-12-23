@@ -503,13 +503,13 @@ describe('Revisão de Cortes: edição', () => {
     expect(aplicados[0].efeitos).toEqual([{ tipo: 'texto', inicio: 15, fim: 18, texto: 'QUE ISSO', entrada: 'glitch' }]);
   });
 
-  it('Efeitos: o To Be Continued fica em Clima, com o espaço do áudio e o aviso do Content ID', async () => {
+  it('Efeitos: o To Be Continued fica em Clima, com o espaço do áudio e o aviso do bloqueio no YouTube', async () => {
     const { aplicados } = backend();
     const { janela, painel } = await editarCorte1();
     fireEvent.click(painel.getByRole('button', { name: /^To Be Continued/ }));
     expect(painel.getByTestId('espaco-audio').textContent).toMatch(/Arraste seu áudio aqui/);
     expect(painel.getByRole('button', { name: 'Escolher arquivo' })).toBeTruthy();
-    expect(painel.getByText(/Content ID/)).toBeTruthy();
+    expect(painel.getByText(/Short com mais de 1 minuto e música reivindicada é bloqueado/)).toBeTruthy();
     fireEvent.click(painel.getByRole('radio', { name: '5 s' }));
     fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Edição' }));
     await waitFor(() => expect(aplicados).toHaveLength(1));

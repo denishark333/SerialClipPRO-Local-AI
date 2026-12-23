@@ -840,7 +840,7 @@ export default {
       apiceAntes: 'Turn 0.05 s earlier',
       apiceDepois: 'Turn 0.05 s later',
       ouvirVirada: 'Listen to the turn',
-      avisoMusica: 'Third-party songs can be detected by YouTube, TikTok and Instagram Content ID. The app does not include the song: use audio you have.',
+      avisoMusica: 'Third-party music can be detected by YouTube, TikTok and Instagram. On YouTube, a Short longer than 1 minute with claimed music is blocked. The app does not include the music: use audio you have.',
       telaVertical: 'How it looks in the clip',
       escolherPonto: 'Click the vertical screen to choose the point',
       dicaPontoToque: 'On the clip preview, tap where the effect goes or drag your finger to fine-tune the point.',
