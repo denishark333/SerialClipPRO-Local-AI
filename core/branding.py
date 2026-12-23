@@ -117,6 +117,14 @@ def upload(conteudo):
     return carregar()
 
 
+def versao_da_imagem():
+    """Muda quando a imagem é trocada; 0 sem imagem."""
+    try:
+        return (BRAND_DIR / 'logo.png').stat().st_mtime_ns
+    except OSError:
+        return 0
+
+
 def remover():
     with lock:
         config = MarcaConfig(**carregar())

@@ -1,8 +1,12 @@
 """Os controles compartilhados entre o PC e o celular (core/painel.py)."""
+import io
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from core.painel import MAXIMO, Painel, videos_citados
 from main import app
@@ -44,6 +48,22 @@ class PainelTests(unittest.TestCase):
             valores = cliente.get('/api/painel').json()['valores']
             self.assertTrue(valores['estudio_salvo']['enquadramento_feito'])
             self.assertNotEqual(cliente.get('/api/status').json()['painel'], versao)
+
+    def test_marca_salva_chega_nas_outras_telas_com_a_imagem_nova(self):
+        cliente = TestClient(app, base_url='http://127.0.0.1')
+        png = io.BytesIO()
+        Image.new('RGBA', (10, 10)).save(png, format='PNG')
+        with tempfile.TemporaryDirectory() as pasta, patch('core.branding.BRAND_DIR', Path(pasta)), \
+                patch('api.painel.painel', Painel()) as painel, patch('api.branding.painel', painel):
+            salva = cliente.put('/api/marca', json={**cliente.get('/api/marca').json(), 'cor_legenda': 'ciano'}).json()
+            self.assertEqual(painel.estado()['valores']['marca_salva'], {**salva, 'imagem': 0})
+            versao = painel.versao()
+            resposta = cliente.put('/api/marca/imagem', content=png.getvalue())
+            self.assertEqual(resposta.status_code, 200, resposta.text)
+            self.assertGreater(painel.estado()['valores']['marca_salva']['imagem'], 0)
+            self.assertNotEqual(painel.versao(), versao)
+            cliente.delete('/api/marca')
+            self.assertEqual(painel.estado()['valores']['marca_salva']['imagem'], 0)
 
 
 if __name__ == '__main__':

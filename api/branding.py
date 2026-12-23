@@ -1,9 +1,16 @@
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from core import branding
+from core.painel import painel
 from core.textos import tr
 
 router = APIRouter(prefix='/marca')
+
+
+def _nas_outras_telas(config):
+    """As telas abertas (o PC e o celular) recebem a marca salva, com a imagem nova se ela mudou."""
+    painel.marca_salva({**config, 'imagem': branding.versao_da_imagem()})
+    return config
 
 
 @router.get('')
@@ -13,7 +20,7 @@ def config():
 
 @router.put('')
 def salvar(data: branding.MarcaConfig):
-    return branding.salvar(data)
+    return _nas_outras_telas(branding.salvar(data))
 
 
 @router.put('/imagem')
@@ -24,7 +31,7 @@ async def upload(request: Request):
         if len(dados) > 5 * 1024 * 1024:
             raise HTTPException(413, tr('marca.limite'))
     try:
-        return branding.upload(bytes(dados))
+        return _nas_outras_telas(branding.upload(bytes(dados)))
     except ValueError as erro:  # imagem fora do aceito: a frase do core diz o que enviar
         raise HTTPException(422, str(erro)) from erro
 
@@ -41,4 +48,4 @@ def imagem():
 @router.delete('')
 def remover():
     branding.remover()
-    return branding.carregar()
+    return _nas_outras_telas(branding.carregar())

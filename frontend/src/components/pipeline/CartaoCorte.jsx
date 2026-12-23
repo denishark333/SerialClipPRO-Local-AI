@@ -9,6 +9,9 @@ import { EnviarCapCut } from './EnviarCapCut';
 import { TextoPublicacao } from './TextoPublicacao';
 import { NavIcon } from '../icons/Icons';
 
+// O Safari do iPhone deixa o vídeo preto até o primeiro play; pedindo um ponto do vídeo, ele já desenha o quadro.
+const QUADRO_INICIAL = NO_CELULAR ? '#t=0.1' : '';
+
 // Um corte da galeria: selo e nota da IA, o vídeo, a seleção e os botões. A avaliação completa fica na prévia.
 export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte, semSelecionarTexto, marcarCorte, abrirPrevia, entrarNoVideo, sairDoVideo }) {
   const { notify } = useDialog();
@@ -30,7 +33,7 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
           preload="metadata" 
           className="w-full h-full object-cover"
         >
-          <source src={`${MEDIA_BASE_URL}${vidUrl}`} type="video/mp4" />
+          <source src={`${MEDIA_BASE_URL}${vidUrl}${QUADRO_INICIAL}`} type="video/mp4" />
           {t('pipeline.semVideo')}
         </video>
 

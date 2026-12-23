@@ -16,9 +16,24 @@ it('o Voltar do aparelho retorna à página anterior, sem empilhar outra; no PC,
   expect(irPara).toHaveBeenCalledWith('fila');
   rerender({ pagina: 'fila', ativo: true });
   expect(window.history.length).toBe(antes + 2);
+  // Com uma janela aberta, ele fecha a janela; quem decide se fecha é ela.
+  document.body.innerHTML = '<dialog open></dialog>';
+  const janela = document.querySelector('dialog');
+  janela.close = vi.fn();
+  const cancelar = vi.fn(evento => evento.preventDefault());
+  janela.addEventListener('cancel', cancelar);
+  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: { pagina: 'pipeline' } })); });
+  expect(cancelar).toHaveBeenCalledTimes(1);
+  expect(janela.close).not.toHaveBeenCalled();
+  expect(irPara).toHaveBeenCalledTimes(1);
+  janela.removeEventListener('cancel', cancelar);
+  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: { pagina: 'pipeline' } })); });
+  expect(janela.close).toHaveBeenCalledTimes(1);
+  document.body.innerHTML = '';
+  const depois = window.history.length;
   cleanup();
 
   const pc = renderHook(({ pagina }) => useVoltarNoCelular(pagina, irPara, false), { initialProps: { pagina: 'pipeline' } });
   pc.rerender({ pagina: 'fila' });
-  expect(window.history.length).toBe(antes + 2);
+  expect(window.history.length).toBe(depois);
 });

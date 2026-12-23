@@ -21,7 +21,8 @@ class Endereco(BaseModel):
 
 def _situacao():
     return {'ligado': celular.ligado, 'no_ar': servidor.no_ar, 'erro': servidor.erro and tr(f'celular.{servidor.erro}'),
-            'endereco': servidor.endereco and servidor.endereco[0], 'enderecos': servidor.enderecos,
+            'endereco': servidor.endereco and servidor.endereco[0],
+            'link': servidor.endereco and 'http://{}:{}'.format(*servidor.endereco), 'enderecos': servidor.enderecos,
             'codigo_segundos': celular.segundos_do_codigo(), 'aparelhos': celular.aparelhos()}
 
 

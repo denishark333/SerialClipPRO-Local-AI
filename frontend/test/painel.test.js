@@ -109,6 +109,23 @@ describe('Controles iguais no PC e no celular', () => {
     expect([pc.valor, celular.valor, app.estado.valores.modo]).toEqual(['contexto', 'contexto', 'contexto']);
   });
 
+  it('app reaberto: o que só o servidor escreve não sai daqui, e não leva o resto junto', async () => {
+    const remoto = servidor();
+    remoto.estado.valores = { marca_salva: { cor: 'ciano' } };
+    const pc = tela(false, 'modo', 'picos');
+    const marca = vi.fn();
+    pc.painel.registrar('marca_salva', { aceitar: v => v, mudar: marca });
+    remoto.estado.versao = 1;
+    pc.painel.conferir(remoto.versao());
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(marca).toHaveBeenCalledWith({ cor: 'ciano' });
+    remoto.reabrir();
+    pc.painel.conferir(remoto.versao());
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(remoto.publicados.at(-1)).toEqual({ modo: 'picos' });
+    expect(remoto.estado.valores).toEqual({ modo: 'picos' });
+  });
+
   it('sem a versão no status, nada é pedido', async () => {
     const pc = tela(false, 'modo', 'hibrido');
     pc.painel.conferir(undefined); pc.painel.buscar(); pc.mexer('picos'); await passar(400);

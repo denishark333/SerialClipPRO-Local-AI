@@ -1,24 +1,24 @@
 import React from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
-import { RecorteMidia } from './RecorteMidia';
+import { QuadroDoVideo } from './QuadroDoVideo';
 
 // Espaço da webcam no corte: 608 de 1920 px de altura (mesma conta de core/composition.py).
 export const FRACAO_WEBCAM = 608 / 1920;
 
 // Webcam no espaço 16:9: fora do 16:9 ela entra inteira e as sobras recebem a mesma webcam desfocada.
-export function WebcamNoEspaco({ box, preenche, proporcao, mediaUrl, espelho = false }) {
-  if (preenche) return <RecorteMidia box={box} mediaUrl={mediaUrl} espelho={espelho} />;
+export function WebcamNoEspaco({ box, preenche, proporcao }) {
+  if (preenche) return <QuadroDoVideo box={box} />;
   const largo = proporcao > 16 / 9;
   return (
     <>
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden blur-sm brightness-90"
         style={{ aspectRatio: proporcao, ...(largo ? { height: '100%' } : { width: '100%' }) }}>
-        <RecorteMidia box={box} mediaUrl={mediaUrl} espelho={espelho} />
+        <QuadroDoVideo box={box} />
       </div>
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
         style={{ aspectRatio: proporcao, ...(largo ? { width: '100%' } : { height: '100%' }) }}>
-        <RecorteMidia box={box} mediaUrl={mediaUrl} espelho={espelho} />
+        <QuadroDoVideo box={box} />
       </div>
     </>
   );
@@ -52,12 +52,12 @@ export function MontagensWebcam({
                   {mostrarMidia && <WebcamNoEspaco box={webcamBox} preenche={webcamPreenche} proporcao={proporcaoWebcam} />}
                 </div>
                 <div className="absolute inset-x-0 bottom-0 overflow-hidden ring-1 ring-inset ring-cyan-300/70" style={{ height: `${(1 - FRACAO_WEBCAM) * 100}%` }}>
-                  {mostrarMidia && <RecorteMidia box={conteudoBox} />}
+                  {mostrarMidia && <QuadroDoVideo box={conteudoBox} />}
                 </div>
               </>
             ) : (
               <div className="absolute inset-0 overflow-hidden ring-1 ring-inset ring-fuchsia-400/70">
-                {mostrarMidia && <RecorteMidia box={semWebcamBox} />}
+                {mostrarMidia && <QuadroDoVideo box={semWebcamBox} />}
               </div>
             )}
             {/* Fora do Podcast a legenda sai embaixo, nas duas montagens. */}

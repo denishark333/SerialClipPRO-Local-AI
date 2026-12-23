@@ -14,8 +14,6 @@ export function usePreviaEfeitos({ efeitos, inicio, fim, visivel }) {
   const video = useRef(null);
   // Música do To Be Continued: toca de modo que o ápice caia no congelamento.
   const musica = useRef(null);
-  // Tocando ou parado: a tela vertical (espelhos) acompanha o player quando ele começa ou para.
-  const [, setTocando] = useState(false);
   const [agora, setAgora] = useState(inicio);
   // Replay e congelar na prévia: o que já tocou nesta passada, o replay em curso e até quando a imagem fica parada.
   const [modo, setModo] = useState(null);
@@ -122,5 +120,5 @@ export function usePreviaEfeitos({ efeitos, inicio, fim, visivel }) {
     musica.current?.pause();
     video.current?.pause();
   };
-  return { video, musica, agora, setAgora, setTocando, modo, irPara, tocar, pausar };
+  return { video, musica, agora, setAgora, modo, irPara, tocar, pausar };
 }

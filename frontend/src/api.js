@@ -12,6 +12,10 @@ export function fraseDaValidacao(item) {
   return String(item?.msg ?? '').replace(/^(Value|Assertion) error,\s*/i, '');
 }
 
+// Com a tela do celular bloqueada ou em outro app, os pedidos não contam como uso: o PC mostra que ele saiu.
+const comPresenca = opcoes => (NO_CELULAR && document.hidden
+  ? { ...opcoes, headers: { ...opcoes?.headers, 'X-Fora-Da-Tela': '1' } } : opcoes);
+
 /**
  * fetch da API com erros que qualquer pessoa entende: a frase do backend quando houver, e frases
  * próprias para o app que não responde ou para uma resposta sem explicação.
@@ -19,7 +23,7 @@ export function fraseDaValidacao(item) {
 export async function apiFetch(path, options) {
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, options);
+    response = await fetch(`${API_BASE_URL}${path}`, comPresenca(options));
   } catch (erro) {
     // Cancelado por quem pediu: segue como está, para quem chamou reconhecer.
     if (erro?.name === 'AbortError') throw erro;

@@ -3,7 +3,6 @@ import React from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { TEMPLATES_VERTICAL, medidasDoTemplate, templateVertical } from '../../templatesVertical';
 import { QuadroDoVideo } from './QuadroDoVideo';
-import { RecorteMidia } from './RecorteMidia';
 
 // Corte vertical sem o Modo Estúdio: preencher a tela (as laterais saem), o vídeo inteiro no meio,
 // com fundo desfocado ou preto (mesma montagem de compor_inteiro, em core/composition.py), ou um
@@ -49,21 +48,18 @@ export function SeletorVertical({ vertical, fundo, atualizar, empilhado = false 
 const FUNDO_DESFOCADO = 'absolute inset-0 h-full w-full scale-110 object-cover blur-[6px] brightness-90';
 const emPorcentagem = medidas => Object.fromEntries(Object.entries(medidas).map(([lado, valor]) => [lado, `${valor}%`]));
 
-/** A tela 9:16 do template: o fundo (liso ou o vídeo desfocado) e o vídeo inteiro no centro. ``espelho``: na Revisão,
- *  vídeos próprios que seguem o player escondido. ``recorte``: a parte da tela mostrada acima do vídeo, ou null. */
-export function TelaTemplate({ template, aspecto, mediaUrl, recorte = null, espelho = false, mostrarMidia = true }) {
+/** A tela 9:16 do template: o fundo (liso ou o vídeo desfocado) e o vídeo inteiro no centro.
+ *  ``recorte``: a parte da tela mostrada acima do vídeo, ou null. */
+export function TelaTemplate({ template, aspecto, recorte = null, mostrarMidia = true }) {
   const modelo = templateVertical(template);
   const medidas = medidasDoTemplate(modelo, aspecto || 16 / 9, recorte);
-  const video = (props, leve) => espelho
-    ? <video src={mediaUrl} muted playsInline preload="auto" data-espelho {...props} />
-    : <QuadroDoVideo leve={leve} {...props} />;
   return (
     <div data-testid="montagem-template" data-template={modelo.id} className="absolute inset-0" style={{ background: modelo.fundo || '#000' }}>
-      {!modelo.fundo && mostrarMidia && video({ 'data-testid': 'fundo-do-template', className: FUNDO_DESFOCADO }, true)}
-      {mostrarMidia && video({ className: 'absolute object-fill', style: emPorcentagem(medidas.video) })}
+      {!modelo.fundo && mostrarMidia && <QuadroDoVideo leve data-testid="fundo-do-template" className={FUNDO_DESFOCADO} />}
+      {mostrarMidia && <QuadroDoVideo className="absolute object-fill" style={emPorcentagem(medidas.video)} />}
       {medidas.recorte && (
         <div data-testid="recorte-no-template" className="absolute overflow-hidden" style={emPorcentagem(medidas.recorte)}>
-          {mostrarMidia && <RecorteMidia espelho={espelho} box={recorte} mediaUrl={mediaUrl} />}
+          {mostrarMidia && <QuadroDoVideo box={recorte} />}
         </div>
       )}
     </div>

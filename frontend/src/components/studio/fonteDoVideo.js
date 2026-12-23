@@ -1,15 +1,15 @@
-import { createContext } from 'react';
+import { createContext, useEffect, useState } from 'react';
 
 import { NO_CELULAR } from '../../noCelular';
 
-// No editor de enquadramento só um vídeo toca. A lupa, os celulares e as montagens desenham os quadros dele
-// (QuadroDoVideo): com um <video> para cada parte, o celular baixava e decodificava três ou mais cópias.
+// Em cada editor só um vídeo toca. A lupa, os celulares e as montagens desenham os quadros dele (QuadroDoVideo):
+// com um <video> para cada parte, o celular baixava e decodificava três ou mais cópias, fora de sincronia.
 // No celular, as prévias ficam em até 30 quadros por segundo.
 const INTERVALO = NO_CELULAR ? 30 : 0;
 
 export const FonteDoVideo = createContext(null);
 
-export function criarFonteDoVideo() {
+function criarFonteDoVideo() {
   const telas = new Set();
   let video = null;
   let parar = () => {};
@@ -48,4 +48,15 @@ export function criarFonteDoVideo() {
       return () => { telas.delete(tela); };
     },
   };
+}
+
+/** A fonte ligada ao <video> de ``ref``, para o FonteDoVideo.Provider. ``url``: a mídia que ele toca. */
+export function useFonteDoVideo(ref, url, ativo = true) {
+  const [fonte] = useState(criarFonteDoVideo);
+  useEffect(() => {
+    if (!ativo) return undefined;
+    fonte.usar(ref.current);
+    return () => fonte.usar(null);
+  }, [fonte, ref, url, ativo]);
+  return fonte;
 }

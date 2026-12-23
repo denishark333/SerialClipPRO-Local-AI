@@ -93,7 +93,9 @@ class PortaDoCelular:
             resposta = await self._conectar(pedido) if metodo == 'POST' else pagina_de_conexao()
             return await resposta(scope, receive, enviar)
         chave = _cookie(pedido, self.celular.cookie)
-        aparelho = await run_in_threadpool(self.celular.aparelho_da_chave, chave) if chave else None
+        # Com a tela bloqueada, a página ainda pede por um tempo, mas a pessoa não está mais no app.
+        em_uso = 'x-fora-da-tela' not in pedido.headers
+        aparelho = await run_in_threadpool(self.celular.aparelho_da_chave, chave, em_uso) if chave else None
         if aparelho is None:
             resposta = (pagina_de_conexao(401) if metodo == 'GET' and not caminho.startswith('/api/')
                         else self._recusar(401, 'celular.desconectado'))
@@ -122,7 +124,8 @@ class PortaDoCelular:
             codigo = ''
         origem = pedido.client.host if pedido.client else ''
         try:
-            chave = await run_in_threadpool(self.celular.conectar, codigo, origem, pedido.headers.get('user-agent'))
+            chave = await run_in_threadpool(self.celular.conectar, codigo, origem, pedido.headers.get('user-agent'),
+                                            _cookie(pedido, self.celular.cookie))
         except CodigoRecusado as erro:
             return self._recusar(429 if erro.motivo == 'tentativas' else 403, f'celular.recusado_{erro.motivo}')
         resposta = Response(status_code=204, headers={'Cache-Control': 'no-store'})

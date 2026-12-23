@@ -82,25 +82,11 @@ export const FILTRO_CONTINUA = 'sepia(1) contrast(.85) brightness(1.06) saturate
 /**
  * A tela vertical do corte (o enquadramento dele), pequena, no instante ``agora``: mostra a seta, o círculo e
  * o título como vão sair. Com ``onPonto``, tocar nela escolhe o ponto (% da tela) e uma mira marca o atual.
- * Os vídeos são espelhos que tocam junto com ``player`` (o vídeo da prévia); sem ele, ficam no instante ``agora``.
+ * A imagem são os quadros do vídeo da prévia (FonteDoVideo).
  */
-export function TelaVertical({ mediaUrl, enquadramento, aspecto, agora, efeitos, aparencia, ponto, onPonto, congelado = false, player = null }) {
+export function TelaVertical({ enquadramento, aspecto, agora, efeitos, aparencia, ponto, onPonto, congelado = false }) {
   const { t } = useI18n();
   const tela = useRef(null);
-  // Os espelhos tocam junto com o player, na velocidade dele, e param quando ele para (o Congelar inclusive).
-  // Só são puxados de volta quando se desencontram (um replay, um pedaço removido, um pulo na linha do tempo):
-  // pular a cada quadro deixava a imagem andando aos saltos.
-  useEffect(() => {
-    const atual = player?.current;
-    for (const video of tela.current?.querySelectorAll('video[data-espelho]') ?? []) {
-      const tocando = atual ? !atual.paused : false;
-      const tempo = atual ? atual.currentTime : agora;
-      if (Math.abs(video.currentTime - tempo) > (tocando ? 0.25 : 0.04)) video.currentTime = tempo;
-      if (atual && video.playbackRate !== atual.playbackRate) video.playbackRate = atual.playbackRate;
-      if (tocando && video.paused) video.play()?.catch?.(() => {});
-      if (!tocando && !video.paused) video.pause();
-    }
-  });
   const aparenciaNaTela = aparenciaNoTemplate(aparencia, enquadramento, aspecto);
   const escolher = evento => {
     const caixa = tela.current?.getBoundingClientRect();
@@ -114,7 +100,7 @@ export function TelaVertical({ mediaUrl, enquadramento, aspecto, agora, efeitos,
       className={`efeitos-previa-vertical sempre-escuro relative overflow-hidden rounded-lg bg-black outline outline-1 outline-white/60 ${onPonto ? 'cursor-crosshair' : ''}`}
       style={{ aspectRatio: '9 / 16', containerType: 'inline-size' }}>
       <div className="absolute inset-0" style={{ filter: congelado ? FILTRO_CONTINUA : undefined }}>
-        {enquadramento && <MontagemCorte value={enquadramento} mediaUrl={mediaUrl} aspecto={aspecto} />}
+        {enquadramento && <MontagemCorte value={enquadramento} aspecto={aspecto} />}
       </div>
       <DesenhosNaTela efeitos={efeitos} agora={agora} aparencia={aparenciaNaTela} />
       {congelado && <SetaContinua vertical />}

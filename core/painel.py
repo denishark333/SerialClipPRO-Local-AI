@@ -8,7 +8,8 @@ import json
 import secrets
 import threading
 
-#: O que as telas publicam. O enquadramento salvo ('estudio_salvo') só o servidor escreve, ao salvar.
+#: O que as telas publicam. O enquadramento salvo ('estudio_salvo') e a Marca do Canal ('marca_salva') só o servidor
+#: escreve, ao salvar.
 CHAVES = frozenset({'entrada', 'trechos', 'max_cortes', 'ignorar_inicio', 'modo', 'amostras', 'termos', 'idioma', 'foco',
                     'enquadramento', 'fila'})
 MAXIMO = 256 * 1024
@@ -54,6 +55,9 @@ class Painel:
 
     def enquadramento_salvo(self, config):
         self._guardar({'estudio_salvo': config})
+
+    def marca_salva(self, config):
+        self._guardar({'marca_salva': config})
 
     def _guardar(self, mudancas):
         with self._lock:

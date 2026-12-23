@@ -45,6 +45,27 @@ class PareamentoTests(ComPasta):
         with self.assertRaises(CodigoRecusado):
             self.celular.conectar(codigo)
 
+    def test_saiu_do_app_deixa_de_contar_como_em_uso(self):
+        chave = self.celular.conectar(self.celular.novo_codigo())
+        identificador = self.celular.aparelhos()[0]['id']
+        self.celular._vistos[identificador] -= modulo.RECENTE + 1
+        self.assertFalse(self.celular.aparelhos()[0]['agora'])
+        # Tela bloqueada: a chave continua valendo, mas o pedido não conta como uso.
+        self.assertEqual(self.celular.aparelho_da_chave(chave, em_uso=False), identificador)
+        self.assertFalse(self.celular.aparelhos()[0]['agora'])
+        self.celular.aparelho_da_chave(chave)
+        self.assertTrue(self.celular.aparelhos()[0]['agora'])
+
+    def test_ler_o_qr_de_novo_nao_repete_o_aparelho(self):
+        chave = self.celular.conectar(self.celular.novo_codigo())
+        self.assertEqual(self.celular.conectar(self.celular.novo_codigo(), chave_atual=chave), chave)
+        self.assertEqual(len(self.celular.aparelhos()), 1)
+        self.assertEqual(self.celular.segundos_do_codigo(), 0)
+        with self.assertRaises(CodigoRecusado):
+            self.celular.conectar('errado', chave_atual=chave)
+        self.celular.desconectar(self.celular.aparelhos()[0]['id'])
+        self.assertNotEqual(self.celular.conectar(self.celular.novo_codigo(), chave_atual=chave), chave)
+
     def test_codigo_vencido_trocado_ou_vazio_e_recusado(self):
         antigo = self.celular.novo_codigo()
         self.celular.novo_codigo()
@@ -147,6 +168,16 @@ class PortaTests(ComPasta):
         cookie = self.conectar().headers['set-cookie'].lower()
         for parte in ('httponly', 'samesite=strict', 'path=/', 'max-age='):
             self.assertIn(parte, cookie)
+        self.assertEqual(self.cliente.get('/api/status').status_code, 200)
+
+    def test_tela_bloqueada_e_qr_lido_de_novo_pela_porta(self):
+        self.conectar()
+        aparelho = self.celular.aparelhos()[0]['id']
+        self.celular._vistos[aparelho] = 0
+        self.assertEqual(self.cliente.get('/api/status', headers={'X-Fora-Da-Tela': '1'}).status_code, 200)
+        self.assertFalse(self.celular.aparelhos()[0]['agora'])
+        self.conectar()
+        self.assertEqual([(a['id'], a['agora']) for a in self.celular.aparelhos()], [(aparelho, True)])
         self.assertEqual(self.cliente.get('/api/status').status_code, 200)
 
     def test_codigo_errado_diz_o_que_fazer(self):
@@ -389,6 +420,7 @@ class PaginaDoPcTests(ComPasta):
             self.assertEqual(pc.post('/api/celular/codigo').status_code, 409)
             ligado = pc.put('/api/celular', json={'ligado': True}).json()
             self.assertEqual((ligado['no_ar'], ligado['endereco'], ligado['erro']), (True, '127.0.0.22', None))
+            self.assertRegex(ligado['link'], r'^http://127\.0\.0\.22:877\d$')
             codigo = pc.post('/api/celular/codigo').json()
             self.assertTrue(codigo['qr'].startswith('data:image/svg+xml'))
             self.assertGreater(pc.get('/api/celular').json()['codigo_segundos'], 100)

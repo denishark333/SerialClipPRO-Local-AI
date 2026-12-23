@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { API_BASE_URL, apiFetch } from '../../api';
 import { NavIcon } from '../icons/Icons';
 import { IMAGENS, SOBREPOSICAO, TREMOR, TREMOR_RAIVA, ehPonto, limitarBorda, novoEfeito, previaNoTempo, problemaNoIntervalo, variante } from '../../efeitosCorte';
+import { FonteDoVideo, useFonteDoVideo } from '../studio/fonteDoVideo';
 import { FILTRO_CONTINUA, SetaContinua, TelaVertical } from './PreviaSobreposicoes';
 import { audioLembrado } from '../../sobreposicoes';
 import { BibliotecaEfeitos } from './efeitos/BibliotecaEfeitos';
@@ -27,7 +28,9 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
   const [onda, setOnda] = useState(null);
   const inicio = corte.inicio_corte;
   const fim = corte.fim_corte;
-  const { video, musica, agora, setAgora, setTocando, modo, irPara, tocar, pausar } = usePreviaEfeitos({ efeitos, inicio, fim, visivel });
+  const { video, musica, agora, setAgora, modo, irPara, tocar, pausar } = usePreviaEfeitos({ efeitos, inicio, fim, visivel });
+  // A tela vertical desenha os quadros deste mesmo vídeo.
+  const fonte = useFonteDoVideo(video, mediaUrl);
   const previa = previaNoTempo(efeitos, agora, inicio, fim);
   const problema = problemaNoIntervalo(efeitos, inicio, fim);
   const selecionado = ativo !== null && ativo < efeitos.length ? efeitos[ativo] : null;
@@ -72,7 +75,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
       <div className={`sempre-escuro relative shrink-0 overflow-hidden rounded-lg bg-black max-lg:w-full ${!selecionado ? '' : SOBREPOSICAO.includes(selecionado.tipo) ? 'lg:max-w-[calc(100%-46rem)]' : temExplicacao(selecionado) ? 'lg:max-w-[calc(100%-32.5rem)]' : 'lg:max-w-[calc(100%-17.5rem)]'}`}>
         <video ref={video} src={mediaUrl} preload="metadata" aria-label={t('revisao.efeitos.video')}
           onLoadedMetadata={e => { e.currentTarget.currentTime = inicio; if (e.currentTarget.videoHeight) setAspecto(e.currentTarget.videoWidth / e.currentTarget.videoHeight); }}
-          onSeeked={e => setAgora(e.currentTarget.currentTime)} onPlay={() => setTocando(true)} onPause={() => setTocando(false)} onClick={() => (video.current?.paused ? tocar() : video.current.pause())}
+          onSeeked={e => setAgora(e.currentTarget.currentTime)} onClick={() => (video.current?.paused ? tocar() : video.current.pause())}
           style={{ transform: `scale(${previa.zoom})`, transformOrigin: previa.origem, transition: 'transform 120ms ease-out',
             '--tremor': previa.tremor ? `${TREMOR[previa.tremor] / 4}px` : previa.raiva ? `${TREMOR_RAIVA / 4}px` : '0px',
             filter: [previa.desfoque && `blur(${previa.desfoque * 0.6}px)`, previa.raiva && 'blur(0.8px) contrast(1.12) saturate(1.25)',
@@ -86,9 +89,9 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
         <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-slate-200">{t('revisao.efeitos.previa')}</span>
       </div>
       {selecionado && SOBREPOSICAO.includes(selecionado.tipo) &&
-        <TelaVertical mediaUrl={mediaUrl} enquadramento={enquadramento} aspecto={aspecto} agora={agora} efeitos={efeitos} aparencia={aparencia} player={video}
+        <FonteDoVideo.Provider value={fonte}><TelaVertical enquadramento={enquadramento} aspecto={aspecto} agora={agora} efeitos={efeitos} aparencia={aparencia}
           ponto={IMAGENS.includes(selecionado.tipo) ? { x: selecionado.x ?? 50, y: selecionado.y ?? 50 } : null}
-          onPonto={IMAGENS.includes(selecionado.tipo) ? ponto => alterar(ativo, ponto) : null} />}
+          onPonto={IMAGENS.includes(selecionado.tipo) ? ponto => alterar(ativo, ponto) : null} /></FonteDoVideo.Provider>}
       {/* À vista, ao lado das prévias (embaixo passavam despercebidas, fora da tela); embaixo ficam só o começo e o fim. */}
       {selecionado && <OpcoesDoEfeito efeito={selecionado} onChange={mudanca => alterar(ativo, mudanca)} onExcluir={() => excluir(ativo)}
         onVer={() => { irPara(Math.max(inicio, selecionado.inicio - 1)); tocar(); }} />}

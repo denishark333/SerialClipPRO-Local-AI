@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { BrandTab } from '../src/components/tabs/BrandTab';
+import { reiniciarPainel } from '../src/painel';
 import { renderizar, simularNavegador } from './telas';
 
 // Marca do Canal: a marca só vale depois de Salvar; a legenda é salva a cada escolha.
@@ -18,6 +19,7 @@ function backend(inicial = CONFIG) {
     const caminho = String(url).replace(/^\/api/, '').split('?')[0];
     const metodo = opcoes.method || 'GET';
     const responder = corpo => ({ ok: true, status: 200, statusText: '', json: async () => corpo });
+    if (caminho === '/painel') return responder({ sessao: 's', versao: 1, valores: { marca_salva: { ...salvo, imagem: 7 } } });
     if (metodo !== 'GET') pedidos.push({ caminho, metodo, corpo: opcoes.body });
     if (caminho === '/marca' && metodo === 'PUT') salvo = { ...salvo, ...JSON.parse(opcoes.body) };
     if (caminho === '/marca' && metodo === 'DELETE') salvo = { ...salvo, ativo: false, tem_imagem: false };
@@ -25,7 +27,7 @@ function backend(inicial = CONFIG) {
     return responder(salvo);
   });
   vi.stubGlobal('fetch', fetch);
-  return { pedidos, salvo: () => salvo };
+  return { pedidos, salvo: () => salvo, salvarNaOutraTela: mudancas => { salvo = { ...salvo, ...mudancas }; } };
 }
 
 const radio = (grupo, nome) => screen.getByRole('radiogroup', { name: grupo }).querySelector(`[role="radio"][aria-label="${nome}"]`)
@@ -54,6 +56,20 @@ describe('Marca do Canal: a marca', () => {
     expect(screen.getByRole('slider', { name: 'Posição vertical / sem webcam' }).disabled).toBe(false);
     fireEvent.click(radio('Posição', 'Topo'));
     expect(screen.getByRole('slider', { name: 'Posição vertical / sem webcam' }).disabled).toBe(true);
+  });
+
+  it('o que foi salvo na outra tela entra aqui, sem tirar o ajuste ainda não salvo', async () => {
+    const { salvarNaOutraTela } = backend();
+    const painel = reiniciarPainel();
+    renderizar(<BrandTab />);
+    const largura = await screen.findByRole('slider', { name: 'Largura' });
+    fireEvent.change(largura, { target: { value: '60' } });
+    salvarNaOutraTela({ largura_pct: 20, x_pct: 10, cor_legenda: 'ciano' });
+    await act(async () => painel.conferir('s:1'));
+    await waitFor(() => expect(screen.getByRole('slider', { name: 'Posição horizontal' }).value).toBe('10'));
+    expect(largura.value).toBe('60');
+    expect(document.querySelector('main img, section img').src).toContain('t=7');
+    reiniciarPainel();
   });
 
   it('as mudanças da marca só vão para o backend ao clicar em Salvar', async () => {
@@ -175,18 +191,18 @@ describe('Marca do Canal: altura da legenda e interface das plataformas', () => 
     renderizar(<BrandTab />);
     const legenda = await legendaNaSimulacao();
     expect(legenda.getAttribute('aria-valuenow')).toBe('92');  // Automática: embaixo.
-    fireEvent.pointerDown(legenda, { clientY: 368, pointerId: 1 });
-    fireEvent.pointerMove(window, { clientY: 200 });
+    fireEvent.pointerDown(legenda, { clientY: 368, pointerId: 1, isPrimary: true });
+    fireEvent.pointerMove(window, { clientY: 200, pointerId: 1 });
     expect(legenda.getAttribute('aria-valuenow')).toBe('50');
     expect(radio('Legenda', 'Personalizada').getAttribute('aria-checked')).toBe('true');
     expect(pedidos).toHaveLength(0);
-    fireEvent.pointerUp(window);
+    fireEvent.pointerUp(window, { pointerId: 1 });
     await waitFor(() => expect(salvo()).toMatchObject({ posicao_legenda: 'manual', altura_legenda: 50, mostrar_legenda: true }));
     expect(screen.getByRole('switch', { name: 'Legenda nos cortes' }).getAttribute('aria-checked')).toBe('true');
     // Arrastar para fora do quadro para no limite seguro.
-    fireEvent.pointerDown(legenda, { clientY: 200, pointerId: 1 });
-    fireEvent.pointerMove(window, { clientY: -500 });
-    fireEvent.pointerUp(window);
+    fireEvent.pointerDown(legenda, { clientY: 200, pointerId: 1, isPrimary: true });
+    fireEvent.pointerMove(window, { clientY: -500, pointerId: 1 });
+    fireEvent.pointerUp(window, { pointerId: 1 });
     await waitFor(() => expect(salvo().altura_legenda).toBe(5));
   });
 
@@ -261,11 +277,11 @@ describe('Marca do Canal: título no vídeo', () => {
     expect(titulo.getAttribute('aria-valuenow')).toBe('20');
     titulo.parentElement.getBoundingClientRect = () => ({ top: 0, left: 0, width: 225, height: 400, right: 225, bottom: 400 });
     const antes = pedidos.length;
-    fireEvent.pointerDown(titulo, { clientY: 80, pointerId: 1 });
-    fireEvent.pointerMove(window, { clientY: 120 });
+    fireEvent.pointerDown(titulo, { clientY: 80, pointerId: 1, isPrimary: true });
+    fireEvent.pointerMove(window, { clientY: 120, pointerId: 1 });
     expect(titulo.getAttribute('aria-valuenow')).toBe('30');
     expect(pedidos).toHaveLength(antes);
-    fireEvent.pointerUp(window);
+    fireEvent.pointerUp(window, { pointerId: 1 });
     await waitFor(() => expect(salvo().altura_titulo).toBe(30));
     // O título não muda a legenda.
     expect(salvo()).toMatchObject({ posicao_legenda: 'automatica', altura_legenda: 50 });

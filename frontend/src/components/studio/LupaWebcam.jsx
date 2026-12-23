@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
-import { RecorteMidia } from './RecorteMidia';
+import { QuadroDoVideo } from './QuadroDoVideo';
 import { BrandRange } from '../tabs/BrandRange';
 
 // Lupa da webcam: o espaço 16:9 da webcam no corte, como vai sair. Fora do 16:9, a webcam entra
@@ -34,13 +34,13 @@ export function QuadroLupa({
               {!webcamPreenche && (
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden blur-md brightness-90"
                   style={{ aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { height: '100%' } : { width: '100%' }) }}>
-                  <RecorteMidia box={webcamLupa} />
+                  <QuadroDoVideo box={webcamLupa} />
                 </div>
               )}
               <div className={`absolute overflow-hidden ${webcamPreenche ? 'inset-0' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'}`}
                 style={webcamPreenche ? undefined
                   : { aspectRatio: proporcaoWebcam, ...(proporcaoWebcam > 16 / 9 ? { width: '100%' } : { height: '100%' }) }}>
-                <RecorteMidia box={webcamLupa} />
+                <QuadroDoVideo box={webcamLupa} />
               </div>
             </>
           ) : (

@@ -22,8 +22,8 @@ VALIDADE_CODIGO = 120
 #: Códigos errados que um endereço pode tentar por minuto.
 MAXIMO_TENTATIVAS = 10
 MAXIMO_APARELHOS = 10
-#: Pediu algo há menos que isto (s): está com o app aberto agora.
-RECENTE = 15
+#: Pediu algo há menos que isto (s): está com o app aberto agora (a página consulta o PC a cada segundo).
+RECENTE = 10
 
 
 class CodigoRecusado(Exception):
@@ -152,20 +152,26 @@ class Celular:
             raise CodigoRecusado('tentativas')
         self._tentativas.setdefault(origem, []).append(agora)
 
-    def conectar(self, codigo, origem='', agente=''):
-        """Troca o código do QR Code pela chave do aparelho. A chave só aparece aqui, uma vez."""
+    def conectar(self, codigo, origem='', agente='', chave_atual=None):
+        """Troca o código do QR Code pela chave do aparelho. A chave só aparece aqui, uma vez.
+
+        ``chave_atual``: a que o celular já tinha. Se ainda vale, continua a mesma, e ele não aparece duas vezes na lista.
+        """
         with self._lock:
             self._contar_tentativa(origem)
             esperado, vence = self._codigo or ('', 0)
             if not hmac.compare_digest(_hash(str(codigo or '')), esperado) or time.monotonic() > vence:
                 raise CodigoRecusado('codigo')
+            self._tentativas.pop(origem, None)
+            if self.aparelho_da_chave(chave_atual):
+                self._codigo = None
+                return chave_atual
             chave = secrets.token_urlsafe(32)
             aparelho = {'id': uuid.uuid4().hex, 'nome': nome_do_aparelho(agente), 'hash': _hash(chave), 'criado': time.time()}
             # Cheio, sai o que está há mais tempo sem usar.
             outros = sorted(self._dados['aparelhos'], key=self._uso, reverse=True)[:MAXIMO_APARELHOS - 1]
             self._mudar(aparelhos=[*sorted(outros, key=lambda a: a['criado']), aparelho])
             self._codigo = None
-            self._tentativas.pop(origem, None)
             self._vistos[aparelho['id']] = time.time()
         registro.atividade('celular', f"Aparelho conectado: {aparelho['nome'] or 'sem nome'}")
         return chave
@@ -174,8 +180,8 @@ class Celular:
     def _uso(self, aparelho):
         return self._vistos.get(aparelho['id'], aparelho.get('visto', aparelho['criado']))
 
-    def aparelho_da_chave(self, chave):
-        """Identificador do aparelho dono da chave, ou None. Anota que ele está em uso."""
+    def aparelho_da_chave(self, chave, em_uso=True):
+        """Identificador do aparelho dono da chave, ou None. ``em_uso``: anota que ele está com o app aberto agora."""
         if not chave:
             return None
         procurado = _hash(chave)
@@ -183,6 +189,8 @@ class Celular:
             dono = next((a for a in self._dados['aparelhos'] if hmac.compare_digest(a['hash'], procurado)), None)
             if dono is None:
                 return None
+            if not em_uso:
+                return dono['id']
             agora = time.time()
             self._vistos[dono['id']] = agora
             # No arquivo, uma vez por hora basta: é só a data mostrada na lista depois de reabrir o app.

@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
-import { RecorteMidia } from './RecorteMidia';
+import { QuadroDoVideo } from './QuadroDoVideo';
 
 // Recorte da tela: a chave que liga uma parte do vídeo à montagem (FPS, minimapa, chat) e, com ela
 // ligada, a lupa do que foi recortado, no formato do quadro. Sem reconhecimento de rosto: o quadro vale
@@ -25,7 +25,7 @@ export function RecorteDaTela({ ligado, recorte, aspecto, disponivel, mostrarMid
             {mostrarMidia && (
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
                 style={{ aspectRatio: formato, ...(formato > 16 / 9 ? { width: '100%' } : { height: '100%' }) }}>
-                <RecorteMidia box={recorte} />
+                <QuadroDoVideo box={recorte} />
               </div>
             )}
           </div>

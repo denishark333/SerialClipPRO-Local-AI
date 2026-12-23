@@ -28,7 +28,7 @@ function backend({ status = { executando: false }, marca = MARCA, corte = CORTE 
     if (caminho === '/revisao/status') return responder(typeof status === 'function' ? status() : status);
     if (caminho === '/revisao/clips/c1' && opcoes.method === 'POST') { aplicados.push(JSON.parse(opcoes.body)); return responder({}); }
     if (caminho === '/revisao/clips/c1/onda') return responder({ por_segundo: 20, picos: Array.from({ length: 1200 }, (_, i) => (i % 20) / 20) });
-    if (caminho === '/revisao/clips/c1') return responder(structuredClone(corte));
+    if (caminho === '/revisao/clips/c1') return responder(structuredClone(typeof corte === 'function' ? corte() : corte));
     if (caminho === '/marca') return responder(marca);
     return responder({}, false);
   });
@@ -193,10 +193,10 @@ describe('Revisão de Cortes: edição', () => {
   it('a prévia vertical é o único player: a barra dela posiciona o vídeo e as legendas usam esse tempo', async () => {
     const { aplicados } = backend();
     const janela = await abrirCorte1({ ask: vi.fn(async () => true) });
-    // Na etapa Texto há um player só; os outros vídeos da prévia são espelhos da montagem, que o seguem.
+    // Na etapa Texto há um vídeo só: a montagem desenha os quadros dele.
     const etapaTexto = janela.querySelector('#etapa-texto');
-    expect(etapaTexto.querySelectorAll('video:not([data-espelho])')).toHaveLength(1);
-    const video = etapaTexto.querySelector('video:not([data-espelho])');
+    expect(etapaTexto.querySelectorAll('video')).toHaveLength(1);
+    const video = etapaTexto.querySelector('video');
     video.pause = vi.fn();
     fireEvent.change(within(janela).getByRole('slider', { name: 'Posição no vídeo' }), { target: { value: '16.25' } });
     expect(video.currentTime).toBeCloseTo(16.25);
@@ -222,6 +222,26 @@ describe('Revisão de Cortes: edição', () => {
     expect(await montagem({ modo_estudio_ativo: true, crop_webcam: { x: 70, y: 5, w: 25, h: 25 } })).toEqual(['montagem-webcam']);
     expect(await montagem({ enquadramento_vertical: 'template', template_vertical: 'moldura_preta' })).toEqual(['montagem-template']);
   });
+
+  it('corte refeito na outra tela: entra aqui se nada foi mexido; com mudança, só avisa', async () => {
+    let status = { executando: false }, corte = CORTE;
+    backend({ status: () => status, corte: () => corte });
+    const janela = await abrirCorte1();
+    const titulo = () => within(janela).getByPlaceholderText(/./, { selector: 'input[type="text"]' });
+    const refazerFora = async novo => {
+      status = { executando: true, id: 'c1' };
+      await screen.findByText('Aplicando as alterações neste corte…', {}, { timeout: 3000 });
+      corte = { ...corte, titulo: novo, revisao: corte.revisao + 1 };
+      status = { executando: false };
+      await waitFor(() => expect(screen.queryByText('Aplicando as alterações neste corte…')).toBeNull(), { timeout: 3000 });
+    };
+    await refazerFora('Feito no celular');
+    await waitFor(() => expect(titulo().value).toBe('Feito no celular'));
+    fireEvent.change(titulo(), { target: { value: 'Mudado aqui' } });
+    await refazerFora('Outro');
+    expect(await screen.findAllByText(/refeito em outra tela/)).toBeTruthy();
+    expect(titulo().value).toBe('Mudado aqui');
+  }, 15000);
 
   it('desistir na confirmação não envia nada', async () => {
     const { aplicados } = backend();

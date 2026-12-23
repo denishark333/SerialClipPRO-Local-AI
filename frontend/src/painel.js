@@ -8,6 +8,8 @@ import { plataformaDoLink } from './opcoesPipeline';
 // só quando ela muda há algo para buscar.
 
 const ESPERA = 250; // Junta a digitação e o arraste numa publicação só.
+// O que está salvo quem diz é o servidor (core/painel.py): as telas só recebem.
+const SO_DO_SERVIDOR = ['estudio_salvo', 'marca_salva'];
 
 function criarPainel(noCelular) {
   const controles = new Map();
@@ -21,7 +23,7 @@ function criarPainel(noCelular) {
   // O servidor recém-aberto não tem nada: quem preenche é o PC, com as escolhas lembradas. O celular só publica
   // o que a pessoa mudar nele.
   const conhecido = (chave, controle) => publicado[chave] ?? (noCelular ? controle.inicial : undefined);
-  const mudou = (chave, controle) => controle.json !== undefined && controle.json !== controle.recusado
+  const mudou = (chave, controle) => !SO_DO_SERVIDOR.includes(chave) && controle.json !== undefined && controle.json !== controle.recusado
     && controle.json !== conhecido(chave, controle);
   const temMudanca = () => sessao !== null && [...controles].some(([chave, controle]) => mudou(chave, controle));
   const agendar = () => { clearTimeout(espera); espera = setTimeout(publicar, ESPERA); };

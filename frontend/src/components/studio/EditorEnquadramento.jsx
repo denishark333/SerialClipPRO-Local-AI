@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { ENQUADRAMENTO_PADRAO } from './enquadramento';
-import { FonteDoVideo, criarFonteDoVideo } from './fonteDoVideo';
+import { FonteDoVideo, useFonteDoVideo } from './fonteDoVideo';
 import { arrastarMoldura, iniciarArraste } from './gestos';
 import { useTelaPequena } from '../../telaPequena';
 import { BotaoComoFunciona, LarguraWebcam, LupaWebcam, QuadroLupa, StatusCena } from './LupaWebcam';
@@ -41,7 +41,7 @@ const FIXO_HORIZONTAL = 2 * ESPACO + ESPACO_CELULARES + COLUNA_LUPA - RESERVA_RO
 
 export function EditorEnquadramento({
   value, onChange, mediaUrl, isVideo, hasMediaError, onMediaError, onReadyChange,
-  horizontal = false, larguraMaxima = Infinity, onLargura, semDica = false,
+  horizontal = false, larguraMaxima = Infinity, onLargura, semDica = false, visivel = true,
 }) {
   const { t } = useI18n();
   const pequena = useTelaPequena();
@@ -68,12 +68,7 @@ export function EditorEnquadramento({
   const mostrarMidia = isVideo && mediaReady && !hasMediaError;
   const sourceVideoRef = useRef(null);
   // A lupa, os celulares e as montagens desenham os quadros deste vídeo.
-  const [fonte] = useState(criarFonteDoVideo);
-  useEffect(() => {
-    if (!isVideo || hasMediaError) return undefined;
-    fonte.usar(sourceVideoRef.current);
-    return () => fonte.usar(null);
-  }, [fonte, isVideo, hasMediaError, mediaUrl]);
+  const fonte = useFonteDoVideo(sourceVideoRef, mediaUrl, isVideo && !hasMediaError);
   const containerRef = useRef(null);
   const boxRef = useRef(null);
 
@@ -128,6 +123,14 @@ export function EditorEnquadramento({
 
   // Pausar o preview para enquadrar com calma: as prévias param no mesmo quadro.
   const [pausado, setPausado] = useState(false);
+  // Numa aba escondida o vídeo não toca; ao voltar, segue se tocava antes.
+  const tocava = useRef(true);
+  useEffect(() => {
+    const video = sourceVideoRef.current;
+    if (!visivel || !video?.pause) return undefined;
+    if (tocava.current && video.readyState > 0) video.play()?.catch(() => setPausado(true));
+    return () => { tocava.current = !video.paused; video.pause(); };
+  }, [visivel]);
   const alternarPausa = () => {
     const sourceVideo = sourceVideoRef.current;
     if (!sourceVideo) return;
@@ -140,7 +143,7 @@ export function EditorEnquadramento({
     const video = evento.currentTarget;
     setMediaAspect(video.videoWidth / video.videoHeight);
     setUrlCarregada(mediaUrl);
-    video.play()?.catch(() => setPausado(true));
+    if (visivel) video.play()?.catch(() => setPausado(true));
   };
 
   // Formato do quadro da webcam em px da imagem. Até 3% fora do 16:9 preenche o espaço; além disso,

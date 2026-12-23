@@ -25,24 +25,25 @@ function Validade({ ate }) {
   </p>;
 }
 
-/** Página Celular: liga o acesso, mostra o QR Code e quem está conectado. Só existe no PC. */
+/** Página Celular: liga o acesso, mostra o QR Code e os celulares, com quem está usando agora. Só existe no PC. */
 export function CelularTab() {
   const { t, idioma } = useI18n();
   const [info, setInfo] = useState(null);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [codigo, setCodigo] = useState(null);
-  // Com um celular já conectado, o QR Code só volta quando a pessoa pede.
+  // Com um celular em uso, o QR Code só volta quando a pessoa pede.
   const [outro, setOutro] = useState(false);
   const [recemChegado, setRecemChegado] = useState(null);
-  const conhecidos = useRef(null);
+  const emUso = useRef(null);
   // Uma consulta que saiu antes de um clique não pode desfazer na tela o que o clique mudou.
   const mudancas = useRef(0);
 
   function receber(dados) {
-    const chegou = conhecidos.current && dados.aparelhos.find(({ id }) => !conhecidos.current.has(id));
-    conhecidos.current = new Set(dados.aparelhos.map(({ id }) => id));
-    if (chegou) { setRecemChegado(chegou); setOutro(false); }
+    const agora = dados.aparelhos.filter(aparelho => aparelho.agora);
+    const chegou = emUso.current && agora.find(({ id }) => !emUso.current.has(id));
+    emUso.current = new Set(agora.map(({ id }) => id));
+    if (chegou) { setRecemChegado(chegou.id); setOutro(false); }
     setInfo(dados);
   }
 
@@ -60,8 +61,10 @@ export function CelularTab() {
     return () => { valendo = false; clearTimeout(espera); };
   }, [idioma]);
 
+  // Sem ninguém usando (nenhum celular, ou o navegador fechado e a tela bloqueada), o QR Code já fica à mostra.
   // O código vence em 2 minutos; com o QR Code na tela, o próximo já vem sozinho.
-  const mostrarCodigo = Boolean(info?.no_ar && (info.aparelhos.length === 0 || outro));
+  const alguemUsando = Boolean(info?.aparelhos.some(({ agora }) => agora));
+  const mostrarCodigo = Boolean(info?.no_ar && (!alguemUsando || outro));
   const endereco = info?.endereco;
   useEffect(() => {
     if (!mostrarCodigo) return undefined;
@@ -95,6 +98,7 @@ export function CelularTab() {
   const data = instante => new Date(instante * 1000).toLocaleString(idioma, { dateStyle: 'short', timeStyle: 'short' });
   const conexao = ({ ip, tipo }) => `${t(`celular.conexao.${tipo}`)} · ${ip}`;
   const nome = aparelho => aparelho.nome || t('celular.semNome');
+  const chegou = aparelhos.find(({ id, agora }) => agora && id === recemChegado);
 
   return (
     <section className="flex flex-col gap-5">
@@ -145,7 +149,7 @@ export function CelularTab() {
         <div className="flex min-w-0 flex-col gap-5">
           <div className={CARTAO}>
             <h2 className="text-base font-bold text-slate-200">{t('celular.aparelhos')}</h2>
-            <p role="status" className="font-semibold text-cyan-300 empty:hidden">{recemChegado ? t('celular.conectou', { nome: nome(recemChegado) }) : ''}</p>
+            <p role="status" className="font-semibold text-cyan-300 empty:hidden">{chegou ? t('celular.conectou', { nome: nome(chegou) }) : ''}</p>
             {info && aparelhos.length === 0 && <p className="text-slate-400">{t('celular.nenhum')}</p>}
             {aparelhos.length > 0 && <ul className="flex flex-col divide-y divide-linha">
               {aparelhos.map(aparelho => (
@@ -153,18 +157,21 @@ export function CelularTab() {
                   <div className="mr-auto min-w-0">
                     <p className="truncate font-semibold text-slate-200">{nome(aparelho)}</p>
                     <p className={`text-[13px] ${aparelho.agora ? 'text-cyan-300' : 'text-slate-400'}`}>
-                      {aparelho.agora ? t('celular.usandoAgora') : t('celular.ultimoUso', { data: data(aparelho.visto) })}
+                      {aparelho.agora ? t('celular.usandoAgora') : t('celular.fora', { data: data(aparelho.visto) })}
                     </p>
                   </div>
-                  <button type="button" disabled={ocupado} aria-label={t('celular.desconectarNome', { nome: nome(aparelho) })}
+                  <button type="button" disabled={ocupado} aria-label={t(aparelho.agora ? 'celular.desconectarNome' : 'celular.removerNome', { nome: nome(aparelho) })}
                     onClick={() => { setRecemChegado(null); mudar(`/celular/aparelhos/${aparelho.id}`, enviar('DELETE')); }}
                     className="shrink-0 rounded-lg border border-linha-forte px-3 py-1.5 text-[13px] font-semibold text-slate-300 hover:border-red-400 hover:text-red-300 disabled:opacity-60">
-                    {t('celular.desconectar')}
+                    {t(aparelho.agora ? 'celular.desconectar' : 'celular.remover')}
                   </button>
                 </li>
               ))}
             </ul>}
-            {info?.no_ar && aparelhos.length > 0 && !outro && (
+            {info?.no_ar && aparelhos.length > 0 && !alguemUsando && (
+              <p className="text-[13px] text-slate-400">{t('celular.voltar', { link: info.link })}</p>
+            )}
+            {info?.no_ar && alguemUsando && !outro && (
               <button type="button" onClick={() => { setRecemChegado(null); setOutro(true); }}
                 className="self-start rounded-lg border border-cyan-400/50 bg-cyan-950/40 px-3 py-1.5 font-semibold text-cyan-200 hover:bg-cyan-900/50">
                 {t('celular.conectarOutro')}

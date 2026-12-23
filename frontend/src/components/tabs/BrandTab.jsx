@@ -2,6 +2,9 @@ import { useDialog } from '../layout/useDialog';
 import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch, API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
+import { useCompartilhado } from '../../painel';
+import { useTelaPequena } from '../../telaPequena';
+import { acompanharPonteiro } from '../studio/gestos';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { BrandRange } from './BrandRange';
 import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA as FONTES, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
@@ -33,6 +36,7 @@ export function BrandTab() {
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [aspect, setAspect] = useState(1);
+  const pequena = useTelaPequena();
   const simulacaoRef = useRef(null);
   const [arrastando, setArrastando] = useState(false);
   const [arrastandoLegenda, setArrastandoLegenda] = useState(false);
@@ -46,13 +50,26 @@ export function BrandTab() {
   };
   useEffect(() => {
     let active = true;
-    apiFetch('/marca').then(r => r.json()).then(data => { if (active) setConfig(data); })
+    apiFetch('/marca').then(r => r.json()).then(data => { if (active) guardar(data); })
       .catch(e => { if (active) setMessage(e.message); });
     return () => { active = false; };
   }, []);
+  // O que está salvo; o que a tela tem de diferente é ajuste da pessoa, ainda sem salvar.
+  const salva = useRef(null);
+  const imagem = useRef(null);
+  function guardar(data) { salva.current = data; setConfig(data); }
+  // Salva na outra tela (PC ou celular): entra aqui, sem tirar o que está sendo ajustado nesta.
+  useCompartilhado('marca_salva', undefined, ({ imagem: versao, ...nova }) => {
+    const antes = salva.current;
+    salva.current = nova;
+    setConfig(atual => atual && antes
+      ? Object.fromEntries(Object.entries(nova).map(([chave, valor]) => [chave, atual[chave] === antes[chave] ? valor : atual[chave]])) : nova);
+    if (imagem.current !== versao) setRevision(versao);
+    imagem.current = versao;
+  });
   async function action(callback, success) {
     setBusy(true); setMessage('');
-    try { setConfig(await (await callback()).json()); setRevision(Date.now()); setMessage(success); }
+    try { guardar(await (await callback()).json()); setRevision(Date.now()); setMessage(success); }
     catch (e) { setMessage(e.message); }
     finally { setBusy(false); }
   }
@@ -63,6 +80,7 @@ export function BrandTab() {
       const atual = await (await apiFetch('/marca')).json();
       const salvo = await (await apiFetch('/marca', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...atual, ...ajustes }) })).json();
+      salva.current = salvo;
       const legenda = Object.fromEntries(Object.entries(salvo).filter(([chave]) => chave.endsWith('_legenda') || chave.endsWith('_titulo')));
       setConfig(prev => ({ ...prev, ...legenda }));
     } catch (e) { setMessage(e.message); }
@@ -85,13 +103,13 @@ export function BrandTab() {
   // o vertical, só no Manual (Topo e Divisão têm a altura definida por regra).
   const arrastarMarca = (evento) => {
     const caixa = simulacaoRef.current?.getBoundingClientRect();
-    if (!caixa || busy) return;
+    if (!caixa || busy || evento.isPrimary === false) return;
     evento.preventDefault();
     evento.currentTarget.setPointerCapture(evento.pointerId);
     setArrastando(true);
     const inicio = { x: evento.clientX, y: evento.clientY, left, top };
     const livreX = 100 - effectiveWidth, livreY = 100 - height;
-    const mover = (e) => {
+    acompanharPonteiro(evento, (e) => {
       const novoLeft = inicio.left + (e.clientX - inicio.x) / caixa.width * 100;
       const novoTop = inicio.top + (e.clientY - inicio.y) / caixa.height * 100;
       setConfig(atual => ({
@@ -99,36 +117,24 @@ export function BrandTab() {
         x_pct: livreX > 0 ? Math.round(Math.max(0, Math.min(100, novoLeft / livreX * 100))) : atual.x_pct,
         y_pct: atual.posicao === 'manual' && livreY > 0 ? Math.round(Math.max(0, Math.min(100, novoTop / livreY * 100))) : atual.y_pct,
       }));
-    };
-    const soltar = () => {
-      window.removeEventListener('pointermove', mover);
-      window.removeEventListener('pointerup', soltar);
-      setArrastando(false);
-    };
-    window.addEventListener('pointermove', mover);
-    window.addEventListener('pointerup', soltar);
+    }, () => setArrastando(false));
   };
   // Arrastar a legenda ou o título: só na vertical (os dois são sempre centralizados). Salva ao soltar.
   const arrastarAltura = (evento, centro, ajustes, setArrastandoTexto) => {
     const caixa = simulacaoRef.current?.getBoundingClientRect();
-    if (!caixa?.height || busy) return;
+    if (!caixa?.height || busy || evento.isPrimary === false) return;
     evento.preventDefault();
     evento.currentTarget.setPointerCapture?.(evento.pointerId);
     setArrastandoTexto(true);
     const inicio = { y: evento.clientY, centro };
     let altura = inicio.centro;
-    const mover = (e) => {
+    acompanharPonteiro(evento, (e) => {
       altura = limitarAltura(inicio.centro + (e.clientY - inicio.y) / caixa.height * 100);
       setConfig(atual => ({ ...atual, ...ajustes(altura) }));
-    };
-    const soltar = () => {
-      window.removeEventListener('pointermove', mover);
-      window.removeEventListener('pointerup', soltar);
+    }, () => {
       setArrastandoTexto(false);
       salvarLegenda(ajustes(altura));
-    };
-    window.addEventListener('pointermove', mover);
-    window.addEventListener('pointerup', soltar);
+    });
   };
   // A legenda arrastada vira "Personalizada".
   const legendaNaAltura = altura => ({ posicao_legenda: 'manual', altura_legenda: altura });
@@ -168,13 +174,15 @@ export function BrandTab() {
   const conflitoTitulo = zonaAtual && mostrarTitulo
     ? conflitoDaLegenda(zonaAtual, config.altura_titulo ?? 22, { tamanho: tamanhoTitulo, margem: margemLateralPct(100) }) : null;
   const posicaoExemplo = posicaoLegendaCss(config);
+  // No celular a simulação fica à vista enquanto os controles rolam, com o aviso ao lado dela.
+  const aviso = <p role="status" className="text-sm text-cyan-300 max-md:text-xs max-md:font-semibold">{message}</p>;
   // Sem card externo: os cards de dentro ficam direto na página, com o título padrão.
   return <section>
     <TituloCompacto titulo={t('marca.titulo')} subtitulo={t('marca.descricao')} secao="marca" />
-    <p role="status" className="text-sm text-cyan-300">{message}</p>
-    {config && <div className={`grid gap-4 items-start mt-2 lg:grid-cols-2 xl:grid-cols-[minmax(230px,15.6%)_minmax(0,820px)_minmax(180px,15.2%)] 3xl:grid-cols-[minmax(230px,15.6%)_minmax(0,820px)_minmax(220px,1fr)_minmax(180px,15.2%)]`}>
+    {!pequena && aviso}
+    {config && <div className={`grid max-md:flex max-md:flex-col gap-4 items-start mt-2 lg:grid-cols-2 xl:grid-cols-[minmax(230px,15.6%)_minmax(0,820px)_minmax(180px,15.2%)] 3xl:grid-cols-[minmax(230px,15.6%)_minmax(0,820px)_minmax(220px,1fr)_minmax(180px,15.2%)]`}>
       {/* xl:mt-3.5: a borda do card de legenda fica no meio do título dele; os três topos alinham. */}
-      <fieldset disabled={busy} className="min-w-0 xl:mt-3.5 flex flex-col gap-5 rounded-xl border border-purple-800/60 bg-purple-950/20 p-4">
+      <fieldset disabled={busy} className="min-w-0 max-md:w-full xl:mt-3.5 flex flex-col gap-5 rounded-xl border border-purple-800/60 bg-purple-950/20 p-4">
         <label>{t('marca.imagem')}
           <input aria-label={t('marca.selecionarImagem')} type="file" accept="image/png" className="block w-full mt-3 text-sm text-slate-300 file:mr-3 file:rounded-lg file:border file:border-cyan-400/50 file:bg-purple-700 file:px-4 file:py-3 file:font-bold file:text-white hover:file:bg-purple-600 cursor-pointer" onChange={event => {
             const file = event.target.files[0];
@@ -191,7 +199,7 @@ export function BrandTab() {
             {POSICOES.map(opcao => (
               <button key={opcao} type="button" role="radio" aria-checked={config.posicao === opcao}
                 onClick={() => setConfig({ ...config, posicao: opcao })}
-                className={`rounded-lg px-2 py-1.5 text-xs font-bold whitespace-nowrap transition ${config.posicao === opcao
+                className={`rounded-lg px-2 py-1.5 max-md:py-2.5 text-xs font-bold whitespace-nowrap transition ${config.posicao === opcao
                   ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
                   : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
                 {t(`marca.${opcao}`)}
@@ -208,9 +216,9 @@ export function BrandTab() {
         <button disabled={!config.tem_imagem} onClick={async () => { if (await ask(t('marca.removerPergunta'), t('marca.titulo'))) action(() => apiFetch('/marca', { method: 'DELETE' }), t('marca.removida')); }}>{t('marca.remover')}</button>
       </fieldset>
       {/* Em tela bem larga (3xl, ≥1700 px) o wrapper vira "contents": o card do título ganha coluna própria entre a legenda e a simulação. */}
-      <div className="text-center xl:mt-3.5 xl:order-3 3xl:contents">
+      <div className="text-center max-md:contents xl:mt-3.5 xl:order-3 3xl:contents">
         {/* Título no vídeo, acima da simulação onde ele é arrastado: liga, cor e tamanho. O texto é de cada corte (Revisão). */}
-        <fieldset disabled={busy} className="min-w-0 max-w-72 mx-auto mb-3 3xl:order-3 3xl:mt-3.5 3xl:mb-0 3xl:max-w-none 3xl:w-full flex flex-col gap-2 rounded-xl border border-purple-800/60 bg-purple-950/20 px-3 pb-3 pt-1 text-left">
+        <fieldset disabled={busy} className="min-w-0 max-w-72 mx-auto mb-3 max-md:mx-0 max-md:mb-0 max-md:w-full max-md:max-w-none 3xl:order-3 3xl:mt-3.5 3xl:mb-0 3xl:max-w-none 3xl:w-full flex flex-col gap-2 rounded-xl border border-purple-800/60 bg-purple-950/20 px-3 pb-3 pt-1 text-left">
           <legend className="px-2 text-sm font-bold">{t('marca.tituloVideo')}</legend>
           <button type="button" role="switch" aria-checked={mostrarTitulo} disabled={busy}
             onClick={() => salvarLegenda({ mostrar_titulo: !mostrarTitulo })}
@@ -256,7 +264,7 @@ export function BrandTab() {
                 aria-label={t(`marca.coresLegenda.${id}`)} title={t(`marca.coresLegenda.${id}`)}
                 aria-checked={(config.cor_titulo || 'branco') === id}
                 onClick={() => salvarLegenda({ cor_titulo: id })}
-                className={`w-5 h-5 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_titulo || 'branco') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-realce' : 'border-slate-900'}`}
+                className={`w-5 h-5 max-md:w-8 max-md:h-8 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_titulo || 'branco') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-realce' : 'border-slate-900'}`}
                 style={{ backgroundColor: cor }} />)}
             </div>
             <div role="radiogroup" aria-label={t('marca.fonteTitulo')} className="flex flex-wrap gap-1.5 py-1">
@@ -266,7 +274,7 @@ export function BrandTab() {
                 return <button key={fonte.id} type="button" role="radio" aria-checked={marcada} disabled={busy}
                   onClick={() => salvarLegenda({ fonte_titulo: fonte.id })}
                   style={fonte.familia ? { fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso } : undefined}
-                  className={`h-6 rounded-full border px-2.5 text-xs transition focus-visible:outline focus-visible:outline-cyan-300 ${marcada
+                  className={`h-6 max-md:h-9 rounded-full border px-2.5 text-xs transition focus-visible:outline focus-visible:outline-cyan-300 ${marcada
                     ? 'border-cyan-400/70 bg-cyan-950/30 text-cyan-200' : 'border-contorno-roxo/60 bg-realce text-slate-300 hover:border-purple-500'}`}>
                   {fonte.nome}
                 </button>;
@@ -277,21 +285,21 @@ export function BrandTab() {
               onCommit={value => salvarLegenda({ tamanho_titulo: value })} />
           </div>}
         </fieldset>
-        <div className="3xl:order-4 3xl:mt-3.5">
-        <div role="radiogroup" aria-label={t('marca.zonas.titulo')} className="max-w-72 mx-auto mb-2">
-          <div className="grid grid-cols-4 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
+        <div className="max-md:sticky max-md:-top-4 max-md:z-20 max-md:order-first max-md:-mx-3 max-md:grid max-md:w-[calc(100%+1.5rem)] max-md:grid-cols-[auto_minmax(0,1fr)] max-md:grid-rows-[auto_1fr] max-md:gap-x-3 max-md:border-b max-md:border-purple-800/60 max-md:bg-fundo max-md:px-3 max-md:py-2 3xl:order-4 3xl:mt-3.5">
+        <div role="radiogroup" aria-label={t('marca.zonas.titulo')} className="max-w-72 mx-auto mb-2 max-md:col-start-2 max-md:mx-0 max-md:w-full">
+          <div className="grid grid-cols-4 max-md:grid-cols-2 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
             {['', ...Object.keys(ZONAS_PLATAFORMAS)].map(id => <button key={id || 'nenhuma'} type="button" role="radio"
               aria-checked={zona === id} onClick={() => escolherZona(id)}
-              className={`whitespace-nowrap rounded-lg px-1 py-1 text-[10px] font-bold leading-tight transition ${zona === id
+              className={`whitespace-nowrap rounded-lg px-1 py-1 max-md:py-2.5 text-[10px] max-md:text-xs font-bold leading-tight transition ${zona === id
                 ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
                 : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
               {id ? ZONAS_PLATAFORMAS[id].rotulo : t('marca.zonas.nenhuma')}
             </button>)}
           </div>
         </div>
-        <div ref={simulacaoRef} style={{ containerType: 'inline-size' }} className="sempre-escuro relative w-full max-w-72 mx-auto aspect-[9/16] bg-slate-900 overflow-hidden rounded-xl border border-purple-500/40 touch-none">
+        <div ref={simulacaoRef} style={{ containerType: 'inline-size' }} className="sempre-escuro relative w-full max-w-72 mx-auto max-md:col-start-1 max-md:row-span-2 max-md:row-start-1 max-md:mx-0 max-md:w-[21.5dvh] aspect-[9/16] bg-slate-900 overflow-hidden rounded-xl border border-purple-500/40">
           {config.posicao === 'divisao' && <div className="absolute top-0 w-full aspect-video bg-slate-700 flex items-center justify-center text-xs">{t('marca.webcamIlustrativa')}</div>}
-          <span className="absolute bottom-1/3 w-full text-center text-slate-500 text-xs">{t('marca.conteudoCorte')}</span>
+          <span className="absolute inset-x-0 bottom-1/3 text-center text-slate-500 text-xs">{t('marca.conteudoCorte')}</span>
           {zonaAtual && <div data-testid="zonas-plataforma" aria-hidden="true" className="absolute inset-0 z-[5] pointer-events-none text-[9px] font-bold text-white/90">
             {[['topo', { top: 0, left: 0, right: 0, height: `${zonaAtual.topo}%` }],
               ['base', { bottom: 0, left: 0, right: 0, height: `${zonaAtual.base}%` }],
@@ -317,9 +325,11 @@ export function BrandTab() {
             <ConteudoTitulo aparencia={config} texto={t('marca.exemploTitulo')} fonte={fonteTitulo} margemTela={margemLateralPct(100)} />
           </span>}
           {config.tem_imagem && <img src={`${API_BASE_URL}/marca/imagem?t=${revision}`} alt={t('marca.altMarca')} onLoad={e => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} onPointerDown={arrastarMarca} draggable={false} title={t('marca.arrastar')}
-            className={`absolute select-none outline-dashed outline-1 ${arrastando ? 'cursor-grabbing outline-cyan-300' : 'cursor-grab outline-transparent hover:outline-cyan-300/70'}`}
+            className={`absolute touch-none select-none outline-dashed outline-1 ${arrastando ? 'cursor-grabbing outline-cyan-300' : 'cursor-grab outline-transparent hover:outline-cyan-300/70'}`}
             style={{ width: `${effectiveWidth}%`, height: `${height}%`, left: `${left}%`, top: `${top}%`, opacity: config.ativo ? 1 : 0.35 }} />}
         </div>
+        <div className="max-md:col-start-2 max-md:min-w-0 max-md:text-left">
+        {pequena && aviso}
         {zonaAtual && <p role="status" className={`text-xs max-w-72 mx-auto mt-2 font-semibold ${conflito ? 'text-amber-300' : 'text-emerald-300'}`}>
           {!mostrarLegenda ? null : conflito ? t(`marca.zonas.conflito.${conflito}`, { plataforma: zonaAtual.nome }) : t('marca.zonas.livre', { plataforma: zonaAtual.nome })}
         </p>}
@@ -327,13 +337,19 @@ export function BrandTab() {
         {zonaAtual && mostrarTitulo && <p role="status" className={`text-xs max-w-72 mx-auto mt-1 font-semibold ${conflitoTitulo ? 'text-amber-300' : 'text-emerald-300'}`}>
           {t(conflitoTitulo ? 'marca.zonas.conflitoTitulo' : 'marca.zonas.livreTitulo', { plataforma: zonaAtual.nome })}
         </p>}
-        {mostrarLegenda && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t('marca.arrastarLegenda')}</p>}
-        {mostrarTitulo && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t('marca.arrastarTitulo')}</p>}
-        {config.tem_imagem && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t(config.posicao === 'manual' ? 'marca.arrastarManual' : 'marca.arrastarHorizontal')}</p>}
-        <p className="text-xs text-slate-400 max-w-72 mx-auto mt-2">{t('marca.simulacao')}</p>
+        {pequena ? <>
+          {(mostrarLegenda || mostrarTitulo) && <p className="mt-2 text-xs text-slate-400">{t('marca.arrastarComODedo')}</p>}
+          {config.tem_imagem && <p className="mt-2 text-xs text-slate-400">{t('marca.arrastarMarcaComODedo')}</p>}
+        </> : <>
+          {mostrarLegenda && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t('marca.arrastarLegenda')}</p>}
+          {mostrarTitulo && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t('marca.arrastarTitulo')}</p>}
+          {config.tem_imagem && <p className="text-xs text-cyan-300 max-w-72 mx-auto mt-2">{t(config.posicao === 'manual' ? 'marca.arrastarManual' : 'marca.arrastarHorizontal')}</p>}
+          <p className="text-xs text-slate-400 max-w-72 mx-auto mt-2">{t('marca.simulacao')}</p>
+        </>}
+        </div>
         </div>
       </div>
-      <fieldset disabled={busy || !mostrarLegenda} className="min-w-0 self-stretch flex flex-col rounded-xl border border-purple-800/60 bg-purple-950/20 p-4 lg:col-span-2 xl:col-span-1 xl:order-2">
+      <fieldset disabled={busy || !mostrarLegenda} className="min-w-0 max-md:w-full self-stretch flex flex-col rounded-xl border border-purple-800/60 bg-purple-950/20 p-4 lg:col-span-2 xl:col-span-1 xl:order-2">
         {/* A chave fica na legenda do fieldset: assim continua clicável com os controles desligados. */}
         <legend className="px-2 text-lg font-bold flex flex-wrap items-center gap-x-4 gap-y-1">
           {t('marca.estiloTitulo')}
@@ -366,10 +382,10 @@ export function BrandTab() {
             aria-label={t(`marca.coresLegenda.${id}`)} title={t(`marca.coresLegenda.${id}`)}
             aria-checked={(config.cor_legenda || 'amarelo') === id}
             onClick={() => salvarLegenda({ cor_legenda: id })}
-            className={`w-6 h-6 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_legenda || 'amarelo') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-realce' : 'border-slate-900'}`}
+            className={`w-6 h-6 max-md:w-8 max-md:h-8 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_legenda || 'amarelo') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-realce' : 'border-slate-900'}`}
             style={{ backgroundColor: cor }} />)}
         </div>
-        <div className="w-[202px] max-w-full ml-auto">
+        <div className="w-[202px] max-w-full ml-auto max-md:ml-0 max-md:w-full">
           <BrandRange label={t('marca.tamanhoLegenda')} min={50} max={130} step={5} value={config.tamanho_legenda || 100}
             onChange={value => setConfig(prev => ({ ...prev, tamanho_legenda: value }))}
             onCommit={value => salvarLegenda({ tamanho_legenda: value })} />

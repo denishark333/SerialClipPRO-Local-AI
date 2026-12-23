@@ -2,7 +2,7 @@ import { PROPORCAO_PESSOA } from './enquadramento';
 
 // Segue o mouse ou o dedo que começou o gesto até soltar, avisando quando termina. O navegador cancela
 // o gesto (pointercancel) quando o dedo passa a rolar a página.
-function acompanharPonteiro({ pointerId }, aoMover, aoSoltar) {
+export function acompanharPonteiro({ pointerId }, aoMover, aoSoltar) {
   const mover = evento => { if (evento.pointerId === pointerId) aoMover(evento); };
   const soltar = evento => {
     if (evento.pointerId !== pointerId) return;

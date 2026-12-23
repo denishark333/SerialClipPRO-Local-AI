@@ -2,7 +2,7 @@ import React from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { CORES_QUADRO } from './enquadramento';
-import { RecorteMidia } from './RecorteMidia';
+import { QuadroDoVideo } from './QuadroDoVideo';
 import { BotaoComoFunciona } from './LupaWebcam';
 
 // Prévia do Podcast: as duas montagens do corte vertical (tela dividida e close), com a legenda
@@ -27,13 +27,13 @@ export function CelularesPodcast({
               {tipo === 'dividido' ? ordemCorte.map(([lado, box]) => (
                 <div key={lado} className={`relative h-1/2 w-full overflow-hidden ring-2 ring-inset ${CORES_QUADRO[lado].anel}`}>
                   {mostrarMidia
-                    ? <RecorteMidia box={box} />
+                    ? <QuadroDoVideo box={box} />
                     : <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">{rotuloLado(lado)}</span>}
                 </div>
               )) : (
                 <div className={`absolute inset-0 overflow-hidden ring-2 ring-inset ${CORES_QUADRO.centro.anel}`}>
                   {mostrarMidia
-                    ? <RecorteMidia box={quadroClose} />
+                    ? <QuadroDoVideo box={quadroClose} />
                     : <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono text-slate-500">{t('estudio.quadroClose')}</span>}
                 </div>
               )}

@@ -10,7 +10,7 @@ const APARELHO = { id: 'a1', nome: 'iPhone · Safari', criado: 1766400000, visto
 
 /** Backend de mentira com estado: liga, dá um código por pedido e desconecta. */
 function backend(inicial = {}) {
-  const estado = { ligado: false, no_ar: false, erro: null, endereco: null, enderecos: [CABO], codigo_segundos: 0, aparelhos: [], ...inicial };
+  const estado = { ligado: false, no_ar: false, erro: null, endereco: null, enderecos: [CABO], link: 'http://192.168.0.10:8770', codigo_segundos: 0, aparelhos: [], ...inicial };
   const pedidos = [];
   let codigos = 0;
   const responder = async (url, { method = 'GET', body } = {}) => {
@@ -73,6 +73,25 @@ describe('Página Celular', () => {
     expect(screen.getByRole('img').getAttribute('src')).toContain('codigo2');
   });
 
+  it('o celular saiu (navegador fechado, tela bloqueada): mostra que saiu e o QR Code volta sozinho; ao voltar, some', async () => {
+    const { estado } = backend({ ligado: true, no_ar: true, endereco: CABO.ip, aparelhos: [APARELHO] });
+    renderizar(<CelularTab />);
+    await passar(10);
+    expect(screen.getByText('Conectado agora')).toBeTruthy();
+    expect(screen.queryByRole('img')).toBeNull();
+    estado.aparelhos = [{ ...APARELHO, agora: false }];
+    await passar(2100);
+    await passar(10);
+    expect(screen.getByText(/^Fora do app · último uso/)).toBeTruthy();
+    expect(screen.getByRole('img')).toBeTruthy();
+    expect(screen.getByText(/leia o QR Code de novo ou abra http:\/\/192.168.0.10:8770/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Conectar outro celular' })).toBeNull();
+    estado.aparelhos = [APARELHO];
+    await passar(2100);
+    expect(screen.getByRole('status').textContent).toBe('iPhone · Safari: conectado!');
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
   it('desconecta o aparelho certo', async () => {
     const { pedidos } = backend({ ligado: true, no_ar: true, endereco: CABO.ip, aparelhos: [APARELHO, { ...APARELHO, id: 'b2', nome: '', agora: false }] });
     renderizar(<CelularTab />);
@@ -81,7 +100,7 @@ describe('Página Celular', () => {
     await passar(10);
     expect(pedidos).toContain('DELETE /celular/aparelhos/a1');
     expect(screen.queryByText('iPhone · Safari')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Desconectar Celular' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remover Celular' })).toBeTruthy();
   });
 
   it('com cabo e Wi-Fi ao mesmo tempo, deixa trocar a conexão; com uma só, não pergunta', async () => {
@@ -128,6 +147,31 @@ describe('A mesma interface no celular', () => {
     expect(screen.queryByRole('button', { name: 'Celular' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Limpar cache/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Fila de Vídeos' })).toBeTruthy();
+  });
+
+  it.each([[true, '/videos/corte_1.mp4#t=0.1'], [false, '/videos/corte_1.mp4']])('miniatura da Galeria sem precisar do play (celular: %s)', async (noCelular, fonte) => {
+    vi.resetModules();
+    vi.doMock('../src/noCelular', () => ({ NO_CELULAR: noCelular }));
+    const { CartaoCorte } = await import('../src/components/pipeline/CartaoCorte');
+    const telas = await import('./telas');
+    const { container } = telas.renderizar(<CartaoCorte vidUrl="/videos/corte_1.mp4" detalhesClips={{}} selecionados={{}} />);
+    expect(container.querySelector('video source').getAttribute('src')).toBe(fonte);
+    // Baixar continua com o endereço puro.
+    expect(container.querySelector('a[download]').getAttribute('href')).toBe('/videos/corte_1.mp4');
+  });
+
+  it('no celular com a tela bloqueada, os pedidos avisam que ninguém está olhando', async () => {
+    const fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('location', { hostname: '192.168.0.10' });
+    vi.resetModules();
+    const { apiFetch } = await import('../src/api');
+    await apiFetch('/status');
+    expect(fetch.mock.calls[0][1]?.headers).toBeUndefined();
+    const oculta = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    await apiFetch('/status', { headers: { a: 'b' } });
+    expect(fetch.mock.calls[1][1].headers).toEqual({ a: 'b', 'X-Fora-Da-Tela': '1' });
+    oculta.mockRestore();
   });
 
   it('desconectado no PC, recarrega para mostrar como conectar de novo; no PC, só dá o erro', async () => {
