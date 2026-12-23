@@ -247,6 +247,8 @@ export default {
     selecionarNoComputador: 'Choose a video on this computer',
     aguardandoSelecao: 'Waiting for selection…',
     trocarVideo: 'Change video',
+    arquivoDoPc: 'File chosen on the PC',
+    usarLink: 'Use a link',
     selecionarVideo: 'Choose video',
     dicaArquivo: 'Click to pick the video in the file explorer.',
     plataforma: 'Video platform',

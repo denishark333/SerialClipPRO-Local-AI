@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
+import { useCompartilhado } from '../../painel';
 import { DURACAO_MONTAGEM, plataformaDoLink } from '../../opcoesPipeline';
 import { LIMITE_CAMPOS, campoAtual, campoDoItem, campoNovo, comEntrada, pedidoDoCampo } from '../../fila';
 import { useDialog } from '../layout/useDialog';
@@ -42,6 +43,7 @@ export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusIn
 
   // O enquadramento salvo no Pipeline: é o de todo campo em que a pessoa ainda não mexeu.
   const [enquadramentoSalvo, setEnquadramentoSalvo] = useState(null);
+  useCompartilhado('estudio_salvo', undefined, config => setEnquadramentoSalvo(configParaEnquadramento(config)));
   useEffect(() => {
     let valendo = true;
     apiFetch('/studio-config').then(resposta => resposta.json())

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 
 import { API_BASE_URL, apiFetch } from '../../api';
 import { useI18n, useTAtual } from '../../i18n/useI18n';
+import { aceita, painel, useCompartilhado } from '../../painel';
 import { EditorEnquadramento } from './EditorEnquadramento';
 import { ENQUADRAMENTO_PADRAO, configParaEnquadramento, enquadramentoParaConfig } from './enquadramento';
 
@@ -11,6 +12,7 @@ import { ENQUADRAMENTO_PADRAO, configParaEnquadramento, enquadramentoParaConfig 
 // ``erroPreview``: o pedido do preview nem chegou a começar; a frase aparece já, sem a espera da consulta.
 // Padding (p-4) e borda do card, somados à largura do editor no modo horizontal.
 const MOLDURA_CARD = 34;
+const emTexto = enquadramento => JSON.stringify(enquadramentoParaConfig(enquadramento));
 
 // `horizontal` (modo Compacto): vídeo e celulares lado a lado, na largura que o editor calcula,
 // até `larguraMaxima`, e na altura da linha do Pipeline.
@@ -36,9 +38,12 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
   const [mediaReady, setMediaReady] = useState(false);
   // Config como está no backend: o que difere dela ainda não foi salvo e o pipeline não veria.
   const [configSalva, setConfigSalva] = useState(null);
+  // O enquadramento em edição e o que está salvo são os mesmos no PC e no celular.
+  useCompartilhado(controlado ? null : 'enquadramento', carregandoPreset ? undefined : presetGlobal, setPresetGlobal, aceita.enquadramento);
+  useCompartilhado(controlado ? null : 'estudio_salvo', undefined, config => setConfigSalva(emTexto(configParaEnquadramento(config))));
   const marcarErroMidia = useCallback(() => setHasFrameError(true), []);
 
-  const naoSalvo = configSalva !== null && configSalva !== JSON.stringify(enquadramentoParaConfig(enquadramento));
+  const naoSalvo = configSalva !== null && configSalva !== emTexto(enquadramento);
 
   // 🎯 SALVA EM PORCENTAGEM PURA (0 a 100%) - INDEPENDENTE DE RESOLUÇÃO
   const saveConfigToBackend = async (valor) => {
@@ -51,7 +56,7 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         body: JSON.stringify(enquadramentoParaConfig(valor)),
       });
       const resultado = await response.json();
-      setConfigSalva(JSON.stringify(enquadramentoParaConfig(valor)));
+      setConfigSalva(emTexto(valor));
       return resultado;
     } finally {
       setIsSaving(false);
@@ -71,8 +76,9 @@ export function StudioCropper({ source, previewPronto, buscandoPreview = false, 
         const data = await response.json();
         if (controller.signal.aborted) return;
         const carregado = configParaEnquadramento(data);
-        setPresetGlobal(carregado);
-        setConfigSalva(JSON.stringify(enquadramentoParaConfig(carregado)));
+        // Um ajuste ainda não salvo, desta ou da outra tela, continua valendo.
+        setPresetGlobal(painel.valor('enquadramento') ?? carregado);
+        setConfigSalva(emTexto(carregado));
       })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setIsLoadingConfig(false); });

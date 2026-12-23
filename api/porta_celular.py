@@ -14,6 +14,8 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 
 from core.celular import CodigoRecusado
+from core.fila import fila
+from core.painel import painel, videos_citados
 from core.plataformas import eh_link
 from core.textos import tr
 
@@ -21,7 +23,7 @@ _ID = r'[0-9a-f]{32}'
 _LEITURA = re.compile('|'.join((
     r'/', r'/assets/[\w.-]+', r'/(?:guia|ecossistema)/[\w.-]+', r'/[\w-]+\.(?:svg|png|ico)',
     r'/(?:videos|temp_clip_cache|exportados)/[^/\\]+',
-    r'/api/(?:status|clips|studio-config|studio/frame-base|interface|novidades|publicacao|fila|social|marca|marca/imagem)',
+    r'/api/(?:status|clips|studio-config|studio/frame-base|interface|novidades|publicacao|fila|painel|social|marca|marca/imagem)',
     r'/api/(?:ia|ia/estado|transcricao|transcricao/estado|capcut/status|revisao/status|revisao/clips|revisao/cache)',
     r'/api/relatorios-curadoria/' + _ID + r'\.json',
     r'/api/revisao/clips/' + _ID + r'(?:/onda|/original)?',
@@ -31,7 +33,7 @@ _LEITURA = re.compile('|'.join((
 _MUDANCAS = {
     'POST': re.compile('|'.join((
         r'/api/(?:iniciar-pipeline|stop-pipeline|gerar-preview|estimativa|studio-config|studio/planos-preview)',
-        r'/api/(?:publicacao/sugerir|publicacao/salvar|exportar-selecionados|interface/erro)',
+        r'/api/(?:publicacao/sugerir|publicacao/salvar|exportar-selecionados|interface/erro|painel)',
         r'/api/fila/(?:itens|limpar|iniciar|pausar|parar)', r'/api/fila/itens/[\w-]+/(?:mover|repetir)',
         r'/api/revisao/clips/' + _ID, r'/api/revisao/audios',
     ))),
@@ -42,8 +44,6 @@ _MUDANCAS = {
 _ENVIOS = {('PUT', '/api/marca/imagem'), ('POST', '/api/revisao/audios')}
 MAXIMO_ENVIO = 50 * 1024 * 1024
 MAXIMO_JSON = 2 * 1024 * 1024
-#: Campos que dizem qual vídeo usar: pelo celular, só links (um caminho abriria qualquer arquivo do PC).
-_CAMPOS_DE_VIDEO = {'entrada', 'fonte', 'caminho'}
 _CABECALHOS = ((b'x-content-type-options', b'nosniff'), (b'x-frame-options', b'DENY'), (b'referrer-policy', b'no-referrer'))
 
 
@@ -57,11 +57,11 @@ def permitido(metodo, caminho):
     return regra is not None and regra.fullmatch(caminho) is not None
 
 
-def usa_arquivo_do_pc(valor):
-    if isinstance(valor, dict):
-        return any((campo in _CAMPOS_DE_VIDEO and isinstance(item, str) and item.strip() and not eh_link(item))
-                   or usa_arquivo_do_pc(item) for campo, item in valor.items())
-    return isinstance(valor, list) and any(map(usa_arquivo_do_pc, valor))
+def usa_arquivo_do_pc(pedido, listas=False):
+    """O pedido cita um arquivo que ninguém escolheu no PC? Pelo celular valem os links e os arquivos que já estão
+    nos controles ou na fila, escolhidos na janela do PC; outro caminho abriria qualquer arquivo do computador."""
+    arquivos = {video for video in videos_citados(pedido, listas) if video.strip() and not eh_link(video)}
+    return bool(arquivos) and not arquivos <= painel.videos() | set(videos_citados(fila.status()['itens']))
 
 
 class PortaDoCelular:
@@ -144,7 +144,7 @@ class PortaDoCelular:
                 conteudo = json.loads(corpo)
             except (ValueError, RecursionError):
                 return self._recusar(400, 'celular.pedido_invalido'), receive
-            if usa_arquivo_do_pc(conteudo):
+            if await run_in_threadpool(usa_arquivo_do_pc, conteudo, pedido.url.path == '/api/painel'):
                 return self._recusar(403, 'celular.so_link'), receive
         entregue = False
 

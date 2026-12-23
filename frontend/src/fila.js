@@ -13,10 +13,12 @@ export const ESCOLHAS = ['modoCuradoria', 'maxCortes', 'ignorarInicio', 'limiteA
 const PARADA = { itens: [], rodando: false, em_curso: null, esperando: null, pausar_depois: false, parando: false,
   posicao: 0, total: 0, pausa: null, rodada: { feitos: 0, cortes: 0, falhas: 0 } };
 
+// O começo é próprio de cada tela aberta: o PC e o celular criam campos na mesma lista.
+const DESTA_TELA = Math.random().toString(36).slice(2, 8);
 let ultimaChave = 0;
 /** Um campo vazio. ``enquadramento`` null: vale o que está salvo no Modo Estúdio do Pipeline. */
 export function campoNovo() {
-  return { chave: ++ultimaChave, entrada: '', erro: '', escolhas: {}, enquadramento: null, trechos: [], juntar: false, videos: [] };
+  return { chave: `${DESTA_TELA}-${++ultimaChave}`, entrada: '', erro: '', escolhas: {}, enquadramento: null, trechos: [], juntar: false, videos: [] };
 }
 
 export function rascunhosIniciais() {

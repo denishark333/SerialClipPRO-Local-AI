@@ -1,3 +1,4 @@
+import { NO_CELULAR } from '../../noCelular';
 import { useEffect, useRef, useState } from 'react';
 import { escolherVideo } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
@@ -26,7 +27,8 @@ export function MeusTrechos({ entrada, modoInput, trechos, setTrechos, carregand
   const [abrirEm, setAbrirEm] = useState(null);
   const [escolhendo, setEscolhendo] = useState(false);
   const [avisoVideo, setAvisoVideo] = useState(null);
-  const comPlayer = modoInput === 'arquivo' && Boolean(entrada?.trim());
+  // O arquivo aberto no player é escolhido na janela do PC; pelo celular, os tempos são digitados.
+  const comPlayer = !NO_CELULAR && modoInput === 'arquivo' && Boolean(entrada?.trim());
   const comMontagem = comPlayer && Boolean(setJuntar);
   const todosVideos = [entrada, ...videos];
   const noPlayer = juntar && videoAberto && videos.includes(videoAberto) ? videoAberto : entrada;

@@ -18,6 +18,7 @@ from api.porta_celular import PortaDoCelular, permitido, usa_arquivo_do_pc
 from core import rede
 from core import celular as modulo
 from core.celular import Celular, CodigoRecusado, nome_do_aparelho
+from core.painel import Painel
 from core.servidor_celular import ServidorCelular
 from main import app
 
@@ -184,11 +185,37 @@ class PortaTests(ComPasta):
         self.assertEqual(mudancas, {
             ('POST', '/api/iniciar-pipeline'), ('POST', '/api/stop-pipeline'), ('POST', '/api/gerar-preview'), ('POST', '/api/estimativa'),
             ('POST', '/api/studio-config'), ('POST', '/api/studio/planos-preview'), ('POST', '/api/publicacao/sugerir'),
-            ('POST', '/api/publicacao/salvar'), ('POST', '/api/exportar-selecionados'), ('POST', '/api/interface/erro'),
+            ('POST', '/api/publicacao/salvar'), ('POST', '/api/exportar-selecionados'), ('POST', '/api/interface/erro'), ('POST', '/api/painel'),
             ('POST', '/api/fila/itens'), ('POST', '/api/fila/limpar'), ('POST', '/api/fila/iniciar'), ('POST', '/api/fila/pausar'),
             ('POST', '/api/fila/parar'), ('POST', '/api/fila/itens/{identificador}/mover'), ('POST', '/api/fila/itens/{identificador}/repetir'),
             ('PUT', '/api/fila/itens/{identificador}'), ('DELETE', '/api/fila/itens/{identificador}'),
             ('POST', '/api/revisao/clips/{identificador}'), ('POST', '/api/revisao/audios'), ('PUT', '/api/marca'), ('PUT', '/api/marca/imagem')})
+
+    def test_arquivo_escolhido_no_pc_pode_ser_usado_pelo_celular(self):
+        self.conectar()
+        arquivo, outro = r'C:\videos\live.mp4', r'C:\videos\outro.mp4'
+
+        def publicar(mudancas):
+            return self.cliente.post('/api/painel', json={'mudancas': mudancas}, headers=ORIGEM).status_code
+        with patch('api.porta_celular.painel', Painel()) as painel, patch('api.painel.painel', painel), \
+                patch('api.routes.executar_pipeline_background') as geracao:
+            # O celular não põe um arquivo nos controles, de jeito nenhum.
+            for mudancas in ({'entrada': arquivo}, {'trechos': {'entrada': '', 'lista': [], 'videos': [arquivo]}},
+                             {'fila': {'campos': [{'entrada': arquivo}]}}, {'foco': {'fonte': arquivo}}):
+                self.assertEqual(publicar(mudancas), 403, mudancas)
+            self.assertEqual(publicar({'entrada': [arquivo]}), 200)
+            self.assertEqual(painel.videos(), set())
+            painel.mudar({'entrada': arquivo})
+            self.assertEqual(publicar({'trechos': {'entrada': arquivo, 'lista': [], 'videos': []}}), 200)
+            iniciar = [self.cliente.post('/api/iniciar-pipeline', json={'entrada': e}, headers=ORIGEM).status_code for e in (outro, arquivo)]
+            self.assertEqual(iniciar, [403, 200])
+            self.assertEqual(geracao.call_args.args[0], arquivo)
+            from core.execution import finalizar_execucao
+            finalizar_execucao(geracao.call_args.args[2])
+        with patch('api.porta_celular.fila') as fila:
+            fila.status.return_value = {'itens': [{'entrada': arquivo, 'opcoes': {'trechos': None}}]}
+            self.assertFalse(usa_arquivo_do_pc({'entrada': arquivo}))
+            self.assertTrue(usa_arquivo_do_pc({'entrada': outro}))
 
     def test_pelo_celular_so_links(self):
         self.conectar()

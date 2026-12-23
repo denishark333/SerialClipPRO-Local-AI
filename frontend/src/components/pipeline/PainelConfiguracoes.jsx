@@ -1,5 +1,6 @@
 import React from 'react';
 import { NO_CELULAR } from '../../noCelular';
+import { nomeDoVideo } from '../../fila';
 import { YouTubeIcon, TwitchIcon, KickIcon, FolderIcon, GlobeIcon, ClickCursorIcon } from '../icons/Icons';
 import { useDialog } from '../layout/useDialog';
 import { AvisoForaDoPc } from './AvisoForaDoPc';
@@ -124,7 +125,7 @@ export function PainelConfiguracoes({
     </button>
   );
   // Peças do painel: o painel completo usa todas; o Pipeline em etapas usa uma parte por passo.
-  // Pelo celular o vídeo vem sempre de um link: escolher um arquivo abriria a janela no PC.
+  // Pelo celular o vídeo vem de um link: a janela de escolher um arquivo abre no PC. O escolhido lá aparece aqui.
   const chaveFonte = !NO_CELULAR && <>
           <div className={`flex shrink-0 whitespace-nowrap bg-trilho rounded-lg border border-linha-fraca gap-0.5 p-0.5`}>
             <button 
@@ -164,7 +165,16 @@ export function PainelConfiguracoes({
             {entrada && <span title={entrada} className="block truncate text-xs text-slate-300">{entrada}</span>}
             <span className="text-sm text-slate-400">{t('pipeline.dicaArquivo')}</span>
           </div>}
-          <div aria-hidden={modoInput !== 'url'} inert={modoInput !== 'url'} data-active={modoInput === 'url'} className={`pipeline-source-panel flex min-w-0 flex-col gap-2 relative mb-2`}>
+          {NO_CELULAR && modoInput === 'arquivo' && <div className="mb-2 flex min-w-0 items-center gap-3 rounded-xl border border-purple-500/60 bg-card px-3 py-2.5">
+            <FolderIcon metallic className="h-5 w-5 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-cyan-200">{nomeDoVideo(entrada)}</p>
+              <p className="text-xs text-slate-400">{t('pipeline.arquivoDoPc')}</p>
+            </div>
+            <button type="button" onClick={() => setEntrada('')}
+              className="shrink-0 rounded-md py-2 text-xs font-semibold text-cyan-300 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-cyan-400">{t('pipeline.usarLink')}</button>
+          </div>}
+          <div aria-hidden={modoInput !== 'url'} inert={modoInput !== 'url'} data-active={modoInput === 'url'} className={`pipeline-source-panel ${NO_CELULAR && modoInput !== 'url' ? 'hidden' : 'flex'} min-w-0 flex-col gap-2 relative mb-2`}>
             <div role="group" aria-label={t('pipeline.plataforma')} className={`flex gap-1 rounded-xl border border-purple-800/60 bg-trilho p-1`}>
               {PLATAFORMAS.map(item => <button key={item.id} type="button" aria-pressed={plataforma === item.id}
                 onClick={() => trocarPlataforma(item.id)}

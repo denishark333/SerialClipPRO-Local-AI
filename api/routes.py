@@ -11,6 +11,7 @@ from core.context_pipeline import REPORT_DIR
 from core.clip_order import chave_corte
 from core import publicacao
 from core import registro as registro_log
+from core.painel import painel
 import json
 from api.origem import origem_permitida
 from api.models import PipelineRequest, StudioConfigRequest, ExportRequest, PlanosPreviewRequest
@@ -137,7 +138,7 @@ def obter_status():
     with estado_lock:
         if estado_pipeline["executando"]:
             estado_pipeline["tempo_decorrido"] = formatar_tempo(time.time() - estado_pipeline["tempo_inicio"])
-        return {**estado_pipeline, "videos": list(estado_pipeline["videos"])}
+        return {**estado_pipeline, "videos": list(estado_pipeline["videos"]), "painel": painel.versao()}
 
 @router.get("/studio-config")
 def get_studio_config():
@@ -154,6 +155,7 @@ def save_studio_config(config: StudioConfigRequest):
         raise HTTPException(status_code=500, detail=tr('estudio.nao_salvo', erro=erro.strerror or erro)) from erro
     with estado_lock:
         estado_pipeline["enquadramento_feito"] = True
+    painel.enquadramento_salvo(novo_config)
     return {"mensagem": tr('estudio.salvo')}
 
 def _midia_do_editor(url):

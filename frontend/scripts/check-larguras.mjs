@@ -178,6 +178,8 @@ try {
   for (const [idioma, textos] of Object.entries(IDIOMAS)) {
     for (const largura of LARGURAS) {
         const contexto = await navegador.newContext({ viewport: { width: largura, height: 768 } });
+        // Cada janela conferida sozinha: sem os controles compartilhados, uma não muda o que outra mostra.
+        await contexto.route('**/api/painel', rota => rota.abort());
         await contexto.addInitScript(convites => {
           // Sem os convites do sino por cima da tela.
           for (const [chave, valor] of Object.entries(convites)) localStorage.setItem(chave, valor);
@@ -210,6 +212,8 @@ try {
     }
     for (const largura of LARGURAS_ALTURA) {
       const contexto = await navegador.newContext({ viewport: { width: largura, height: 950 } });
+      // Cada janela conferida sozinha: sem os controles compartilhados, uma não muda o que outra mostra.
+      await contexto.route('**/api/painel', rota => rota.abort());
       for (const problema of await conferirAlturaFixa(contexto, idioma, textos)) falhas.push(`${idioma} ${largura}px alturas: ${problema}`);
       conferidas += 1;
       await contexto.close();

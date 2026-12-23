@@ -23,6 +23,7 @@ from api.publicacao import router as publicacao_router
 from api.estimativa import router as estimativa_router
 from api.capcut import router as capcut_router
 from api.fila import router as fila_router
+from api.painel import router as painel_router
 from api.transcricao import router as transcricao_router
 from api.celular import router as celular_router
 from core.version import APP_VERSION
@@ -101,6 +102,7 @@ app.include_router(estimativa_router, prefix="/api")
 app.include_router(capcut_router, prefix="/api")
 app.include_router(fila_router, prefix="/api")
 app.include_router(celular_router, prefix="/api")
+app.include_router(painel_router, prefix="/api")
 
 # API and media routes take precedence over the built React interface.
 frontend_dist = BASE_DIR / "frontend" / "dist"

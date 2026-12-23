@@ -8,6 +8,7 @@ import { GalleryDialog } from './components/layout/GalleryDialog';
 import { Footer } from './components/layout/Footer';
 import { tamanho } from './tamanho';
 import { usePreferencia, so } from './preferencias';
+import { aceita, ehArquivo, painel, useCompartilhado } from './painel';
 import { NO_CELULAR } from './noCelular';
 import { useVoltarNoCelular } from './voltarNoCelular';
 import { DURACAO_MONTAGEM, IDIOMAS_LIVE, LIMITE_AMOSTRAS, LIMITE_CORTES, MODOS_CURADORIA, ORIGENS, TAMANHO_TEXTO, trechosDoPedido } from './opcoesPipeline';
@@ -34,6 +35,17 @@ import { BarraLateral } from './components/layout/BarraLateral';
 const consultaCache = entrada => entrada.trim() ? `?entrada=${encodeURIComponent(entrada.trim())}` : '';
 
 const PAGINAS_SEM_TITULO = ['pipeline', 'fila'];
+
+const CONFERIR = {
+  maxCortes: so.inteiro(LIMITE_CORTES.minimo, LIMITE_CORTES.maximo), ignorarInicio: so.numero(0), modo: so.opcao(MODOS_CURADORIA),
+  amostras: so.inteiro(LIMITE_AMOSTRAS.minimo, LIMITE_AMOSTRAS.maximo), idioma: so.opcao(IDIOMAS_LIVE), texto: so.texto(TAMANHO_TEXTO),
+};
+/** Uma escolha lembrada neste navegador e igual nas outras telas abertas. */
+function useEscolha(chave, guardada, padrao, conferir) {
+  const [valor, setValor] = usePreferencia(guardada, padrao, conferir);
+  useCompartilhado(chave, valor, setValor, aceita.preferencia(conferir));
+  return [valor, setValor];
+}
 
 function App() {
   const { notify, ask } = useDialog();
@@ -67,21 +79,21 @@ function App() {
   const [entrada, setEntrada] = useState('');
   // As escolhas do pipeline costumam se repetir entre lives: ficam lembradas neste navegador, conferidas
   // na leitura (um valor fora do limite volta ao padrão). O vídeo escolhido não: muda a cada execução.
-  const [maxCortes, setMaxCortes] = usePreferencia('clippro_pipeline_max_cortes', LIMITE_CORTES.padrao,
-    so.inteiro(LIMITE_CORTES.minimo, LIMITE_CORTES.maximo));
-  const [ignorarInicio, setIgnorarInicio] = usePreferencia('clippro_pipeline_ignorar_inicio', 0, so.numero(0));
-  const [modoCuradoria, setModoCuradoria] = usePreferencia('clippro_pipeline_modo', 'hibrido', so.opcao(MODOS_CURADORIA));
-  const [limiteAmostras, setLimiteAmostras] = usePreferencia('clippro_pipeline_amostras', LIMITE_AMOSTRAS.padrao,
-    so.inteiro(LIMITE_AMOSTRAS.minimo, LIMITE_AMOSTRAS.maximo));
-  const [termosJogo, setTermosJogo] = usePreferencia('clippro_pipeline_termos', '', so.texto(TAMANHO_TEXTO));
-  const [idioma, setIdioma] = usePreferencia('clippro_idioma', 'pt', so.opcao(IDIOMAS_LIVE));
-  const [foco, setFoco] = usePreferencia('clippro_foco', '', so.texto(TAMANHO_TEXTO));
+  // Com o celular conectado, são as mesmas nas duas telas (painel.js).
+  const [maxCortes, setMaxCortes] = useEscolha('max_cortes', 'clippro_pipeline_max_cortes', LIMITE_CORTES.padrao, CONFERIR.maxCortes);
+  const [ignorarInicio, setIgnorarInicio] = useEscolha('ignorar_inicio', 'clippro_pipeline_ignorar_inicio', 0, CONFERIR.ignorarInicio);
+  const [modoCuradoria, setModoCuradoria] = useEscolha('modo', 'clippro_pipeline_modo', 'hibrido', CONFERIR.modo);
+  const [limiteAmostras, setLimiteAmostras] = useEscolha('amostras', 'clippro_pipeline_amostras', LIMITE_AMOSTRAS.padrao, CONFERIR.amostras);
+  const [termosJogo, setTermosJogo] = useEscolha('termos', 'clippro_pipeline_termos', '', CONFERIR.texto);
+  const [idioma, setIdioma] = useEscolha('idioma', 'clippro_idioma', 'pt', CONFERIR.idioma);
+  const [foco, setFoco] = useEscolha('foco', 'clippro_foco', '', CONFERIR.texto);
   // Ordem da galeria e da Revisão de Legendas (geração ou nota da IA).
   const [ordenarPorNota, setOrdenarPorNota] = usePreferencia('clippro_ordenar_nota', false, so.booleano);
   const [detalhesClips, setDetalhesClips] = useState({});
   // Trechos marcados à mão: valem para o vídeo em que foram marcados (trocar o vídeo começa uma lista nova).
   // Com "Juntar os trechos num vídeo só", outros vídeos do computador entram na mesma lista (videos).
   const [trechosDe, setTrechosDe] = useState({ entrada: '', lista: [], juntar: false, videos: [] });
+  useCompartilhado('trechos', trechosDe, setTrechosDe, aceita.trechos);
   const [trechosAbertos, setTrechosAbertos] = useState(false);
   const doVideo = trechosDe.entrada === entrada ? trechosDe : { lista: [], juntar: false, videos: [] };
   const mudarTrechos = (campo, mudar) => setTrechosDe(atual => {
@@ -97,6 +109,7 @@ function App() {
   // Fila de vídeos: o estado vem do backend; os campos ainda não enviados ficam aqui, para trocar de aba não perdê-los.
   const { estado: fila, pedir: pedirFila } = useFila();
   const [rascunhos, setRascunhos] = useState(rascunhosIniciais);
+  useCompartilhado('fila', rascunhos, setRascunhos, aceita.fila);
   const escolhasPadrao = { modoCuradoria, maxCortes, ignorarInicio, limiteAmostras, termosJogo, idioma, foco };
   const executandoRef = useRef(false);
   const [statusInfo, setStatusInfo] = useState({ 
@@ -107,7 +120,13 @@ function App() {
     tempo_total: '00:00'
   });
   const [carregando, setCarregando] = useState(false);
-  const [modoInput, setModoInput] = usePreferencia('clippro_pipeline_origem', NO_CELULAR ? 'url' : 'arquivo', so.opcao(ORIGENS));
+  const [origemEscolhida, setModoInput] = usePreferencia('clippro_pipeline_origem', 'arquivo', so.opcao(ORIGENS));
+  // No celular vale um link, ou o arquivo que já foi escolhido no PC.
+  const modoInput = !NO_CELULAR ? origemEscolhida : ehArquivo(entrada) ? 'arquivo' : 'url';
+  useCompartilhado('entrada', entrada, novo => {
+    setEntrada(novo);
+    if (novo.trim()) setModoInput(ehArquivo(novo) ? 'arquivo' : 'url');
+  }, aceita.video);
   const [abaAtiva, setAbaAtiva] = useState('pipeline');
   const [menuAberto, setMenuAberto] = useState(false);
   const modoDaPagina = { pipeline: modoCuradoria, fila: campoAtual(rascunhos).escolhas.modoCuradoria ?? modoCuradoria }[abaAtiva];
@@ -211,6 +230,7 @@ function App() {
         const res = await apiFetch('/status');
         const data = await res.json();
         if (disposed) return;
+        painel.conferir(data.painel);
         const terminou = executandoRef.current && !data.executando;
         executandoRef.current = Boolean(data.executando);
         setCarregando(Boolean(data.executando));
@@ -223,7 +243,10 @@ function App() {
       }
     };
     consultar();
-    return () => { disposed = true; clearTimeout(timer); };
+    // Com a tela apagada ou a janela minimizada o navegador espaça as consultas: ao voltar, busca na hora.
+    const voltou = () => { if (!document.hidden) painel.buscar(); };
+    document.addEventListener('visibilitychange', voltou);
+    return () => { disposed = true; clearTimeout(timer); document.removeEventListener('visibilitychange', voltou); };
   }, [tAtual]);
 
   const iniciarGeracao = async () => {
