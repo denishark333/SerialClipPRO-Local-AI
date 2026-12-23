@@ -97,6 +97,17 @@ def kick_disponivel():
         return False
 
 
+def complemento_youtube():
+    """O yt-dlp-ejs veio no pacote, com os scripts e na versão que este yt-dlp aceita (os dois mudam juntos)."""
+    try:
+        from yt_dlp.extractor.youtube.jsc._builtin.vendor import _info
+        import yt_dlp_ejs
+        from yt_dlp_ejs.yt import solver
+        return yt_dlp_ejs.version == _info.VERSION and bool(solver.core()) and bool(solver.lib())
+    except (ImportError, OSError):
+        return False
+
+
 def atualizador_disponivel():
     """A verificação Ed25519 do atualizador funciona: recusa uma assinatura forjada sem erro de import."""
     try:
@@ -118,13 +129,16 @@ def self_test():
         from PIL import Image  # noqa: F401
         import segno  # noqa: F401
         from core import rostos
+        from core.downloader import NODE_DO_APP
         resultado = {'ok': True, 'frontend': (BASE_DIR / 'frontend/dist/index.html').is_file(),
                      'webview2': winforms._is_chromium(), 'rotas': len(app.routes),
-                     'kick': kick_disponivel(), 'atualizador': atualizador_disponivel(),
+                     'kick': kick_disponivel(), 'youtube': complemento_youtube(), 'node': NODE_DO_APP.is_file(),
+                     'atualizador': atualizador_disponivel(),
                      'rostos': rostos.diagnostico(), 'dados': str(DATA_DIR), 'recursos': str(BASE_DIR)}
         # O modelo de rostos ausente é erro do pacote e barra; se ele só não carregar nesta máquina, o app
         # funciona com o layout fixo do estúdio: fica no self-test.json como diagnóstico, sem barrar.
-        resultado['ok'] = (resultado['frontend'] and resultado['webview2'] and resultado['kick']
+        # O Node também é só diagnóstico: sem ele o YouTube recusa mais downloads, e o app tenta de novo.
+        resultado['ok'] = (resultado['frontend'] and resultado['webview2'] and resultado['kick'] and resultado['youtube']
                            and resultado['atualizador'] and resultado['rostos']['modelo'])
     except Exception as error:
         import traceback

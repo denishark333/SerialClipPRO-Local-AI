@@ -30,7 +30,8 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_fluxo_simulado_sucesso_falha_e_reinicio(self):
-        for scenario in ('success', 'failed-runtime', 'restart', 'installer', 'models', 'repair', 'outdated-ollama', 'cuda'):
+        for scenario in ('success', 'failed-runtime', 'restart', 'installer', 'models', 'repair', 'outdated-ollama', 'cuda',
+                         'node', 'node-falha'):
             with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as pasta:
                 # O fluxo simulado não depende de builds reais presentes em dist/.
                 root = Path(pasta)

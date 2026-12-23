@@ -27,6 +27,8 @@ PyInstaller has a bootloader exception; its GPL license does not automatically c
 | CTranslate2 4.8.2 | Its source is MIT. This does not relicense vendor libraries in its wheel. [Source license](https://github.com/OpenNMT/CTranslate2/blob/v4.8.2/LICENSE). |
 | NVIDIA cuDNN | The inspected CTranslate2 wheel includes `cudnn64_9.dll`, version 9.10.2.21. The [versioned NVIDIA SDK terms](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.10.2/reference/eula.html) are preserved as a source snapshot. |
 | NVIDIA cuBLAS | Optional setup downloads `nvidia-cublas-cu12` 12.9.2.10 with a pinned hash. Its original wheel license is included in the source notices; binaries are downloaded separately, not added by the notice collector. NVIDIA terms remain distinct from MIT/Apache. |
+| Node.js 24.24.0 | Setup downloads the official Windows x64 package from nodejs.org with a pinned hash and keeps only `node.exe` and its `LICENSE` in the app's data folder. It is a separate executable, not part of the PyInstaller package. [License](https://github.com/nodejs/node/blob/v24.24.0/LICENSE). |
+| yt-dlp-ejs 0.9.0 | JavaScript bundled in the package and run by Node.js to open YouTube videos. It declares Unlicense, MIT and ISC. [Source](https://github.com/yt-dlp/ejs). |
 | PyAV and bundled FFmpeg | PyAV source declares BSD-3-Clause. Its native FFmpeg and codec libraries have separate terms. See the exact-version references below. |
 | Python, OpenSSL, SQLite, libffi | The Python runtime's combined license notices are copied from the Python installation used to build. Additional vendor obligations are not replaced by the application's MIT license. |
 | Microsoft runtime and WebView2 | SDK/loaders may accompany pywebview; the WebView2 Runtime is checked/prepared on the user's PC. Microsoft components keep their applicable terms. No blanket claim that every DLL is a System Library is made. |
@@ -64,7 +66,7 @@ See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for credits and original 
 
 O código do ClipPRO permanece MIT. Bibliotecas, componentes nativos, fontes e modelos mantêm suas próprias licenças. Os novos builds incluem `THIRD_PARTY_NOTICES/`, com textos originais, versões, caminhos e hashes. O índice distingue o inventário do ambiente de uma afirmação de que todas as ferramentas sejam redistribuídas no app.
 
-As tabelas acima descrevem bibliotecas incluídas e downloads da instalação. cuDNN/cuBLAS seguem termos NVIDIA; Llama 3.1 tem licença própria. Os pesos dos modelos são baixados separadamente. As licenças originais consultadas e suas origens constam de `third_party/sources.json`.
+As tabelas acima descrevem bibliotecas incluídas e downloads da instalação. cuDNN/cuBLAS seguem termos NVIDIA; Llama 3.1 tem licença própria. O Node.js 24.24.0 é baixado do nodejs.org na instalação, com a própria licença, como programa separado; o yt-dlp-ejs 0.9.0 vai no pacote (Unlicense, MIT e ISC). Os pesos dos modelos são baixados separadamente. As licenças originais consultadas e suas origens constam de `third_party/sources.json`.
 
 O PyAV 18.1.1 aponta para o vendor `pyav-ffmpeg 8.1.3-1`. Sua licença BSD não descreve, sozinha, FFmpeg, codecs e runtimes incluídos no wheel. Os links acima documentam a origem e os termos discutidos pelo upstream; não representam uma licença comercial adquirida nem certificação de todas as obrigações de redistribuição. A documentação de fontes correspondentes e dos avisos nativos deve acompanhar a preparação da distribuição.
 

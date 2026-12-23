@@ -4,11 +4,26 @@ from core.textos import tr
 import yt_dlp
 
 from core import kick
+from core.config import DATA_DIR
 from core.plataformas import plataforma
 from core.erros import ErroEsperado, com_motivo
 from core import registro
 
+#: Cópia do Node só do app, baixada na instalação (scripts/bootstrap.ps1). Não entra no PATH nem mexe no Node da pessoa.
+NODE_DO_APP = DATA_DIR / 'tools' / 'node' / 'node.exe'
 
+
+def com_node(opcoes: dict, url: str) -> dict:
+    """As opções do yt-dlp com o programa que roda o JavaScript do player do YouTube (com o yt-dlp-ejs).
+
+    Sem ele, o yt-dlp usa um caminho em que o YouTube recusa parte dos downloads (HTTP 403). Vale a
+    cópia do app; sem ela (código-fonte, download que falhou), o que houver no PC. Nada disso é
+    obrigatório: sem nenhum, o yt-dlp segue como antes. Só o YouTube usa.
+    """
+    if plataforma(url) != 'youtube':
+        return opcoes
+    programas = {'node': {'path': str(NODE_DO_APP)}} if NODE_DO_APP.is_file() else {'deno': {}, 'node': {}}
+    return {**opcoes, 'js_runtimes': programas}
 
 
 #: Verificação de robô do YouTube: bloqueio pela reputação do IP, não pelo vídeo. O texto do yt-dlp
@@ -41,7 +56,7 @@ def recusar_live(info: dict) -> None:
 def extrair_info(opcoes: dict, url: str) -> dict:
     """``extract_info`` com mensagem legível quando o link não abre."""
     try:
-        with yt_dlp.YoutubeDL(opcoes) as ydl:
+        with yt_dlp.YoutubeDL(com_node(opcoes, url)) as ydl:
             return ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadError as erro:
         texto = re.sub(r"\x1b\[[0-9;]*m", "", str(erro)).replace("ERROR: ", "").strip()

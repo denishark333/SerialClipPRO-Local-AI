@@ -21,6 +21,8 @@ TEXTOS = {
     'status.verificando_ollama': ('Verificando Ollama e modelo {modelo}...', 'Checking Ollama and model {modelo}...'),
     'status.passo1': ('Passo 1/3: Preparando fontes de mídia...', 'Step 1/3: Preparing media sources...'),
     'status.baixando_audio_youtube': ('Baixando áudio do YouTube: {pct}%...', 'Downloading YouTube audio: {pct}%...'),
+    'status.youtube_de_novo': ('O YouTube recusou o download. Pedindo um link novo ({n} de {total})...',
+                               'YouTube refused the download. Requesting a new link ({n} of {total})...'),
     'status.reserva_revisao': ('Preparando margem de 15 s para revisão do corte...', 'Preparing a 15 s margin for clip review...'),
     'revisao.reserva_incompleta': ('Não foi possível guardar a margem completa do corte para revisão.', 'Could not save the complete clip review margin.'),
     'revisao.limites_invalidos': ('O início deve ser menor que o fim, dentro do vídeo disponível.', 'Start must be before end, within the available video.'),

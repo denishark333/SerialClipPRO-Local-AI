@@ -1,4 +1,4 @@
-param([string]$DataDir, [ValidateSet('success','failed-runtime','restart','installer','models','repair','outdated-ollama','cuda')][string]$Scenario = 'success')
+param([string]$DataDir, [ValidateSet('success','failed-runtime','restart','installer','models','repair','outdated-ollama','cuda','node','node-falha')][string]$Scenario = 'success')
 # Simula instaladores/rede; nunca instala programas nem abre janelas.
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts\bootstrap.ps1') -LibraryOnly
 $env:CLIPPRO_DATA_DIR = $DataDir
@@ -46,6 +46,12 @@ function Invoke-OllamaPull($Nome, $Inicio, $Fim) {
 function Install-Ollama($Cache) { $script:Calls.Add('install-ollama') }
 function Wait-Ollama($DataDir) { return @{ models = @(@{name='llama3.1:latest'}) } }
 function Get-Process { param($Name, $ErrorAction) }
+if ($Scenario -ne 'node') {
+    function Install-Node($Cache, $DataDir, $Inicio, $Fim) {
+        $script:Calls.Add('node')
+        if ($Scenario -eq 'node-falha') { throw 'Sem conexao com nodejs.org.' }
+    }
+}
 if ($Scenario -ne 'cuda') { function Install-Cuda($Cache, $DataDir, $Inicio, $Fim) { $script:Calls.Add('cuda') } }
 
 function Test-ConfigIa($Esperado) {
@@ -80,6 +86,41 @@ if ($Scenario -eq 'cuda') {
     $script:CublasSha256 = '0' * 64
     try { Install-Cuda $cache $DataDir 22 34; throw 'Hash invalido foi aceito.' }
     catch { if ($_.Exception.Message -notlike '*SHA256*') { throw } }
+    Write-Host "FLOW_OK:$Scenario"
+    exit 0
+}
+
+if ($Scenario -eq 'node') {
+    # Extracao real a partir de um pacote falso; so o download e simulado.
+    $fonte = Join-Path $DataDir "fonte\node-$script:NodeVersao-win-x64"
+    New-Item -ItemType Directory -Path (Join-Path $fonte 'node_modules') -Force | Out-Null
+    foreach ($arquivo in @('node.exe', 'LICENSE', 'npm.cmd', 'node_modules\node.exe')) { Set-Content -LiteralPath (Join-Path $fonte $arquivo) -Value $arquivo }
+    $pacote = Join-Path $DataDir 'pacote.zip'
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $DataDir 'fonte'), $pacote)
+    $script:Baixados = 0
+    function Get-DownloadProgresso($Url, $Destination, $Inicio, $Fim, $Rotulo) { $script:Baixados++; Copy-Item -LiteralPath $pacote -Destination $Destination }
+    $script:NodeSha256 = (Get-FileHash -LiteralPath $pacote -Algorithm SHA256).Hash
+    $cache = Join-Path $DataDir 'cache'; New-Item -ItemType Directory -Path $cache -Force | Out-Null
+    Install-Node $cache $DataDir 10 13
+    $node = Join-Path $DataDir 'tools\node'
+    $extraidos = @(Get-ChildItem -LiteralPath $node | ForEach-Object Name | Sort-Object)
+    if (($extraidos -join ',') -ne 'LICENSE,node.exe') { throw "Extraidos: $($extraidos -join ',')" }
+    if ((Get-Content -LiteralPath (Join-Path $node 'node.exe')) -ne 'node.exe') { throw 'Extraiu o node.exe errado.' }
+    if (Test-Path -LiteralPath (Join-Path $cache 'node.zip')) { throw 'Pacote baixado nao foi removido.' }
+    # Na versao certa, nao baixa de novo; em outra versao, troca.
+    function Get-NodeInstalado($Exe) { return $script:NodeVersao }
+    Install-Node $cache $DataDir 10 13
+    if ($script:Baixados -ne 1) { throw 'Baixou de novo a mesma versao.' }
+    function Get-NodeInstalado($Exe) { return 'v22.0.0' }
+    Install-Node $cache $DataDir 10 13
+    if ($script:Baixados -ne 2) { throw 'Nao trocou a versao antiga.' }
+    # Pacote adulterado: nada e extraido.
+    Remove-Item -LiteralPath $node -Recurse -Force
+    $script:NodeSha256 = '0' * 64
+    try { Install-Node $cache $DataDir 10 13; throw 'Hash invalido foi aceito.' }
+    catch { if ($_.Exception.Message -notlike '*SHA256*') { throw } }
+    if (Test-Path -LiteralPath (Join-Path $node 'node.exe')) { throw 'Extraiu um pacote adulterado.' }
     Write-Host "FLOW_OK:$Scenario"
     exit 0
 }
@@ -121,7 +162,8 @@ try {
         if ($result -ne 3010 -or $script:Calls.Contains('process:')) { throw 'Reinicio tratado incorretamente.' }
     } else {
         if ($result -ne 0) { throw "Retorno invalido: $result" }
-        $expected = @('unblock','ffmpeg','process:--self-test','process:--prepare-models')
+        # O Node que nao baixou (node-falha) nao interrompe: as etapas seguintes acontecem do mesmo jeito.
+        $expected = @('unblock','ffmpeg','node','process:--self-test','process:--prepare-models')
         if ($Scenario -ne 'installer') { $expected += 'process:' }
         elseif ($script:Calls.Contains('process:')) { throw 'Preparacao do instalador abriu app antes da conclusao.' }
         foreach ($step in $expected) {

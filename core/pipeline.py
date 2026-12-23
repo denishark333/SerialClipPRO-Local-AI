@@ -18,7 +18,7 @@ from core.config import (
     carregar_config_estudio, formatar_tempo
 )
 from core.branding import snapshot as snapshot_marca, filtro_marca, config_legenda
-from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live, eh_bloqueio_youtube
+from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live, eh_bloqueio_youtube, com_node
 from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR
 from core.transcription import salvar_json
 from core.subtitles import filtro_legenda, escrever_legenda, linha_titulo
@@ -98,6 +98,34 @@ def obter_stream_youtube(url_limpa):
     return video_streaming_url
 
 
+#: O YouTube às vezes recusa (403) um link que acabou de dar; com um link novo, o download costuma abrir.
+TENTATIVAS_AUDIO_YOUTUBE = 5
+
+
+def _baixar_audio_youtube(url, opcoes, pasta_temp, execucao=None):
+    """Baixa o áudio; a cada recusa do YouTube (403), pede um link novo e tenta de novo."""
+    for tentativa in range(1, TENTATIVAS_AUDIO_YOUTUBE + 1):
+        try:
+            # Cada chamada consulta o vídeo outra vez: o link é sempre novo.
+            with yt_dlp.YoutubeDL(com_node(opcoes, url)) as ydl:
+                ydl.download([url])
+            return
+        except yt_dlp.utils.DownloadError as erro:
+            if 'HTTP Error 403' not in str(erro) or tentativa == TENTATIVAS_AUDIO_YOUTUBE:
+                raise
+        registro.aviso('fonte', f"O YouTube recusou o áudio (403); pedindo um link novo ({tentativa + 1}/{TENTATIVAS_AUDIO_YOUTUBE}).")
+        atualizar_estado(tr('status.youtube_de_novo', n=tentativa + 1, total=TENTATIVAS_AUDIO_YOUTUBE), 1, 10)
+        # O pedaço que ficou é do link recusado: o próximo pode vir em outro formato.
+        for nome in os.listdir(pasta_temp):
+            if nome.startswith('origem.'):
+                os.remove(os.path.join(pasta_temp, nome))
+        if execucao:
+            execucao.cancelamento.wait(1)
+            execucao.verificar()
+        else:
+            time.sleep(1)
+
+
 def preparar_origem_youtube(entrada: str, pasta_temp: str, execucao=None):
     """Baixa apenas o áudio rapidamente para análise e obtém a URL de streaming do vídeo para cortes sob demanda."""
     url_limpa = limpar_url_youtube(entrada)
@@ -138,8 +166,7 @@ def preparar_origem_youtube(entrada: str, pasta_temp: str, execucao=None):
         # Antes do download: recusa lives, que nunca terminariam de baixar.
         video_streaming_url = obter_stream_youtube(url_limpa)
         atualizar_estado(tr('status.baixando_audio_youtube', pct=0), 1, 10)
-        with yt_dlp.YoutubeDL(ydl_opts_audio) as ydl:
-            ydl.download([url_limpa])
+        _baixar_audio_youtube(url_limpa, ydl_opts_audio, pasta_temp, execucao)
 
         if execucao:
             execucao.verificar()

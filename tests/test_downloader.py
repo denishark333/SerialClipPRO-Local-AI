@@ -4,8 +4,34 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, _url_video
-from core import interface
+from core import downloader, interface
 from core.pipeline import preparar_origem_youtube
+
+
+class NodeDoYoutubeTests(unittest.TestCase):
+    """O programa que roda o JavaScript do player: a cópia do app primeiro, o do PC se ela faltar, e só no YouTube."""
+
+    def test_copia_do_app_tem_prioridade(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            node = Path(pasta) / 'node.exe'
+            node.write_bytes(b'')
+            with patch.object(downloader, 'NODE_DO_APP', node):
+                self.assertEqual(downloader.com_node({'quiet': True}, 'https://youtu.be/abc'),
+                                 {'quiet': True, 'js_runtimes': {'node': {'path': str(node)}}})
+
+    def test_sem_a_copia_vale_o_que_houver_no_pc(self):
+        with patch.object(downloader, 'NODE_DO_APP', Path('nao-existe/node.exe')):
+            self.assertEqual(downloader.com_node({}, 'https://youtu.be/abc')['js_runtimes'], {'deno': {}, 'node': {}})
+
+    def test_twitch_e_kick_nao_passam_por_ele(self):
+        for url in ('https://www.twitch.tv/videos/123', 'https://kick.com/canal/videos/123'):
+            opcoes = {'quiet': True}
+            self.assertIs(downloader.com_node(opcoes, url), opcoes)
+
+    def test_o_yt_dlp_aceita_as_opcoes_e_a_abertura_as_usa(self):
+        with patch.object(downloader.yt_dlp.YoutubeDL, 'extract_info', autospec=True, side_effect=lambda ydl, *a, **k: ydl.params):
+            params = downloader.extrair_info({'quiet': True}, 'https://youtu.be/abc')
+        self.assertIn('node', params['js_runtimes'])
 
 
 class DownloaderTests(unittest.TestCase):
@@ -96,6 +122,7 @@ class DownloaderTests(unittest.TestCase):
                 self.assertNotIn('postprocessors', opcoes)
                 self.assertEqual(ydl.call_args_list[0].args[0], {
                     'quiet': True, 'no_warnings': True, 'skip_download': True,
+                    'js_runtimes': downloader.com_node({}, 'https://youtu.be/abc')['js_runtimes'],
                 })
                 audio.__enter__.return_value.download.assert_called_once_with(['https://www.youtube.com/watch?v=123'])
 

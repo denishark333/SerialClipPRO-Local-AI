@@ -89,6 +89,14 @@ class AutotesteTests(unittest.TestCase):
         with patch.dict('sys.modules', {'curl_cffi': None, 'yt_dlp.networking._curlcffi': None}):
             self.assertFalse(desktop.kick_disponivel())
 
+    def test_self_test_confere_o_par_do_youtube(self):
+        """O yt-dlp só aceita a versão do yt-dlp-ejs que ele traz anotada: os dois sobem juntos no lock."""
+        import desktop
+        import yt_dlp_ejs
+        self.assertTrue(desktop.complemento_youtube())
+        with patch.object(yt_dlp_ejs, 'version', '0.1.0'):
+            self.assertFalse(desktop.complemento_youtube())
+
 
 if __name__ == '__main__':
     unittest.main()

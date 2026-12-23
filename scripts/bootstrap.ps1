@@ -18,6 +18,11 @@ $script:IdiomaUi = 'pt'
 $script:CublasUrl = 'https://files.pythonhosted.org/packages/20/e2/fc9a0e985249d873150276d5afb02e39a66817fedbf1a385724393e505ed/nvidia_cublas_cu12-12.9.2.10-py3-none-win_amd64.whl'
 $script:CublasSha256 = '623F43027D40D44CEADF0043F002BD25CF353E8F13CE90B9A87057019F560661'
 $script:CublasArquivos = @('cublas64_12.dll', 'cublasLt64_12.dll')
+# Node.js: o yt-dlp o usa por cerca de 1 segundo para abrir cada video do YouTube. Copia so do app
+# (tools\node), fora do PATH, com versao e hash fixos (SHASUMS256.txt de nodejs.org).
+$script:NodeVersao = 'v24.24.0'
+$script:NodeUrl = "https://nodejs.org/dist/$script:NodeVersao/node-$script:NodeVersao-win-x64.zip"
+$script:NodeSha256 = '97CDE0E6F2BFC44422CDB37EA507CA06F257B8BD70852EE532D44684E46561FC'
 
 function Write-Progresso($Percent, $Message) {
     # Linha lida pelo instalador para mover a barra; no console, so a mensagem aparece em destaque.
@@ -286,6 +291,32 @@ function Install-Cuda($Cache, $DataDir, $Inicio, $Fim) {
     } finally { $zip.Dispose() }
     Remove-Item -LiteralPath $wheel -Force
 }
+function Get-NodeInstalado($Exe) {
+    if (-not (Test-Path -LiteralPath $Exe)) { return '' }
+    try { return [string](& $Exe --version) } catch { return '' }
+}
+function Install-Node($Cache, $DataDir, $Inicio, $Fim) {
+    $destino = Join-Path $DataDir 'tools\node'
+    if ((Get-NodeInstalado (Join-Path $destino 'node.exe')) -eq $script:NodeVersao) { return }
+    $zip = Join-Path $Cache 'node.zip'
+    Get-DownloadProgresso $script:NodeUrl $zip $Inicio $Fim (Tx 'Baixando Node.js' 'Downloading Node.js')
+    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $script:NodeSha256) {
+        Remove-Item -LiteralPath $zip -Force
+        throw 'Download do Node.js falhou na verificacao SHA256.'
+    }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    New-Item -ItemType Directory -Path $destino -Force | Out-Null
+    $pacote = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        # So o programa e a licenca: o npm e os outros arquivos do pacote nao sao usados.
+        foreach ($arquivo in @('LICENSE', 'node.exe')) {
+            $entrada = $pacote.Entries | Where-Object { $_.FullName.Replace([char]92, [char]47) -eq "node-$script:NodeVersao-win-x64/$arquivo" } | Select-Object -First 1
+            if (-not $entrada) { throw "Pacote Node.js nao contem $arquivo." }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entrada, (Join-Path $destino $arquivo), $true)
+        }
+    } finally { $pacote.Dispose() }
+    Remove-Item -LiteralPath $zip -Force
+}
 function Install-ClipPro {
     param([string]$Modelos = '', [switch]$Gpu)
     if (-not [Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { throw 'Este pacote requer Windows x64.' }
@@ -323,6 +354,10 @@ function Install-ClipPro {
         foreach ($command in @('ffmpeg', 'ffprobe')) {
             Test-MediaRuntime $command
         }
+        # Sem o Node.js o app funciona: o YouTube so recusa mais downloads, e o app tenta de novo. Uma falha aqui nao interrompe.
+        Write-Progresso 10 (Tx 'Preparando Node.js...' 'Preparing Node.js...')
+        try { Install-Node $cache $data 10 13 }
+        catch { Write-Host ((Tx 'Node.js nao foi preparado; o app segue sem ele.' 'Node.js was not set up; the app works without it.') + ' ' + $_.Exception.Message) -ForegroundColor Yellow }
         Write-Progresso 13 (Tx 'Verificando WebView2...' 'Checking WebView2...')
         if (-not (Test-WebView)) {
             $installer = Join-Path $cache 'WebView2Setup.exe'

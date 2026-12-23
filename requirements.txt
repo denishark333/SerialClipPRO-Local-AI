@@ -1,6 +1,8 @@
 fastapi
 uvicorn
-yt_dlp
+# O YouTube pede o yt-dlp-ejs (com o Node; core/downloader.py). Os dois mudam juntos: cada yt-dlp aceita uma versão dele.
+yt_dlp>=2026.12.12
+yt-dlp-ejs>=0.9
 # yt-dlp só acessa a Kick se passando por navegador; 0.18+ ainda não é aceito por ele.
 curl_cffi>=0.10,<0.18
 faster-whisper

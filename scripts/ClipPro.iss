@@ -56,6 +56,8 @@ brazilianportuguese.CompApp=Serial ClipPRO — o aplicativo
 english.CompApp=Serial ClipPRO — the app
 brazilianportuguese.CompFfmpeg=FFmpeg — corta e renderiza os vídeos
 english.CompFfmpeg=FFmpeg — cuts and renders the videos
+brazilianportuguese.CompNode=Node.js — ajuda a abrir os vídeos do YouTube
+english.CompNode=Node.js — helps open YouTube videos
 brazilianportuguese.CompOllama=Ollama — executa os modelos de IA no seu computador
 english.CompOllama=Ollama — runs the AI models on your computer
 brazilianportuguese.CompWhisper=Whisper Small — transcreve as falas das lives
@@ -104,6 +106,7 @@ Name: "personalizada"; Description: "{cm:TipoPersonalizada}"; Flags: iscustom
 Name: "base"; Description: "{cm:CompBase}"; Types: personalizada; Flags: fixed
 Name: "base\app"; Description: "{cm:CompApp}"; Types: personalizada; Flags: fixed
 Name: "base\ffmpeg"; Description: "{cm:CompFfmpeg}"; Types: personalizada; Flags: fixed; ExtraDiskSpaceRequired: 200000000
+Name: "base\node"; Description: "{cm:CompNode}"; Types: personalizada; Flags: fixed; ExtraDiskSpaceRequired: 95000000
 Name: "base\ollama"; Description: "{cm:CompOllama}"; Types: personalizada; Flags: fixed; ExtraDiskSpaceRequired: 1500000000
 Name: "base\whisper"; Description: "{cm:CompWhisper}"; Types: personalizada; Flags: fixed; ExtraDiskSpaceRequired: 500000000
 Name: "base\webview"; Description: "{cm:CompWebview}"; Types: personalizada; Flags: fixed
@@ -333,6 +336,7 @@ begin
     Nome := WizardForm.ComponentsList.ItemCaption[I];
     Tamanho := '';
     if Pos('FFmpeg', Nome) = 1 then Tamanho := '191 MB'
+    else if Pos('Node.js', Nome) = 1 then Tamanho := '87 MB'
     else if Pos('Ollama', Nome) = 1 then Tamanho := '1,4 GB'
     else if Pos('Whisper', Nome) = 1 then Tamanho := '477 MB'
     else if Pos('Gemma 4', Nome) = 1 then Tamanho := '8 GB'
