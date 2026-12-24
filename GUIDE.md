@@ -182,7 +182,7 @@ The installer does not have a paid code-signing certificate yet, so Windows does
 Apps packaged with PyInstaller (Python) are often flagged by heuristic detection, a false positive. If you downloaded from the official sources above, restore the file from quarantine and add an exception for the Serial ClipPRO folder. You can also report the false positive to your antivirus vendor.
 
 **The top of the app shows "Local AI Engine Unavailable", or Ollama shows "Closed".**
-Ollama is not running. Open **Ollama** from the Start menu and wait a few seconds. If Ollama shows **Model missing** (yellow), the model chosen in **First Steps** is not installed: choose another one there or install it with `ollama pull model-name`.
+Ollama is not running. The app opens Ollama when it starts, which takes a few seconds; if the message stays, open **Ollama** from the Start menu. If you do not want the app to open or close Ollama, turn the option off in the AI card in **First Steps**. If Ollama shows **Model missing** (yellow), the model chosen in **First Steps** is not installed: choose another one there or install it with `ollama pull model-name`.
 
 **When applying a review, the app says the video is open in another program.**
 While a player or editor is using the file, Windows does not allow it to be replaced. Close the program and apply again: the window reopens with your changes.

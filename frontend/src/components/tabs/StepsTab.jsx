@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { PainelHardware } from '../pipeline/PainelHardware';
+import { NO_CELULAR } from '../../noCelular';
 import { avisarMudancaDaIA } from '../../useEstadoOllama';
 import { useTrocaPorAba } from '../../useTrocaPorAba';
 import { IaPorChave } from './IaPorChave';
@@ -37,7 +38,37 @@ function PainelIA({ id, aba, children }) {
   );
 }
 
-function ModelCard() {
+/** Abrir e fechar o Ollama junto com o app. Só aparece onde o app faz isso: na janela do Windows. */
+function OllamaJunto({ ligado, onMudou }) {
+  const { t } = useI18n();
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState('');
+  async function mudar() {
+    setOcupado(true); setErro('');
+    try {
+      onMudou(await (await apiFetch('/ia/ollama', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ligado: !ligado }),
+      })).json());
+    } catch (e) { setErro(e.message); }
+    finally { setOcupado(false); }
+  }
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-linha px-3 py-2">
+      <div className="mr-auto min-w-0">
+        <p id="ollama-junto" className="font-semibold text-slate-200">{t('passos.ollamaJunto')}</p>
+        <p id="ollama-junto-dica" className="text-slate-400">{t('passos.ollamaJuntoDica')}</p>
+        <p role="alert" className="text-amber-400 empty:hidden">{erro}</p>
+      </div>
+      <button type="button" role="switch" aria-checked={ligado} aria-labelledby="ollama-junto" aria-describedby="ollama-junto-dica"
+        disabled={ocupado} onClick={mudar}
+        className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-60 ${ligado ? 'border-cyan-400/60 bg-cyan-600' : 'border-linha-forte bg-interruptor'}`}>
+        <span className={`absolute left-0.5 top-0.5 h-[18px] w-[18px] rounded-full bg-white shadow transition-transform ${ligado ? 'translate-x-5' : ''}`} />
+      </button>
+    </div>
+  );
+}
+
+function ModelCard({ estadoOllama }) {
   const { t, idioma } = useI18n();
   // Decimais com vírgula em português e ponto em inglês.
   const num = valor => (idioma === 'pt-BR' ? String(valor).replace('.', ',') : String(valor));
@@ -65,6 +96,16 @@ function ModelCard() {
   }
   // Perfil e descrição dos modelos vêm do backend no idioma da interface: recarrega ao trocar.
   useEffect(() => { const timer = setTimeout(carregar, 0); return () => clearTimeout(timer); }, [idioma]);
+  // O Ollama terminou de abrir com esta página na tela: agora a lista de modelos existe.
+  const abrindo = estadoOllama === 'abrindo';
+  const estavaAbrindo = useRef(abrindo);
+  useEffect(() => {
+    const terminou = estavaAbrindo.current && !abrindo;
+    estavaAbrindo.current = abrindo;
+    if (!terminou) return undefined;
+    const timer = setTimeout(carregar, 0);
+    return () => clearTimeout(timer);
+  }, [abrindo]);
 
   /** Abrir uma aba passa a usar a IA dela. Sem chave ou conta guardada, a aba só mostra como começar. */
   function abrirAba(id) {
@@ -149,7 +190,12 @@ function ModelCard() {
         <span aria-hidden="true" className="font-bold text-cyan-300">i</span>
         <span>{t('passos.ollamaSemConta')}</span>
       </p>
-      {info && !info.ollama_online && <p className="text-amber-400">{t('passos.ollamaOffline')}</p>}
+      {info && typeof info.abrir_ollama === 'boolean' && !NO_CELULAR && (
+        <OllamaJunto ligado={info.abrir_ollama} onMudou={dados => { setInfo(dados); avisarMudancaDaIA(); }} />
+      )}
+      {info && !info.ollama_online && (abrindo
+        ? <p role="status" className="text-slate-300">{t('passos.ollamaAbrindo')}</p>
+        : <p className="text-amber-400">{t('passos.ollamaOffline')}</p>)}
       {info && info.ollama_online && !info.modelo_instalado && (
         <p className="text-amber-400">{t('passos.modeloAusente', { modelo: info.modelo })}</p>
       )}
@@ -262,7 +308,7 @@ export function StepsTab({ statusInfo = {}, estadoOllama = null }) {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="@container flex min-w-0 flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 @min-[1040px]:grid-cols-2">
-            <ModelCard />
+            <ModelCard estadoOllama={estadoOllama} />
             <CartaoTranscricao className={CARTAO} />
           </div>
           {proximo}

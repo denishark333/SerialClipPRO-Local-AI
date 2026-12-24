@@ -20,7 +20,7 @@ export function BarraSuperior({ estadoOllama = null, abrirHardware, abrirMenu })
   const indisponivel = estadoOllama === 'fechado' || estadoOllama === 'modeloAusente';
   const modeloAusente = ['modeloAusente', 'semChave', 'semConta'].includes(estadoOllama);
   const ativo = ['ativo', 'nuvemAtiva', 'chaveAtiva', 'contaAtiva'].includes(estadoOllama);
-  const texto = { ativo: 'motorAtivo', nuvemAtiva: 'motorNuvem', chaveAtiva: 'motorPorChave', semChave: 'motorSemChave',
+  const texto = { ativo: 'motorAtivo', abrindo: 'motorAbrindo', nuvemAtiva: 'motorNuvem', chaveAtiva: 'motorPorChave', semChave: 'motorSemChave',
     contaAtiva: 'motorPorConta', semConta: 'motorSemConta' }[estadoOllama];
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 max-lg:gap-2 border-b border-linha-fraca bg-barra px-4 max-md:px-2">

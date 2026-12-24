@@ -4,7 +4,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, SecretStr
 
-from core import chatgpt, cofre, ia, provedores, registro
+from core import chatgpt, cofre, ia, motor_local, provedores, registro
 from core.config import estado_lock, estado_pipeline
 from core.curation import testar_servico
 from core.erros import ErroEsperado
@@ -39,6 +39,10 @@ class EscolhaProvedor(BaseModel):
     provedor: str
 
 
+class AbrirOllama(BaseModel):
+    ligado: bool
+
+
 class EscolhaModelo(BaseModel):
     modelo: str
 
@@ -66,6 +70,8 @@ def obter():
             'instalados': sorted((ia.descrever(m, memoria) for m in instalados),
                                  key=lambda m: (ORDEM_PERFIL.get(m['perfil_id'], len(ORDEM_PERFIL)), m['nome'])),
             'modelo_instalado': correspondente is not None,
+            # None: este app não abre o Ollama (fora do Windows, sem ele instalado), e a opção não aparece.
+            'abrir_ollama': config.abrir_ollama if motor_local.disponivel() else None,
             'provedor': config.provedor, 'servicos': ia.descrever_servicos(), 'servico_chave': config.servico_chave,
             'chatgpt': {**ia.descrever_chatgpt(), 'entrando': situacao_do_login()['situacao'] == 'esperando'}}
 
@@ -85,7 +91,8 @@ def estado():
     try:
         instalados = ia.modelos_instalados(timeout=2)
     except (httpx.HTTPError, ValueError):
-        return {'ollama_online': False, 'modelo_instalado': False, 'modelo': atual}
+        return {'ollama_online': False, 'modelo_instalado': False, 'modelo': atual,
+                'ollama_abrindo': motor_local.abrindo()}
     return {'ollama_online': True, 'modelo': atual, 'nuvem': ia.em_nuvem(atual),
             'modelo_instalado': any(ia.mesmo_modelo(m['nome'], atual) for m in instalados)}
 
@@ -119,6 +126,15 @@ def alternar(escolha: EscolhaProvedor):
                      if ia.personalizado(escolha.provedor) else 'provedor.sem_chave')
             raise HTTPException(422, tr(falta, nome=PROVEDORES[escolha.provedor]['nome']))
     ia.salvar(ia.usar_provedor(ia.carregar(), escolha.provedor))
+    motor_local.iniciar()  # só age com a IA local em uso e o Ollama fechado
+    return obter()
+
+
+@router.put('/ollama')
+def abrir_ollama_junto(escolha: AbrirOllama):
+    """Liga ou desliga abrir e fechar o Ollama junto com o app."""
+    ia.salvar(ia.carregar().model_copy(update={'abrir_ollama': escolha.ligado}))
+    motor_local.iniciar()
     return obter()
 
 

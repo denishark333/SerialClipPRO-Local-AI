@@ -49,6 +49,7 @@ Release notes, newest first. Entries describe each release; for current features
 
 **Fixes**
 
+- **Ollama along with the app:** the app now opens Ollama when it starts, with its icon in the Windows tray, and closes it when you exit. Before, the installer left Ollama running in the background, with no icon to close it. If you already had it open, or are using it for something else, it stays open. You can turn this off in **First Steps**.
 - **Zoom on the chosen point:** **Impact zoom** always went to the top left corner. Now it goes to the point you picked, and **Shake** moves to both sides. To fix a finished clip, open it in **Clip Editing** and apply again.
 - **Camera changes:** one frame of the new camera could show up in the previous framing. A change right at the start or end of the clip also gets its own framing now.
 - **Sticker title in white:** the letters came out stuck together.

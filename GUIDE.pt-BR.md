@@ -182,7 +182,7 @@ O instalador ainda não tem um certificado pago de assinatura de código, então
 Apps empacotados com PyInstaller (Python) costumam ser acusados pela detecção heurística, um falso positivo. Se você baixou pelas fontes oficiais acima, restaure o arquivo da quarentena e adicione uma exceção para a pasta do Serial ClipPRO. Você também pode informar o falso positivo ao fabricante do antivírus.
 
 **O topo do app mostra "Local AI Engine Indisponível", ou o Ollama aparece como "Fechado".**
-O Ollama não está aberto. Abra o **Ollama** pelo menu Iniciar e aguarde alguns segundos. Se o Ollama aparecer como **Modelo ausente** (amarelo), o modelo escolhido em **Primeiros Passos** não está instalado: escolha outro lá ou instale com `ollama pull nome-do-modelo`.
+O Ollama não está aberto. O app abre o Ollama junto com ele e leva alguns segundos; se o aviso continuar, abra o **Ollama** pelo menu Iniciar. Para o app não abrir nem fechar o Ollama, desligue a opção no card de IA dos **Primeiros Passos**. Se o Ollama aparecer como **Modelo ausente** (amarelo), o modelo escolhido em **Primeiros Passos** não está instalado: escolha outro lá ou instale com `ollama pull nome-do-modelo`.
 
 **Ao aplicar a revisão, o app diz que o vídeo está aberto em outro programa.**
 Enquanto um player ou editor usa o arquivo, o Windows não deixa trocá-lo. Feche o programa e aplique de novo: a janela reabre com as suas alterações.

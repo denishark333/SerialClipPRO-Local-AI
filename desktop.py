@@ -49,7 +49,9 @@ def run():
         server = LocalServer(uvicorn.Config(app, host='127.0.0.1', port=port, log_level='warning', log_config=None))
         thread = threading.Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True)
         thread.start()
+        from core import motor_local
         try:
+            motor_local.vincular()
             deadline = time.monotonic() + 30
             while not server.started:
                 if not thread.is_alive() or time.monotonic() > deadline:
@@ -80,6 +82,8 @@ def run():
         finally:
             server.should_exit = True
             thread.join()
+            # Aqui passam todas as saídas: o X, o atualizador e uma falha ao abrir.
+            motor_local.fechar()
             instancia.close()
 
 

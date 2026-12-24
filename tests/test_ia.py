@@ -91,7 +91,7 @@ class ConfigIATests(unittest.TestCase):
                 self.assertFalse(self.client.get('/api/ia/estado').json()['modelo_instalado'])
             with patch.object(ia, 'modelos_instalados', side_effect=httpx.ConnectError('offline')):
                 self.assertEqual(self.client.get('/api/ia/estado').json(),
-                                 {'ollama_online': False, 'modelo_instalado': False, 'modelo': 'llama3.1'})
+                                 {'ollama_online': False, 'modelo_instalado': False, 'modelo': 'llama3.1', 'ollama_abrindo': False})
 
     def test_curadoria_usa_o_modelo_configurado_e_o_inclui_no_cache(self):
         ia.salvar(ia.ConfigIA(modelo='qwen:14b'))

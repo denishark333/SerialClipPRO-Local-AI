@@ -39,6 +39,8 @@ class ConfigIA(ModeloLocal):
     servico_chave: str = ""
     #: Endereço do serviço "personalizado" (opção avançada), gravado só depois de passar no teste.
     endereco: str = Field(default="", max_length=300)
+    #: Abre o Ollama junto com o app e fecha junto (core/motor_local).
+    abrir_ollama: bool = True
 
     @field_validator("provedor")
     @classmethod

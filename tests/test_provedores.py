@@ -419,7 +419,7 @@ class EscolhaTests(unittest.TestCase):
 
     def test_a_chave_nunca_vai_para_o_arquivo_de_configuracao(self):
         ia.salvar(ia.ConfigIA(provedor='gemini'))
-        self.assertEqual(set(json.loads(self.arquivo.read_text(encoding='utf-8'))), {'modelo', 'provedor', 'modelos', 'servico_chave', 'endereco'})
+        self.assertEqual(set(json.loads(self.arquivo.read_text(encoding='utf-8'))), {'modelo', 'provedor', 'modelos', 'servico_chave', 'endereco', 'abrir_ollama'})
 
 
 class NuvemDoOllamaTests(unittest.TestCase):

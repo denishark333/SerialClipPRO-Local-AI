@@ -1,4 +1,4 @@
-param([string]$DataDir, [ValidateSet('success','failed-runtime','restart','installer','models','repair','outdated-ollama','cuda','node','node-falha')][string]$Scenario = 'success')
+param([string]$DataDir, [ValidateSet('success','failed-runtime','restart','installer','models','repair','outdated-ollama','cuda','node','node-falha','ollama')][string]$Scenario = 'success')
 # Simula instaladores/rede; nunca instala programas nem abre janelas.
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts\bootstrap.ps1') -LibraryOnly
 $env:CLIPPRO_DATA_DIR = $DataDir
@@ -44,8 +44,11 @@ function Invoke-OllamaPull($Nome, $Inicio, $Fim) {
     $script:Calls.Add("pull:$Nome")
 }
 function Install-Ollama($Cache) { $script:Calls.Add('install-ollama') }
-function Wait-Ollama($DataDir) { return @{ models = @(@{name='llama3.1:latest'}) } }
-function Get-Process { param($Name, $ErrorAction) }
+if ($Scenario -ne 'ollama') {
+    function Wait-Ollama($DataDir) { return @{ models = @(@{name='llama3.1:latest'}) } }
+    function Stop-Ollama { $script:Calls.Add('fecha-ollama') }
+    function Get-Process { param($Name, $ErrorAction) }
+}
 if ($Scenario -ne 'node') {
     function Install-Node($Cache, $DataDir, $Inicio, $Fim) {
         $script:Calls.Add('node')
@@ -125,6 +128,49 @@ if ($Scenario -eq 'node') {
     exit 0
 }
 
+if ($Scenario -eq 'ollama') {
+    # Abre com o icone na bandeja, fecha so o que abriu e desliga o motor escondido das versoes antigas. Nada aqui e real.
+    New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
+    $pasta = Join-Path $DataDir 'Ollama'; New-Item -ItemType Directory -Path $pasta -Force | Out-Null
+    $motor = Join-Path $pasta 'ollama.exe'; $bandeja = Join-Path $pasta 'ollama app.exe'
+    Set-Content -LiteralPath $motor -Value 'x'; Set-Content -LiteralPath $bandeja -Value 'x'
+    $script:Abertos = @(); $script:Pedidos = [Collections.Generic.List[string]]::new(); $script:FechaPedindo = $true
+    function Get-Command { param($Name, $ErrorAction) return @{ Source = $motor } }
+    function Get-Process { param($Name, $ErrorAction) return $script:Abertos }
+    function Start-Sleep { param($Seconds, $Milliseconds) }
+    function Invoke-RestMethod { param($Uri, $TimeoutSec); if (-not $script:Abertos) { throw 'fechado' }; return @{ models = @() } }
+    function Start-Process { param($FilePath, $ArgumentList, $WindowStyle, $RedirectStandardOutput, $RedirectStandardError)
+        $script:Pedidos.Add("abre:$(Split-Path $FilePath -Leaf) $ArgumentList"); $script:Abertos = @([pscustomobject]@{ Id = 11 }) }
+    function taskkill.exe { $script:Pedidos.Add("fecha:$args"); if ($script:FechaPedindo -or "$args" -like '*/F*') { $script:Abertos = @() } }
+    function Stop-Process { param([Parameter(ValueFromPipeline)]$InputObject, [switch]$Force) process { $script:Pedidos.Add('motor-desligado'); $script:Abertos = @() } }
+    function Confere($Esperado) {
+        if (($script:Pedidos -join '|') -ne $Esperado) { throw "Pedidos: $($script:Pedidos -join '|') (esperado $Esperado)" }
+        $script:Pedidos.Clear()
+    }
+    $script:OllamaJaAberto = $false
+    Wait-Ollama $DataDir | Out-Null; Stop-Ollama
+    Confere 'abre:ollama app.exe --hide --fast-startup|fecha:/IM ollama app.exe'
+    Stop-Ollama; Confere ''
+    # O pedido normal nao bastou: encerra o que restou.
+    $script:FechaPedindo = $false; $script:Abertos = @([pscustomobject]@{ Id = 11 })
+    Stop-Ollama; Confere 'fecha:/IM ollama app.exe|fecha:/PID 11 /T /F'
+    # Ja estava aberto antes da preparacao: nao abre outro nem fecha.
+    $script:Abertos = @([pscustomobject]@{ Id = 22 }); $script:OllamaJaAberto = $true
+    Wait-Ollama $DataDir | Out-Null; Stop-Ollama; Confere ''
+    # Motor escondido: so o que prende o log da preparacao antiga.
+    Stop-MotorEscondido $DataDir; Confere ''
+    $log = Join-Path $DataDir 'ollama-setup.log'; Set-Content -LiteralPath $log -Value 'x'
+    Stop-MotorEscondido $DataDir; Confere ''
+    $preso = [IO.File]::Open($log, 'Open', 'Write', 'ReadWrite')
+    try { Stop-MotorEscondido $DataDir } finally { $preso.Dispose() }
+    Confere 'motor-desligado'
+    # Sem o programa da bandeja (Ollama avulso): so o motor.
+    Remove-Item -LiteralPath $bandeja -Force
+    Wait-Ollama $DataDir | Out-Null; Confere 'abre:ollama.exe serve'
+    Write-Host "FLOW_OK:$Scenario"
+    exit 0
+}
+
 if ($Scenario -in @('models', 'repair', 'outdated-ollama')) {
     New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
     if ($Scenario -eq 'repair') { Save-ConfigIa $DataDir 'qwen3.5:9b' }
@@ -163,7 +209,9 @@ try {
     } else {
         if ($result -ne 0) { throw "Retorno invalido: $result" }
         # O Node que nao baixou (node-falha) nao interrompe: as etapas seguintes acontecem do mesmo jeito.
-        $expected = @('unblock','ffmpeg','node','process:--self-test','process:--prepare-models')
+        $expected = @('unblock','ffmpeg','node','process:--self-test','process:--prepare-models','fecha-ollama')
+        # Fechar depois de abrir o app derrubaria o Ollama que o app abriu.
+        if ($Scenario -ne 'installer' -and $script:Calls.LastIndexOf('fecha-ollama') -gt $script:Calls.IndexOf('process:')) { throw 'Fechou o Ollama depois de abrir o app.' }
         if ($Scenario -ne 'installer') { $expected += 'process:' }
         elseif ($script:Calls.Contains('process:')) { throw 'Preparacao do instalador abriu app antes da conclusao.' }
         foreach ($step in $expected) {
@@ -172,6 +220,7 @@ try {
     }
 } catch {
     if ($Scenario -ne 'failed-runtime' -or $_.Exception.Message -notlike 'Teste do aplicativo falhou*') { throw }
+    if (-not $script:Calls.Contains('fecha-ollama')) { throw 'A falha deixou o Ollama aberto.' }
     if ($script:Calls.Contains('process:--prepare-models') -or $script:Calls.Contains('process:')) { throw 'Falha nao interrompeu o fluxo.' }
 }
 Write-Host "FLOW_OK:$Scenario"

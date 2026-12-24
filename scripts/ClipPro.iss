@@ -95,8 +95,8 @@ english.PreparacaoFalhou=Setup did not finish. Check the diagnostics to find the
 brazilianportuguese.FinalPendente=Os arquivos foram instalados, mas a preparação ainda está pendente.%nSe houver reinicialização pendente, reinicie o Windows. Depois use "Preparar ou reparar Serial ClipPRO" no menu Iniciar para concluir.
 english.FinalPendente=The files were installed, but setup is still pending.%nIf a restart is pending, restart Windows. Then use "Prepare or repair Serial ClipPRO" in the Start menu to finish.
 ; Tela final com a preparação concluída: a IA roda no PC, pelo Ollama, sem conta (dúvida real de quem instalou).
-brazilianportuguese.DicaOllama=A IA do Serial ClipPRO roda no seu computador pelo Ollama: não pede conta, login nem chave, e não tem limite de uso. O Ollama continua na bandeja do Windows, perto do relógio, mesmo depois de fechar a janela dele.
-english.DicaOllama=Serial ClipPRO's AI runs on your computer through Ollama: no account, login or key, and no usage limit. Ollama stays in the Windows tray, near the clock, even after you close its window.
+brazilianportuguese.DicaOllama=A IA do Serial ClipPRO roda no seu computador pelo Ollama: não pede conta, login nem chave, e não tem limite de uso. O Ollama abre e fecha junto com o app, com o ícone na bandeja do Windows, perto do relógio.
+english.DicaOllama=Serial ClipPRO's AI runs on your computer through Ollama: no account, login or key, and no usage limit. Ollama opens and closes with the app, with its icon in the Windows tray, near the clock.
 
 [Types]
 Name: "personalizada"; Description: "{cm:TipoPersonalizada}"; Flags: iscustom

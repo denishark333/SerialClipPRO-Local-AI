@@ -49,6 +49,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 
 **Correções**
 
+- **Ollama junto com o app:** o app agora abre o Ollama ao iniciar, com o ícone na bandeja do Windows, e o fecha ao sair. Antes, o instalador deixava o Ollama ligado em segundo plano, sem ícone para fechar. Se você já estava com ele aberto, ou usando para outra coisa, ele continua aberto. Dá para desligar em **Primeiros Passos**.
 - **Zoom no ponto escolhido:** o **Zoom de impacto** ia sempre para o canto de cima, à esquerda. Agora vai para o ponto que você escolheu, e o **Tremor** oscila para os dois lados. Para corrigir um corte já pronto, abra-o na **Edição** e aplique de novo.
 - **Troca de câmera:** um quadro da câmera nova podia aparecer no enquadramento da anterior. Uma troca bem no começo ou no fim do corte também ganha o enquadramento dela.
 - **Título Adesivo na cor branca:** as letras saíam grudadas.

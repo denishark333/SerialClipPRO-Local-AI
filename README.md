@@ -201,7 +201,7 @@ The installer does not have a paid code-signing certificate yet. Click **More in
 Packaged Python apps are often flagged as a false positive. If you downloaded from the official sources, restore it from quarantine and add an exception for the Serial ClipPRO folder.
 
 **"Local AI Engine Unavailable" or Ollama "Closed".**
-Open **Ollama** from the Start menu and wait a few seconds.
+The app opens Ollama when it starts, which takes a few seconds. If the message stays, open **Ollama** from the Start menu.
 
 Other cases (YouTube asking for verification, a full disk, a live stream link) are in the [full guide](GUIDE.md#common-problems). Still stuck? Click **Report a problem** in the sidebar and paste the **Copy diagnostics** text into the Issue.
 

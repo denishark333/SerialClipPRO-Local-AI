@@ -201,7 +201,7 @@ O instalador ainda não tem certificado pago de assinatura de código. Clique em
 Apps em Python empacotados costumam gerar falso positivo. Se baixou pelas fontes oficiais, restaure da quarentena e adicione uma exceção para a pasta do Serial ClipPRO.
 
 **"Local AI Engine Indisponível" ou Ollama "Fechado".**
-Abra o **Ollama** pelo menu Iniciar e aguarde alguns segundos.
+O app abre o Ollama junto com ele e leva alguns segundos. Se o aviso continuar, abra o **Ollama** pelo menu Iniciar.
 
 Outros casos (YouTube pedindo verificação, disco cheio, link de live) estão no [guia completo](GUIDE.pt-BR.md#problemas-comuns). Não resolveu? Clique em **Relatar um problema** na barra lateral e cole o texto do **Copiar diagnóstico** na Issue.
 

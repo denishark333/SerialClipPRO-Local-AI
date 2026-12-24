@@ -218,13 +218,35 @@ function Install-Ollama($Cache) {
     Refresh-Path
     if (-not (Test-Command ollama)) { throw 'Ollama nao foi encontrado apos instalar.' }
 }
+function Start-Ollama($DataDir) {
+    # Com o icone na bandeja e sem janela, como o proprio comando ollama abre. So o motor, escondido, ficaria sem ter como fechar.
+    $comando = (Get-Command ollama).Source
+    $bandeja = Join-Path (Split-Path $comando -Parent) 'ollama app.exe'
+    if (Test-Path -LiteralPath $bandeja) { Start-Process -FilePath $bandeja -ArgumentList '--hide --fast-startup'; return }
+    Start-Process -FilePath $comando -ArgumentList 'serve' -WindowStyle Hidden -RedirectStandardOutput (Join-Path $DataDir 'ollama-setup.log') -RedirectStandardError (Join-Path $DataDir 'ollama-setup-error.log')
+}
+function Get-OllamaAberto { return @(Get-Process 'ollama app', 'ollama' -ErrorAction SilentlyContinue) }
+function Stop-MotorEscondido($DataDir) {
+    # Ate a 3.6.0, a preparacao ligava o motor escondido e nao o desligava. O log preso por ele prova que foi ela, e nao a pessoa.
+    $log = Join-Path $DataDir 'ollama-setup.log'
+    if (-not (Test-Path -LiteralPath $log)) { return }
+    try { [IO.File]::Open($log, 'Open', 'ReadWrite', 'None').Dispose() }
+    catch { Get-Process 'ollama' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
+}
+function Stop-Ollama {
+    # So o que esta preparacao abriu: o app abre o Ollama junto com ele. O que ja estava aberto continua aberto.
+    if ($script:OllamaJaAberto) { return }
+    $abertos = Get-OllamaAberto
+    if (-not $abertos) { return }
+    & taskkill.exe /IM 'ollama app.exe' 2>$null | Out-Null
+    for ($attempt = 0; $attempt -lt 20 -and (Get-OllamaAberto); $attempt++) { Start-Sleep -Milliseconds 250 }
+    Get-OllamaAberto | ForEach-Object { & taskkill.exe /PID $_.Id /T /F 2>$null | Out-Null }
+}
 function Wait-Ollama($DataDir) {
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
         try { return Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 2 }
         catch {
-            if ($attempt -eq 0) {
-                Start-Process -FilePath (Get-Command ollama).Source -ArgumentList 'serve' -WindowStyle Hidden -RedirectStandardOutput (Join-Path $DataDir 'ollama-setup.log') -RedirectStandardError (Join-Path $DataDir 'ollama-setup-error.log')
-            }
+            if ($attempt -eq 0) { Start-Ollama $DataDir }
             Start-Sleep -Seconds 1
         }
     }
@@ -330,6 +352,8 @@ function Install-ClipPro {
     New-Item -ItemType Directory -Path $cache -Force | Out-Null
     Start-Transcript -LiteralPath (Join-Path $data 'instalacao.log') -Append | Out-Null
     $script:RestartRequired = $false
+    Stop-MotorEscondido $data
+    $script:OllamaJaAberto = [bool](Get-OllamaAberto)
     try {
         Write-Progresso 1 (Tx 'Preparando arquivos do aplicativo...' 'Preparing app files...')
         Unblock-Package $package
@@ -403,10 +427,15 @@ function Install-ClipPro {
         Write-Host "Detalhes: $(Join-Path $data 'models-setup.log')"
         $process = Wait-AppSetup $app '--prepare-models' (Tx 'Preparando Whisper' 'Preparing Whisper')
         if ($process.ExitCode -ne 0) { throw "Preparacao do Whisper falhou. Diagnostico: $(Join-Path $data 'models-setup.json'). Execute novamente para retomar." }
+        Stop-Ollama
         Write-Progresso 100 (Tx 'Preparacao concluida. Todos os testes passaram.' 'Setup complete. All tests passed.')
-        if (-not $SkipLaunch) { Start-Process -FilePath $app -WindowStyle Hidden }
+        $aberto = -not $SkipLaunch  # daqui em diante, o Ollama aberto e o do app
+        if ($aberto) { Start-Process -FilePath $app -WindowStyle Hidden }
         return 0
-    } finally { Stop-Transcript | Out-Null }
+    } finally {
+        if (-not $aberto) { Stop-Ollama }
+        Stop-Transcript | Out-Null
+    }
 }
 function Wait-AppSetup($AppPath, $Argument, $Label) {
     $process = Start-Process -FilePath $AppPath -ArgumentList $Argument -WindowStyle Hidden -PassThru

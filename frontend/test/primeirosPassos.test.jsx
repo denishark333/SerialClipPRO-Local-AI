@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { StepsTab } from '../src/components/tabs/StepsTab';
@@ -30,11 +31,12 @@ function backend({ ia = IA, falhar = {} } = {}) {
       const { modelo } = JSON.parse(opcoes.body);
       atual = { ...atual, modelo, modelo_id: modelo };
     }
+    if (caminho === '/ia/ollama') atual = { ...atual, abrir_ollama: JSON.parse(opcoes.body).ligado };
     const corpo = caminho === '/ambiente' ? AMBIENTE : atual;
     return { ok: true, status: 200, statusText: '', json: async () => corpo };
   });
   vi.stubGlobal('fetch', fetch);
-  return { pedidos };
+  return { pedidos, mudar: novo => { atual = { ...atual, ...novo }; } };
 }
 
 // Lista aberta de modelos: uma linha (radio) por modelo; a marcada é a escolha atual.
@@ -153,6 +155,40 @@ describe('Primeiros Passos: modelo de IA', () => {
     await waitFor(() => expect(consultas()).toBe(2));
     fireEvent.click(screen.getByRole('button', { name: t('passos.atualizarModelos') }));
     await waitFor(() => expect(consultas()).toBe(3));
+  });
+
+  it('o app abrindo o Ollama: não reclama, e a lista chega sozinha quando ele responde', async () => {
+    const { mudar } = backend({ ia: { ...IA, ollama_online: false, instalados: [] } });
+    // O botão faz o papel do cabeçalho, que confere o Ollama e passa o estado para a página.
+    function Tela() {
+      const [estado, setEstado] = useState('abrindo');
+      return <><button onClick={() => setEstado('ativo')}>respondeu</button><StepsTab estadoOllama={estado} /></>;
+    }
+    renderizar(<Tela />);
+    expect(await screen.findByText(t('passos.ollamaAbrindo'))).toBeTruthy();
+    expect(screen.queryByText(t('passos.ollamaOffline'))).toBeNull();
+    expect(screen.getByText(t('pipeline.ollamaEstado.abrindo'))).toBeTruthy();
+    mudar(IA);
+    fireEvent.click(screen.getByText('respondeu'));
+    await waitFor(() => expect(marcada()).toBeTruthy());
+    expect(screen.queryByText(t('passos.ollamaAbrindo'))).toBeNull();
+  });
+
+  it('abrir e fechar o Ollama junto com o app: a opção salva na hora', async () => {
+    const { pedidos } = backend({ ia: { ...IA, abrir_ollama: true } });
+    renderizar(<StepsTab />);
+    const opcao = await screen.findByRole('switch', { name: t('passos.ollamaJunto') });
+    expect(opcao.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(opcao);
+    await waitFor(() => expect(opcao.getAttribute('aria-checked')).toBe('false'));
+    expect(pedidos.find(p => p.caminho === '/ia/ollama')).toMatchObject({ metodo: 'PUT', corpo: '{"ligado":false}' });
+  });
+
+  it('onde o app não abre o Ollama, a opção não aparece', async () => {
+    backend({ ia: { ...IA, abrir_ollama: null } });
+    renderizar(<StepsTab />);
+    await waitFor(() => expect(marcada()).toBeTruthy());
+    expect(screen.queryByRole('switch', { name: t('passos.ollamaJunto') })).toBeNull();
   });
 
   it('modelo configurado ausente: avisa e mantém o nome dele na lista', async () => {
