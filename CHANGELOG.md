@@ -4,7 +4,7 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
-## Serial ClipPRO 3.6.1
+## Serial ClipPRO 3.7.0
 
 **Video Queue**
 
@@ -13,6 +13,15 @@ Release notes, newest first. Entries describe each release; for current features
 - **One problem does not stop the night:** if a video fails, the queue moves on to the next. It only stops when the problem affects them all, such as a full disk or the AI not responding, and it tells you why.
 - **Always in sight:** **Monitoring** shows one line per video, with its progress bar. The list is saved: if the app closes or the PC shuts down, just open it and continue.
 - **Gallery by video:** with clips from more than one video, the **Gallery** gets a button for each one. Selecting, exporting and deleting only apply to the video you picked. Clips made before this version are under **No source saved**.
+- **How to Use:** new **Video Queue** section, with the steps and the most common questions.
+
+**From your phone (optional)**
+
+- **The same app on your phone:** on the new **Phone** page, turn on the access and point the camera at the QR Code. Serial ClipPRO opens in the browser, with nothing to install, and the PC keeps doing all the work.
+- **Almost everything with your finger:** paste a link, start and stop the generation, manage the queue, adjust the framing, review subtitles and place effects on the timeline. What changes on the phone shows up on the PC, and the other way around.
+- **Only for those you let in:** the access comes turned off and works inside your network, not over the internet. Each QR Code lasts 2 minutes and works for one phone, and the list shows who is connected, with a **Disconnect** button.
+- **Stays on the PC only:** picking files from the computer, deleting clips, sending to CapCut, AI keys and accounts, **Clear cache** and updates.
+- **How to Use:** new **Phone** section. Tested on an iPhone, with Safari. We have yet to test it on a real Android phone: if something looks off, tell us through **Report a problem**.
 
 **Send to CapCut (experimental)**
 
@@ -27,6 +36,12 @@ Release notes, newest first. Entries describe each release; for current features
 - **Never paying twice:** pauses are not sent, and the same audio never goes again. If your account's hourly limit runs out in the middle, the app shows a countdown and continues on its own.
 - **How to Use:** new **Speech Transcription** section, with the steps and the most common questions.
 
+**More reliable YouTube**
+
+- **Fewer refused downloads:** YouTube sometimes refused the audio right at the start, and the generation stopped with an error. The app now uses the path yt-dlp recommends and, if YouTube still refuses, asks for a new link and tries again by itself.
+- **Nothing to install separately:** setup and updates download a copy of Node.js (38 MB) just for the app. It runs for about a second per YouTube video and does not touch anything on your PC.
+- **The start takes a few seconds longer** on YouTube videos: it is a wait the site itself asks for.
+
 **Previews that match the video**
 
 - **Real title and subtitle size:** in **Channel Branding**, **Clip Review** and **Temporary title**, the preview showed the letters 23% to 76% larger than in the clip, depending on the font. Now it shows the real size. Your videos do not change, but you may want to increase the letter size in **Channel Branding**.
@@ -38,7 +53,8 @@ Release notes, newest first. Entries describe each release; for current features
 - **Camera changes:** one frame of the new camera could show up in the previous framing. A change right at the start or end of the clip also gets its own framing now.
 - **Sticker title in white:** the letters came out stuck together.
 - **Temporary title:** it showed on top of the clip title. Now the clip title leaves while the temporary one is on screen, and then comes back. To fix a finished clip, apply the edits again.
-- **Clip Editing:** the window stays open after **Apply Edits**.
+- **Effect right after a Replay:** a flash placed where the **Replay** ends stretched and left the screen white for the whole repeat, and the caption could stay stuck on it. Now the effect starts after the repeat, and transitions no longer stretch with **Freeze** either. To fix a finished clip, apply the edits again.
+- **Clip Editing:** the window stays open after **Apply Edits**. And when effects overlap on the timeline, clicking again moves to the one below.
 - **Deleted Kick VOD:** instead of "HTTP Error 404", the app says the video no longer exists.
 - **My segments:** the window tells you the title is written afterwards, in **Clip Review**.
 - **VODs longer than 26 hours:** the app only found clips in the first 26 hours of the stream, and the **Studio Mode** preview showed a single moment. Now the whole stream counts. If you already processed one like this, generate it again: the audio analysis is reused.

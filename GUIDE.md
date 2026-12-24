@@ -45,7 +45,7 @@ Bangers, yellow, 100% and Automatic remain the defaults. Choosing another appear
 2. On the **Components** page, choose:
    - **AI models:** select one or more. **Gemma 4 12B** is recommended (needs ~10 GB of video memory); **Llama 3.1 8B** is the lightest. If none is selected, Llama 3.1 is installed.
    - **NVIDIA acceleration (CUDA):** ~4x faster transcription on NVIDIA cards (528 MB download). Selected by default when an NVIDIA card is present.
-   - The essential components (app, FFmpeg, Ollama, Whisper, WebView2 and curl_cffi) are always installed.
+   - The essential components (app, FFmpeg, Node.js, Ollama, Whisper, WebView2 and curl_cffi) are always installed.
 3. Wait for setup to finish: the bar shows each download and check.
 4. If the **Ollama** welcome window appears, continue with **local use**. Cloud models are not needed.
 5. When it finishes, open Serial ClipPRO from the installer or from the shortcut it created.
@@ -63,6 +63,12 @@ The AI card in **First Steps** has four tabs. Opening a tab that is already set 
 
 Ollama's cloud models show a **cloud** badge. Whenever the AI in use is outside your PC, a notice appears near **Start Generation**. What is sent is described in the [privacy policy](PRIVACY.md).
 
+### Speech Transcription
+
+The **Speech Transcription** card, in **First Steps**, comes set to **On This PC**: Whisper runs on the computer, free and with no limit, and nothing needs to be changed.
+
+For those who prefer it or need it, such as on a PC where transcription takes too long, the **In The Cloud (API Key)** tab uses a larger Whisper, from Groq, with your key. Create the key on their website and paste it into the app, which tests it before saving. The speech audio goes to Groq, without the pauses; the picture does not. The same audio is not sent again and, if your account's hourly limit runs out, the app shows a countdown and continues on its own. To go back, just open **On This PC**.
+
 ### During setup
 
 - An internet connection is required.
@@ -72,7 +78,7 @@ Ollama's cloud models show a **cloud** badge. Whenever the AI in use is outside 
 - If a restart is requested, restart the computer and use that same shortcut to finish.
 - Setting up Whisper may take a few minutes.
 
-Python and Node.js do not need to be installed on the target computer.
+Python and Node.js do not need to be installed on the target computer: setup downloads a Node.js copy used only by the app, without touching one you already have.
 
 ## First test
 
@@ -87,6 +93,30 @@ Start with a short video before processing a long VOD:
 Prefer to go step by step? **View in steps**, at the top of the Pipeline, opens a guided path (Source, Format, Analysis and Moments); **Full panel** goes back to the usual screen. Monitoring shows a time forecast for your machine, based on its latest runs.
 
 Keep the computer on while processing. The app keeps Windows from sleeping during a run; the screen can still turn off.
+
+## Video Queue
+
+To process several videos without staying around, open **Video Queue** in the sidebar.
+
+1. Paste a link in each field or choose files. You start with three fields, and **One more field** opens others, up to 10. The list holds up to 100 videos.
+2. Click a field to choose the mode, the number of clips, the advanced settings and Studio Mode for that video only. **Use in the other fields** copies the choices.
+3. Click **Start queue**.
+
+The videos run one at a time. Meanwhile, you can add others and reorder, adjust or remove the ones still waiting. **Pause after this video** finishes the current one and stops; **Stop now** interrupts it right away, and that video starts over later. The **Channel Branding** saved when you start is used for the whole queue.
+
+A video with a problem goes to **Already processed** with the reason, and the queue moves on. If the internet drops, it gets one more try after about 10 minutes. The queue only stops when the problem affects every video, such as the AI being down, a full disk or YouTube refusing the downloads. The list is saved: if the app closes, open it and click **Start queue**.
+
+## Using it from your phone
+
+The same app opens in your phone's browser, with nothing to install. The PC does the work and needs to stay on, with the app open (it can be minimized). It is optional and comes turned off.
+
+1. In the sidebar, open **Phone** and turn on **Phone access**. If Windows asks about the firewall, click **Allow**.
+2. Keep the phone on the Wi-Fi of the same router as the PC. The PC can use a cable.
+3. Point the camera at the QR Code and tap the link.
+
+What you change on the phone shows up on the PC, and the other way around. Each QR Code lasts 2 minutes and works for one phone; under **Your phones** you see up to 10 devices and can disconnect any of them. It does not work over the internet, and the connection is not encrypted: use it only on networks you trust.
+
+These stay on the PC only: picking files from the computer, deleting clips, sending to CapCut, AI keys and accounts, **Clear cache** and updates. A file already chosen on the PC can be used from the phone. Tested on an iPhone, with Safari; we have yet to test it on a real Android phone.
 
 ## Where are the files?
 
@@ -104,10 +134,11 @@ Paste this path into the File Explorer address bar.
 | `relatorios_curadoria` | Analysis reports. |
 | `cache_revisao` | Source files for reviewing clip subtitles. |
 | `marca` | Channel logo image and its settings. |
+| `fila` | The Video Queue list and the branding used in it. |
 | `logs` | Diagnostic logs. |
 | `fontes` | Fonts used in the subtitles and the title. |
 | `audios_efeitos` | Audio files you chose for the To Be Continued effect. |
-| `tools` | FFmpeg and, if installed, NVIDIA acceleration. |
+| `tools` | FFmpeg, Node.js and, if installed, NVIDIA acceleration. |
 | `atualizacao` | Installer downloaded by the in-app updater; deleted automatically after the update. |
 
 Every clip rated by the AI shows a 0 to 10 score in a circle (red from 0 to 3, yellow from 4 to 7, green from 8 to 10), calculated from the interest, clarity and payoff scores; rest the mouse on the video, or click the score, to open the preview with those scores, what happens and the key line, and **Sort by score** puts the best first (Clip Review follows the same order). Automatic suggestions and older clips have no score.
@@ -159,6 +190,14 @@ While a player or editor is using the file, Windows does not allow it to be repl
 **The AI outside my PC stopped because of a limit, credit or key.**
 The app shows the reason. Blocks already analyzed are kept: once it is sorted out with the service, generate the same video again and the analysis continues from them. If you prefer, go back to **Local AI** in **First Steps**.
 
+**The phone does not open the QR Code page.**
+It is almost always one of these four things:
+
+- **Firewall:** in the Windows Start menu, search for "Allow an app through Windows Firewall" and check the Private and Public boxes for Serial ClipPRO.
+- **Guest network:** it does not let one device see another. Use the router's main network.
+- **Repeater or second router:** it may create another network. Connect the PC and the phone to the same device.
+- **Mobile data:** if the phone insists on using 4G or 5G, turn off mobile data while scanning the code.
+
 **YouTube asks to confirm you are not a bot.**
 YouTube has temporarily blocked your network, usually after many requests in a row or when using a VPN. It is not a problem with the video: try again later or on another network, or download the video and use the **File** tab.
 
@@ -205,6 +244,7 @@ Closing the browser tab does not stop the server. To stop it, press **Ctrl+C in 
 Distribution uses a single `Serial-ClipPRO-X.Y.Z-Setup-x64.exe` (Inno Setup). The components page shows the essential components (fixed) and the options: AI models and NVIDIA acceleration. After copying the files, the wizard runs `bootstrap.ps1` without a console, with `-Modelos` and `-Gpu`; the script emits `@@PROGRESSO|pct|message` lines, which the wizard uses for its progress bar.
 
 - Models are downloaded through the Ollama API; if Ollama is too old for a model, it is updated and the download is retried. The strongest of the chosen models becomes the curation model (`config_ia.json`).
+- yt-dlp needs a JavaScript runtime to open YouTube videos: setup downloads the official Node.js package (pinned version and SHA256) and extracts only `node.exe` and its license into `tools/node`, outside the PATH. It runs for about a second per video. If the download fails, setup continues; from source, a Node.js 22+ or Deno on the PATH is used.
 - NVIDIA acceleration downloads the official `nvidia-cublas-cu12` package from PyPI (pinned SHA256) and extracts only `cublas64_12.dll` and `cublasLt64_12.dll` into `tools/cuda`; CTranslate2 already ships cuDNN.
 - The **Prepare or repair** shortcut runs the same setup; with no choice made, it keeps the model already configured.
 
@@ -218,13 +258,13 @@ The **Check for Updates** button queries the latest GitHub Release (`/api/atuali
 
 Each Release (tag `vX.Y.Z`) must attach the installer **and** its `.sig`; without the signature, the app sends the user to the Release page. `build_installer.ps1` signs with the private key from `CLIPPRO_CHAVE_ATUALIZACAO` or `%USERPROFILE%\.serialclippro\chave-atualizacao.pem`, which never goes into the repository (`scripts/chave_atualizacao.py gerar` creates the key pair; the app also trusts a backup key kept offline, created with `gerar reserva`, so updates keep working if the main key is ever lost; `-SemAssinatura` skips signing for local tests only).
 
-The installer verifies the signatures of the Microsoft/Ollama installers and the SHA256 of FFmpeg and the NVIDIA package. It does not change Defender exclusions or turn Defender off. It writes diagnostics to `instalacao.log`, `self-test.json` and `models-setup.json` in the data folder.
+The installer verifies the signatures of the Microsoft/Ollama installers and the SHA256 of FFmpeg, Node.js and the NVIDIA package. It does not change Defender exclusions or turn Defender off. It writes diagnostics to `instalacao.log`, `self-test.json` and `models-setup.json` in the data folder.
 
 The desktop app blocks closing while the pipeline is running: cancel and wait before closing. A second desktop instance using the same data folder is refused. `CLIPPRO_DATA_DIR` lets you choose a different data directory; in development, data lives in the project root.
 
 ## Local processing and hardware
 
-By default, transcription and AI analysis use **Whisper and Ollama on your computer**. The analysis can use [another AI](#choosing-the-curation-ai); transcription and rendering are always local.
+By default, transcription and AI analysis use **Whisper and Ollama on your computer**. The analysis can use [another AI](#choosing-the-curation-ai); transcription only leaves your PC if you turn on [cloud transcription](#speech-transcription); rendering is always local.
 
 - With **NVIDIA acceleration** installed, Whisper transcribes on the GPU; without it, or without an NVIDIA card, it uses the CPU.
 - The curation AI model runs in Ollama; Gemma 4 12B needs ~10 GB of video memory to run fully on the card.
@@ -304,11 +344,11 @@ In **Clip Editing**, **Edit clip** opens the effects over the range Review left 
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original (with the 15 s margin for new clips), the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before review sources existed show **Base unavailable** and cannot be reviewed.
 
-The sidebar gathers the pages: under **Work**, Pipeline & Clips, Clip Review, Channel Branding, Social • Publish and Copyrights & Channels; under **Help**, First Steps, How to Use and What's New; at the bottom, **Report a problem**, **Support the project**, **Clear cache** and the free disk space. **Collapse** leaves only the icons. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (The interface, Curation, My segments, Channel Branding), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Clip Review, Publish). The **How it Works** button in the Pipeline, My segments, the gallery, Channel Branding, Clip Review, the Social tab and each layout's editor opens its section. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, final clips and exports stay. Cleanup also removes transcript/report JSON files unused for more than 30 days, old activity logs and Social website cache, keeping website logins and errors.log. The pipeline, applying a review and clearing the cache cannot run at the same time.
+The sidebar gathers the pages: under **Work**, Pipeline & Clips, Video Queue, Clip Review, Clip Editing, Channel Branding, Social • Publish, Copyrights & Channels and Phone; under **Help**, First Steps, How to Use and What's New; at the bottom, **Report a problem**, **Support the project**, **Clear cache** and the free disk space. **Collapse** leaves only the icons. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (The interface, Choosing the AI, Speech Transcription, Curation, My segments, Channel Branding, Templates, Video Queue, Phone), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Clip Review, Clip Editing, Send to CapCut, Publish). The **How it Works** button, on the pages and in each layout's editor, opens the section for that feature. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, final clips and exports stay. Cleanup also removes transcript/report JSON files unused for more than 30 days, old activity logs and Social website cache, keeping website logins and errors.log. The pipeline, applying a review and clearing the cache cannot run at the same time.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 
-Whisper **Small** transcribes speech in every mode (in My segments, only the marked segments), on the NVIDIA GPU when available and on the CPU otherwise. The first run may download the model.
+By default, Whisper **Small** transcribes speech in every mode (in My segments, only the marked segments), on the NVIDIA GPU when available and on the CPU otherwise. The first run may download the model.
 
 ## Gallery and desktop
 
@@ -336,7 +376,9 @@ On desktop, "Open site" in the Social tab opens a separate WebView2 window of th
 
 Interface texts live in `frontend/src/i18n/` (`pt.js`, `en.js`); backend messages shown on screen live in `core/textos.py` and follow the interface language.
 
-Main routes: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (local model; the API Key, ChatGPT account and custom address routes are in `api/ia.py`), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
+Main routes: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (local model; the API Key, ChatGPT account and custom address routes are in `api/ia.py`), `/api/transcricao` (who transcribes and the service's key), `/api/fila` (list, order, start, pause and stop), `/api/celular` (turning it on, QR Code and devices), `GET/POST /api/painel` (the controls shared by the PC and the phone), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
+
+The main server only answers on `127.0.0.1`. Phone access is a second server (`core/servidor_celular.py`), on the local network address, on a free port from 8770 to 8779, and it only exists while it is on. It refuses anything not on the list in `api/porta_celular.py`: a new route does not reach the phone until it is added there.
 
 Pipeline parameters: `entrada`, `max_cortes`, `ignorar_inicio_segundos`, `modo_curadoria` (`hibrido`, `contexto`, `picos` or `manual`), `trechos` (in manual mode: start, end and, when joining, each segment's `fonte`), `juntar`, `termos_jogo`, `limite_amostras`, `idioma`, `foco`.
 

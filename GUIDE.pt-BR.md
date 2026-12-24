@@ -45,7 +45,7 @@ Bangers, amarelo, 100% e Automática continuam sendo os padrões. Escolher outra
 2. Na página **Componentes**, escolha:
    - **Modelos de IA:** marque um ou mais. O **Gemma 4 12B** é o recomendado (precisa de ~10 GB de memória de vídeo); o **Llama 3.1 8B** é o mais leve. Se nenhum for marcado, o Llama 3.1 é instalado.
    - **Aceleração NVIDIA (CUDA):** transcrição ~4x mais rápida em placas NVIDIA (download de 528 MB). Vem marcada quando há placa NVIDIA.
-   - Os componentes essenciais (aplicativo, FFmpeg, Ollama, Whisper, WebView2 e curl_cffi) são sempre instalados.
+   - Os componentes essenciais (aplicativo, FFmpeg, Node.js, Ollama, Whisper, WebView2 e curl_cffi) são sempre instalados.
 3. Aguarde a preparação: a barra mostra cada download e verificação.
 4. Se aparecer a janela inicial do **Ollama**, prossiga com o **uso local**. Não é necessário usar modelos cloud.
 5. Ao final, abra o Serial ClipPRO pelo instalador ou pelo atalho criado.
@@ -63,6 +63,12 @@ O card de IA em **Primeiros Passos** tem quatro abas. Abrir uma aba já configur
 
 Os modelos da nuvem do Ollama aparecem com o selo **nuvem**. Sempre que a IA em uso estiver fora do PC, um aviso aparece perto do **Iniciar Geração**. O que é enviado está na [política de privacidade](PRIVACY.md#política-de-privacidade-do-serial-clippro).
 
+### Transcrição das Falas
+
+O card **Transcrição das Falas**, em **Primeiros Passos**, já vem em **Neste PC**: o Whisper roda no computador, grátis e sem limite, e nada precisa ser mudado.
+
+Para quem preferir ou precisar, como num PC em que a transcrição demora demais, a aba **Na Nuvem (API Key)** usa um Whisper maior, da Groq, com a sua chave. Crie a chave no site dela e cole no app, que a testa antes de guardar. O áudio das falas vai para a Groq, sem as pausas; a imagem, não. O mesmo áudio não é enviado de novo e, se o limite por hora da sua conta acabar, o app mostra a contagem e continua sozinho. Para voltar, é só abrir **Neste PC**.
+
 ### Durante a preparação
 
 - É necessária conexão com a internet.
@@ -72,7 +78,7 @@ Os modelos da nuvem do Ollama aparecem com o selo **nuvem**. Sempre que a IA em 
 - Se houver solicitação de reinício, reinicie o computador e use esse mesmo atalho para concluir.
 - A preparação do Whisper pode levar alguns minutos.
 
-Python e Node.js não precisam estar instalados no computador de destino.
+Python e Node.js não precisam estar instalados no computador de destino: a instalação baixa uma cópia do Node.js só para o app, sem mexer na que você já tiver.
 
 ## Primeiro teste
 
@@ -87,6 +93,30 @@ Comece com um vídeo curto antes de processar uma VOD longa:
 Prefere ir passo a passo? **Ver em etapas**, no topo do Pipeline, abre um caminho guiado (Origem, Formato, Análise e Momentos); **Painel completo** volta à tela de sempre. O Monitoramento mostra uma previsão de tempo para a sua máquina, a partir das últimas gerações.
 
 Mantenha o computador ligado durante o processamento. O app impede que o Windows suspenda no meio de uma execução; a tela ainda pode desligar.
+
+## Fila de Vídeos
+
+Para processar vários vídeos sem ficar por perto, abra **Fila de Vídeos** na barra lateral.
+
+1. Cole um link em cada campo ou escolha arquivos. São três campos para começar, e **Mais um campo** abre outros, até 10. A lista guarda até 100 vídeos.
+2. Clique num campo para escolher o modo, a quantidade de cortes, as configurações avançadas e o Modo Estúdio só daquele vídeo. **Usar nos outros campos** copia as escolhas.
+3. Clique em **Iniciar fila**.
+
+Os vídeos rodam um por vez. Enquanto isso, você pode adicionar outros e mudar a ordem, ajustar ou remover os que esperam. **Pausar depois deste vídeo** termina o atual e para; **Parar agora** interrompe na hora, e esse vídeo recomeça do início depois. A **Marca do Canal** salva ao iniciar vale para a fila inteira.
+
+Um vídeo com problema vai para **Já processados** com o motivo, e a fila segue. Se a internet cair, ele ganha mais uma tentativa depois de uns 10 minutos. A fila só para quando o problema vale para todos, como a IA fora do ar, o disco cheio ou o YouTube recusando os downloads. A lista fica salva: se o app fechar, abra e clique em **Iniciar fila**.
+
+## Usar pelo celular
+
+O mesmo app abre no navegador do telefone, sem instalar nada. O PC faz o trabalho e precisa ficar ligado, com o app aberto (pode ser minimizado). É opcional e vem desligado.
+
+1. Na barra lateral, abra **Celular** e ligue o **Acesso pelo celular**. Se o Windows perguntar sobre o firewall, clique em **Permitir**.
+2. Deixe o celular no Wi-Fi do mesmo roteador do PC. O PC pode estar no cabo.
+3. Aponte a câmera para o QR Code e toque no link.
+
+O que você muda no celular aparece no PC, e o contrário também. Cada QR Code vale 2 minutos e um celular; em **Seus celulares** você vê até 10 aparelhos e desconecta qualquer um. Não funciona pela internet, e a conexão não é criptografada: use só em redes de confiança.
+
+Continuam só no PC: escolher arquivos do computador, excluir cortes, enviar para o CapCut, chaves e contas de IA, **Limpar cache** e atualizações. Um arquivo já escolhido no PC pode ser usado pelo celular. Testado no iPhone, com o Safari; no Android, ainda falta testar num aparelho de verdade.
 
 ## Onde ficam os arquivos?
 
@@ -104,10 +134,11 @@ Cole esse caminho na barra de endereços do Explorador de Arquivos.
 | `relatorios_curadoria` | Relatórios da análise. |
 | `cache_revisao` | Bases para revisar legendas dos cortes. |
 | `marca` | Imagem e configuração da marca do canal. |
+| `fila` | A lista da Fila de Vídeos e a marca usada nela. |
 | `logs` | Registros de diagnóstico. |
 | `fontes` | Fontes usadas na legenda e no título. |
 | `audios_efeitos` | Áudios que você escolheu para o efeito To Be Continued. |
-| `tools` | FFmpeg e, se instalada, a aceleração NVIDIA. |
+| `tools` | FFmpeg, Node.js e, se instalada, a aceleração NVIDIA. |
 | `atualizacao` | Instalador baixado pelo atualizador do app; apagado sozinho depois da atualização. |
 
 Cada corte avaliado pela IA mostra uma nota de 0 a 10 num círculo (vermelho de 0 a 3, amarelo de 4 a 7, verde de 8 a 10), calculada a partir das notas de interesse, clareza e desfecho; pare o mouse sobre o vídeo, ou clique na nota, para abrir a prévia com essas notas, o que acontece e a fala marcante, e **Ordenar por nota** põe os melhores primeiro (a Revisão de Cortes segue a mesma ordem). Sugestões automáticas e cortes antigos ficam sem nota.
@@ -159,6 +190,14 @@ Enquanto um player ou editor usa o arquivo, o Windows não deixa trocá-lo. Fech
 **A IA fora do PC parou por limite, saldo ou chave.**
 O app mostra o motivo. Os blocos já analisados ficam guardados: depois de resolver no serviço, gere o mesmo vídeo de novo e a análise continua deles. Se preferir, volte para a **IA local** em **Primeiros Passos**.
 
+**O celular não abre a página do QR Code.**
+Quase sempre é uma destas quatro coisas:
+
+- **Firewall:** no menu Iniciar do Windows, procure "Permitir um aplicativo pelo Firewall do Windows" e marque as caixas Privada e Pública do Serial ClipPRO.
+- **Rede de convidados:** ela não deixa um aparelho ver o outro. Use a rede principal do roteador.
+- **Repetidor ou segundo roteador:** ele pode criar outra rede. Conecte o PC e o celular ao mesmo aparelho.
+- **Dados móveis:** se o celular insistir em usar o 4G ou 5G, desligue os dados na hora de ler o código.
+
 **O YouTube pede para confirmar que você não é um robô.**
 O YouTube bloqueou sua rede por um tempo, geralmente depois de muitos acessos seguidos ou com VPN. Não é um problema do vídeo: tente mais tarde ou em outra rede, ou baixe o vídeo e use a aba **Arquivo**.
 
@@ -205,6 +244,7 @@ Fechar a aba do navegador não encerra o servidor. Para encerrar, pressione **Ct
 A distribuição usa um único `Serial-ClipPRO-X.Y.Z-Setup-x64.exe` (Inno Setup). A página de componentes mostra os essenciais (fixos) e as opções: modelos de IA e aceleração NVIDIA. Depois da cópia dos arquivos, o assistente executa `bootstrap.ps1` sem console, com `-Modelos` e `-Gpu`; o script emite linhas `@@PROGRESSO|pct|mensagem`, que o assistente usa na barra de progresso.
 
 - Modelos são baixados pela API do Ollama; se o Ollama for antigo demais para um modelo, ele é atualizado e o download refeito. O mais forte entre os escolhidos vira o modelo da curadoria (`config_ia.json`).
+- O yt-dlp precisa de um programa que rode JavaScript para abrir os vídeos do YouTube: a instalação baixa o pacote oficial do Node.js (versão e SHA256 fixos) e extrai só o `node.exe` e a licença para `tools/node`, fora do PATH. Ele trabalha por cerca de um segundo por vídeo. Se o download falhar, a instalação continua; pelo código-fonte, vale um Node.js 22+ ou o Deno que estiver no PATH.
 - A aceleração NVIDIA baixa o pacote oficial `nvidia-cublas-cu12` do PyPI (SHA256 fixo) e extrai só `cublas64_12.dll` e `cublasLt64_12.dll` para `tools/cuda`; o CTranslate2 já traz o cuDNN.
 - O atalho **Preparar ou reparar** roda a mesma preparação; sem escolha, mantém o modelo já configurado.
 
@@ -218,13 +258,13 @@ O botão **Verificar Atualizações** consulta a última Release do GitHub (`/ap
 
 Cada Release (tag `vX.Y.Z`) precisa anexar o instalador **e** o `.sig`; sem a assinatura, o app leva o usuário à página da Release. O `build_installer.ps1` assina com a chave privada de `CLIPPRO_CHAVE_ATUALIZACAO` ou `%USERPROFILE%\.serialclippro\chave-atualizacao.pem`, que nunca entra no repositório (`scripts/chave_atualizacao.py gerar` cria o par de chaves; o app também confia numa chave reserva guardada fora do PC, criada com `gerar reserva`, para as atualizações continuarem se a principal se perder; `-SemAssinatura` pula a assinatura, só para testes locais).
 
-O instalador verifica assinaturas dos instaladores Microsoft/Ollama e o SHA256 do FFmpeg e do pacote NVIDIA. Não altera exclusões nem desativa o Defender. Registra diagnóstico em `instalacao.log`, `self-test.json` e `models-setup.json` na pasta de dados.
+O instalador verifica assinaturas dos instaladores Microsoft/Ollama e o SHA256 do FFmpeg, do Node.js e do pacote NVIDIA. Não altera exclusões nem desativa o Defender. Registra diagnóstico em `instalacao.log`, `self-test.json` e `models-setup.json` na pasta de dados.
 
 O desktop bloqueia fechamento enquanto o pipeline estiver ativo: cancele e aguarde antes de fechar. Uma segunda instância desktop usando a mesma pasta de dados é recusada. `CLIPPRO_DATA_DIR` permite escolher outro diretório de dados; no desenvolvimento, os dados ficam na raiz do projeto.
 
 ## Processamento local e hardware
 
-Por padrão, a transcrição e a análise por IA utilizam **Whisper e Ollama no computador**. A análise pode usar [outra IA](#escolher-a-ia-da-curadoria); a transcrição e a renderização são sempre locais.
+Por padrão, a transcrição e a análise por IA utilizam **Whisper e Ollama no computador**. A análise pode usar [outra IA](#escolher-a-ia-da-curadoria); a transcrição só sai do PC se você ligar a [transcrição na nuvem](#transcrição-das-falas); a renderização é sempre local.
 
 - Com a **Aceleração NVIDIA** instalada, o Whisper transcreve na GPU; sem ela, ou sem placa NVIDIA, usa a CPU.
 - O modelo de IA da curadoria roda no Ollama; o Gemma 4 12B precisa de ~10 GB de memória de vídeo para rodar inteiro na placa.
@@ -304,11 +344,11 @@ Na **Edição de Cortes**, **Editar corte** abre os efeitos sobre o intervalo qu
 
 As bases ficam em `cache_revisao/<id único>/`: original horizontal (nos cortes novos, com a margem de 15 s), marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes gerados antes de existir a base de revisão aparecem como **Base indisponível** e não podem ser revisados.
 
-A barra lateral reúne as páginas: em **Trabalho**, Pipeline & Cortes, Revisão de Cortes, Marca do Canal, Social • Publicar e Copyrights & Canais; em **Ajuda**, Primeiros Passos, Como Usar e Novidades; embaixo, **Relatar um problema**, **Apoiar o projeto**, **Limpar cache** e o espaço livre no disco. **Recolher** deixa só os ícones. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (A interface, Curadoria, Meus trechos, Marca do Canal), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Cortes, Publicar). O botão **Como Funciona** no Pipeline, no Meus trechos, na galeria, na Marca do Canal, na Revisão de Cortes, na aba Social e no editor de cada layout abre a seção dele. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, os finais e as exportações. A limpeza também remove JSONs de transcrições/relatórios sem uso há mais de 30 dias, logs de atividade antigos e cache dos sites da aba Social, preservando os logins e o errors.log. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
+A barra lateral reúne as páginas: em **Trabalho**, Pipeline & Cortes, Fila de Vídeos, Revisão de Cortes, Edição de Cortes, Marca do Canal, Social • Publicar, Copyrights & Canais e Celular; em **Ajuda**, Primeiros Passos, Como Usar e Novidades; embaixo, **Relatar um problema**, **Apoiar o projeto**, **Limpar cache** e o espaço livre no disco. **Recolher** deixa só os ícones. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (A interface, Escolher a IA, Transcrição das Falas, Curadoria, Meus trechos, Marca do Canal, Templates, Fila de Vídeos, Celular), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Cortes, Edição de Cortes, Enviar para o CapCut, Publicar). O botão **Como Funciona**, nas páginas e no editor de cada layout, abre a seção daquele recurso. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, os finais e as exportações. A limpeza também remove JSONs de transcrições/relatórios sem uso há mais de 30 dias, logs de atividade antigos e cache dos sites da aba Social, preservando os logins e o errors.log. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
 
 Ao aplicar uma revisão, frases não editadas mantêm o tempo real de cada palavra; nas editadas e nas bases antigas, o tempo é estimado pelo tamanho de cada palavra.
 
-Whisper **Small** transcreve as falas em todos os modos (no Meus trechos, só os trechos marcados), na GPU NVIDIA quando disponível e na CPU nos demais casos. O primeiro uso pode baixar o modelo.
+Por padrão, o Whisper **Small** transcreve as falas em todos os modos (no Meus trechos, só os trechos marcados), na GPU NVIDIA quando disponível e na CPU nos demais casos. O primeiro uso pode baixar o modelo.
 
 ## Galeria e desktop
 
@@ -336,7 +376,9 @@ No desktop, “Abrir site” da aba Social abre uma janela WebView2 separada do 
 
 Os textos da interface ficam em `frontend/src/i18n/` (`pt.js`, `en.js`); as mensagens do backend exibidas na tela ficam em `core/textos.py` e seguem o idioma da interface.
 
-Rotas principais: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (modelo local; as rotas da API Key, da conta do ChatGPT e do endereço próprio ficam em `api/ia.py`), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
+Rotas principais: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (modelo local; as rotas da API Key, da conta do ChatGPT e do endereço próprio ficam em `api/ia.py`), `/api/transcricao` (quem transcreve e a chave do serviço), `/api/fila` (lista, ordem, iniciar, pausar e parar), `/api/celular` (ligar, QR Code e aparelhos), `GET/POST /api/painel` (os controles iguais no PC e no celular), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
+
+O servidor principal responde só em `127.0.0.1`. O acesso pelo celular é um segundo servidor (`core/servidor_celular.py`), no endereço da rede local, numa porta livre de 8770 a 8779, e existe só enquanto está ligado. Ele nega tudo o que não estiver na lista de `api/porta_celular.py`: uma rota nova não chega ao celular até entrar nela.
 
 Parâmetros do pipeline: `entrada`, `max_cortes`, `ignorar_inicio_segundos`, `modo_curadoria` (`hibrido`, `contexto`, `picos` ou `manual`), `trechos` (no modo manual: início, fim e, ao juntar, a `fonte` de cada trecho), `juntar`, `termos_jogo`, `limite_amostras`, `idioma`, `foco`.
 

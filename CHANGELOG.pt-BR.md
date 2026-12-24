@@ -4,7 +4,7 @@
 
 Notas das versões, da mais recente para a mais antiga. As entradas descrevem cada lançamento; para conhecer os recursos atuais e as instruções de uso, veja o [README em português](README.pt-BR.md).
 
-## Serial ClipPRO 3.6.1
+## Serial ClipPRO 3.7.0
 
 **Fila de Vídeos**
 
@@ -13,6 +13,15 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Um problema não para a noite:** se um vídeo falhar, a fila segue para o próximo. Ela só para quando o problema vale para todos, como disco cheio ou IA fora do ar, e diz o motivo.
 - **Sempre à vista:** o **Monitoramento** mostra uma linha por vídeo, com a barra de progresso. A lista fica salva: se o app fechar ou o PC desligar, é só abrir e continuar.
 - **Galeria por vídeo:** com cortes de mais de um vídeo, a **Galeria** ganha um botão para cada um. Selecionar, exportar e excluir valem só para o vídeo escolhido. Cortes feitos antes desta versão ficam em **Sem origem registrada**.
+- **Como Usar:** seção nova **Fila de Vídeos**, com o passo a passo e as dúvidas mais comuns.
+
+**Pelo celular (opcional)**
+
+- **O mesmo app no seu telefone:** na página nova **Celular**, ligue o acesso e aponte a câmera para o QR Code. O Serial ClipPRO abre no navegador, sem instalar nada, e o PC continua fazendo todo o trabalho.
+- **Quase tudo com o dedo:** cole um link, inicie e pare a geração, cuide da fila, ajuste o enquadramento, revise legendas e monte os efeitos na linha do tempo. O que muda no celular aparece no PC, e o contrário também.
+- **Só para quem você deixar:** o acesso vem desligado e funciona dentro da sua rede, não pela internet. Cada QR Code vale 2 minutos e um celular, e a lista mostra quem está conectado, com o botão **Desconectar**.
+- **Continua só no PC:** escolher arquivos do computador, excluir cortes, enviar para o CapCut, chaves e contas de IA, **Limpar cache** e atualizações.
+- **Como Usar:** seção nova **Celular**. Testado no iPhone, com o Safari. No Android, ainda falta testar num aparelho de verdade: se algo ficar estranho, conte em **Relatar um problema**.
 
 **Enviar para o CapCut (experimental)**
 
@@ -27,6 +36,12 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Sem pagar duas vezes:** as pausas não são enviadas, e o mesmo áudio nunca vai de novo. Se o limite por hora da conta acabar no meio, o app mostra a contagem e continua sozinho.
 - **Como Usar:** seção nova **Transcrição das Falas**, com o passo a passo e as dúvidas mais comuns.
 
+**YouTube mais confiável**
+
+- **Menos downloads recusados:** às vezes o YouTube recusava o áudio logo no início, e a geração parava com erro. O app agora usa o caminho recomendado pelo yt-dlp e, se ainda houver recusa, pede um link novo e tenta de novo sozinho.
+- **Nada para instalar à parte:** a instalação e a atualização baixam uma cópia do Node.js (38 MB) só para o app. Ele trabalha por cerca de um segundo por vídeo do YouTube e não mexe em nada do seu PC.
+- **O começo ficou uns segundos mais longo** nos vídeos do YouTube: é uma espera que o próprio site pede.
+
 **Prévias iguais ao vídeo**
 
 - **Tamanho real do título e da legenda:** na **Marca do Canal**, na **Revisão** e no **Título temporário**, a prévia mostrava a letra de 23% a 76% maior do que saía no corte, conforme a fonte. Agora mostra o tamanho de verdade. Os seus vídeos não mudam, mas talvez você queira aumentar a letra na **Marca do Canal**.
@@ -38,7 +53,8 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Troca de câmera:** um quadro da câmera nova podia aparecer no enquadramento da anterior. Uma troca bem no começo ou no fim do corte também ganha o enquadramento dela.
 - **Título Adesivo na cor branca:** as letras saíam grudadas.
 - **Título temporário:** ele aparecia por cima do título do corte. Agora o título do corte sai enquanto o temporário está na tela, e depois volta. Para corrigir um corte pronto, aplique a edição de novo.
-- **Edição de Cortes:** a janela continua aberta depois de **Aplicar Edição**.
+- **Efeito logo depois de um Replay:** um clarão colocado onde o **Replay** termina se esticava e deixava a tela branca durante toda a repetição, e a legenda podia ficar parada nela. Agora o efeito começa depois da repetição, e as transições também não se esticam com o **Congelar**. Para corrigir um corte pronto, aplique a edição de novo.
+- **Edição de Cortes:** a janela continua aberta depois de **Aplicar Edição**. E, com efeitos um em cima do outro na linha do tempo, clicar de novo passa para o de baixo.
 - **VOD apagada na Kick:** em vez de "HTTP Error 404", o app diz que o vídeo não existe mais.
 - **Meus trechos:** a janela avisa que o título é escrito depois, na **Revisão de Cortes**.
 - **VODs com mais de 26 horas:** o app só achava cortes nas primeiras 26 horas da live, e a prévia do **Modo Estúdio** mostrava um momento só. Agora a live inteira conta. Se você já processou uma assim, gere de novo: a análise do áudio é reaproveitada.

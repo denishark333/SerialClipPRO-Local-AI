@@ -23,7 +23,7 @@ Please include:
 
 You will receive an answer as soon as possible. The fix is prepared and released first, and the problem is made public only after users have had the chance to update. If you wish, you will be credited in the release notes.
 
-Areas of special interest include the in-app updater (download, signature check and installation), the installer, and the local API, which should only be reachable from the user's own machine.
+Areas of special interest include the in-app updater (download, signature check and installation), the installer, and the local API, which should only be reachable from the user's own machine. The exception is the optional **Phone** access, off by default: a separate port on the local network that should only answer phones connected by QR Code, and only what they are allowed to do.
 
 ---
 
@@ -52,4 +52,4 @@ Inclua:
 
 Você receberá uma resposta o quanto antes. A correção é preparada e publicada primeiro, e o problema só se torna público depois que os usuários tiveram a chance de atualizar. Se quiser, você recebe o crédito nas notas da versão.
 
-Áreas de interesse especial: o atualizador do app (download, verificação da assinatura e instalação), o instalador e a API local, que só deve ser acessível pela própria máquina do usuário.
+Áreas de interesse especial: o atualizador do app (download, verificação da assinatura e instalação), o instalador e a API local, que só deve ser acessível pela própria máquina do usuário. A exceção é o acesso opcional pelo **Celular**, desligado por padrão: uma porta separada, na rede local, que só deve responder aos aparelhos conectados pelo QR Code, e só ao que eles podem fazer.

@@ -33,7 +33,7 @@ Long streams and no time to edit? Serial ClipPRO analyzes your VODs and prepares
 
 ## Download
 
-Download the `Serial-ClipPRO-3.6.0-Setup-x64.exe` installer from the [latest Release](https://github.com/denishark333/SerialClipPRO-Local-AI/releases/latest) or from [serialclip.pro](https://www.serialclip.pro/). After the first install, new versions can be installed from inside the app.
+Download the `Serial-ClipPRO-3.7.0-Setup-x64.exe` installer from the [latest Release](https://github.com/denishark333/SerialClipPRO-Local-AI/releases/latest) or from [serialclip.pro](https://www.serialclip.pro/). After the first install, new versions can be installed from inside the app.
 
 > Download the **Serial ClipPRO** installer. The "Source code (zip)" and "Source code (tar.gz)" files are the source code, not the ready-to-use app.
 
@@ -45,7 +45,7 @@ Download the `Serial-ClipPRO-3.6.0-Setup-x64.exe` installer from the [latest Rel
 | Card with **6 to 8 GB** | Everything, with the light model (**Llama 3.1 8B**) |
 | Card with less memory, or no card | The AI runs, but much slower. **My segments** (no AI) works normally |
 
-- **Transcription** uses an NVIDIA card (with the installer's NVIDIA acceleration); on other cards, it uses the processor.
+- **Transcription** uses an NVIDIA card (with the installer's NVIDIA acceleration); on other cards, it uses the processor. If it takes too long on your PC, there is an optional [cloud transcription](#which-ai-to-use).
 - **Rendering** uses NVIDIA, AMD or Intel, and the processor if none is available.
 - **Without a graphics card**, for reference: on a Ryzen 9 9900X, a recent processor, each hour of analyzed speech should take about 15 minutes of transcription and 25 to 45 minutes of AI. Older processors take longer. Llama 3.1 used about 8 GB of RAM and Gemma 4 12B about 14 GB.
 - Windows 10 or 11, 64-bit. Internet is needed to install, download the models and access VODs.
@@ -63,12 +63,16 @@ The app comes with **local AI**, and that is all you need to use everything. If 
 | **ChatGPT** | Sign in with your account and use the plan you already have, with no key. |
 | **Advanced** | Your own OpenAI-compatible address, such as 9Router or LM Studio. |
 
-With the options outside your PC, only **text** goes to the service: the transcribed speech and what you wrote in the curation settings. The video, transcription and rendering stay on your computer. Limits and costs are those of each service. Details are in the [privacy policy](PRIVACY.md).
+With the options outside your PC, only **text** goes to the service: the transcribed speech and what you wrote in the curation settings. The video and rendering stay on your computer. Limits and costs are those of each service.
+
+**What about speech transcription?** It is also local by default: Whisper runs on your PC, free and with no limit, and there is nothing to change. For those who prefer it or need it, such as on a PC without an NVIDIA card, **First Steps** lets you use a larger Whisper in the cloud, from Groq, with your own key. Only then does the speech audio leave your computer; the picture does not.
+
+Details are in the [privacy policy](PRIVACY.md).
 
 ## Installation and first run
 
 1. Run the installer and choose the language.
-2. Under **Components**, select the AI model according to the table above. The installer downloads and sets up everything (FFmpeg, Ollama, Whisper): there is nothing else to install.
+2. Under **Components**, select the AI model according to the table above. The installer downloads and sets up everything (FFmpeg, Node.js, Ollama, Whisper): there is nothing else to install.
 3. If the **Ollama** window appears, continue with **local use**.
 4. Open Serial ClipPRO and start with a short video before a long VOD.
 
@@ -85,6 +89,8 @@ Prefer to go step by step? **View in steps**, at the top of the Pipeline, opens 
 - Gallery with the AI score and **Text to post** (suggested title, description and hashtags).
 - Review of each clip (text and framing) and **Editing** with effects.
 - **Send to CapCut** (experimental): creates a new project there with the clip split into tracks, with the title and subtitles as editable text.
+- **Video Queue:** add several videos, each with its own choices, and let the PC process them one at a time.
+- **From your phone** (optional): scan a QR Code and use the same app in your phone's browser, with the PC doing the work.
 - Interface in English or Portuguese, with a light theme, a dark theme or the same as Windows.
 
 The AI helps with the selection. Review the clips and subtitles before posting.
@@ -103,6 +109,26 @@ The AI helps with the selection. Review the clips and subtitles before posting.
 | **My segments** | No AI: you mark each segment (3 s to 3 min). Each segment becomes a clip, or they all become a single one. |
 
 In the AI modes, clips are picked by score across the whole VOD, not by the order in which they appear. No mode is guaranteed to find every interesting moment. Processing time depends on the VOD length, the connection, the hardware and the chosen settings.
+
+## Several videos at once
+
+In the **Video Queue**, add links or files and choose the mode, the number of clips and the framing for each one. They run one at a time, in the order of the list. The app keeps Windows from going to sleep meanwhile, and a problem in one video does not stop the others. The clips go to the Gallery, with a button for each video.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/14_fila_claro_en.webp">
+  <img alt="Video Queue with three videos: one done with its clips ready, one processing and one waiting" src="assets/readme/14_fila_en.webp">
+</picture>
+
+## From your phone
+
+On the **Phone** page, turn on the access and point your phone's camera at the QR Code: the same app opens in the browser, with nothing to install. You can start a generation, follow it, and review and edit the clips with your finger. The PC does all the work and needs to stay on with the app open.
+
+The access comes turned off and works inside your network, not over the internet. Picking files from the computer, deleting clips, sending to CapCut, and the keys and accounts stay on the PC only. Tested on an iPhone, with Safari; we have yet to test it on a real Android phone.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/15_celular_claro_en.webp">
+  <img alt="The same app on five phone screens: menu, Gallery, Monitoring, Video Queue and Clip Editing" src="assets/readme/15_celular_en.webp">
+</picture>
 
 ## Framing
 
@@ -156,6 +182,11 @@ In **Clip Review**, each clip opens in two tabs: **① Text and title** (fix sub
 ![A clip with the title on screen and the Text to post window with the title, description and hashtags suggested by the AI](assets/readme/12_publicar_en.webp)
 
 **Send to CapCut** (experimental, optional) is for people who like to finish there: the app creates a new project in CapCut for Windows, with the video, webcam, watermark, title and subtitles on separate tracks. Before creating it, a window shows what goes and what is left out, and the clip in the gallery stays ready. Tested on CapCut versions 9 and 10; Serial ClipPRO is not affiliated with CapCut.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/16_capcut_claro_en.webp">
+  <img alt="A clip split into layers: video, webcam, branding, title and subtitles, each on its own track" src="assets/readme/16_capcut_en.webp">
+</picture>
 
 The **Social • Publish** tab opens the YouTube, TikTok, Instagram, Kick and Twitch sites inside the app, already in the exported clips folder. Posting is always done by you.
 
@@ -230,7 +261,7 @@ How the pipeline, curation, studio, updater, folders and API work: see the [tech
 
 ## Code signing policy
 
-Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.6.0 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
+Official downloads are published in this repository's Releases and linked from [serialclip.pro](https://www.serialclip.pro/). Version 3.7.0 uses an Ed25519 signature for in-app updates; it does not have a Windows Authenticode signature. SignPath Foundation signing is being prepared and is not yet approved. See the [Code signing policy](.github/CODE_SIGNING.md) and the [application privacy policy](PRIVACY.md).
 
 The manual [Installer validation workflow](.github/workflows/build-installer.yml) produces an unsigned test installer and build evidence from a `main` commit. It does not publish Releases or use the maintainer's private signing key.
 
