@@ -80,7 +80,7 @@ class InstallerTests(unittest.TestCase):
                 # Instalação manual silenciosa: nenhuma entrada [Run] (a de abrir é postinstall/skipifsilent).
                 self.assertNotIn('-- Run entry --', (root / 'install.log').read_text(encoding='utf-8-sig', errors='replace'))
                 # Atualização pelo app: bibliotecas antigas somem, o modelo do app é preservado
-                # (bootstrap sem -Modelos) e o app é reaberto ao final.
+                # (bootstrap sem -Modelos) e o app é reaberto ao final, mesmo se a preparação falhar.
                 (package / '_internal').mkdir()
                 (package / '_internal' / 'nova.dll').write_bytes(b'nova')
                 (installed / '_internal').mkdir(exist_ok=True)
@@ -89,9 +89,11 @@ class InstallerTests(unittest.TestCase):
                 self.assertEqual(argumentos['modelos'], '')
                 self.assertFalse((installed / '_internal' / 'antiga.dll').exists())
                 self.assertTrue((installed / '_internal' / 'nova.dll').is_file())
-                log = (root / 'install.log').read_text(encoding='utf-8-sig', errors='replace')
-                self.assertIn('-- Run entry --', log)
+                self.assertIn('Reabrindo o app.', (root / 'install.log').read_text(encoding='utf-8-sig', errors='replace'))
+                compile_and_install(1, 'falha-na-atualizacao', extras=['/ATUALIZACAO=1'])
+                self.assertIn('Reabrindo o app.', (root / 'install.log').read_text(encoding='utf-8-sig', errors='replace'))
                 compile_and_install(1, 'falha-pendente')
+                self.assertNotIn('Reabrindo o app.', (root / 'install.log').read_text(encoding='utf-8-sig', errors='replace'))
                 compile_and_install(3010, 'reinicio-pendente')
             finally:
                 uninstaller = installed / 'unins000.exe'
@@ -103,7 +105,7 @@ class InstallerTests(unittest.TestCase):
             self.assertFalse((installed / 'Serial ClipPRO.exe').exists())
 
     def test_atualizacao_espera_o_app_fechar(self):
-        """O app abre o instalador e só depois fecha: nada é trocado enquanto o mutex dele existe."""
+        """Nada é trocado enquanto o app está aberto (o mutex dele existe), e ele só reabre depois da preparação."""
         with tempfile.TemporaryDirectory(dir=ROOT / 'build') as folder:
             root = Path(folder) / 'pasta com espaço'
             package, installed, output, data = (root / nome for nome in ('package', 'app', 'output', 'dados'))
@@ -111,7 +113,10 @@ class InstallerTests(unittest.TestCase):
                 pasta.mkdir(parents=True)
             (package / 'Serial ClipPRO.exe').write_bytes(b'fixture-nao-executavel')
             (package / 'version.txt').write_text('nova', encoding='utf-8')
-            (package / 'bootstrap.ps1').write_text('exit 0\n', encoding='utf-8')
+            (package / 'bootstrap.ps1').write_text(
+                'Start-Sleep -Seconds 1\n'
+                'Get-Date -Format "yyyy-MM-dd HH:mm:ss.fff" | Set-Content -LiteralPath (Join-Path $PSScriptRoot "fim.txt") -Encoding ascii\n'
+                'exit 0\n', encoding='utf-8')
             (installed / 'version.txt').write_text('antiga', encoding='utf-8')
             app_id = 'ClipPRO-test-' + uuid.uuid4().hex
             compilado = subprocess.run([str(COMPILER), f'/DPackageDir={package}', f'/DInstallerOutput={output}',
@@ -133,7 +138,10 @@ class InstallerTests(unittest.TestCase):
                 app_aberto = None
                 self.assertEqual(instalador.wait(60), 0, log.read_text(encoding='utf-8-sig', errors='replace'))
                 self.assertEqual((installed / 'version.txt').read_text(encoding='utf-8'), 'nova')
-                self.assertIn('-- Run entry --', log.read_text(encoding='utf-8-sig', errors='replace'))
+                reaberto = [linha for linha in log.read_text(encoding='utf-8-sig', errors='replace').splitlines() if 'Reabrindo o app.' in linha]
+                self.assertEqual(len(reaberto), 1)
+                # O Ollama aberto pelo app seria fechado pelo fim da preparação.
+                self.assertGreater(reaberto[0][:23], (installed / 'fim.txt').read_text(encoding='ascii').strip())
             finally:
                 if app_aberto:
                     kernel32.CloseHandle(ctypes.c_void_p(app_aberto))

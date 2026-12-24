@@ -144,8 +144,6 @@ Type: filesandordirs; Name: "{app}\_internal"
 
 [Run]
 Filename: "{app}\Serial ClipPRO.exe"; Description: "{cm:AbrirApp}"; Flags: nowait postinstall skipifsilent; Check: PreparationSucceeded
-; Atualização pelo app (/SILENT /ATUALIZACAO=1): reabre o app sozinho ao terminar.
-Filename: "{app}\Serial ClipPRO.exe"; Flags: nowait; Check: ReabrirAposAtualizacao
 
 [Code]
 var
@@ -204,10 +202,16 @@ begin
   Sleep(1000);
 end;
 
-{ Mesmo se a preparação falhar, o app reabre e mostra o diagnóstico das dependências. }
-function ReabrirAposAtualizacao: Boolean;
+{ Atualização pelo app: ele reabre só depois da preparação, que abre o Ollama e o fecha no fim. Antes disso, ela
+  fecharia o Ollama do app. Mesmo se a preparação falhar, o app reabre e mostra o diagnóstico das dependências. }
+procedure ReabrirAposAtualizacao;
+var
+  Codigo: Integer;
 begin
-  Result := ModoAtualizacao and not RestartRequired;
+  if not ModoAtualizacao then Exit;
+  Log('Reabrindo o app.');
+  if not Exec(ExpandConstant('{app}\Serial ClipPRO.exe'), '', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Codigo) then
+    Log('O app não reabriu: ' + SysErrorMessage(Codigo));
 end;
 
 function NeedRestart: Boolean;
@@ -309,6 +313,7 @@ var
   Retry: Integer;
   Parametros: String;
 begin
+  if CurStep = ssDone then ReabrirAposAtualizacao;
   if CurStep <> ssPostInstall then Exit;
   Ready := False;
   GravarIdiomaApp;
