@@ -207,22 +207,31 @@ class DownloadTests(Base):
 
 
 class InstalarTests(Base):
-    def test_comando_espera_o_app_e_aceita_apostrofo(self):
-        comando = atualizacao.comando_espera(1234, r"C:\Users\D'Ávila\atualizacao\setup.exe",
-                                             r'C:\Users\D\AppData\Local\Serial ClipPRO\logs\a.log')
-        script = base64.b64decode(comando[-1]).decode('utf-16-le')
-        self.assertTrue(script.startswith('Wait-Process -Id 1234'))
-        self.assertIn(r"'C:\Users\D''Ávila\atualizacao\setup.exe'", script)
-        self.assertIn("'/SILENT','/NORESTART','/ATUALIZACAO=1'", script)
-        # A pasta de dados tem espaço: o caminho do log precisa chegar ao Inno entre aspas.
-        self.assertIn(r"""'/LOG="C:\Users\D\AppData\Local\Serial ClipPRO\logs\a.log"'""", script)
+    def test_comando_abre_o_instalador_direto(self):
+        comando = atualizacao.comando_instalador(r"C:\Users\D'Ávila\atualizacao\setup.exe", r'C:\Dados do app\logs\a.log')
+        self.assertEqual(comando, [r"C:\Users\D'Ávila\atualizacao\setup.exe", '/SILENT', '/NORESTART', '/ATUALIZACAO=1',
+                                   r'/LOG=C:\Dados do app\logs\a.log'])
+
+    def test_instalador_barrado_mantem_o_app_aberto(self):
+        self.pasta.mkdir(parents=True)
+        (self.pasta / atualizacao.nome_instalador('3.1.0')).write_bytes(CONTEUDO)
+        atualizacao._definir(fase='pronto', versao='3.1.0')
+        fechou = threading.Event()
+        with patch.object(atualizacao, 'pode_instalar', return_value=True), \
+                patch.object(atualizacao, '_fechar_app', fechou.set), \
+                patch.object(atualizacao.subprocess, 'Popen', side_effect=OSError('contém um vírus')), \
+                patch('core.execution.operacao_em_andamento', return_value=False):
+            with self.assertRaisesRegex(ValueError, 'contém um vírus'):
+                atualizacao.instalar()
+        self.assertFalse(fechou.wait(1.3))
+        self.assertEqual(atualizacao.estado()['fase'], 'pronto')
 
     def test_rodando_pelo_codigo_nao_instala(self):
         atualizacao._definir(fase='pronto', versao='3.1.0')
         with self.assertRaises(ValueError):
             atualizacao.instalar()
 
-    def test_instalado_agenda_instalador_e_fecha(self):
+    def test_instalado_abre_o_instalador_e_fecha(self):
         self.pasta.mkdir(parents=True)
         (self.pasta / atualizacao.nome_instalador('3.1.0')).write_bytes(CONTEUDO)
         atualizacao._definir(fase='pronto', versao='3.1.0')
@@ -233,7 +242,7 @@ class InstalarTests(Base):
                 patch('core.execution.operacao_em_andamento', return_value=False):
             atualizacao.instalar()
             self.assertTrue(fechou.wait(5))
-        self.assertEqual(popen.call_args.args[0][0], 'powershell.exe')
+        self.assertEqual(popen.call_args.args[0][0], str(self.pasta / atualizacao.nome_instalador('3.1.0')))
         self.assertEqual(atualizacao.estado()['fase'], 'instalando')
 
     def test_nao_instala_com_operacao_em_andamento(self):

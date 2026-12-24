@@ -510,6 +510,8 @@ TEXTOS = {
     'atualizacao.nao_baixada': ('Baixe a atualização antes de instalar.', 'Download the update before installing.'),
     'atualizacao.aguarde': ('Aguarde o processamento, a revisão ou o preview terminar antes de atualizar.',
                             'Wait for processing, review or preview to finish before updating.'),
+    'atualizacao.falha_abrir': ('O instalador não abriu, e o app continua na versão atual: {erro}',
+                                'The installer did not open, and the app stays on the current version: {erro}'),
     'atualizacao.instalando': ('O app vai fechar e o instalador abrirá em seguida. Ao terminar, o Serial ClipPRO reabre sozinho.',
                                'The app will close and the installer will open next. When it finishes, Serial ClipPRO reopens on its own.'),
 }

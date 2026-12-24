@@ -223,25 +223,13 @@ def registrar_fechamento(funcao):
     _fechar_app = funcao
 
 
-def comando_espera(pid, instalador, log):
-    """PowerShell oculto que espera o app encerrar e então abre o instalador.
-
-    Esperar o processo inteiro (e não só a janela) garante que nenhum arquivo do
-    app está em uso quando o instalador começa a substituí-los.
-    """
-    def literal(texto):
-        return "'" + str(texto).replace("'", "''") + "'"
-    script = (f'Wait-Process -Id {int(pid)} -Timeout 120 -ErrorAction SilentlyContinue; '
-              f'Start-Process -FilePath {literal(instalador)} -ArgumentList '
-              # Start-Process não põe aspas nos argumentos; a pasta de dados tem espaço no nome.
-              f"'/SILENT','/NORESTART','/ATUALIZACAO=1',{literal('/LOG=' + chr(34) + str(log) + chr(34))}")
-    codificado = base64.b64encode(script.encode('utf-16-le')).decode('ascii')
-    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
-            '-ExecutionPolicy', 'Bypass', '-EncodedCommand', codificado]
+def comando_instalador(instalador, log):
+    """O próprio instalador espera o app fechar, troca os arquivos e o reabre (``InitializeSetup`` em ClipPro.iss)."""
+    return [str(instalador), '/SILENT', '/NORESTART', '/ATUALIZACAO=1', f'/LOG={log}']
 
 
 def instalar():
-    """Agenda o instalador baixado e fecha o app; o instalador reabre o app ao terminar."""
+    """Abre o instalador baixado e fecha o app; o instalador reabre o app ao terminar."""
     from core.execution import operacao_em_andamento
     if not pode_instalar() or _fechar_app is None:
         raise ValueError(tr('atualizacao.so_instalado'))
@@ -255,8 +243,10 @@ def instalar():
         raise ValueError(tr('atualizacao.aguarde'))
     log = DATA_DIR / 'logs' / 'atualizacao.log'
     log.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.Popen(comando_espera(os.getpid(), instalador, log), close_fds=True,
-                     creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
+    try:
+        subprocess.Popen(comando_instalador(instalador, log), close_fds=True, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+    except OSError as erro:  # o antivírus pode barrar o instalador: o app continua aberto e diz o motivo
+        raise ValueError(tr('atualizacao.falha_abrir', erro=erro)) from erro
     _definir(fase='instalando', versao=info['versao'])
     # A resposta HTTP sai antes de a janela fechar.
     threading.Timer(1.0, _fechar_app).start()

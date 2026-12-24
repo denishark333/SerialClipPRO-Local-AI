@@ -10,6 +10,9 @@
 #ifndef InstallerAppId
   #define InstallerAppId "{{2919A7E7-B72A-46E0-8B52-EBDA4156C27D}"
 #endif
+#ifndef InstallerMutex
+  #define InstallerMutex "SerialClipPRO.Desktop"
+#endif
 #ifndef InstallerGroup
   #define InstallerGroup "Serial ClipPRO"
 #endif
@@ -38,7 +41,7 @@ ShowComponentSizes=no
 DisableProgramGroupPage=yes
 CloseApplications=no
 RestartApplications=no
-AppMutex=SerialClipPRO.Desktop
+AppMutex={#InstallerMutex}
 UninstallDisplayName=Serial ClipPRO
 ; Pergunta o idioma ao abrir (sugere o do Windows); numa atualização, reaproveita o anterior.
 ShowLanguageDialog=yes
@@ -183,6 +186,22 @@ end;
 function ModoAtualizacao: Boolean;
 begin
   Result := ExpandConstant('{param:atualizacao|0}') = '1';
+end;
+
+{ O app abre o instalador e fecha em seguida: espera por ele, até 2 minutos, antes de trocar os arquivos.
+  Se ele continuar aberto, o AppMutex pede para fechar. }
+function InitializeSetup: Boolean;
+var
+  Tentativa: Integer;
+begin
+  Result := True;
+  if not ModoAtualizacao then Exit;
+  for Tentativa := 1 to 480 do begin
+    if not CheckForMutexes('{#InstallerMutex}') then Break;
+    Sleep(250);
+  end;
+  { O Windows leva um instante para soltar os arquivos de um programa que acabou de sair. }
+  Sleep(1000);
 end;
 
 { Mesmo se a preparação falhar, o app reabre e mostra o diagnóstico das dependências. }
