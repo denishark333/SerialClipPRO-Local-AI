@@ -58,6 +58,50 @@ class EfeitosTests(TestCase):
         self.assertEqual(efeitos.remapear_palavras(grupos, partes), [
             [{'start': 3.0, 'end': 3.5, 'word': 'antes'}], [{'start': 6.2, 'end': 6.6, 'word': 'depois'}]])
 
+    def test_efeito_que_comeca_no_fim_do_replay_vem_depois_da_repeticao(self):
+        # Replay de 12 a 14 em 0,5x: a repetição ocupa de 4 a 8 s do corte final.
+        partes = efeitos.pedacos([efeito('replay', 12, 14, fator=0.5)], 10, 20)
+        for inicio in (14, 13.98):
+            self.assertAlmostEqual(efeitos.mapear(inicio, partes), 8)
+        self.assertAlmostEqual(efeitos.mapear(14, partes, 'fim'), 4)  # o que termina na emenda termina antes
+        self.assertAlmostEqual(efeitos.mapear(13.5, partes), 3.5)
+        seta = efeito('seta', 14, 15, x=50, y=50)
+        self.assertEqual([(a, b) for _, a, b in efeitos.no_corte([seta], partes, ('seta',))], [(8, 9)])
+        # Replay seguido de congelar no mesmo ponto: junto com a imagem parada, depois da repetição.
+        dois = efeitos.pedacos([efeito('replay', 12, 14, fator=0.5), efeito('congelar', 14, 14, segundos=1.0)], 10, 20)
+        self.assertAlmostEqual(efeitos.mapear(14, dois), 8)
+        continua = efeito('continua', 14, 14, segundos=2.0)
+        fim = efeitos.pedacos([efeito('replay', 12, 14, fator=0.5), continua], 10, 20)
+        self.assertEqual(efeitos.janela_continua([continua], fim), (8, 10))
+
+    def test_transicao_nao_estica_com_replay_nem_com_congelar(self):
+        replay, congelar = efeito('replay', 12, 14, fator=0.5), efeito('congelar', 14, 14, segundos=2.0)
+        casos = [
+            ('na emenda', [replay], (14, 14.35), (8, 8.35)),
+            ('atravessa o fim do replay', [replay], (13.8, 14.2), (3.8, 4.2)),
+            ('junto com o congelar', [congelar], (14, 14.35), (4, 4.35)),
+            ('congelar no começo do corte', [efeito('congelar', 10, 10, segundos=2.0)], (10, 10.4), (0, 0.4)),
+            ('até o fim do corte', [efeito('replay', 17, 19.5, fator=1.0)], (19, 20), (11.5, 12.5)),
+            ('longe do replay', [replay], (16, 16.5), (10, 10.5)),
+        ]
+        for nome, tempo, (de, ate), esperado in casos:
+            with self.subTest(nome):
+                partes = efeitos.pedacos(tempo, 10, 20)
+                janela = efeitos._janela_da_transicao(efeito('flash', de, ate), partes)
+                self.assertAlmostEqual(janela[0], esperado[0])
+                self.assertAlmostEqual(janela[1], esperado[1])
+        # Seta, texto e zoom que começam no congelar continuam na tela durante a pausa.
+        partes = efeitos.pedacos([congelar], 10, 20)
+        self.assertEqual([(a, b) for _, a, b in efeitos.no_corte([efeito('seta', 14, 15, x=50, y=50)], partes, ('seta',))], [(4, 7)])
+
+    def test_palavra_que_atravessa_a_repeticao_nao_fica_na_tela(self):
+        partes = efeitos.pedacos([efeito('replay', 12, 14, fator=0.5)], 10, 20)
+        grupos = [{'palavras': [dict(start=13.2, end=14.1, word='antes'), dict(start=14.1, end=14.5, word='depois')]},
+                  {'palavras': [dict(start=13.8, end=14.6, word='primeiro'), dict(start=14.6, end=15, word='lugar')]}]
+        self.assertEqual(efeitos.remapear_palavras(grupos, partes), [
+            [{'start': 3.2, 'end': 4.0, 'word': 'antes'}], [{'start': 8.1, 'end': 8.5, 'word': 'depois'}],
+            [{'start': 8.0, 'end': 8.6, 'word': 'primeiro'}, {'start': 8.6, 'end': 9.0, 'word': 'lugar'}]])
+
     def test_validar_os_efeitos_novos(self):
         casos = [
             ([efeito('congelar', 15, 15, segundos=7.0)], 'efeitos.invalido'),

@@ -76,6 +76,8 @@ SOBRA_MINIMA = VALORES['sobra_minima']
 Parte = namedtuple('Parte', 'a b fator papel segundos', defaults=('normal', 0.0))
 #: Papéis que não andam no relógio do original: o tempo do original nunca cai neles.
 INSERIDOS = ('replay', 'congelado')
+#: Um efeito que começa a menos que isto (s) do fim de um replay começa na emenda, e vem depois da repetição.
+FOLGA_EMENDA = 0.05
 
 
 def _parte(p):
@@ -287,15 +289,23 @@ def duracao_final(partes):
 def mapear(t, partes, lado='inicio'):
     """Tempo do original no corte final (a primeira vez que ele aparece). Num pedaço removido, ``lado``
     decide: 'inicio' vai para o começo do que vem depois, 'fim' para o fim do que veio antes. Fora dos
-    pedaços: None. Replay e congelado contam na duração, mas o original nunca cai neles."""
+    pedaços: None. Replay e congelado contam na duração, mas o original nunca cai neles.
+
+    Na emenda, o início segue a ordem da linha do tempo e da prévia: o que começa onde um replay termina
+    vem depois da repetição, e o que começa num congelar aparece junto com a imagem parada."""
+    partes = [_parte(p) for p in partes]
     saida = 0.0
-    for parte in map(_parte, partes):
+    for n, parte in enumerate(partes):
         if parte.papel in INSERIDOS:
+            if lado == 'inicio' and parte.papel == 'congelado' and t <= parte.a + 1e-6:
+                return saida
             saida += duracao_parte(parte)
             continue
         if t < parte.a:
             return saida if lado == 'inicio' else (saida if saida > 0 else None)
-        if t <= parte.b:
+        repete = n + 1 < len(partes) and partes[n + 1].papel == 'replay'
+        na_emenda = lado == 'inicio' and repete and parte.b - t <= FOLGA_EMENDA
+        if t <= parte.b and not na_emenda:
             return saida + (t - parte.a) / parte.fator
         saida += duracao_parte(parte)
     return saida if lado == 'fim' else None
@@ -315,13 +325,16 @@ def inseridos(partes):
 def remapear_palavras(grupos, partes):
     """As palavras de cada frase no tempo do corte final (como ``palavras_no_intervalo``); as que caem num
     pedaço removido saem. Uma frase que atravessa um replay ou um congelado vira duas: a legenda some
-    durante a repetição e volta depois."""
+    durante a repetição e volta depois. Uma palavra que atravessa fica só no lado em que dura mais."""
     pausas = inseridos(partes)
     resultado = []
     for grupo in grupos:
         palavras = []
         for p in grupo['palavras']:
             de, ate = mapear(p['start'], partes, 'inicio'), mapear(p['end'], partes, 'fim')
+            for a, b in pausas if de is not None and ate is not None else ():
+                if de < b - 1e-6 and ate > a + 1e-6:
+                    de, ate = (b, ate) if ate - b >= a - de else (de, a)
             if de is not None and ate is not None and ate - de > 0.02:
                 anterior = palavras[-1] if palavras else None
                 if anterior and any(anterior['end'] - 1e-6 <= a and a < de for a, _ in pausas):
@@ -461,6 +474,21 @@ def camera_em_pontos(efeitos, partes, taxa, largura=1080, altura=1920):
     return sorted(instantes), em
 
 
+def _janela_da_transicao(efeito, partes):
+    """(início, fim) de uma transição no corte final; None se ela não aparece. Ela é um instante de passagem:
+    um replay ou uma imagem congelada no meio não a estica (um clarão de 0,3 s cobriria a repetição inteira).
+    A que termina no fim do corte continua terminando nele."""
+    a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
+    if a is None or b is None:
+        return None
+    parada = sum(ate - de for de, ate in inseridos(partes) if de >= a - 1e-6 and ate <= b + 1e-6)
+    if b > duracao_final(partes) - 0.05:
+        a += parada
+    else:
+        b -= parada
+    return (a, b) if b - a >= 0.05 else None
+
+
 def filtro_transicoes(efeitos, partes):
     """Sufixo de filtros com as transições no tempo do corte final (",eq=...,boxblur=..."); vazio sem elas.
 
@@ -471,9 +499,10 @@ def filtro_transicoes(efeitos, partes):
     total = duracao_final(partes)
     luz, cor, desfoques = [], [], []
     for efeito in (e for e in efeitos if e['tipo'] in TRANSICAO):
-        a, b = mapear(efeito['inicio'], partes, 'inicio'), mapear(efeito['fim'], partes, 'fim')
-        if a is None or b is None or b - a < 0.05:
+        janela = _janela_da_transicao(efeito, partes)
+        if not janela:
             continue
+        a, b = janela
         d = b - a
         if efeito['tipo'] == 'glitch':
             # Cores separadas para um lado e para o outro, alternando a cada fatia, com chiado por cima.
