@@ -61,6 +61,11 @@ Release notes, newest first. Entries describe each release; for current features
 - **VODs longer than 26 hours:** the app only found clips in the first 26 hours of the stream, and the **Studio Mode** preview showed a single moment. Now the whole stream counts. If you already processed one like this, generate it again: the audio analysis is reused.
 - **Clip missing its ending:** when the transcription came with little punctuation, a clip could end well before the point the AI chose. Now it goes all the way there.
 - **Clip reason in the video's language:** for videos in other languages, the AI's explanation for each clip came in Portuguese, and sometimes the title too. Now both come in the video's language, whether you chose it or it was detected.
+- **Stop Generation:** the button responds on the first click and shows **Stopping...** until the step ends.
+- **Unsaved framing:** an adjustment you have not saved yet is no longer lost when you switch pages.
+- **Lighter previews:** the framing previews use a single video instead of playing several copies of the same file.
+- **Editing in narrow windows:** the video no longer gets squeezed.
+- **To Be Continued audio:** closing the file picker without choosing anything no longer asks to leave **Clip Editing**.
 
 ## Serial ClipPRO 3.6.0
 
