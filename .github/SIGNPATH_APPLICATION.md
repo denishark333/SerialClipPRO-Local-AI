@@ -1,6 +1,6 @@
 # SignPath Foundation application draft
 
-Status: prepared for maintainer submission; not sent and not approved. Updated on 24 December 2026 for release 3.7.0.
+Status: not approved. SignPath received a first application on 3 December 2026 and declined it because the project did not yet show enough public visibility. This text supports a second application, submitted by the maintainer. Updated on 24 December 2026 for release 3.7.0.
 
 ## Project
 
@@ -81,6 +81,6 @@ Open https://signpath.org/apply and use the information above, with current buil
 
 ## Orientação ao mantenedor
 
-Este texto está pronto para adaptar aos campos da candidatura. Não foi enviado pelo assistente. A inclusão de avisos não modifica o runtime e não deve ser descrita como aprovação das dependências pela Foundation.
+Este texto está pronto para adaptar aos campos da segunda candidatura. A primeira, recebida pela SignPath em 3 de dezembro de 2026, foi recusada por pouca visibilidade pública, sem apontar problema na estrutura do projeto. O envio é sempre feito pelo mantenedor. A inclusão de avisos não modifica o runtime e não deve ser descrita como aprovação das dependências pela Foundation.
 
 Antes de enviar: conferir se o link do build ainda abre (os artefatos expiram em 7 de janeiro de 2027; depois disso, rodar de novo o **Installer validation**). A Microsoft encerrou o envio sem encontrar detecção, mas a determinação final aparece como pendente: não chamar o caso de falso positivo confirmado.
