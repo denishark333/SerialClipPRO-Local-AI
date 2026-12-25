@@ -181,7 +181,7 @@ jobs:
           (evidence / 'build.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
           (evidence / 'README.txt').write_text(
               'Validation build only. No Authenticode or official Ed25519 signature.\n'
-              'Do not replace the published Release with this installer.\n'
+              'Not an official download until the maintainer tests, signs and publishes it in a Release.\n'
               'build.json records the commit, dependency versions and package file hashes.\n', encoding='utf-8')
           '@ | & build-env/Scripts/python.exe -
           if ($LASTEXITCODE -ne 0) { throw 'Build inventory failed.' }
