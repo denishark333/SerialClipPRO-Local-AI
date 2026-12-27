@@ -37,6 +37,8 @@ Download the `Serial-ClipPRO-3.7.0-Setup-x64.exe` installer from the [latest Rel
 
 > Download the **Serial ClipPRO** installer. The "Source code (zip)" and "Source code (tar.gz)" files are the source code, not the ready-to-use app.
 
+This README follows the code. Whatever has not reached the installer yet is listed in the [Roadmap](#roadmap).
+
 ## Will it run on my PC?
 
 | Your computer | What works |
@@ -87,7 +89,7 @@ Prefer to go step by step? **View in steps**, at the top of the Pipeline, opens 
 - Creates vertical 9:16 clips with animated subtitles and a **title on video** suggested by the AI.
 - Puts **your own watermark** on every clip. The app adds no mark of its own.
 - Gallery with the AI score and **Text to post** (suggested title, description and hashtags).
-- Review of each clip (text and framing) and **Editing** with effects.
+- Review of each clip (text and framing) and **Editing** with effects, such as **Animated text**, which goes behind the person.
 - **Send to CapCut** (experimental): creates a new project there with the clip split into tracks, with the title and subtitles as editable text.
 - **Video Queue:** add several videos, each with its own choices, and let the PC process them one at a time.
 - **From your phone** (optional): scan a QR Code and use the same app in your phone's browser, with the PC doing the work.
@@ -161,7 +163,7 @@ The layout follows each scene: webcam + content, a close-up on the face or conte
 In the **Channel Branding** tab:
 
 - **Watermark:** your logo, signature or channel address as a PNG, at the size and position you want. People who find the clip elsewhere know where to watch the stream.
-- **Subtitles:** nine fonts, two styles (the spoken word highlighted or the whole phrase), ten colors, size from 50% to 130% and a draggable height.
+- **Subtitles:** nine fonts, three styles (the whole phrase, the spoken word highlighted or **Power word**, where one word lands big), ten colors, size from 50% to 130% and a draggable height.
 - **Platform guide:** the **Shorts**, **Reels** and **TikTok** buttons show where each app places its buttons, so the subtitle is not hidden.
 - **Title on video:** a line that stays on screen for the whole clip, suggested by the AI, with its own font and five styles: Plain, Sticker, Box, Torn strip and Black bar.
 
@@ -169,7 +171,9 @@ In the **Channel Branding** tab:
 
 ## Review and effects
 
-In **Clip Review**, each clip opens in two tabs: **① Text and title** (fix subtitles, change start and end) and **② Framing** (for that clip only). **Clip Editing** holds the effects: speed, speed ramp, remove part, replay, freeze, zoom, shake, transitions, Rage, arrow, circle, temporary title and To Be Continued (with your own song). The gallery cards have shortcuts to both.
+In **Clip Review**, each clip opens in two tabs: **① Text and title** (fix subtitles, change the power word, change start and end) and **② Framing** (for that clip only). **Clip Editing** holds the effects: speed, speed ramp, remove part, replay, freeze, zoom, shake, transitions, Rage, arrow, circle, temporary title, animated text and To Be Continued (with your own song). The gallery cards have shortcuts to both.
+
+**Animated text** has eight movements. In five of them, the text goes behind the person. The cut-out is automatic and done on your PC, only for the part with the effect.
 
 ![Clip Review editor with the clip start and end bar and the subtitle for the current line](assets/readme/06_legendas_en.webp)
 
@@ -191,6 +195,29 @@ In **Clip Review**, each clip opens in two tabs: **① Text and title** (fix sub
 The **Social • Publish** tab opens the YouTube, TikTok, Instagram, Kick and Twitch sites inside the app, already in the exported clips folder. Posting is always done by you.
 
 See what changed in each version in the [version history](CHANGELOG.md).
+
+## Roadmap
+
+Checked items already work; the others are still ideas or waiting for a test.
+
+**Ready in the code, coming to the installer in the next version**
+
+- [x] **Animated text:** eight movements in Clip Editing, five of them behind the person.
+- [x] **Power word:** a subtitle style with one big word in the chosen color.
+
+**Under consideration**
+
+- [ ] Undo and redo in Clip Editing.
+- [ ] Automatic draft in Review and Editing.
+- [ ] Canceling an Apply in progress.
+
+**Where you can help**
+
+- [ ] Test the phone access on a real Android device.
+- [ ] Test rendering on AMD and Intel graphics cards ([issue 5](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/5)).
+- [ ] Write the first tests, if you want to get started with the code ([issue 3](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/3) and [issue 4](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/4)).
+
+There are no dates: the order may change, and an idea under consideration may not make it in. Have a suggestion? Open an [Issue](https://github.com/denishark333/SerialClipPRO-Local-AI/issues).
 
 ## Common problems
 

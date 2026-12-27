@@ -37,6 +37,8 @@ Baixe o instalador `Serial-ClipPRO-3.7.0-Setup-x64.exe` na [última Release](htt
 
 > Baixe o instalador **Serial ClipPRO**. Os arquivos “Source code (zip)” e “Source code (tar.gz)” são o código-fonte, não o aplicativo pronto.
 
+Este README acompanha o código. O que ainda não chegou ao instalador está marcado no [Roadmap](#roadmap).
+
 ## Roda no meu PC?
 
 | Seu computador | O que funciona |
@@ -87,7 +89,7 @@ Prefere ir passo a passo? **Ver em etapas**, no topo do Pipeline, abre um caminh
 - Gera cortes verticais 9:16 com legendas animadas e **título no vídeo** sugerido pela IA.
 - Coloca **a sua própria marca d'água** em cada corte. O app não coloca nenhuma marca dele.
 - Galeria com a nota da IA e o **Texto para publicar** (título, descrição e hashtags sugeridos).
-- Revisão de cada corte (texto e enquadramento) e **Edição** com efeitos.
+- Revisão de cada corte (texto e enquadramento) e **Edição** com efeitos, como o **Texto animado**, que passa por trás da pessoa.
 - **Enviar para o CapCut** (experimental): cria lá um projeto novo com o corte separado em faixas, com título e legendas como texto editável.
 - **Fila de Vídeos:** coloque vários vídeos, cada um com as suas escolhas, e deixe o PC processar um por vez.
 - **Pelo celular** (opcional): leia um QR Code e use o mesmo app no navegador do telefone, com o PC fazendo o trabalho.
@@ -161,7 +163,7 @@ A montagem acompanha cada cena: webcam + conteúdo, close no rosto ou só o cont
 Na aba **Marca do Canal**:
 
 - **Marca d'água:** sua logo, assinatura ou endereço do canal em PNG, no tamanho e na posição que você quiser. Quem encontrar o corte em outro lugar sabe onde assistir à live.
-- **Legendas:** nove fontes, dois estilos (a palavra falada em destaque ou a frase inteira), dez cores, tamanho de 50% a 130% e altura arrastável.
+- **Legendas:** nove fontes, três estilos (a frase inteira, a palavra falada em destaque ou a **Palavra forte**, em que uma palavra chega grande), dez cores, tamanho de 50% a 130% e altura arrastável.
 - **Guia das plataformas:** os botões **Shorts**, **Reels** e **TikTok** mostram onde cada app coloca seus botões, para a legenda não ficar escondida.
 - **Título no vídeo:** uma frase fixa durante o corte, sugerida pela IA, com fonte própria e cinco estilos: Simples, Adesivo, Caixa, Faixa rasgada e Tarja preta.
 
@@ -169,7 +171,9 @@ Na aba **Marca do Canal**:
 
 ## Revisão e efeitos
 
-Na **Revisão de Cortes**, cada corte abre em duas abas: **① Texto e título** (corrigir legendas, mudar início e fim) e **② Enquadramento** (só daquele corte). Na **Edição de Cortes** ficam os efeitos: velocidade, rampa, remover pedaço, replay, congelar, zoom, tremor, transições, Raiva, seta, círculo, título temporário e To Be Continued (com a sua música). Os cards da galeria têm atalhos para as duas.
+Na **Revisão de Cortes**, cada corte abre em duas abas: **① Texto e título** (corrigir legendas, trocar a palavra forte, mudar início e fim) e **② Enquadramento** (só daquele corte). Na **Edição de Cortes** ficam os efeitos: velocidade, rampa, remover pedaço, replay, congelar, zoom, tremor, transições, Raiva, seta, círculo, título temporário, texto animado e To Be Continued (com a sua música). Os cards da galeria têm atalhos para as duas.
+
+O **Texto animado** tem oito movimentos. Em cinco deles, o texto passa por trás da pessoa. O recorte é automático e feito no seu PC, só no trecho do efeito.
 
 ![Editor da Revisão de Cortes com a barra de início e fim do corte e a legenda da fala atual](assets/readme/06_legendas_pt.webp)
 
@@ -191,6 +195,29 @@ Na **Revisão de Cortes**, cada corte abre em duas abas: **① Texto e título**
 A aba **Social • Publicar** abre os sites do YouTube, TikTok, Instagram, Kick e Twitch dentro do app, já na pasta dos cortes exportados. A publicação é sempre feita por você.
 
 Veja as novidades de cada versão no [histórico de versões](CHANGELOG.pt-BR.md).
+
+## Roadmap
+
+O que está marcado já funciona; o que não está ainda é ideia ou espera um teste.
+
+**Pronto no código, chega ao instalador na próxima versão**
+
+- [x] **Texto animado:** oito movimentos na Edição de Cortes, cinco deles por trás da pessoa.
+- [x] **Palavra forte:** estilo de legenda com uma palavra grande na cor escolhida.
+
+**Em estudo**
+
+- [ ] Desfazer e refazer na Edição de Cortes.
+- [ ] Rascunho automático na Revisão e na Edição.
+- [ ] Cancelar um Aplicar em andamento.
+
+**Onde dá para ajudar**
+
+- [ ] Testar o acesso pelo celular num Android de verdade.
+- [ ] Testar a renderização em placas AMD e Intel ([issue 5](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/5)).
+- [ ] Escrever os primeiros testes, para quem quer começar no código ([issue 3](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/3) e [issue 4](https://github.com/denishark333/SerialClipPRO-Local-AI/issues/4)).
+
+Não há datas: a ordem pode mudar, e uma ideia em estudo pode não entrar. Tem uma sugestão? Abra uma [Issue](https://github.com/denishark333/SerialClipPRO-Local-AI/issues).
 
 ## Problemas comuns
 
