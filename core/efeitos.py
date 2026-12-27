@@ -32,7 +32,7 @@ TRANSICAO = tuple(TIPOS['transicao'])
 #: Clima: um momento pronto que dura o trecho marcado. Raiva: imagem avermelhada e estremecida, com
 #: rastro de movimento e rabiscos brancos riscando das bordas.
 CLIMA = tuple(TIPOS['clima'])
-#: Imagens e memes (seta e círculo, num ponto da tela) e o título temporário: desenhos por cima da imagem.
+#: Imagens e memes (seta e círculo, num ponto da tela), o título temporário e o texto animado: por cima da imagem.
 SOBREPOSICAO = tuple(TIPOS['imagens'] + TIPOS['texto'])
 #: To Be Continued: quanto tempo a imagem fica congelada (o corte termina nela).
 SEGUNDOS_CONTINUA = tuple(VALORES['continua']['segundos'])
@@ -172,6 +172,9 @@ def _conferir(efeito, inicio, fim):
         if not texto or efeito.get('entrada', 'instantanea') not in sobreposicoes.ENTRADAS:
             raise ValueError(tr('efeitos.invalido'))
         item.update(texto=texto, entrada=efeito.get('entrada', 'instantanea'))
+    elif tipo == 'animado':
+        from core import texto_animado
+        item.update(texto_animado.conferir(efeito))
     return item
 
 
@@ -635,7 +638,7 @@ def trechos_do_titulo(efeitos, partes, duracao):
     """[(de, até)] em que o título do corte fica na tela. O temporário usa o mesmo lugar dele: enquanto um
     temporário está na tela, o do corte sai, e depois volta."""
     livres, de = [], 0.0
-    for a, b in sorted((a, b) for _, a, b in no_corte(efeitos, partes, TIPOS['texto'])):
+    for a, b in sorted((a, b) for _, a, b in no_corte(efeitos, partes, ('texto',))):
         livres.append((de, a))
         de = max(de, b)
     livres.append((de, duracao))
@@ -651,7 +654,7 @@ def desenhos_ass(efeitos, partes, tempo, opcoes, linha_titulo, fonte_continua):
             linhas += sobreposicoes.seta(efeito, a, b, tempo)
         elif efeito['tipo'] == 'circulo':
             linhas += sobreposicoes.circulo(efeito, a, b, tempo)
-        else:
+        elif efeito['tipo'] == 'texto':   # o Texto animado tem o arquivo dele (core/texto_animado.py)
             linhas += sobreposicoes.texto_temporario(efeito, a, b, tempo, opcoes, linha_titulo)
     janela = janela_continua(efeitos, partes)
     if janela:

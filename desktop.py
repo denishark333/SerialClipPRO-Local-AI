@@ -136,18 +136,19 @@ def self_test():
         from faster_whisper import WhisperModel  # noqa: F401
         from PIL import Image  # noqa: F401
         import segno  # noqa: F401
-        from core import rostos
+        from core import pessoa, rostos
         from core.downloader import NODE_DO_APP
         resultado = {'ok': True, 'frontend': (BASE_DIR / 'frontend/dist/index.html').is_file(),
                      'webview2': winforms._is_chromium(), 'rotas': len(app.routes),
                      'kick': kick_disponivel(), 'youtube': complemento_youtube(), 'node': NODE_DO_APP.is_file(),
                      'atualizador': atualizador_disponivel(),
-                     'rostos': rostos.diagnostico(), 'dados': str(DATA_DIR), 'recursos': str(BASE_DIR)}
-        # O modelo de rostos ausente é erro do pacote e barra; se ele só não carregar nesta máquina, o app
-        # funciona com o layout fixo do estúdio: fica no self-test.json como diagnóstico, sem barrar.
+                     'rostos': rostos.diagnostico(), 'pessoa': pessoa.diagnostico(), 'dados': str(DATA_DIR), 'recursos': str(BASE_DIR)}
+        # Um modelo ausente (rostos, recorte da pessoa) é erro do pacote e barra; se ele só não carregar nesta
+        # máquina, o app funciona com o layout fixo do estúdio e o texto animado só na frente: fica no
+        # self-test.json como diagnóstico, sem barrar.
         # O Node também é só diagnóstico: sem ele o YouTube recusa mais downloads, e o app tenta de novo.
         resultado['ok'] = (resultado['frontend'] and resultado['webview2'] and resultado['kick'] and resultado['youtube']
-                           and resultado['atualizador'] and resultado['rostos']['modelo'])
+                           and resultado['atualizador'] and resultado['rostos']['modelo'] and resultado['pessoa']['modelo'])
     except Exception as error:
         import traceback
         resultado = {'ok': False, 'erro': str(error), 'traceback': traceback.format_exc()}

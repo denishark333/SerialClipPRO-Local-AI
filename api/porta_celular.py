@@ -26,7 +26,7 @@ _LEITURA = re.compile('|'.join((
     r'/api/(?:status|clips|studio-config|studio/frame-base|interface|novidades|publicacao|fila|painel|social|marca|marca/imagem)',
     r'/api/(?:ia|ia/estado|transcricao|transcricao/estado|capcut/status|revisao/status|revisao/clips|revisao/cache)',
     r'/api/relatorios-curadoria/' + _ID + r'\.json',
-    r'/api/revisao/clips/' + _ID + r'(?:/onda|/original)?',
+    r'/api/revisao/clips/' + _ID + r'(?:/onda|/original|/pessoa/[0-9a-f]{16}/\d{1,5})?',
     r'/api/revisao/audios/[\w-]+',
     r'/api/video-local/[\w-]+(?:/copia)?',
 )))
@@ -35,7 +35,7 @@ _MUDANCAS = {
         r'/api/(?:iniciar-pipeline|stop-pipeline|gerar-preview|estimativa|studio-config|studio/planos-preview)',
         r'/api/(?:publicacao/sugerir|publicacao/salvar|exportar-selecionados|interface/erro|painel)',
         r'/api/fila/(?:itens|limpar|iniciar|pausar|parar)', r'/api/fila/itens/[\w-]+/(?:mover|repetir)',
-        r'/api/revisao/clips/' + _ID, r'/api/revisao/audios',
+        r'/api/revisao/clips/' + _ID + r'(?:/pessoa)?', r'/api/revisao/audios',
     ))),
     'PUT': re.compile(r'/api/marca|/api/marca/imagem|/api/fila/itens/[\w-]+'),
     'DELETE': re.compile(r'/api/fila/itens/[\w-]+'),

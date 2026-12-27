@@ -11,7 +11,7 @@ const COR = {
   zoom: 'border-lime-300/80 bg-lime-500/40', tremor: 'border-amber-300/80 bg-amber-500/45',
   flash: 'border-white/90 bg-slate-100/35', escurecer: 'border-slate-400 bg-slate-950/85', desfoque: 'border-violet-300/80 bg-violet-500/40',
   glitch: 'border-pink-300/80 bg-pink-600/45', raiva: 'border-red-400/90 bg-red-600/55', continua: 'border-amber-200/90 bg-amber-700/60',
-  seta: 'border-red-300/90 bg-red-500/50', circulo: 'border-rose-300/90 bg-rose-500/40', texto: 'border-yellow-200/90 bg-yellow-500/40',
+  seta: 'border-red-300/90 bg-red-500/50', circulo: 'border-rose-300/90 bg-rose-500/40', texto: 'border-yellow-200/90 bg-yellow-500/40', animado: 'border-emerald-200/90 bg-emerald-500/45',
 };
 /** Faixa Tempo sem o To Be Continued: ele fica na faixa Clima, onde está na biblioteca. */
 const FAIXA_TEMPO = TEMPO.filter(tipo => tipo !== 'continua');

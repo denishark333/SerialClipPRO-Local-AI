@@ -1,14 +1,15 @@
+import gzip
 import threading
 from core.textos import tr
-from fastapi import APIRouter, HTTPException, BackgroundTasks, Query, Request
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from api.media import MediaResponse
 from pydantic import BaseModel, Field
 from typing import Annotated, Literal
 
-from core import efeitos, review, registro
+from core import efeitos, pessoa, review, registro, texto_animado
 from core.erros import ErroEsperado, ErroFFmpeg
-from core.subtitles import LIMITE_TITULO
+from core.subtitles import CORES, FONTES, LIMITE_TITULO
 from api.models import StudioConfigRequest
 from core.execution import reservar_manutencao, liberar_manutencao
 
@@ -25,7 +26,7 @@ class Grupo(BaseModel):
 
 class Efeito(BaseModel):
     tipo: Literal['velocidade', 'remover', 'replay', 'congelar', 'zoom', 'tremor', 'flash', 'escurecer', 'desfoque',
-                  'glitch', 'raiva', 'continua', 'seta', 'circulo', 'texto']
+                  'glitch', 'raiva', 'continua', 'seta', 'circulo', 'texto', 'animado']
     inicio: float = Field(ge=0, allow_inf_nan=False)
     #: No congelar (um instante só), igual ao início.
     fim: float = Field(ge=0, allow_inf_nan=False)
@@ -38,11 +39,16 @@ class Efeito(BaseModel):
     #: Zoom: ponto da tela para onde aproxima, em % do corte vertical.
     x: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     y: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
-    #: Círculo: tamanho.
+    #: Círculo e Texto animado: tamanho.
     tamanho: Literal['pequeno', 'medio', 'grande'] | None = None
     #: Título temporário: o texto (uma linha, sem comandos do ASS) e a entrada.
     texto: str | None = Field(default=None, max_length=LIMITE_TITULO, pattern=r'^[^\r\n<>\{\}\\]*$')
     entrada: Literal['instantanea', 'digitando', 'descendo', 'glitch'] | None = None
+    #: Texto animado: como ele se mexe, o segundo texto do Espia, a fonte e a cor do destaque. ``x`` e ``y``: a cabeça da pessoa.
+    texto_frente: str | None = Field(default=None, max_length=texto_animado.LIMITE, pattern=r'^[^\r\n<>\{\}\\]*$')
+    movimento: Literal[*texto_animado.MOVIMENTOS] | None = None
+    fonte: Literal[*FONTES] | None = None
+    cor: Literal[*CORES] | None = None
     #: To Be Continued: o áudio guardado no app, o nome dele para mostrar e o ápice da música (s).
     audio: str | None = Field(default=None, pattern=efeitos.AUDIO_VALIDO)
     nome_audio: str | None = Field(default=None, max_length=120)
@@ -146,6 +152,36 @@ def original(identificador: str, leve: bool = False):
     dados(identificador)
     arquivo = review.leve(identificador) if leve else review.pasta(identificador)/'original.mp4'
     return MediaResponse(arquivo, media_type='video/mp4', headers={'Cache-Control': 'no-store'})
+
+
+class Recorte(BaseModel):
+    #: Trechos do original (início e fim, em s) em que um texto passa por trás da pessoa; o primeiro é o mais urgente.
+    trechos: list[tuple[Annotated[float, Field(ge=0, allow_inf_nan=False)], Annotated[float, Field(gt=0, allow_inf_nan=False)]]] = Field(max_length=60)
+    #: Tenta de novo depois de uma falha.
+    de_novo: bool = False
+
+
+@router.post('/clips/{identificador}/pessoa')
+def recortar_pessoa(identificador: str, pedido: Recorte):
+    """Começa (ou continua) o recorte da pessoa nos trechos e conta como ele está. A tela pergunta de novo até acabar;
+    se ela parar de perguntar, o recorte para."""
+    base = dados(identificador)
+    trechos = [(inicio, min(fim, base['duracao'])) for inicio, fim in pedido.trechos if inicio < min(fim, base['duracao'])]
+    if not trechos:
+        raise HTTPException(422, tr('efeitos.fora_do_corte'))
+    return pessoa.pedir(review.pasta(identificador), base, trechos, pedido.de_novo)
+
+
+@router.get('/clips/{identificador}/pessoa/{recorte}/{bloco}')
+def bloco_da_pessoa(identificador: str, recorte: str, bloco: int, passo: Annotated[int, Query(ge=1, le=10)] = 1):
+    """Um segundo do recorte, pequeno, para a prévia da tela (core/pessoa.bloco_da_previa)."""
+    base = dados(identificador)
+    try:
+        conteudo = pessoa.bloco_da_previa(review.pasta(identificador), recorte, bloco, base['largura'], base['altura'], passo)
+    except (OSError, ValueError, KeyError) as erro:
+        raise HTTPException(404, tr('revisao.sem_base')) from erro
+    return Response(gzip.compress(conteudo, 3), media_type='application/octet-stream',
+                    headers={'Content-Encoding': 'gzip', 'Cache-Control': 'no-store'})
 
 
 @router.post('/audios')

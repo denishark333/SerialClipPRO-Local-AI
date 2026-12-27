@@ -1,14 +1,17 @@
-import { ENTRADAS, FATORES, IMAGENS, INTENSIDADES, LIMITE_TITULO, PONTOS_ZOOM, SEGUNDOS_CONGELAR, SEGUNDOS_CONTINUA, TAMANHOS_CIRCULO } from '../../../efeitosCorte';
+import { ENTRADAS, FATORES, INTENSIDADES, LIMITE_TITULO, PONTOS_ZOOM, SEGUNDOS_CONGELAR, SEGUNDOS_CONTINUA, TAMANHOS_CIRCULO } from '../../../efeitosCorte';
 import { useTelaPequena } from '../../../telaPequena';
+import { porTras } from '../../../textoAnimado';
 import { NavIcon } from '../../icons/Icons';
 import { Opcoes } from '../../studio/VideoInteiro';
 import { AudioContinua, TextosContinua } from '../PreviaSobreposicoes';
 import { botaoEfeito } from './estilos';
 import { chaveDaDica, temExplicacao } from './explicacao';
+import { CartaoDaPessoa } from './CartaoDaPessoa';
+import { AjustesDoAnimado, CamposDoAnimado } from './TextoAnimado';
 import { useTextosEfeitos } from './useTextosEfeitos';
 
 /** As opções do efeito escolhido, ao lado das prévias (no celular, no card dele), e a explicação curta dele numa coluna própria. */
-export function OpcoesDoEfeito({ efeito, onChange, onVer, onExcluir }) {
+export function OpcoesDoEfeito({ efeito, onChange, onVer, onExcluir, pessoa = null }) {
   const { t, numero } = useTextosEfeitos(0);
   const pequena = useTelaPequena();
   /** Grupo de opções do efeito escolhido, no padrão do Modo Estúdio: o nome pequeno em cima e uma escolha só. */
@@ -55,10 +58,14 @@ export function OpcoesDoEfeito({ efeito, onChange, onVer, onExcluir }) {
       {grupo(t('revisao.efeitos.entrada'), ENTRADAS.map(entrada => [entrada, t(`revisao.efeitos.entradas.${entrada}`)]),
         efeito.entrada ?? 'instantanea', entrada => onChange({ entrada }), true)}
     </>}
+    {efeito.tipo === 'animado' && <CamposDoAnimado efeito={efeito} onChange={onChange} />}
   </div>
   {/* As explicações numa coluna própria, ao lado dos controles (embaixo deles a coluna ficava comprida). */}
   {temExplicacao(efeito) && <div data-testid="textos-efeito" className="flex w-full flex-col gap-2 text-[11px] leading-snug text-slate-400 lg:w-56">
-    {efeito.tipo === 'continua' ? <TextosContinua efeito={efeito} /> : <p>{t(pequena && IMAGENS.includes(efeito.tipo) ? 'revisao.efeitos.dicaPontoToque' : chaveDaDica(efeito))}</p>}
+    {efeito.tipo === 'animado' && <AjustesDoAnimado efeito={efeito} onChange={onChange} />}
+    {efeito.tipo === 'continua' ? <TextosContinua efeito={efeito} />
+      : efeito.tipo === 'animado' && porTras(efeito.movimento) ? <CartaoDaPessoa efeito={efeito} pessoa={pessoa} onChange={onChange} />
+        : <p>{t(chaveDaDica(efeito, pequena))}</p>}
   </div>}
   </div>;
 }

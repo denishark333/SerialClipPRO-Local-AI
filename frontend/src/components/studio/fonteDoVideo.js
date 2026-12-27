@@ -12,8 +12,14 @@ export const FonteDoVideo = createContext(null);
 function criarFonteDoVideo() {
   const telas = new Set();
   let video = null;
+  let instante = 0;
   let parar = () => {};
-  const desenhar = () => { if (video?.readyState >= 2) telas.forEach(tela => tela(video)); };
+  const desenhar = (quando = video?.currentTime) => {
+    if (!(video?.readyState >= 2)) return;
+    instante = quando;
+    telas.forEach(tela => tela(video, instante));
+  };
+  const parado = () => desenhar();
   return {
     /** O vídeo que toca; null quando ele sai da tela. */
     usar(novo) {
@@ -26,25 +32,25 @@ function criarFonteDoVideo() {
       let pedido;
       let ultimo = 0;
       const proximo = () => { pedido = porQuadro ? novo.requestVideoFrameCallback(cada) : requestAnimationFrame(cada); };
-      const cada = () => {
+      const cada = (_, quadro) => {
         const agora = performance.now();
-        if (agora - ultimo >= INTERVALO) { ultimo = agora; desenhar(); }
+        if (agora - ultimo >= INTERVALO) { ultimo = agora; desenhar(quadro?.mediaTime); }
         proximo();
       };
-      novo.addEventListener('loadeddata', desenhar);
-      novo.addEventListener('seeked', desenhar);
+      novo.addEventListener('loadeddata', parado);
+      novo.addEventListener('seeked', parado);
       parar = () => {
-        novo.removeEventListener('loadeddata', desenhar);
-        novo.removeEventListener('seeked', desenhar);
+        novo.removeEventListener('loadeddata', parado);
+        novo.removeEventListener('seeked', parado);
         if (porQuadro) novo.cancelVideoFrameCallback(pedido); else cancelAnimationFrame(pedido);
       };
       desenhar();
       proximo();
     },
-    /** ``tela(video)`` desenha um quadro. O quadro atual vem na hora, mesmo com o vídeo pausado. */
+    /** ``tela(video, instante)`` desenha um quadro (o instante dele, em s). O atual vem na hora, mesmo com o vídeo pausado. */
     inscrever(tela) {
       telas.add(tela);
-      if (video?.readyState >= 2) tela(video);
+      if (video?.readyState >= 2) tela(video, instante);
       return () => { telas.delete(tela); };
     },
   };

@@ -253,7 +253,8 @@ class PortaTests(ComPasta):
             ('POST', '/api/fila/itens'), ('POST', '/api/fila/limpar'), ('POST', '/api/fila/iniciar'), ('POST', '/api/fila/pausar'),
             ('POST', '/api/fila/parar'), ('POST', '/api/fila/itens/{identificador}/mover'), ('POST', '/api/fila/itens/{identificador}/repetir'),
             ('PUT', '/api/fila/itens/{identificador}'), ('DELETE', '/api/fila/itens/{identificador}'),
-            ('POST', '/api/revisao/clips/{identificador}'), ('POST', '/api/revisao/audios'), ('PUT', '/api/marca'), ('PUT', '/api/marca/imagem')})
+            ('POST', '/api/revisao/clips/{identificador}'), ('POST', '/api/revisao/clips/{identificador}/pessoa'), ('POST', '/api/revisao/audios'),
+            ('PUT', '/api/marca'), ('PUT', '/api/marca/imagem')})
 
     def test_arquivo_escolhido_no_pc_pode_ser_usado_pelo_celular(self):
         self.conectar()

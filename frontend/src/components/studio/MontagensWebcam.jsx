@@ -15,7 +15,7 @@ export function WebcamNoEspaco({ box, preenche, proporcao }) {
     <>
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden blur-sm brightness-90"
         style={{ aspectRatio: proporcao, ...(largo ? { height: '100%' } : { width: '100%' }) }}>
-        <QuadroDoVideo box={box} />
+        <QuadroDoVideo box={box} leve />
       </div>
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
         style={{ aspectRatio: proporcao, ...(largo ? { width: '100%' } : { height: '100%' }) }}>

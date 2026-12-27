@@ -15,10 +15,10 @@ from core.config import DATA_DIR, PASTA_DESTINO, PASTA_EXPORTADOS, PASTA_TEMP
 from core.clip_order import chave_corte
 from core.transcription import salvar_json, substituir
 from core.sobreposicoes import titulo_nos_trechos
-from core.subtitles import FONTES, _tempo as _tempo_ass, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
+from core.subtitles import FONTES, _tempo as _tempo_ass, filtro_desenhado, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
-from core import efeitos as efeitos_corte
+from core import efeitos as efeitos_corte, pessoa, texto_animado
 from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando, PipelineCancelado
 from core.encoders import renderizar, medir_volume, args_audio
@@ -420,8 +420,15 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
                      opcoes_legenda['estilo_legenda'],
                      centro=posicao_da_legenda(config, segmentos, posicao, altura), titulo=linha)
         # Zoom e tremor entram antes da legenda: a imagem amplia e treme, o texto fica firme.
-        camera = (efeitos_corte.filtro_camera(lista, partes) + efeitos_corte.filtro_transicoes(lista, partes)
-                  + efeitos_corte.filtro_clima(lista, partes))
+        camera = efeitos_corte.filtro_camera(lista, partes)
+        # Texto animado por trás da pessoa: o recorte dela, com a mesma montagem e a mesma câmera da imagem.
+        lista, recorte = pessoa.usar_no_corte(base, tmp, lista, fonte, dados, config, segmentos, partes, inicio, camera,
+                                              2 if dados['marca'] else 1)
+        camera += efeitos_corte.filtro_transicoes(lista, partes) + efeitos_corte.filtro_clima(lista, partes)
+        # Ele tem os arquivos dele, embaixo da legenda: ela continua legível quando os dois se cruzam.
+        desenhos = {camada: filtro_desenhado(*arquivo) for camada, arquivo in texto_animado.escrever(tmp, lista, partes).items()}
+        atras = desenhos.get('atras', '')
+        camera += (pessoa.filtro_por_tras(atras, recorte[2]) if recorte and atras else atras) + desenhos.get('frente', '')
         filtro, altura = compor_video(config, dados['largura'], dados['altura'],
                                       camera + (filtro_legenda(legenda, opcoes_legenda) if com_legenda or linha else ''),
                                       segmentos)
@@ -432,6 +439,9 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
             filtro += ';' + filtro_marca(dados['marca'], altura, topo=modo_podcast(config),
                                          sem_divisao=trechos_sem_divisao(config, segmentos))
             saida = '[v_marca]'
+        if recorte and atras:
+            entradas += [parte for arquivo in recorte[0] for parte in ('-i', str(arquivo))]
+            filtro += ';' + recorte[1]
         video = tmp/'corrigido.mp4'
         audio_final = args_audio(medir_volume(fonte, lambda comando: executar_comando(
             comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)))

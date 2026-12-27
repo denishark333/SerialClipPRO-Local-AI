@@ -5,7 +5,7 @@
     "transicao": ["flash", "escurecer", "desfoque", "glitch"],
     "clima": ["raiva", "continua"],
     "imagens": ["seta", "circulo"],
-    "texto": ["texto"],
+    "texto": ["texto", "animado"],
     "ponto": ["congelar", "continua"]
   },
   "maximo": 40,
@@ -29,6 +29,24 @@
     "limite": 70,
     "entradas": ["instantanea", "digitando", "descendo", "glitch"],
     "digitacao_maxima": 1.2, "descida": 0.45, "glitch": 0.75
+  },
+  "animado": {
+    "limite": 60,
+    "movimentos": ["volta", "anel", "espia", "paredao", "leque", "quique", "subindo", "montada"],
+    "atras": ["volta", "anel", "espia", "paredao", "leque"], "padrao": "quique",
+    "tamanhos": {"pequeno": 90, "medio": 125, "grande": 165},
+    "altura": 57, "margem": 70,
+    "largura": 930, "linhas": 4, "espaco": 0.28, "entrelinha": 1.38, "contorno": 0.05,
+    "passo": 0.3, "saida": 0.18, "curso": 1.45,
+    "cartaz": {"pequeno": 600, "medio": 760, "grande": 920},
+    "cartaz_altura": 0.42, "cartaz_vao": 0.2, "cartaz_total": 1400, "cartaz_perto": 1.06, "abre": 0.55,
+    "cabeca": 26, "folga": 0.09, "pouso": 700, "pouso_maximo": 1330, "pouso_fundo": 1500,
+    "volta": {"viagem": 1.35, "passo": 0.075, "raio": 470, "sobe": 200, "desce": 420},
+    "anel": {"raios": {"pequeno": 330, "medio": 405, "grande": 450}, "alturas": {"pequeno": 84, "medio": 111, "grande": 135},
+             "abaixo": 160, "fundo": 150, "inclina": 45, "gira": 1.15},
+    "espia": {"alturas": {"pequeno": 75, "medio": 95, "grande": 118}, "largura": 320, "afasta": 372, "cabeca": 170, "sobra": 230},
+    "paredao": {"alturas": {"pequeno": 160, "medio": 228, "grande": 290}, "largura": 1700, "entrelinha": 1.29, "cobre": 760, "corre": 150, "abaixo": 65},
+    "leque": {"alturas": {"pequeno": 200, "medio": 270, "grande": 340}, "largura": 1010, "entrelinha": 1.22, "cobre": 560, "onda": 235}
   },
   "continua": {
     "segundos": [2.0, 3.0, 4.0, 5.0],

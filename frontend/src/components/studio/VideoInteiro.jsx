@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useContext } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { TEMPLATES_VERTICAL, medidasDoTemplate, templateVertical } from '../../templatesVertical';
 import { QuadroDoVideo } from './QuadroDoVideo';
+import { RecorteDaPessoa } from './recorteDaPessoa';
 
 // Corte vertical sem o Modo Estúdio: preencher a tela (as laterais saem), o vídeo inteiro no meio,
 // com fundo desfocado ou preto (mesma montagem de compor_inteiro, em core/composition.py), ou um
@@ -53,8 +54,9 @@ const emPorcentagem = medidas => Object.fromEntries(Object.entries(medidas).map(
 export function TelaTemplate({ template, aspecto, recorte = null, mostrarMidia = true }) {
   const modelo = templateVertical(template);
   const medidas = medidasDoTemplate(modelo, aspecto || 16 / 9, recorte);
+  const soAPessoa = useContext(RecorteDaPessoa) !== null;
   return (
-    <div data-testid="montagem-template" data-template={modelo.id} className="absolute inset-0" style={{ background: modelo.fundo || '#000' }}>
+    <div data-testid="montagem-template" data-template={modelo.id} className="absolute inset-0" style={{ background: soAPessoa ? undefined : modelo.fundo || '#000' }}>
       {!modelo.fundo && mostrarMidia && <QuadroDoVideo leve data-testid="fundo-do-template" className={FUNDO_DESFOCADO} />}
       {mostrarMidia && <QuadroDoVideo className="absolute object-fill" style={emPorcentagem(medidas.video)} />}
       {medidas.recorte && (

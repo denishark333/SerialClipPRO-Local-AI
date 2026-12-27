@@ -4,7 +4,9 @@ import { NavIcon } from '../icons/Icons';
 import { IMAGENS, SOBREPOSICAO, TREMOR, TREMOR_RAIVA, ehPonto, limitarBorda, novoEfeito, previaNoTempo, problemaNoIntervalo, variante } from '../../efeitosCorte';
 import { FonteDoVideo, useFonteDoVideo } from '../studio/fonteDoVideo';
 import { FILTRO_CONTINUA, SetaContinua, TelaVertical } from './PreviaSobreposicoes';
+import { FONTES_LEGENDA } from '../../legendas';
 import { audioLembrado } from '../../sobreposicoes';
+import { porTras } from '../../textoAnimado';
 import { useTelaPequena } from '../../telaPequena';
 import { BibliotecaEfeitos } from './efeitos/BibliotecaEfeitos';
 import { LinhaDoTempo } from './efeitos/LinhaDoTempo';
@@ -12,6 +14,7 @@ import { OpcoesDoEfeito } from './efeitos/OpcoesDoEfeito';
 import { PreviaRaiva } from './efeitos/PreviaRaiva';
 import { botaoEfeito } from './efeitos/estilos';
 import { temExplicacao } from './efeitos/explicacao';
+import { usePessoa } from './efeitos/usePessoa';
 import { usePreviaEfeitos } from './efeitos/usePreviaEfeitos';
 import { useTextosEfeitos } from './efeitos/useTextosEfeitos';
 
@@ -30,6 +33,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
   const pequena = useTelaPequena();
   const topo = useRef(null);
   const [onda, setOnda] = useState(null);
+  const [parado, setParado] = useState(true);
   const inicio = corte.inicio_corte;
   const fim = corte.fim_corte;
   const { video, musica, agora, aoSaltar, modo, irPara, tocar, pausar, segurar, soltar } = usePreviaEfeitos({ efeitos, inicio, fim, visivel });
@@ -40,6 +44,12 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
   const selecionado = ativo !== null && ativo < efeitos.length ? efeitos[ativo] : null;
   const comTelaVertical = selecionado !== null && SOBREPOSICAO.includes(selecionado.tipo);
   const musicaDoCorte = efeitos.find(e => e.tipo === 'continua' && e.audio)?.audio;
+  const pessoa = usePessoa({ corte, efeitos, ativo, inicio, fim, visivel });
+  // Sem um lugar escolhido na tela, o texto que passa por trás da pessoa fica na cabeça que o app achou.
+  const naTela = efeitos.map((e, n) => (e.tipo === 'animado' && porTras(e.movimento)
+    ? { ...e, x: e.x ?? pessoa.andamento[n]?.cabeca?.x, y: e.y ?? pessoa.andamento[n]?.cabeca?.y } : e));
+  // A tela vertical escolhe o ponto da Seta e do Círculo, a cabeça da pessoa e, no texto só da frente, a altura.
+  const comPonto = selecionado !== null && (IMAGENS.includes(selecionado.tipo) || selecionado.tipo === 'animado');
   const emendas = (corte.emendas || []).filter(emenda => emenda > inicio && emenda < fim);
 
   // Onda do áudio: pedida quando a aba abre pela primeira vez; sem ela, a faixa só fica sem o desenho.
@@ -57,6 +67,8 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
     if (!novo) return;
     // To Be Continued começa com o último áudio escolhido (a pessoa troca ou tira no painel).
     const lembrado = tipo === 'continua' ? audioLembrado() : null;
+    // O Texto animado começa com a letra da Marca do Canal.
+    if (tipo === 'animado' && FONTES_LEGENDA.some(f => f.id === aparencia?.fonte_legenda)) novo.fonte = aparencia.fonte_legenda;
     const efeito = lembrado ? { ...novo, audio: lembrado.audio, nome_audio: lembrado.nome_audio,
       ...(lembrado.apice != null ? { apice: lembrado.apice } : {}) } : novo;
     onChange([...efeitos, efeito]);
@@ -76,7 +88,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
 
   // As opções do efeito escolhido: no PC, à vista ao lado das prévias (embaixo passavam despercebidas, fora da tela);
   // no celular, no card dele, logo abaixo da linha do tempo.
-  const opcoes = selecionado && <OpcoesDoEfeito efeito={selecionado} onChange={mudanca => alterar(ativo, mudanca)} onExcluir={() => excluir(ativo)}
+  const opcoes = selecionado && <OpcoesDoEfeito efeito={selecionado} pessoa={{ ...pessoa.andamento[ativo], falhou: pessoa.falhou, tentarDeNovo: pessoa.tentarDeNovo }} onChange={mudanca => alterar(ativo, mudanca)} onExcluir={() => excluir(ativo)}
     onVer={() => { irPara(Math.max(inicio, selecionado.inicio - 1)); tocar(); }} />;
 
   return <div className="grid gap-4 max-md:flex max-md:flex-col max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
@@ -90,7 +102,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
       <div className={`sempre-escuro relative shrink-0 overflow-hidden rounded-lg bg-black max-lg:w-full ${!selecionado ? '' : comTelaVertical ? 'previas-efeitos__video' : temExplicacao(selecionado) ? 'xl:max-w-[calc(100%-32.5rem)]' : 'xl:max-w-[calc(100%-17.5rem)]'}`}>
         <video ref={video} src={mediaUrl} preload="metadata" playsInline aria-label={t('revisao.efeitos.video')}
           onLoadedMetadata={e => { e.currentTarget.currentTime = inicio; if (e.currentTarget.videoHeight) setAspecto(e.currentTarget.videoWidth / e.currentTarget.videoHeight); }}
-          onSeeked={aoSaltar} onClick={() => (video.current?.paused ? tocar() : video.current.pause())}
+          onSeeked={aoSaltar} onPlay={() => setParado(false)} onPause={() => setParado(true)} onClick={() => (video.current?.paused ? tocar() : video.current.pause())}
           style={{ transform: `scale(${previa.zoom})`, transformOrigin: previa.origem, transition: 'transform 120ms ease-out',
             '--tremor': previa.tremor ? `${TREMOR[previa.tremor] / 4}px` : previa.raiva ? `${TREMOR_RAIVA / 4}px` : '0px',
             filter: [previa.desfoque && `blur(${previa.desfoque * 0.6}px)`, previa.raiva && 'blur(0.8px) contrast(1.12) saturate(1.25)',
@@ -104,9 +116,9 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
         <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-slate-200 max-md:left-1 max-md:top-1 max-md:mr-1 max-md:px-1.5 max-md:text-[9px]">{t('revisao.efeitos.previa')}</span>
       </div>
       {comTelaVertical &&
-        <FonteDoVideo.Provider value={fonte}><TelaVertical enquadramento={enquadramento} aspecto={aspecto} agora={agora} efeitos={efeitos} aparencia={aparencia}
-          ponto={IMAGENS.includes(selecionado.tipo) ? { x: selecionado.x ?? 50, y: selecionado.y ?? 50 } : null}
-          onPonto={IMAGENS.includes(selecionado.tipo) ? ponto => alterar(ativo, ponto) : null} /></FonteDoVideo.Provider>}
+        <FonteDoVideo.Provider value={fonte}><TelaVertical enquadramento={enquadramento} aspecto={aspecto} agora={agora} efeitos={naTela} aparencia={aparencia} parado={parado} recorte={pessoa.recorte}
+          comMira={selecionado.tipo !== 'animado'} ponto={comPonto ? { x: naTela[ativo].x ?? 50, y: naTela[ativo].y ?? 50 } : null}
+          onPonto={comPonto ? ponto => alterar(ativo, selecionado.tipo === 'animado' && !porTras(selecionado.movimento) ? { y: ponto.y } : ponto) : null} /></FonteDoVideo.Provider>}
       {!pequena && opcoes}
       </div>
       <div className="flex flex-wrap items-center gap-2">

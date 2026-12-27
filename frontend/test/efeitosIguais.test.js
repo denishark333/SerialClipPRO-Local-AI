@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import referencia from '../../tests/dados/efeitos_contas.json';
 import { RAIO_CIRCULO, degrausDaRampa, duracaoFinal } from '../src/efeitosCorte';
 import { LARGURA, caminhoDoCirculo, setaNoTempo } from '../src/sobreposicoes';
+import { animadoNoInstante, montarAnimado } from '../src/textoAnimado';
 
 // A prévia da tela e o vídeo final usam as mesmas contas: esta referência é gravada pelo Python
 // (tests/test_efeitos_valores.py), que também se confere contra ela.
@@ -21,6 +22,15 @@ describe('prévia dos efeitos igual ao vídeo final', () => {
     for (const { centro: [x, y], tamanho, pontos } of referencia.circulo) {
       const caminho = caminhoDoCirculo(x, y, RAIO_CIRCULO[tamanho] * LARGURA);
       iguais(caminho.slice(1).split('L').map(par => par.split(' ').map(Number)), pontos, 0.06);
+    }
+  });
+
+  it('o texto animado, em cada movimento, do começo ao fim', () => {
+    for (const { movimento, frase: [tamanho, y, larguras, letras, duracao, x, frente], t, fortes, estados } of referencia.animado) {
+      const plano = montarAnimado({ movimento, tamanho, x, y }, larguras, letras, duracao, frente);
+      expect([...plano.fortes].sort((a, b) => a - b)).toEqual(fortes);
+      iguais(animadoNoInstante(plano, t).map(e => [e.i, e.x, e.y, e.altura, e.escala, e.giro, e.alfa, e.volta, e.luz, e.atras, e.vazado, e.copia,
+        ...(e.janela ?? [])].map(Number)), estados.map(estado => estado.map(Number)), 0.01);
     }
   });
 

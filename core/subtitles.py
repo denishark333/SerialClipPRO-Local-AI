@@ -294,6 +294,16 @@ def fonte_do_titulo(opcoes):
     return fonte if fonte in FONTES else opcoes.get('fonte_legenda', 'bangers')
 
 
+def _no_filtro(valor):
+    """Um caminho dentro das aspas de um filtro do FFmpeg."""
+    return str(valor).replace('\\', '/').replace(':', '\\:').replace("'", "'\\\\\\''")
+
+
+def filtro_desenhado(caminho, fontes):
+    """Filtro de um ASS que já traz o estilo de cada linha (core/texto_animado.py); ``fontes``: os ids que ele usa."""
+    return f",subtitles=filename='{_no_filtro(caminho)}':fontsdir='{_no_filtro(pasta_fontes(fontes))}'"
+
+
 def filtro_legenda(caminho, opcoes=None):
     opcoes = opcoes or {}
     nome, _ = FONTES[opcoes.get('fonte_legenda', 'bangers')]
@@ -307,8 +317,6 @@ def filtro_legenda(caminho, opcoes=None):
     tamanho = 24 * escala
     # Em 100% ou mais a margem é a do próprio estilo (10): o comando fica igual ao de antes.
     margens = f",MarginL={margem_lateral(escala):g},MarginR={margem_lateral(escala):g}" if escala < 1 else ''
-    def escapar(valor):
-        return str(valor).replace('\\', '/').replace(':', '\\:').replace("'", "'\\\\\\''")
-    return (f",subtitles=filename='{escapar(caminho)}':fontsdir='{escapar(fontes)}':"
+    return (f",subtitles=filename='{_no_filtro(caminho)}':fontsdir='{_no_filtro(fontes)}':"
             f"force_style='FontName={nome},FontSize={tamanho:g},PrimaryColour=&H{cor_ass}&,Outline=2.5,Shadow=1"
             f"{margens}'")

@@ -503,6 +503,28 @@ describe('Revisão de Cortes: edição', () => {
     expect(aplicados[0].efeitos).toEqual([{ tipo: 'texto', inicio: 15, fim: 18, texto: 'QUE ISSO', entrada: 'glitch' }]);
   });
 
+  it('Efeitos: o Texto animado tem movimento, fonte, tamanho e cor, e o clique na tela vertical muda só a altura', async () => {
+    const { aplicados } = backend();
+    const { janela, painel } = await editarCorte1();
+    fireEvent.click(painel.getByRole('button', { name: /^Texto animado/ }));
+    expect(painel.getByRole('alert').textContent).toMatch(/sem texto/);
+    fireEvent.change(painel.getByRole('textbox', { name: 'Texto' }), { target: { value: 'que {isso}' } });
+    // Em pausa, no começo do bloco, a frase já aparece inteira, em maiúsculas.
+    const previa = await painel.findByTestId('previa-animado');
+    expect([...previa.querySelectorAll('text')].map(palavra => palavra.textContent)).toEqual(['QUE', 'ISSO']);
+    fireEvent.click(painel.getByRole('radio', { name: 'Montada' }));
+    fireEvent.change(painel.getByRole('combobox', { name: 'Fonte' }), { target: { value: 'anton' } });
+    fireEvent.click(painel.getByRole('radio', { name: 'Grande' }));
+    fireEvent.click(painel.getByRole('radio', { name: 'Ciano' }));
+    const tela = painel.getByTestId('tela-vertical');
+    tela.getBoundingClientRect = () => ({ left: 0, top: 0, width: 90, height: 160 });
+    fireEvent.click(tela, { clientX: 9, clientY: 32 });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Edição' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].efeitos).toEqual([{ tipo: 'animado', inicio: 15, fim: 18, texto: 'que isso', movimento: 'montada', fonte: 'anton',
+      tamanho: 'grande', cor: 'ciano', y: 20 }]);
+  });
+
   it('Efeitos: o To Be Continued fica em Clima, com o espaço do áudio e o aviso do bloqueio no YouTube', async () => {
     const { aplicados } = backend();
     const { janela, painel } = await editarCorte1();

@@ -2,11 +2,12 @@
 // antes do Aplicar, e o que a prévia instantânea faz em cada ponto do vídeo. Os números vêm de efeitos.json, na raiz,
 // o mesmo arquivo que o backend lê.
 import VALORES from '../../efeitos.json';
+import { ALTURA_ANIMADO, MOVIMENTO_PADRAO } from './textoAnimado';
 
 export const { tempo: TEMPO, camera: CAMERA, transicao: TRANSICAO } = VALORES.tipos;
 /** Clima: um momento pronto que dura o trecho. Raiva: vermelho, tremor contínuo, borrão e rabiscos das bordas. */
 export const CLIMA = VALORES.tipos.clima;
-/** Imagens e memes (num ponto da tela vertical) e o título temporário: desenhos por cima da imagem. */
+/** Imagens e memes (num ponto da tela vertical), o título temporário e o texto animado: por cima da imagem. */
 export const { imagens: IMAGENS, texto: TEXTO } = VALORES.tipos;
 export const SOBREPOSICAO = [...IMAGENS, ...TEXTO];
 /** To Be Continued: quanto tempo a imagem fica congelada; o corte termina nela. */
@@ -40,10 +41,11 @@ const SOBRA_MINIMA = VALORES.sobra_minima;
 
 /** Tamanho inicial de cada efeito novo, a partir do ponto do player. */
 const DURACAO_INICIAL = { velocidade: 3, remover: 1, replay: 2, zoom: 1, tremor: 0.6, flash: 0.4, escurecer: 0.8, desfoque: 0.6, glitch: 0.5, raiva: 1.5,
-  seta: 2, circulo: 2, texto: 3 };
+  seta: 2, circulo: 2, texto: 3, animado: 3 };
 const PADRAO = { velocidade: { fator: 2 }, remover: {}, replay: { fator: 1 }, congelar: { segundos: 1 }, zoom: { intensidade: 'medio' },
   tremor: { intensidade: 'forte' }, flash: {}, escurecer: {}, desfoque: {}, glitch: {}, raiva: {}, continua: { segundos: 3 },
-  seta: { x: 50, y: 40 }, circulo: { x: 50, y: 50, tamanho: 'medio' }, texto: { texto: '', entrada: 'descendo' } };
+  seta: { x: 50, y: 40 }, circulo: { x: 50, y: 50, tamanho: 'medio' }, texto: { texto: '', entrada: 'descendo' },
+  animado: { texto: '', movimento: MOVIMENTO_PADRAO, fonte: 'bangers', tamanho: 'medio', cor: 'dourado', y: ALTURA_ANIMADO } };
 
 const arredondar = valor => Math.round(valor * 1000) / 1000;
 export const ehPonto = efeito => PONTO.includes(efeito.tipo);
@@ -183,7 +185,7 @@ export function problemaDosEfeitos(efeitos, inicio, fim) {
       continue;
     }
     if (curto(e.fim - e.inicio)) return { chave: 'curto', indice: i };
-    if (e.tipo === 'texto' && !String(e.texto ?? '').trim()) return { chave: 'semTexto', indice: i };
+    if (TEXTO.includes(e.tipo) && !String(e.texto ?? '').trim()) return { chave: 'semTexto', indice: i };
     if (e.inicio < inicio - 0.01 || e.fim > fim + 0.01) return { chave: 'fora', indice: i };
   }
   const tempo = efeitos.map((e, i) => [e, i]).filter(([e]) => TEMPO.includes(e.tipo));

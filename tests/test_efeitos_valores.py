@@ -9,7 +9,7 @@ import os
 import unittest
 from pathlib import Path
 
-from core import efeitos, sobreposicoes
+from core import efeitos, sobreposicoes, texto_animado
 from core.config import BASE_DIR
 
 REFERENCIA = Path(__file__).parent / 'dados' / 'efeitos_contas.json'
@@ -24,6 +24,33 @@ LISTAS = {
     'continua': [{'tipo': 'velocidade', 'inicio': 11, 'fim': 15, 'fator': 2.0},
                  {'tipo': 'continua', 'inicio': 30, 'fim': 30, 'segundos': 4.0}],
 }
+
+
+#: Textos animados: (tamanho, altura na tela, larguras das peças, letras de cada palavra, duração, x da cabeça, letras do texto da frente).
+FRASES = (('medio', 57, [1.5, 4.0, 2.6], [3, 8, 5], 3.0), ('grande', 90, [3.4], [7], 1.0),
+          ('pequeno', 20, [1.1, 1.6, 4.0, 1.6, 1.4, 1.5, 1.9, 3.7, 3.3, 2.5], [2, 3, 8, 3, 3, 3, 4, 7, 6, 5], 6.0))
+
+
+def _letras(quantas):
+    return [round(.4 + .07 * (k * 5 % 7), 2) for k in range(quantas)]
+
+
+#: Os que passam por trás da pessoa, com a cabeça no meio, num canto e na webcam, e com uma ou mais palavras.
+DE_TRAS = {
+    'volta': (('medio', 26, _letras(16), [3, 8, 5], 3.0), ('grande', 12, _letras(6), [6], 1.0, 82)),
+    'anel': (('medio', 26, _letras(17), [3, 8, 5], 3.7), ('pequeno', 60, _letras(3), [2], 1.0, 10), ('grande', 26, _letras(47), [6] * 7 + [4], 5.0, 48)),
+    'espia': (('medio', 24, [1.6, 2.1, *_letras(9)], [4, 7], 3.7, 49, [2, 4, 3]), ('grande', 30, [1.1, 3.3, .9], [3, 9, 2], 2.0, 90), ('pequeno', 12, [2.4], [6], 1.0)),
+    'paredao': (('medio', 24, [5.2], [3, 8], 3.7), ('pequeno', 50, [27.0], [9] * 6, 6.0), ('grande', 5, [.9], [2], 1.0)),
+    'leque': (('medio', 27, [3.4], [7], 3.7), ('pequeno', 60, [2.0], [4], 1.5)),
+}
+
+
+def _animado(movimento, frase, t):
+    plano = texto_animado.montar(movimento, *frase)
+    return {'movimento': movimento, 'frase': list(frase), 't': t, 'fortes': plano['fortes'], 'estados': [
+        [round(v, 3) for v in (e['i'], e['x'], e['y'], e['altura'], e['escala'], e['giro'], e['alfa'], e['volta'], e['luz'], e['atras'], e['vazado'],
+                               e['copia'], *(e['janela'] or ()))]
+        for e in texto_animado.no_instante(plano, t)]}
 
 
 def _pontos(pontos):
@@ -42,6 +69,8 @@ def contas():
                   for a, b, f in ((11, 15, 3.0), (11, 12.2, 0.5))],
         'duracao': [{'nome': nome, 'efeitos': lista, 'segundos': round(efeitos.duracao_final(
             efeitos.pedacos(efeitos.validar(lista, INICIO, FIM), INICIO, FIM)), 3)} for nome, lista in LISTAS.items()],
+        'animado': [_animado(movimento, frase, round(frase[4] * parte, 3)) for movimento in texto_animado.MOVIMENTOS
+                    for frase in DE_TRAS.get(movimento, FRASES) for parte in (0.02, 0.15, 0.4, 0.62, 0.8, 0.97)],
     }
 
 

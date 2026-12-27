@@ -37,13 +37,16 @@ ALTURA_WEBCAM = 608
 TOLERANCIA_16_9 = .03
 
 
-def cadeia_webcam(w, h, x, y, entrada, saida, prefixo=''):
+def cadeia_webcam(w, h, x, y, entrada, saida, prefixo='', so_a_pessoa=False):
     """Webcam no espaço 16:9 do corte: preenche se o quadro é 16:9; senão, inteira e centrada,
     com as sobras (laterais numa webcam vertical, topo e base numa panorâmica) desfocadas."""
     recorte = f'[{entrada}]crop={w}:{h}:{x}:{y}'
     if abs((w / h) / (16 / 9) - 1) <= TOLERANCIA_16_9:
         return (f'{recorte},scale=1080:{ALTURA_WEBCAM}:force_original_aspect_ratio=increase,'
                 f'crop=1080:{ALTURA_WEBCAM},setsar=1[{saida}]')
+    if so_a_pessoa:
+        return (f'{recorte},scale=1080:{ALTURA_WEBCAM}:force_original_aspect_ratio=decrease,'
+                f'pad=1080:{ALTURA_WEBCAM}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[{saida}]')
     return (f'{recorte},split=2[{prefixo}cam_f][{prefixo}cam_c];'
             f'[{prefixo}cam_f]scale=1080:{ALTURA_WEBCAM}:force_original_aspect_ratio=increase,crop=1080:{ALTURA_WEBCAM},'
             f'boxblur=20:2,eq=brightness=-0.08,setsar=1[{prefixo}cam_fundo];'
@@ -319,7 +322,7 @@ def compor_template(config, largura, altura, legenda=''):
     acima do vídeo, e os dois juntos no centro."""
     medidas = medidas_do_template(config, largura, altura)
     w, h, x, y = medidas['video']
-    fundo = template_do_config(config)['fundo']
+    fundo = '000000' if config.get('so_a_pessoa') else template_do_config(config)['fundo']
     video = f'scale={w}:{h}:flags=lanczos,setsar=1'
     if fundo:
         montagem = f'{video},pad=1080:1920:{x}:{y}:color=0x{fundo}'
@@ -343,7 +346,7 @@ def compor_inteiro(config, legenda=''):
     ampliada depois: o mesmo visual com uma fração do trabalho. Preto: faixas pretas.
     """
     frente = 'scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos'
-    if config.get('fundo_inteiro') == 'preto':
+    if config.get('fundo_inteiro') == 'preto' or config.get('so_a_pessoa'):
         return f'[0:v]{frente},pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,setsar=1{legenda}[v_final]', 0
     return ('[0:v]split=2[int_f][int_c];'
             f'[int_f]{FUNDO_DESFOCADO}[int_fundo];'
@@ -376,7 +379,9 @@ def compor_planos(config, largura, altura, legenda, segmentos):
 
 
 def compor_video(config, largura, altura, legenda='', segmentos=None):
-    """Filtro do corte vertical. ``segmentos`` ([(início, fim, perfil, enquadramento)]) vem do Podcast automático."""
+    """Filtro do corte vertical. ``segmentos`` ([(início, fim, perfil, enquadramento)]) vem do Podcast automático.
+
+    Com ``so_a_pessoa`` na config, a mesma montagem para o recorte da pessoa (core/pessoa.py): os fundos ficam pretos."""
     if modo_podcast(config):
         perfil = config.get('perfil_podcast')
         if segmentos:
@@ -412,7 +417,7 @@ def _cadeia_webcam_conteudo(config, largura, altura, entrada, saida, prefixo='',
         x_conteudo = posicao_x(config)
     return (
         f'[{entrada}]split=2[{prefixo}orig_cam][{prefixo}orig_jogo];'
-        + cadeia_webcam(w, h, x, y, f'{prefixo}orig_cam', f'{prefixo}cam', prefixo) + ';'
+        + cadeia_webcam(w, h, x, y, f'{prefixo}orig_cam', f'{prefixo}cam', prefixo, bool(config.get('so_a_pessoa'))) + ';'
         f'[{prefixo}orig_jogo]crop={gw}:{gh}:{gx}:{gy},scale=1080:{restante}:force_original_aspect_ratio=increase,'
         f'crop=1080:{restante}:{x_conteudo}:(ih-oh)/2,setsar=1[{prefixo}jogo];'
         f'[{prefixo}cam][{prefixo}jogo]vstack=inputs=2[{saida}]'

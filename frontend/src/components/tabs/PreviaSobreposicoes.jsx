@@ -8,6 +8,9 @@ import { useTelaPequena } from '../../telaPequena';
 import { aparenciaNoTemplate } from '../../templatesVertical';
 import { acompanharPonteiro } from '../studio/gestos';
 import { MontagemCorte } from '../studio/MontagemCorte';
+import { RecorteDaPessoa } from '../studio/recorteDaPessoa';
+import { porTras } from '../../textoAnimado';
+import { TextoAnimado } from './efeitos/TextoAnimado';
 import { ConteudoTitulo } from './TituloNoVideo';
 
 /** Título temporário na prévia: o estilo do título da Marca do Canal, na altura dele, com a entrada. */
@@ -37,12 +40,17 @@ function TituloTemporario({ efeito, agora, aparencia }) {
   </span>;
 }
 
-/** Os desenhos dos efeitos no instante ``agora`` (tempo do original), sobre uma tela 9:16: seta, círculo e
- *  título temporário, com as mesmas contas do render. */
-export function DesenhosNaTela({ efeitos, agora, aparencia }) {
+const TextosAnimados = ({ efeitos, agora, ...resto }) => efeitos.filter(e => e.tipo === 'animado' && agora >= e.inicio && agora < e.fim)
+  .map(e => <TextoAnimado key={`animado-${e.inicio}`} efeito={e} agora={agora} {...resto} />);
+
+/** Os desenhos dos efeitos no instante ``agora`` (tempo do original), sobre uma tela 9:16: seta, círculo, texto
+ *  animado e título temporário, com as mesmas contas do render. ``parado``: o vídeo está em pausa. */
+export function DesenhosNaTela({ efeitos, agora, aparencia, parado = false }) {
   const visiveis = efeitos.filter(e => SOBREPOSICAO.includes(e.tipo) && agora >= e.inicio && agora < e.fim);
   return <>
     <svg aria-hidden="true" viewBox={`0 0 ${LARGURA} ${ALTURA}`} className="pointer-events-none absolute inset-0 h-full w-full">
+      {/* Como no vídeo: o texto animado fica embaixo dos outros desenhos. */}
+      <TextosAnimados efeitos={visiveis} agora={agora} parado={parado} camada="frente" />
       {visiveis.map(e => {
         const x = (e.x ?? 50) / 100 * LARGURA;
         const y = (e.y ?? 50) / 100 * ALTURA;
@@ -84,12 +92,14 @@ export const FILTRO_CONTINUA = 'sepia(1) contrast(.85) brightness(1.06) saturate
 /**
  * A tela vertical do corte (o enquadramento dele), pequena, no instante ``agora``: mostra a seta, o círculo e
  * o título como vão sair. Com ``onPonto``, tocar nela escolhe o ponto (% da tela) e uma mira marca o atual; arrastar o
- * dedo leva o ponto junto a partir de onde ele está, sem a mão tampar o lugar.
- * A imagem são os quadros do vídeo da prévia (FonteDoVideo).
+ * dedo leva o ponto junto a partir de onde ele está, sem a mão tampar o lugar. ``comMira`` desligada: o próprio texto mostra onde está.
+ * A imagem são os quadros do vídeo da prévia (FonteDoVideo). ``recorte``: o da pessoa (usePessoa), por cima dos textos que passam
+ * por trás dela; enquanto ele não chega, eles aparecem na frente.
  */
-export function TelaVertical({ enquadramento, aspecto, agora, efeitos, aparencia, ponto, onPonto, congelado = false }) {
+export function TelaVertical({ enquadramento, aspecto, agora, efeitos, aparencia, ponto, onPonto, comMira = true, congelado = false, parado = false, recorte = null }) {
   const { t } = useI18n();
   const tela = useRef(null);
+  const comTextoAtras = efeitos.some(e => e.tipo === 'animado' && porTras(e.movimento));
   const ultimoToque = useRef(-1000);
   const limitar = valor => Math.round(Math.max(0, Math.min(100, valor)) * 10) / 10;
   const arrastarPonto = evento => {
@@ -121,10 +131,16 @@ export function TelaVertical({ enquadramento, aspecto, agora, efeitos, aparencia
       style={{ aspectRatio: '9 / 16', containerType: 'inline-size' }}>
       <div className="absolute inset-0" style={{ filter: congelado ? FILTRO_CONTINUA : undefined }}>
         {enquadramento && <MontagemCorte value={enquadramento} aspecto={aspecto} />}
+        {comTextoAtras && <svg aria-hidden="true" viewBox={`0 0 ${LARGURA} ${ALTURA}`} className="pointer-events-none absolute inset-0 h-full w-full">
+          <TextosAnimados efeitos={efeitos} agora={agora} parado={parado} camada="atras" />
+        </svg>}
+        {comTextoAtras && recorte && enquadramento && <div data-testid="pessoa-na-frente" className="absolute inset-0">
+          <RecorteDaPessoa.Provider value={recorte}><MontagemCorte value={enquadramento} aspecto={aspecto} /></RecorteDaPessoa.Provider>
+        </div>}
       </div>
-      <DesenhosNaTela efeitos={efeitos} agora={agora} aparencia={aparenciaNaTela} />
+      <DesenhosNaTela efeitos={efeitos} agora={agora} aparencia={aparenciaNaTela} parado={parado} />
       {congelado && <SetaContinua vertical />}
-      {onPonto && ponto && <span aria-hidden="true" data-testid="mira" className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300 shadow-[0_0_0_2px_rgba(0,0,0,.6)]"
+      {onPonto && ponto && comMira && <span aria-hidden="true" data-testid="mira" className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300 shadow-[0_0_0_2px_rgba(0,0,0,.6)]"
         style={{ left: `${ponto.x}%`, top: `${ponto.y}%` }} />}
     </div>
     <span className="text-[10px] text-slate-400">{t('revisao.efeitos.telaVertical')}</span>
