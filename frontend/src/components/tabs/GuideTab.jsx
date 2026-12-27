@@ -68,7 +68,7 @@ const SECOES = [
       { chave: 'posicao', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'estilo', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['coberta', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar', 'tarja'],
+    duvidas: ['coberta', 'palavraForte', 'estiloDepois', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar', 'tarja'],
   },
   {
     // O corte vertical sem o Modo Estúdio; por isso fica fora do grupo dele.
@@ -164,7 +164,7 @@ const SECOES = [
       { chave: 'efeitos', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'aplicar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['ordem', 'ponto', 'musica', 'intervalo', 'previa', 'emendas', 'exportado'],
+    duvidas: ['ordem', 'ponto', 'porTras', 'soNaFrente', 'musica', 'intervalo', 'previa', 'emendas', 'exportado'],
   },
   {
     // Opcional, depois da Edição: terminar o corte em outro programa.

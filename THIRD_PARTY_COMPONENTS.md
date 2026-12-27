@@ -46,7 +46,7 @@ FFmpeg/ffprobe obtained by setup from Gyan are separate executables outside the 
 
 ## Models downloaded during setup
 
-Weights are not embedded in this installer. Setup obtains them through Ollama or prepares Whisper on the user's computer. The model license texts below were retrieved on 2026-12-03; Ollama tags can change. Text snapshots and their source hashes are recorded in `third_party/sources.json`.
+The weights in this table are not embedded in the installer. Setup obtains them through Ollama or prepares Whisper on the user's computer. The model license texts below were retrieved on 2026-12-03; Ollama tags can change. Text snapshots and their source hashes are recorded in `third_party/sources.json`.
 
 | Resource | License identified | Delivery |
 | --- | --- | --- |
@@ -58,15 +58,15 @@ Weights are not embedded in this installer. Setup obtains them through Ollama or
 
 The Ollama software and individual model weights have different licenses. Llama's license must not be described as MIT or Apache. Other models selected by the user are subject to their own terms.
 
-## Fonts and YuNet
+## Fonts, YuNet and MODNet
 
-See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for credits and original font/YuNet notices. Seven fonts use SIL OFL 1.1; Permanent Marker and Schoolbell use Apache 2.0; YuNet uses MIT. These texts accompany their assets and are also copied into the notice directory.
+See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for credits and original font, YuNet and MODNet notices. Seven fonts use SIL OFL 1.1; Permanent Marker and Schoolbell use Apache 2.0; YuNet (face detection) uses MIT and MODNet (person cut-out) uses Apache 2.0. Both models are small ONNX files that ship inside the package. These texts accompany their assets and are also copied into the notice directory.
 
 ## Componentes e avisos de distribuição
 
 O código do ClipPRO permanece MIT. Bibliotecas, componentes nativos, fontes e modelos mantêm suas próprias licenças. Os novos builds incluem `THIRD_PARTY_NOTICES/`, com textos originais, versões, caminhos e hashes. O índice distingue o inventário do ambiente de uma afirmação de que todas as ferramentas sejam redistribuídas no app.
 
-As tabelas acima descrevem bibliotecas incluídas e downloads da instalação. cuDNN/cuBLAS seguem termos NVIDIA; Llama 3.1 tem licença própria. O Node.js 24.24.0 é baixado do nodejs.org na instalação, com a própria licença, como programa separado; o yt-dlp-ejs 0.9.0 vai no pacote (Unlicense, MIT e ISC). Os pesos dos modelos são baixados separadamente. As licenças originais consultadas e suas origens constam de `third_party/sources.json`.
+As tabelas acima descrevem bibliotecas incluídas e downloads da instalação. cuDNN/cuBLAS seguem termos NVIDIA; Llama 3.1 tem licença própria. O Node.js 24.24.0 é baixado do nodejs.org na instalação, com a própria licença, como programa separado; o yt-dlp-ejs 0.9.0 vai no pacote (Unlicense, MIT e ISC). Os pesos dos modelos de IA da tabela são baixados separadamente; dois modelos pequenos, o YuNet (MIT) e o MODNet (Apache 2.0), vão dentro do pacote. As licenças originais consultadas e suas origens constam de `third_party/sources.json`.
 
 O PyAV 18.1.1 aponta para o vendor `pyav-ffmpeg 8.1.3-1`. Sua licença BSD não descreve, sozinha, FFmpeg, codecs e runtimes incluídos no wheel. Os links acima documentam a origem e os termos discutidos pelo upstream; não representam uma licença comercial adquirida nem certificação de todas as obrigações de redistribuição. A documentação de fontes correspondentes e dos avisos nativos deve acompanhar a preparação da distribuição.
 

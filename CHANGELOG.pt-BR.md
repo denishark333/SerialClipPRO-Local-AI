@@ -4,6 +4,35 @@
 
 Notas das versões, da mais recente para a mais antiga. As entradas descrevem cada lançamento; para conhecer os recursos atuais e as instruções de uso, veja o [README em português](README.pt-BR.md).
 
+## Serial ClipPRO 3.8.0
+
+**Texto animado, na Edição de Cortes**
+
+- **Um texto em movimento, no momento que você quiser:** o efeito novo **Texto animado** tem oito movimentos. Você escreve o texto e escolhe a fonte, o tamanho, a cor e o lugar.
+- **Por trás da pessoa:** em **Dá a volta**, **Anel**, **Espia**, **Paredão** e **Leque**, o texto passa por trás de quem está no vídeo. **Quique**, **Subindo** e **Montada** ficam na frente.
+- **Feito no seu PC:** o app recorta a pessoa sozinho, só no trecho do efeito, e a imagem não sai do computador. O painel mostra o andamento, e você continua editando enquanto isso.
+- **Sem ninguém no trecho:** o app avisa, e o texto passa só na frente.
+
+**Legenda Palavra forte**
+
+- **Uma palavra que chega grande:** o terceiro estilo de legenda mostra a frase pequena e branca, junto com a fala, e uma palavra grande na cor que você escolheu. A chave **Brilho** é opcional.
+- **Você decide qual:** o app escolhe a palavra, e na **Revisão de Cortes** um clique troca em cada legenda.
+- **Estilo e fonte separados:** na **Marca do Canal**, escolha primeiro o estilo e depois a fonte, já com o exemplo naquele estilo.
+- **Nada muda sozinho:** quem usa Clássico ou Destaque continua com os mesmos cortes. Um corte pronto também aceita o estilo novo: abra na **Revisão de Cortes** e aplique.
+- **Como Usar:** dúvidas novas sobre a Palavra forte e o Texto animado.
+
+**Correções**
+
+- **Um corte com problema não derruba os outros:** o app pula o que falhou e segue. No fim, o **Monitoramento** diz quantos saíram e o que houve com o que faltou.
+- **Antivírus segurando o arquivo:** o app tenta de novo por alguns segundos, em vez de perder um corte pronto.
+- **Marca do Canal danificada:** uma imagem ou configuração estragada volta ao padrão, em vez de travar a geração e a Revisão.
+- **Instalar por cima:** a IA que você usa (Gemini, ChatGPT ou endereço próprio) continua escolhida.
+- **Limpar cache:** agora limpa também cópias de vídeo que ficavam para trás e os áudios do To Be Continued sem uso há mais de 30 dias. O que ainda está em uso fica.
+- **Vídeo que não dá para medir:** a tela diz o motivo, em vez de gerar o corte com o formato errado.
+- **To Be Continued:** o app continua respondendo enquanto analisa o áudio.
+- **Fechar o app:** nada fica rodando por trás, e o aviso ao fechar aparece só com um trabalho em andamento.
+- **Modo Estúdio:** o card ficou mais baixo, com menos espaço vazio em volta da prévia.
+
 ## Serial ClipPRO 3.7.0
 
 **Fila de Vídeos**

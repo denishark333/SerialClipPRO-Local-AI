@@ -65,3 +65,10 @@ SOFTWARE.
 - Projeto: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
 - Arquivo: `assets/modelos/yunet/yunet_2023mar_dinamico.onnx`, gerado por `scripts/modelo_rostos.py` a partir de `face_detection_yunet_2023mar.onnx`. A única mudança é declarar a entrada com tamanho dinâmico; os pesos são os originais.
 - Licença: MIT, em [assets/modelos/yunet/LICENSE](assets/modelos/yunet/LICENSE).
+
+## MODNet (recorte da pessoa)
+
+- Projeto: https://github.com/ZHKKKe/MODNet, de Zhanghan Ke, Jiayu Sun, Kaican Li, Qiong Yan e Rynson W. H. Lau.
+- Arquivo: `assets/modelos/modnet/modnet.onnx`, a conversão para ONNX publicada em https://huggingface.co/Xenova/modnet (`onnx/model.onnx`). Arquivo distribuído sem alterações, com SHA-256 `07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9`.
+- Uso no app: o Texto animado, para o texto passar por trás da pessoa. Roda no computador do usuário.
+- Licença: Apache License 2.0, em [assets/modelos/modnet/LICENSE](assets/modelos/modnet/LICENSE).

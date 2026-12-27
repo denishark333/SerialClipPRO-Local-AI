@@ -1505,6 +1505,14 @@ export default {
           pergunta: 'A legenda fica embaixo dos botões ou do nome do canal na plataforma.',
           resposta: 'Escolha a plataforma acima da simulação (Shorts, Reels ou TikTok) e arraste a legenda até a mensagem ficar verde. Se o aviso for a coluna de botões, diminuir o tamanho também resolve: abaixo de 100%, a legenda inteira fica mais estreita.',
         },
+        palavraForte: {
+          pergunta: 'Na Palavra forte, como o app escolhe a palavra?',
+          resposta: 'É a mais longa da frase, sem contar as muito comuns, como "porque" e "quando". Um nome próprio de duas ou três palavras conta como uma só. Para trocar, abra o corte na Revisão de Cortes e clique na palavra, embaixo do texto da legenda.',
+        },
+        estiloDepois: {
+          pergunta: 'Posso mudar o estilo da legenda de um corte pronto?',
+          resposta: 'Pode. Escolha o estilo aqui, abra o corte na Revisão de Cortes e clique em Aplicar Correções. Na Palavra forte, um corte antigo mantém as frases que já tinha; nos cortes novos, o app já divide as frases para ela.',
+        },
         titulo: {
           pergunta: 'De onde vem o título do corte?',
           resposta: 'A IA da curadoria sugere uma frase para cada corte. Ela só aparece no vídeo com a chave Título nos cortes ligada, em Título no vídeo (vem desligada). Para mudar ou apagar o título de um corte, use a aba ① Texto e título da Revisão de Cortes. Em Meus trechos não há IA: escreva o título lá.',
@@ -1708,6 +1716,14 @@ export default {
         ponto: {
           pergunta: 'Como aponto a seta ou o círculo para o lugar certo?',
           resposta: 'Clique no bloco da Seta ou do Círculo na linha do tempo. A tela vertical do corte aparece ao lado do vídeo: clique nela no ponto que você quer destacar.',
+        },
+        porTras: {
+          pergunta: 'Como faço um texto passar por trás da pessoa?',
+          resposta: 'Coloque o Texto animado e escolha Dá a volta, Anel, Espia, Paredão ou Leque. O app recorta a pessoa no seu PC, só naquele trecho, e a prévia mostra o resultado quando ficar pronto. Quique, Subindo e Montada ficam sempre na frente.',
+        },
+        soNaFrente: {
+          pergunta: 'O Texto animado não passou por trás. Por quê?',
+          resposta: 'Clique no bloco e veja o aviso. Se disser Nenhuma pessoa neste trecho, mova o bloco para um momento em que ela apareça. Se o recorte falhou, clique em Tentar de novo. Sem o recorte, o texto passa só na frente.',
         },
         musica: {
           pergunta: 'O To Be Continued vem com música?',

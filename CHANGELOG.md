@@ -4,6 +4,35 @@
 
 Release notes, newest first. Entries describe each release; for current features and usage instructions, see the [English README](README.md).
 
+## Serial ClipPRO 3.8.0
+
+**Animated text, in Clip Editing**
+
+- **A moving text, at the moment you want:** the new **Animated text** effect has eight movements. You write the text and choose the font, size, color and place.
+- **Behind the person:** in **Orbit**, **Ring**, **Peek**, **Wall** and **Fan**, the text goes behind whoever is in the video. **Bounce**, **Rise** and **Poster** stay in front.
+- **Done on your PC:** the app cuts the person out by itself, only for the part with the effect, and the picture does not leave the computer. The panel shows the progress, and you keep editing meanwhile.
+- **Nobody in that part:** the app tells you, and the text only shows in front.
+
+**Power word subtitles**
+
+- **One word that lands big:** the third subtitle style shows the sentence small and white, along with the speech, and one big word in the color you chose. The **Glow** switch is optional.
+- **You decide which one:** the app picks the word, and in **Clip Review** one click changes it for each subtitle.
+- **Style and font apart:** in **Channel Branding**, choose the style first and then the font, with the example already in that style.
+- **Nothing changes by itself:** if you use Classic or Highlight, your clips stay the same. A finished clip takes the new style too: open it in **Clip Review** and apply.
+- **How to Use:** new questions about Power word and Animated text.
+
+**Fixes**
+
+- **One failed clip does not stop the others:** the app skips the one that failed and moves on. At the end, **Monitoring** says how many came out and what happened to the missing one.
+- **Antivirus holding the file:** the app tries again for a few seconds, instead of losing a finished clip.
+- **Damaged Channel Branding:** a broken image or setting goes back to the default, instead of blocking the generation and the Review.
+- **Installing over it:** the AI you use (Gemini, ChatGPT or your own address) stays selected.
+- **Clear cache:** it now also clears video copies that were left behind and To Be Continued audio not used for more than 30 days. Whatever is still in use stays.
+- **A video that cannot be measured:** the screen gives the reason, instead of making the clip in the wrong shape.
+- **To Be Continued:** the app keeps responding while it analyzes the audio.
+- **Closing the app:** nothing keeps running in the background, and the warning on closing only shows with work in progress.
+- **Studio Mode:** the card is shorter, with less empty space around the preview.
+
 ## Serial ClipPRO 3.7.0
 
 **Video Queue**

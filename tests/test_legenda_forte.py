@@ -26,7 +26,7 @@ def forte(texto, escolhida=None):
 class EscolhaTests(unittest.TestCase):
     def test_a_mais_longa_fora_das_comuns_e_a_ultima_no_empate(self):
         for texto, esperada in (('eu vou ficar pagando', 'pagando'), ('pra você também', 'também'), ('então quando chefe', 'chefe'),
-                                ('um corte outro ponto', 'ponto'), ('this would work', 'work'), ('pero este juego', 'juego'),
+                                ('um corte outro ponto', 'ponto'), ('this would work', 'work'), ('I died because', 'died'), ('pero este juego', 'juego'),
                                 ('É muita coisa.', 'coisa'), ('Это очень важно', 'важно')):
             with self.subTest(texto=texto):
                 self.assertEqual(forte(texto), esperada)

@@ -1505,6 +1505,14 @@ export default {
           pergunta: 'The subtitle ends up under the platform buttons or channel name.',
           resposta: 'Pick the platform above the simulation (Shorts, Reels or TikTok) and drag the subtitle until the message turns green. If the warning is about the button column, a smaller size also fixes it: below 100%, the whole subtitle gets narrower.',
         },
+        palavraForte: {
+          pergunta: 'In Power word, how does the app pick the word?',
+          resposta: 'It is the longest one in the sentence, leaving out the very common ones, such as "because" and "about". A proper name of two or three words counts as one. To change it, open the clip in Clip Review and click the word, under the subtitle text.',
+        },
+        estiloDepois: {
+          pergunta: 'Can I change the subtitle style of a finished clip?',
+          resposta: 'Yes. Pick the style here, open the clip in Clip Review and click Apply Corrections. In Power word, an older clip keeps the sentences it already had; in new clips, the app already splits the sentences for it.',
+        },
         titulo: {
           pergunta: 'Where does the clip title come from?',
           resposta: 'The curation AI suggests a line for each clip. It only shows on the video with the Title in clips switch on, in Title on video (it starts off). To change or clear a clip\'s title, use the ① Text and title tab in Clip Review. My segments has no AI: write the title there.',
@@ -1708,6 +1716,14 @@ export default {
         ponto: {
           pergunta: 'How do I point the arrow or the circle at the right place?',
           resposta: 'Click the Arrow or Circle block on the timeline. The clip\'s vertical screen appears next to the video: click it at the spot you want to highlight.',
+        },
+        porTras: {
+          pergunta: 'How do I make a text go behind the person?',
+          resposta: 'Add Animated text and pick Orbit, Ring, Peek, Wall or Fan. The app cuts the person out on your PC, only for that part, and the preview shows the result when it is ready. Bounce, Rise and Poster always stay in front.',
+        },
+        soNaFrente: {
+          pergunta: 'Animated text did not go behind. Why?',
+          resposta: 'Click the block and read the notice. If it says No person in this part, move the block to a moment when they are on screen. If the cut-out failed, click Try again. Without the cut-out, the text only shows in front.',
         },
         musica: {
           pergunta: 'Does To Be Continued come with music?',
