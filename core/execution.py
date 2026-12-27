@@ -3,6 +3,7 @@ import os
 import subprocess
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from core.textos import tr
 
@@ -153,6 +154,37 @@ def executar_comando(comando, execucao=None, timeout=None, check=False, monitor=
         if check:
             resultado.check_returncode()
         return resultado
+
+
+#: Trabalhos que o app refaz quando a pessoa pede de novo: a prévia do estúdio e a cópia do player.
+_dispensaveis = set()
+_dispensaveis_mudou = threading.Condition()
+
+
+@contextmanager
+def dispensavel():
+    """Execução de um trabalho que ninguém perde: não segura o fechar do app, que o encerra junto."""
+    execucao = Execucao()
+    with _dispensaveis_mudou:
+        _dispensaveis.add(execucao)
+    try:
+        yield execucao
+    finally:
+        with _dispensaveis_mudou:
+            _dispensaveis.discard(execucao)
+            _dispensaveis_mudou.notify_all()
+
+
+def encerrar_dispensaveis():
+    with _dispensaveis_mudou:
+        for execucao in _dispensaveis:
+            execucao.cancelamento.set()
+
+
+def esperar_dispensaveis(prazo=ESPERA_APOS_ENCERRAR):
+    """True se todos terminaram (processo encerrado e arquivos provisórios apagados) dentro do ``prazo`` (s)."""
+    with _dispensaveis_mudou:
+        return _dispensaveis_mudou.wait_for(lambda: not _dispensaveis, prazo)
 
 
 #: De quanto em quanto tempo (s) uma espera confere se a pessoa cancelou.

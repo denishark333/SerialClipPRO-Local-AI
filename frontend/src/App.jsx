@@ -31,8 +31,11 @@ import { TelaDeErro } from './components/layout/TelaDeErro';
 import { BarraSuperior } from './components/layout/BarraSuperior';
 import { BarraLateral } from './components/layout/BarraLateral';
 
-// O preview do vídeo aberto no estúdio não entra na limpeza.
-const consultaCache = entrada => entrada.trim() ? `?entrada=${encodeURIComponent(entrada.trim())}` : '';
+// O preview e a cópia do player do vídeo aberto, e dos outros do Juntar os trechos, não entram na limpeza.
+const consultaCache = (entrada, videos) => {
+  const abertos = new URLSearchParams([...(entrada.trim() ? [['entrada', entrada.trim()]] : []), ...videos.map(video => ['video', video])]).toString();
+  return abertos && `?${abertos}`;
+};
 
 const PAGINAS_SEM_TITULO = ['pipeline', 'fila'];
 
@@ -54,7 +57,6 @@ function App() {
   const estadoOllama = useEstadoOllama();
   // Remove só o que nenhum corte usa; o preview do vídeo aberto no estúdio fica.
   async function limparCache() {
-    const consulta = consultaCache(entrada);
     try {
       const dados = await (await apiFetch(`/revisao/cache${consulta}`)).json();
       const total = dados.bytes_bases + dados.bytes_temporarios + dados.bytes_registros + (dados.bytes_antigos || 0) + (dados.bytes_navegador || 0);
@@ -202,17 +204,18 @@ function App() {
   };
 
   // O tamanho no botão Limpar cache acompanha a aba e o vídeo aberto (cujo preview fica).
+  const consulta = consultaCache(entrada, doVideo.videos);
   useEffect(() => {
     const medicao = setTimeout(async () => {
       try {
-        const dados = await (await apiFetch(`/revisao/cache${consultaCache(entrada)}`)).json();
+        const dados = await (await apiFetch(`/revisao/cache${consulta}`)).json();
         setDescartavel(dados.bytes_bases + dados.bytes_temporarios + dados.bytes_registros + (dados.bytes_antigos || 0) + (dados.bytes_navegador || 0));
         setDisco(dados.disco || null);
       } catch { setDescartavel(0); setDisco(null); }
     }, 400);
     return () => clearTimeout(medicao);
     // Mede de novo quando cortes chegam ou saem da galeria: é o que mais muda o espaço livre.
-  }, [abaAtiva, entrada, remedir, statusInfo.videos.length]);
+  }, [abaAtiva, consulta, remedir, statusInfo.videos.length]);
 
   // Carrega os clipes salvos assim que a aplicação é montada. Na fila, um vídeo começa logo depois do outro:
   // os cortes de cada um chegam à Galeria quando ele termina.

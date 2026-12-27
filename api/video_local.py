@@ -36,7 +36,7 @@ LADO_COPIA = 540
 
 _lock = threading.Lock()
 _chaves = OrderedDict()
-#: Cópias do player por vídeo: {'estado': 'gerando' | 'pronta' | 'falhou', 'progresso': 0 a 100, ...}.
+#: Cópias do player por vídeo: {'estado': 'gerando' | 'pronta' | 'falhou', 'progresso': 0 a 100, 'destino', ...}.
 _copias = {}
 
 
@@ -82,6 +82,18 @@ def arquivo_da_copia(caminho):
     return Path(PASTA_TEMP) / f'player_{hashlib.sha256(marca).hexdigest()[:24]}.mp4'
 
 
+def copias_em_uso(abertos):
+    """Os nomes (sem extensão) que o Limpar cache mantém: as cópias dos vídeos abertos e as que ainda estão sendo feitas."""
+    with _lock:
+        nomes = {tarefa['destino'].stem for tarefa in _copias.values() if tarefa['estado'] == 'gerando'}
+    for caminho in abertos:
+        try:
+            nomes.add(arquivo_da_copia(os.path.abspath(caminho.strip())).stem)
+        except (OSError, ValueError):
+            continue  # um link, ou um arquivo que saiu do lugar: não tem cópia em uso
+    return nomes
+
+
 def comando_da_copia(caminho, destino, largura, altura, filtro_cor, progresso):
     """FFmpeg da cópia: SDR de 8 bits, lado menor até ``LADO_COPIA``, quadro-chave a cada ~1 s (o pular
     na barra responde rápido), som estéreo leve."""
@@ -93,16 +105,22 @@ def comando_da_copia(caminho, destino, largura, altura, filtro_cor, progresso):
 
 
 def _gerar_copia(caminho, tarefa):
+    from core.execution import dispensavel
+    with dispensavel() as execucao:
+        _copiar(caminho, tarefa, execucao)
+
+
+def _copiar(caminho, tarefa, execucao):
     from core import cores, registro
     from core.audio import medir_duracao
-    from core.execution import executar_comando
+    from core.execution import executar_comando, PipelineCancelado
     from core.pipeline import obter_dimensoes_video
     destino = arquivo_da_copia(caminho)
     provisorio = destino.with_suffix('.gerando.mp4')
     progresso = destino.with_suffix('.progresso.txt')
     try:
-        duracao = medir_duracao(caminho) or 0
-        sondar = lambda comando: executar_comando(comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # noqa: E731
+        duracao = medir_duracao(caminho, execucao) or 0
+        sondar = lambda comando: executar_comando(comando, execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # noqa: E731
                                                   text=True, timeout=30)
 
         def acompanhar(_decorrido):
@@ -115,10 +133,10 @@ def _gerar_copia(caminho, tarefa):
             if duracao:
                 tarefa['progresso'] = min(99, int(tempo / duracao * 100))
 
-        largura, altura = obter_dimensoes_video(caminho)
+        largura, altura = obter_dimensoes_video(caminho, execucao)
         resultado = executar_comando(
             comando_da_copia(caminho, provisorio, largura, altura, cores.filtro_do_arquivo(caminho, sondar), progresso),
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=4 * 3600,
+            execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=4 * 3600,
             monitor=acompanhar, intervalo_monitor=1)
         if resultado.returncode:
             registro.aviso('ffmpeg', f'Cópia do player não gerada: {(resultado.stderr or "")[-500:]}')
@@ -126,12 +144,17 @@ def _gerar_copia(caminho, tarefa):
             return
         os.replace(provisorio, destino)
         tarefa.update(estado='pronta', progresso=100, url=f'/api/video-local/{_registrar(str(destino))}')
+    except PipelineCancelado:
+        tarefa.update(estado='falhou', erro=tr('video_local.copia_falhou'))  # o app está fechando
     except Exception as erro:  # noqa: BLE001 - a tela mostra a frase; o detalhe vai para o log
         registro.aviso('ffmpeg', f'Cópia do player não gerada: {erro}')
         tarefa.update(estado='falhou', erro=tr('video_local.copia_falhou'))
     finally:
-        provisorio.unlink(missing_ok=True)
-        progresso.unlink(missing_ok=True)
+        for sobra in (provisorio, progresso):
+            try:
+                sobra.unlink(missing_ok=True)
+            except OSError:
+                pass  # ainda preso pelo antivírus: sai no Limpar cache
 
 
 def _situacao(tarefa):
@@ -151,7 +174,7 @@ def preparar_copia(chave: str, request: Request):
         if destino.is_file():
             tarefa = _copias[caminho] = {'estado': 'pronta', 'progresso': 100}
         else:
-            tarefa = _copias[caminho] = {'estado': 'gerando', 'progresso': 0}
+            tarefa = _copias[caminho] = {'estado': 'gerando', 'progresso': 0, 'destino': destino}
     if tarefa['estado'] == 'pronta':
         tarefa['url'] = f'/api/video-local/{_registrar(str(destino))}'
     else:

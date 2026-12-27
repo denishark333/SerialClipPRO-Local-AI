@@ -332,6 +332,8 @@ TEXTOS = {
                             '{prontos} of {total} clips ready. The one at {momentos} of the video failed.'),
     'pipeline.parcial_varios': ('{prontos} de {total} cortes prontos. Falharam os de {momentos} do vídeo.',
                                 '{prontos} of {total} clips ready. The ones at {momentos} of the video failed.'),
+    'pipeline.sem_medida': ('Não deu para ler a largura e a altura do vídeo. O arquivo pode estar incompleto ou danificado.',
+                            'The width and height of the video could not be read. The file may be incomplete or damaged.'),
     'pipeline.corte_sem_rede': ('O download não foi tentado: a conexão falhou nos cortes anteriores.',
                                 'The download was not attempted: the connection failed on the previous clips.'),
     'pipeline.sem_cortes_falas': ('Não foi possível montar cortes a partir das falas. Consulte o relatório de curadoria.',
@@ -470,8 +472,8 @@ TEXTOS = {
                         'Use “Preparar ou reparar Serial ClipPRO” in the Start menu to check the dependencies. '
                         'Details in logs/errors.log in the data folder.'),
     'desktop.processando_titulo': ('Processamento em andamento', 'Processing in progress'),
-    'desktop.processando_texto': ('Cancele o pipeline ou aguarde a revisão/preview terminar antes de fechar a aplicação.',
-                                  'Cancel the pipeline or wait for the review/preview to finish before closing the app.'),
+    'desktop.processando_texto': ('Cancele o pipeline ou aguarde a revisão terminar antes de fechar a aplicação.',
+                                  'Cancel the pipeline or wait for the review to finish before closing the app.'),
     # --- Acesso pelo celular ---
     'celular.desligado': ('O acesso pelo celular está desligado.', 'Phone access is off.'),
     'celular.sem_rede': ('Este PC não está em nenhuma rede local. Conecte o cabo do roteador ou o Wi-Fi e espere alguns segundos.',

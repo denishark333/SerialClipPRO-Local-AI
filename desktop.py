@@ -62,16 +62,11 @@ def run():
             window = webview.create_window('Serial ClipPRO', f'http://127.0.0.1:{port}', width=1400, height=900, min_size=(960, 640), js_api=DesktopSocial())
 
             def closing():
-                from core.execution import operacao_em_andamento
+                if pode_fechar():
+                    return True
                 from core.textos import tr
-                from api.routes import preview_lock, previews_ativos
-                with preview_lock:
-                    active = bool(previews_ativos)
-                active = active or operacao_em_andamento()
-                if active:
-                    window.create_confirmation_dialog(tr('desktop.processando_titulo'), tr('desktop.processando_texto'))
-                    return False
-                return True
+                window.create_confirmation_dialog(tr('desktop.processando_titulo'), tr('desktop.processando_texto'))
+                return False
 
             window.events.closing += closing
             from core import atualizacao
@@ -85,6 +80,15 @@ def run():
             # Aqui passam todas as saídas: o X, o atualizador e uma falha ao abrir.
             motor_local.fechar()
             instancia.close()
+
+
+def pode_fechar():
+    """Só segura a janela o que a pessoa perderia: um vídeo, a fila ou uma revisão em andamento.
+
+    A prévia do estúdio e a cópia do player são encerradas com o servidor e refeitas quando ela pedir.
+    """
+    from core.execution import operacao_em_andamento
+    return not operacao_em_andamento()
 
 
 def kick_disponivel():

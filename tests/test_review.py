@@ -140,6 +140,80 @@ class ReviewTests(TestCase):
         # O relatório da última execução (link do Monitoramento) fica sempre, mesmo antigo.
         self.assertEqual(sobraram, {'recente', 'reusada', 'ultimo', 'ultimo_amostras', 'gitkeep'})
 
+    def test_limpar_cache_leva_as_copias_do_player(self):
+        from api import video_local
+        temp = Path(review.PASTA_TEMP)
+        temp.mkdir()
+        aberto, gerando = self.root / 'aberto.mp4', self.root / 'gerando.mp4'
+        for video in (aberto, gerando):
+            video.write_bytes(b'video')
+        with patch('core.config.PASTA_TEMP', review.PASTA_TEMP), patch.dict(video_local._copias, clear=True):
+            em_uso, fazendo = video_local.arquivo_da_copia(str(aberto)), video_local.arquivo_da_copia(str(gerando))
+            video_local._copias[str(gerando)] = {'estado': 'gerando', 'progresso': 5, 'destino': fazendo}
+            ficam = [em_uso, fazendo.with_suffix('.gerando.mp4'), fazendo.with_suffix('.progresso.txt')]
+            saem = [temp / f'player_{letra * 24}{fim}' for letra, fim in (('a', '.mp4'), ('b', '.gerando.mp4'), ('c', '.progresso.txt'))]
+            for arquivo in ficam + saem:
+                arquivo.write_bytes(b'1234567')
+            # O outro vídeo do Juntar os trechos também está em uso, mesmo não sendo o principal.
+            outro = self.root / 'outro.mp4'
+            outro.write_bytes(b'video')
+            ficam.append(video_local.arquivo_da_copia(str(outro)))
+            ficam[-1].write_bytes(b'1234567')
+            so_o_principal = self.client.get('/revisao/cache', params={'entrada': str(aberto)}).json()
+            self.assertEqual(so_o_principal['bytes_temporarios'], 28)
+            consulta = {'params': {'entrada': str(aberto), 'video': [str(outro), 'https://link/que/nao/e/arquivo']}}
+            self.assertEqual(self.client.get('/revisao/cache', **consulta).json()['bytes_temporarios'], 21)
+            self.assertEqual(self.client.delete('/revisao/cache', **consulta).json()['bytes'], 21)
+            self.assertEqual(sorted(temp.iterdir()), sorted(ficam))
+
+    def test_limpar_cache_leva_audios_que_nenhum_corte_usa_ha_tempos(self):
+        import os
+        import time
+        audios = self.root / 'audios_efeitos'
+        audios.mkdir()
+        velho = time.time() - (review.DIAS_SEM_USO + 5) * 86400
+        nomes = {'no_corte': 'a' * 16 + '.mp3', 'no_apagado': 'b' * 16 + '.mp3', 'solto': 'c' * 16 + '.wav',
+                 'sobra': 'd' * 16 + '.parcial', 'recente': 'e' * 16 + '.mp3', 'outro': 'anotacoes.txt'}
+        for quando, (nome, arquivo) in enumerate(nomes.items()):
+            (audios / arquivo).write_bytes(b'1234')
+            if nome != 'recente':
+                os.utime(audios / arquivo, (velho + quando, velho + quando))
+        for corte, audio in (('corte.mp4', 'no_corte'), ('apagado.mp4', 'no_apagado')):
+            dados = review.pasta(self.guardar(corte)) / 'dados.json'
+            base = json.loads(dados.read_text(encoding='utf-8'))
+            base['efeitos'] = [{'tipo': 'flash', 'inicio': 0, 'fim': 1}, {'tipo': 'continua', 'inicio': 0, 'fim': 1, 'audio': nomes[audio]}]
+            dados.write_text(json.dumps(base), encoding='utf-8')
+        (Path(review.PASTA_DESTINO) / 'corte.mp4').write_bytes(b'final')
+        self.assertEqual(review.estatisticas()['bytes_antigos'], 12)
+        review.limpar()
+        self.assertEqual({nome for nome, arquivo in nomes.items() if (audios / arquivo).exists()}, {'no_corte', 'recente', 'outro'})
+        # O último usado é o que a tela oferece no próximo To Be Continued: fica, mesmo antigo.
+        os.utime(audios / nomes['recente'], (velho + 60, velho + 60))
+        review.limpar()
+        self.assertTrue((audios / nomes['recente']).exists())
+
+    def test_a_duracao_medida_sai_com_o_preview_dela(self):
+        temp = Path(review.PASTA_TEMP)
+        temp.mkdir()
+        for nome in ('preview_aberto.mp4', 'preview_velho.mp4', 'preview_ja_foi.mp4'):
+            (temp / f'{nome}.duracao.json').write_bytes(b'{}')
+        review.limpar('preview_aberto.mp4')
+        self.assertEqual([p.name for p in temp.iterdir()], ['preview_aberto.mp4.duracao.json'])
+
+    def test_usar_um_audio_renova_a_data_dele(self):
+        import os
+        from core import efeitos
+        with patch.object(efeitos, 'pasta_audios', return_value=self.root):
+            arquivo = self.root / ('f' * 16 + '.mp3')
+            arquivo.write_bytes(b'som')
+            os.utime(arquivo, (1000, 1000))
+            self.assertEqual(self.client.get(f'/revisao/audios/{arquivo.name}').status_code, 200)
+            usado = arquivo.stat().st_mtime
+            self.assertGreater(usado, 2000)
+            # Só uma vez por dia: a data nova no meio da música faria o player achar que o arquivo mudou.
+            self.client.get(f'/revisao/audios/{arquivo.name}')
+            self.assertEqual(arquivo.stat().st_mtime, usado)
+
     def test_limpar_cache_recusa_pasta_trocada(self):
         with patch.object(review, 'PASTA_TEMP', str(self.root/'outra')):
             with self.assertRaises(ValueError):

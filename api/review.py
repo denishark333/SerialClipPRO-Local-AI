@@ -1,9 +1,10 @@
 import threading
 from core.textos import tr
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from api.media import MediaResponse
 from pydantic import BaseModel, Field
-from typing import Literal
+from typing import Annotated, Literal
 
 from core import efeitos, review, registro
 from core.erros import ErroEsperado, ErroFFmpeg
@@ -76,33 +77,40 @@ def clips():
     return review.listar()
 
 
-def _preservar(entrada):
-    """Preview do vídeo aberto no estúdio e os que ainda estão sendo gerados."""
+#: Os outros vídeos do Juntar os trechos num vídeo só: as cópias deles para o player também estão em uso.
+OutrosVideos = Annotated[list[str] | None, Query(max_length=100)]
+
+
+def _preservar(entrada, videos):
+    """Preview do vídeo aberto no estúdio, os que ainda estão sendo gerados e as cópias do player em uso."""
     from api.routes import preview_lock, previews_ativos
+    from api.video_local import copias_em_uso
     from core.pipeline import obter_chave_unica
     with preview_lock:
         ativos = set(previews_ativos)
-    return (f'preview_{obter_chave_unica(entrada)}.mp4' if entrada and entrada.strip() else None), ativos
+    aberto = entrada if entrada and entrada.strip() else None
+    return (f'preview_{obter_chave_unica(aberto)}.mp4' if aberto else None, ativos,
+            copias_em_uso(caminho for caminho in (aberto, *(videos or ())) if caminho))
 
 
 @router.get('/cache')
-def cache(entrada: str | None = Query(None, max_length=4096)):
+def cache(entrada: str | None = Query(None, max_length=4096), video: OutrosVideos = None):
     from core import social
     # Cache dos sites da aba Social (só no app desktop): sai junto, e os logins ficam.
     from core.config import DATA_DIR
     from core.disco import espaco
     # O espaço livre vai junto: o indicador da barra lateral é medido nas mesmas horas que o Limpar cache.
-    return {**review.estatisticas(*_preservar(entrada)), 'bytes_navegador': social.tamanho_cache_navegador(),
+    return {**review.estatisticas(*_preservar(entrada, video)), 'bytes_navegador': social.tamanho_cache_navegador(),
             'disco': espaco(DATA_DIR)}
 
 
 @router.delete('/cache')
-def limpar(entrada: str | None = Query(None, max_length=4096)):
+def limpar(entrada: str | None = Query(None, max_length=4096), video: OutrosVideos = None):
     from core import social
     if not reservar_manutencao():
         raise HTTPException(409, tr('revisao.aguarde'))
     try:
-        liberados = review.limpar(*_preservar(entrada)) + social.limpar_cache_navegador()
+        liberados = review.limpar(*_preservar(entrada, video)) + social.limpar_cache_navegador()
         return {'mensagem': tr('revisao.cache_limpo', mb=f'{liberados / 1024 / 1024:.1f}'),
                 'bytes': liberados}
     finally:
@@ -142,11 +150,18 @@ def original(identificador: str, leve: bool = False):
 
 @router.post('/audios')
 async def guardar_audio(request: Request, nome: str = Query(min_length=1, max_length=200)):
-    """Guarda o áudio que a pessoa escolheu para o To Be Continued (o arquivo vem cru no corpo do pedido)."""
+    """Guarda o áudio que a pessoa escolheu para o To Be Continued (o arquivo vem cru no corpo do pedido).
+
+    A análise (FFmpeg e a busca da virada) leva segundos e roda à parte: aqui, ela parava o app inteiro.
+    """
     import subprocess
-    conteudo = await request.body()
+    from core.execution import executar_comando
+    conteudo = bytearray()
+    async for pedaco in request.stream():
+        if len(conteudo) <= efeitos.TAMANHO_MAXIMO_AUDIO:   # passou disso: lê o resto sem guardar, e a frase chega à tela
+            conteudo += pedaco
     try:
-        return efeitos.guardar_audio(nome, conteudo, lambda comando: subprocess.run(
+        return await run_in_threadpool(efeitos.guardar_audio, nome, bytes(conteudo), lambda comando: executar_comando(
             comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60))
     except ValueError as erro:
         raise HTTPException(422, str(erro)) from erro
@@ -159,6 +174,7 @@ def audio(identificador: str):
     caminho = efeitos.pasta_audios() / identificador
     if not re.match(efeitos.AUDIO_VALIDO, identificador) or not caminho.is_file():
         raise HTTPException(404, tr('efeitos.audio_invalido'))
+    efeitos.renovar_uso(caminho)
     return MediaResponse(caminho, media_type='audio/mpeg', headers={'Cache-Control': 'no-store'})
 
 

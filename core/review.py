@@ -138,24 +138,31 @@ def _pasta_dedicada(pasta, nome):
     return pasta
 
 
-def descartaveis(manter_preview=None, previews_ativos=()):
+#: A cópia leve do player (api/video_local.py) e o que sobra de uma que foi interrompida.
+COPIA_PLAYER = re.compile(r'(player_[0-9a-f]{24})(?:\.gerando\.mp4|\.progresso\.txt|\.mp4)')
+
+
+def descartaveis(manter_preview=None, previews_ativos=(), copias=()):
     """O que Limpar cache remove: dados do app que nenhum corte usa mais.
 
     Fica a base de cada corte que ainda está em Prontos ou Exportados, o preview que
-    está sendo gerado e o preview do vídeo aberto no estúdio (``manter_preview``).
+    está sendo gerado, o preview do vídeo aberto no estúdio (``manter_preview``) e as
+    cópias do player em uso (``copias``, os nomes sem extensão).
     Dos registros, só as cópias antigas da atividade: o desktop.log atual está aberto pelo
     app, e o errors.log (com as cópias) é o que o usuário anexa num Issue; nunca sai.
     """
     raiz = _pasta_dedicada(ROOT, 'cache_revisao')
     temp = _pasta_dedicada(PASTA_TEMP, 'temp_clip_cache')
     vivos = {p.name for d in (PASTA_DESTINO, PASTA_EXPORTADOS) for p in Path(d).glob('*.mp4')}
-    bases, mantidas, temporarios = [], 0, []
+    bases, mantidas, temporarios, audios = [], 0, [], set()
     for item in (raiz.iterdir() if raiz.is_dir() else ()):
         if not item.is_dir():
             continue
         try:
-            if carregar(item.name)['nome'] in vivos:
+            dados = carregar(item.name)
+            if dados['nome'] in vivos:
                 mantidas += 1
+                audios |= {efeito.get('audio') for efeito in dados.get('efeitos') or []}
                 continue
         except (OSError, ValueError, KeyError):
             pass  # base quebrada, incompleta ou sem dados: também é descartável
@@ -166,18 +173,24 @@ def descartaveis(manter_preview=None, previews_ativos=()):
             # Sobras de execuções interrompidas; o preview em andamento usa preview_job_.
             if nome.startswith('pipeline_') or (nome.startswith('preview_job_') and not previews_ativos):
                 temporarios.append(item)
-        elif (nome.startswith('preview_') and nome.endswith('.mp4')
-              and nome != manter_preview and nome not in previews_ativos):
+            continue
+        copia = COPIA_PLAYER.fullmatch(nome)
+        preview = nome.removesuffix('.duracao.json')   # a duração medida acompanha o preview dela
+        if copia:
+            if copia[1] not in copias:
+                temporarios.append(item)
+        elif (preview.startswith('preview_') and preview.endswith('.mp4')
+              and preview != manter_preview and preview not in previews_ativos):
             temporarios.append(item)
     logs = DATA_DIR / 'logs'
     copia_antiga = re.compile(re.escape(ARQUIVO_ATIVIDADE) + r'\.\d+')
     registros = [item for item in (logs.iterdir() if logs.is_dir() and not logs.is_symlink() else ())
                  if item.is_file() and copia_antiga.fullmatch(item.name)]
     return dict(bases=bases, mantidas=mantidas, temporarios=temporarios, registros=registros,
-                antigos=_sem_uso_recente())
+                antigos=_sem_uso_recente() + _audios_sem_uso(audios))
 
 
-#: Transcrições e relatórios sem uso há mais que isso (dias) entram no Limpar cache.
+#: Transcrições, relatórios e áudios sem uso há mais que isso (dias) entram no Limpar cache.
 DIAS_SEM_USO = 30
 
 
@@ -209,8 +222,33 @@ def _sem_uso_recente():
     return antigos
 
 
-def estatisticas(manter_preview=None, previews_ativos=()):
-    itens = descartaveis(manter_preview, previews_ativos)
+def _audios_sem_uso(em_uso):
+    """Áudios do To Be Continued parados há DIAS_SEM_USO que nenhum corte mantido usa (``em_uso``).
+
+    Usar um áudio renova a data (efeitos.renovar_uso). O último usado fica sempre: é o que a tela oferece
+    no próximo To Be Continued.
+    """
+    import time
+    pasta = DATA_DIR / 'audios_efeitos'
+    if not pasta.is_dir() or pasta.is_symlink():
+        return []
+    datas = {}
+    for arquivo in _pasta_dedicada(pasta, 'audios_efeitos').iterdir():
+        try:
+            # O .parcial é o que sobra de um áudio interrompido no meio da gravação.
+            do_app = re.match(efeitos_corte.AUDIO_VALIDO, arquivo.name) or re.fullmatch(r'[0-9a-f]{16}\.parcial', arquivo.name)
+            if do_app and arquivo.is_file() and not arquivo.is_symlink():
+                datas[arquivo] = arquivo.stat().st_mtime
+        except OSError:
+            continue
+    ultimo = max((arquivo for arquivo in datas if arquivo.suffix != '.parcial'), key=datas.get, default=None)
+    limite = time.time() - DIAS_SEM_USO * 86400
+    return [arquivo for arquivo, data in datas.items()
+            if data < limite and arquivo != ultimo and arquivo.name not in em_uso]
+
+
+def estatisticas(manter_preview=None, previews_ativos=(), copias=()):
+    itens = descartaveis(manter_preview, previews_ativos, copias)
     return dict(bases=len(itens['bases']), mantidas=itens['mantidas'],
                 bytes_bases=sum(map(_tamanho, itens['bases'])),
                 bytes_temporarios=sum(map(_tamanho, itens['temporarios'])),
@@ -218,9 +256,9 @@ def estatisticas(manter_preview=None, previews_ativos=()):
                 bytes_antigos=sum(map(_tamanho, itens['antigos'])))
 
 
-def limpar(manter_preview=None, previews_ativos=()):
+def limpar(manter_preview=None, previews_ativos=(), copias=()):
     """Remove o que ``descartaveis`` lista; um arquivo em uso fica para a próxima limpeza."""
-    itens = descartaveis(manter_preview, previews_ativos)
+    itens = descartaveis(manter_preview, previews_ativos, copias)
     liberados = 0
     for item in itens['bases'] + itens['temporarios'] + itens['registros'] + itens['antigos']:
         tamanho = _tamanho(item)

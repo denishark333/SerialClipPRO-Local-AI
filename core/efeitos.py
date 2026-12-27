@@ -664,6 +664,21 @@ def pasta_audios():
     return DATA_DIR / 'audios_efeitos'
 
 
+def renovar_uso(arquivo):
+    """Marca o áudio como usado agora: o Limpar cache só leva os parados há tempo (core/review.py).
+
+    Uma vez por dia basta: a data faz parte da identidade do arquivo para o player, e trocá-la a cada pedido
+    faria uma música que já começou parecer outra.
+    """
+    import os
+    import time
+    try:
+        if time.time() - arquivo.stat().st_mtime > 86400:
+            os.utime(arquivo)
+    except OSError:
+        pass  # só a data: o áudio continua valendo
+
+
 def guardar_audio(nome, conteudo, executar):
     """Guarda o áudio escolhido para o To Be Continued e devolve {id, nome, duracao}. ValueError (frase para
     a tela) se não for um áudio que o FFmpeg leia, for grande demais ou de um tipo não aceito."""
@@ -685,6 +700,7 @@ def guardar_audio(nome, conteudo, executar):
     if duracao is None:
         destino.unlink(missing_ok=True)
         raise ValueError(tr('efeitos.audio_invalido'))
+    renovar_uso(destino)
     virada = virada_da_musica(destino)
     return {'id': identificador, 'nome': ' '.join(nome.split())[:120], 'duracao': round(duracao, 3),
             'virada': None if virada is None else round(virada, 2)}
@@ -699,8 +715,9 @@ def volume_por_fatia(caminho, filtro='lowpass=f=200'):
     """Volume (dB) do áudio (por padrão só o grave: baixo e bateria) a cada FATIA_VOLUME segundos; [] se não
     der para ler."""
     import array
-    resultado = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(caminho), '-af', filtro, '-ac', '1', '-ar', '8000',
-                                '-f', 's16le', '-'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    from core.execution import executar_comando
+    resultado = executar_comando(['ffmpeg', '-v', 'error', '-i', str(caminho), '-af', filtro, '-ac', '1', '-ar', '8000',
+                                  '-f', 's16le', '-'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
     if resultado.returncode:
         return []
     amostras = array.array('h')

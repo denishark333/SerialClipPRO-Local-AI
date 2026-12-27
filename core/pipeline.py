@@ -41,7 +41,7 @@ from core.energia import manter_acordado
 
 from core.execution import (
     executar_comando, reservar_execucao, finalizar_execucao, PipelineCancelado, tem_trilha,
-    vigiar_avanco, SemAvanco,
+    vigiar_avanco, SemAvanco, aguardar, dispensavel,
 )
 
 def limpar_url_youtube(url: str) -> str:
@@ -219,23 +219,37 @@ def dimensoes_exibidas(fluxo):
     return (altura, largura) if girado else (largura, altura)
 
 
+#: Quanto (s) esperar a medida. Um arquivo do PC pode estar num HD externo acordando; um link lento não
+#: segura a execução, porque o trecho baixado é medido depois.
+ESPERA_MEDIDA_ARQUIVO, ESPERA_MEDIDA_LINK = 30, 8
+
+
 def obter_dimensoes_video(caminho_ou_url, execucao=None):
-    """Largura e altura do vídeo como os quadros chegam ao FFmpeg (já com a rotação do celular)."""
+    """Largura e altura do vídeo como os quadros chegam ao FFmpeg (já com a rotação do celular).
+
+    Levanta ErroEsperado se não der para medir: supor 1920x1080 montava o quadro errado num vídeo em pé.
+    """
+    motivo = 'sem imagem na resposta'
     try:
         cmd = [
             "ffprobe", "-v", "error", "-select_streams", "v:0",
             "-show_entries", ENTRADAS_DIMENSOES, "-of", "json", caminho_ou_url
         ]
-        res = executar_comando(cmd, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=8)
+        res = executar_comando(cmd, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                               timeout=ESPERA_MEDIDA_ARQUIVO if os.path.isfile(caminho_ou_url) else ESPERA_MEDIDA_LINK)
         if res.returncode == 0:
             largura, altura = dimensoes_exibidas(json.loads(res.stdout)["streams"][0])
             if largura and altura:
                 return largura, altura
-    except Exception as e:
+        else:
+            motivo = resumir_ffmpeg(res.stderr)
+    except Exception as e:  # noqa: BLE001 - tempo esgotado, saída inesperada: a causa vai para o log
         if execucao:
             execucao.verificar()
-        registro.aviso('ffmpeg', f"Não foi possível medir a resolução com o ffprobe ({e}); usando 1920x1080.")
-    return 1920, 1080
+        # A mensagem do TimeoutExpired traz o comando inteiro, com o link assinado.
+        motivo = f'{e.timeout:.0f} s sem resposta' if isinstance(e, subprocess.TimeoutExpired) else e
+    registro.aviso('ffmpeg', f"Não foi possível medir a resolução com o ffprobe: {motivo}")
+    raise ErroEsperado(tr('pipeline.sem_medida'), categoria='ffmpeg')
 
 def _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao):
     """(áudio da análise, vídeo dos cortes) pela origem: YouTube, Twitch/Kick ou arquivo local.
@@ -450,8 +464,11 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         atualizar_estado(tr('status.passo1'), 1, 10)
         audio_analise_path, video_corte_fonte = _preparar_fontes(entrada, modo_curadoria, pasta_temp, execucao)
 
-        orig_w, orig_h = obter_dimensoes_video(video_corte_fonte, execucao)
-        registro.atividade('pipeline', f"Resolução de origem detectada pelo pipeline: {orig_w}x{orig_h}")
+        try:
+            medida = obter_dimensoes_video(video_corte_fonte, execucao)
+            registro.atividade('pipeline', f"Resolução de origem detectada pelo pipeline: {medida[0]}x{medida[1]}")
+        except ErroEsperado:
+            medida = None  # um link que não respondeu a tempo: a medida sai do primeiro trecho já baixado
 
         # -------------------------------------------------------------
         # PASSO 2: Mapeamento Inteligente, Transcrição e Curadoria
@@ -495,6 +512,8 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
             atualizar_estado(tr('status.passo3', atual=idx+1, total=total_validos), 3, pct)
             
             try:
+                medida = medida or obter_dimensoes_video(corte['trecho_path'], execucao)
+                orig_w, orig_h = medida
                 videos_gerados.append(_renderizar_corte(
                     idx, corte, pasta_temp=pasta_temp, timestamp_sessao=timestamp_sessao,
                     config_estudio=config_estudio, marca=marca, estilo=estilo, opcoes_legenda=opcoes_legenda, orig_w=orig_w, orig_h=orig_h,
@@ -641,8 +660,9 @@ def _comando_preview_trechos(fonte, duracao, saida, pasta, filtro_cor=cores.OITO
 
 def gerar_preview_estudio(entrada: str, nome_arquivo: str = "preview.mp4", ao_falhar=None):
     """Gera o preview do estúdio; ``ao_falhar`` recebe o motivo quando não dá certo."""
-    with tempfile.TemporaryDirectory(prefix="preview_job_", dir=PASTA_TEMP) as pasta_temp:
-        return _gerar_preview(limpar_entrada(entrada), os.path.basename(nome_arquivo), pasta_temp, ao_falhar)
+    with dispensavel() as execucao, tempfile.TemporaryDirectory(prefix="preview_job_", dir=PASTA_TEMP,
+                                                                ignore_cleanup_errors=True) as pasta_temp:
+        return _gerar_preview(limpar_entrada(entrada), os.path.basename(nome_arquivo), pasta_temp, execucao, ao_falhar)
 
 
 def arquivo_duracao(nome_preview):
@@ -650,17 +670,20 @@ def arquivo_duracao(nome_preview):
     return os.path.join(PASTA_TEMP, f"{nome_preview}.duracao.json")
 
 
-def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
-    """Extrai o preview do estúdio rapidamente sob demanda."""
+def _gerar_preview(entrada, nome_arquivo, pasta_temp, execucao, ao_falhar=None):
+    """Extrai o preview do estúdio rapidamente sob demanda.
+
+    As buscas na rede rodam com ``aguardar``: ao fechar o app, ninguém espera a plataforma responder.
+    """
     try:
         os.makedirs(PASTA_TEMP, exist_ok=True)
         
         origem = plataforma(entrada)
         if origem != 'arquivo':
             if origem == 'youtube':
-                video_corte_fonte = obter_stream_youtube(limpar_url_youtube(entrada))
+                video_corte_fonte = aguardar(lambda: obter_stream_youtube(limpar_url_youtube(entrada)), execucao)
             else:
-                video_corte_fonte = obter_url_direta_cdn(entrada)
+                video_corte_fonte = aguardar(lambda: obter_url_direta_cdn(entrada), execucao)
         else:
             video_corte_fonte = arquivo_local(entrada)
         # Celular em 10 bits ou HDR: a prévia sai em SDR de 8 bits, como os cortes (core/cores.py).
@@ -682,7 +705,7 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
         # abertura (Starting Soon) varia de canal para canal e nenhum ponto fixo serve.
         # Sem duração conhecida, valem os pontos antigos (30 min na Twitch, 1 min nos demais).
         inicios = ("00:30:00",) if origem == 'twitch' else ("00:01:00", "0")
-        duracao = medir_duracao(video_corte_fonte)
+        duracao = medir_duracao(video_corte_fonte, execucao)
         if duracao:
             # A estimativa de tempo (core/estimativa.py) usa a duração sem precisar resolver o link de novo.
             try:
@@ -698,18 +721,18 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
                                                               pasta_temp, filtro_cor))
         tentativas += [lambda inicio=inicio: comando_seguido(inicio) for inicio in inicios]
         # Cada tentativa tem o próprio vigia: travou, o FFmpeg é encerrado e a próxima começa.
-        # Sem ele, uma queda de rede prendia o preview para sempre, e com ele o fechar e o atualizar.
+        # Sem ele, uma queda de rede prendia o preview para sempre, e com ele o atualizar.
         progresso = os.path.join(pasta_temp, "progresso_preview.txt")
         for tentativa, montar in enumerate(tentativas):
             ultima = tentativa == len(tentativas) - 1
             try:
                 if os.path.exists(progresso):
                     os.remove(progresso)
-                comando = montar()
-                executar_comando(comando[:1] + ["-nostats", "-progress", progresso] + comando[1:],
+                comando = aguardar(montar, execucao)
+                executar_comando(comando[:1] + ["-nostats", "-progress", progresso] + comando[1:], execucao=execucao,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
                                  monitor=vigiar_avanco(progresso, LIMITE_SEM_AVANCO_PREVIEW, "[Preview Isolado]"))
-                validar_video(trecho_preview_mp4, exigir_audio=False)
+                validar_video(trecho_preview_mp4, execucao, exigir_audio=False)
                 break
             except SemAvanco as parada:
                 registro.aviso('ffmpeg', f"Preview do estúdio: {parada} (tentativa {tentativa + 1}/{len(tentativas)}).")
@@ -729,6 +752,8 @@ def _gerar_preview(entrada, nome_arquivo, pasta_temp, ao_falhar=None):
         if ao_falhar:
             ao_falhar(tr('preview.nao_gerado'))
         return False
+    except PipelineCancelado:
+        return False  # o app está fechando: não é uma falha da prévia
     except Exception as e:
         registro.aviso(registro.categoria_de(e), f"Preview do estúdio não gerado: {e}")
         if ao_falhar:
