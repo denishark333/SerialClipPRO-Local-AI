@@ -48,6 +48,13 @@
     "paredao": {"alturas": {"pequeno": 160, "medio": 228, "grande": 290}, "largura": 1700, "entrelinha": 1.29, "cobre": 760, "corre": 150, "abaixo": 65},
     "leque": {"alturas": {"pequeno": 200, "medio": 270, "grande": 340}, "largura": 1010, "entrelinha": 1.22, "cobre": 560, "onda": 235}
   },
+  "legenda_forte": {
+    "pequena": 0.85, "forte": 1.8, "largura": 900, "aperta": 0.8, "espaco": 0.36, "entrelinha": 1.62,
+    "entra": [0.26, 0.34], "aparece": [0.13, 0.16], "vem": [20, 26], "desfoque": [9, 15], "desfoque_saida": 8, "cresce": 0.8,
+    "sobe": 62, "comeca": 30, "ritmo": 0.9, "fica": 0.55, "sai": 0.11,
+    "palavras": 6, "nomes": 3, "pausa": 0.45,
+    "comuns": "a o as os um uma uns umas de do da dos das em no na nos nas num numa por pra pro pras pros para com sem que se e ou mas eu tu ele ela eles elas voce voces vc vcs me te nos lhe meu minha meus minhas seu sua seus suas nosso nossa dele dela deles delas isso isto aquilo esse essa esses essas este esta estes estas aquele aquela aqueles aquelas nesse nessa neste nesta desse dessa deste desta disso nisso ai la aqui ali ca ja so muito muita muitos muitas tipo sou era eram foi fui vai vou vao vamos esta estao estou estava ta to tava tao mais menos ao aos como quando onde porque porque pois ne tambem ter tem tenho tinha ser sao fica fico ficar entao ate entre the an and or but of to in on at for with is are was were be been it its this that these those i you he she we they my your his her our their him them us does did not just like if by from have has had will would can could what when who how there here then than very really gonna gotta wanna about into out all some el los las una unos unas y pero del al con es son soy muy mas mi su le les lo cuando donde este esta eso esto porque tambien"
+  },
   "continua": {
     "segundos": [2.0, 3.0, 4.0, 5.0],
     "ponta": [52, 1650],

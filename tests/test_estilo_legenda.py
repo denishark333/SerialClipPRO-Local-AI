@@ -39,7 +39,7 @@ class EstiloLegendaTests(unittest.TestCase):
         self.assertEqual(branding.estilo_legenda(), 'destaque')
 
     def test_personalizacao_sobrevive_a_upload_e_remocao_sem_ativar_marca(self):
-        escolhas = dict(estilo_legenda='classico', fonte_legenda='oswald', cor_legenda='rosa',
+        escolhas = dict(estilo_legenda='classico', brilho_legenda=True, fonte_legenda='oswald', cor_legenda='rosa',
                         posicao_legenda='manual', altura_legenda=62.5, tamanho_legenda=120,
                         mostrar_legenda=False, mostrar_titulo=True, fonte_titulo='anton', estilo_titulo='faixa',
                         maiusculas_titulo=True, cor_titulo='ciano', tamanho_titulo=90,
@@ -54,7 +54,7 @@ class EstiloLegendaTests(unittest.TestCase):
         self.assertEqual(branding.config_legenda(), escolhas)
 
     def test_config_antiga_preserva_visual_e_opcoes_invalidas_sao_recusadas(self):
-        self.assertEqual(branding.config_legenda(), dict(estilo_legenda='destaque', fonte_legenda='bangers',
+        self.assertEqual(branding.config_legenda(), dict(estilo_legenda='destaque', brilho_legenda=False, fonte_legenda='bangers',
             cor_legenda='amarelo', posicao_legenda='automatica', altura_legenda=50, tamanho_legenda=100,
             mostrar_legenda=True, mostrar_titulo=False, fonte_titulo='igual', estilo_titulo='simples', maiusculas_titulo=False,
             cor_titulo='branco', tamanho_titulo=100, altura_titulo=22))

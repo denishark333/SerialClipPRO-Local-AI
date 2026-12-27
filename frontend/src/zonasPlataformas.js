@@ -15,21 +15,25 @@ export const ZONAS_PLATAFORMAS = {
 
 // Centro aproximado da frase nas posições fixas, em % da altura (a Automática fora do Podcast fica embaixo).
 const CENTRO_FIXO = { topo: 7, divisao: 31.6667, embaixo: 92, automatica: 92 };
+// No estilo Palavra forte a frase é um bloco mais alto: o centro fica mais longe da borda, e a meia altura cresce.
+const CENTRO_FORTE = { ...CENTRO_FIXO, topo: 9.6, embaixo: 90.4, automatica: 90.4 };
+const MEIA_FORTE = 6;
 // Meia altura de uma frase de duas linhas no tamanho padrão (encolhe junto com o tamanho).
 const MEIA_FRASE = 4;
 
 export function centroDaLegenda(config) {
   const posicao = config?.posicao_legenda || 'automatica';
-  return posicao === 'manual' ? config.altura_legenda ?? 50 : CENTRO_FIXO[posicao] ?? CENTRO_FIXO.automatica;
+  const centros = config?.estilo_legenda === 'forte' ? CENTRO_FORTE : CENTRO_FIXO;
+  return posicao === 'manual' ? config.altura_legenda ?? 50 : centros[posicao] ?? centros.automatica;
 }
 
 /**
  * Que parte da interface da plataforma cobre a legenda: 'topo', 'base', 'coluna' ou null.
- * ``margem``: borda livre de cada lado da legenda, em % da largura (margemLateralPct).
+ * ``margem``: borda livre de cada lado da legenda, em % da largura (margemLateralPct); ``forte``: no estilo Palavra forte.
  */
-export function conflitoDaLegenda(zona, centro, { tamanho = 100, margem = 2.6 } = {}) {
+export function conflitoDaLegenda(zona, centro, { tamanho = 100, margem = 2.6, forte = false } = {}) {
   if (!zona) return null;
-  const meia = MEIA_FRASE * Math.min(1, tamanho / 100);
+  const meia = (forte ? MEIA_FORTE : MEIA_FRASE) * Math.min(1, tamanho / 100);
   if (centro - meia < zona.topo) return 'topo';
   if (centro + meia > 100 - zona.base) return 'base';
   // A frase é centralizada, mas uma longa vai até a margem: passa por baixo dos botões se a

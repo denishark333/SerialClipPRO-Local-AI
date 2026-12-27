@@ -777,6 +777,15 @@ export default {
     destaqueAutomatico: 'escolhida pelo app (a mais longa)',
     destaqueEscolhido: 'escolhida por você',
     destaqueVoltarAuto: 'Deixar o app escolher',
+    palavraForte: 'Palavra forte',
+    palavraForteDe: 'Palavra forte da legenda {numero}',
+    palavraForteTrocar: 'Trocar a palavra forte da legenda {numero}: {palavra}',
+    palavraForteAutomatica: 'escolhida pelo app',
+    palavraForteEscolhida: 'escolhida por você',
+    palavraForteClique: 'clique para trocar',
+    palavraForteToque: 'toque para trocar',
+    palavraForteQual: 'clique na que deve ficar grande',
+    palavraForteQualToque: 'toque na que deve ficar grande',
     tituloPlaceholder: 'Sem título neste corte',
     tituloDica: 'Sugerido pela IA da curadoria; aparece durante o corte inteiro. Deixe vazio para o corte sair sem título.',
     tituloDesligado: 'O título está desligado na Marca do Canal: ligue lá para ele aparecer nos cortes.',
@@ -1468,7 +1477,7 @@ export default {
         },
         estilo: {
           titulo: '③ Estilo da legenda e título',
-          texto: 'Escolha a fonte, Clássico ou Destaque (a palavra falada fica maior), a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Em Título no vídeo, a chave Título nos cortes liga uma frase fixa durante o corte inteiro; escolha a fonte, o estilo (Simples, Adesivo, Caixa, Faixa rasgada ou Tarja preta), a cor e o tamanho. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
+          texto: 'Escolha o estilo da legenda, Clássico, Destaque (a palavra falada fica maior) ou Palavra forte (a frase entra com a fala e uma palavra chega grande), a fonte, a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Em Título no vídeo, a chave Título nos cortes liga uma frase fixa durante o corte inteiro; escolha a fonte, o estilo (Simples, Adesivo, Caixa, Faixa rasgada ou Tarja preta), a cor e o tamanho. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
         },
       },
       duvidas: {
@@ -1611,7 +1620,7 @@ export default {
       etapas: {
         texto: {
           titulo: '① Texto e título',
-          texto: 'Na Revisão de Cortes, clique em Revisar corte. Nesta aba você corrige o texto e os tempos de cada legenda (a da fala atual fica em destaque), escreve o título e, na prévia vertical, arrasta a legenda para mudar a altura só neste corte. Na barra embaixo da prévia, arraste as alças para mudar o início e o fim.',
+          texto: 'Na Revisão de Cortes, clique em Revisar corte. Nesta aba você corrige o texto e os tempos de cada legenda (a da fala atual fica em destaque), escreve o título e, na prévia vertical, arrasta a legenda para mudar a altura só neste corte. No estilo Palavra forte, cada legenda mostra a palavra que fica grande, e você pode trocar. Na barra embaixo da prévia, arraste as alças para mudar o início e o fim.',
         },
         enquadramento: {
           titulo: '② Enquadramento',
@@ -2015,7 +2024,10 @@ export default {
     explicacaoPosicoesTitulo: 'Posições e aplicação',
     mudancas: 'As mudanças valem para novas execuções. Vídeos já gerados e a marca guardada nas bases de revisão permanecem como estavam.',
     estiloTitulo: 'Estilo da legenda',
-    estiloTexto: 'Escolha a fonte, a cor e o estilo. Vale para novas execuções e para a Revisão de Cortes.',
+    estiloLegenda: 'Estilo',
+    fonteLegenda: 'Fonte',
+    brilhoLegenda: 'Brilho',
+    estiloTexto: 'Escolha a cor, o estilo e a fonte. Vale para novas execuções e para a Revisão de Cortes.',
     estiloSalvo: 'Configuração da legenda salva para novas execuções e revisões.',
     corLegenda: 'Cor',
     coresLegenda: { amarelo: 'Amarelo', branco: 'Branco', ciano: 'Ciano', lima: 'Verde-lima', rosa: 'Rosa',
@@ -2069,6 +2081,7 @@ export default {
     estilos: {
       destaque: { nome: 'Destaque', descricao: 'A frase inteira aparece e a palavra que está sendo falada fica maior.' },
       classico: { nome: 'Clássico', descricao: 'A frase inteira aparece de uma vez, sem animação.' },
+      forte: { nome: 'Palavra forte', descricao: 'A frase entra pequena e branca, palavra por palavra junto com a fala, e a palavra forte chega grande, na cor escolhida. O app escolhe a palavra, e você troca na Revisão de Cortes.' },
     },
     exemplo: { antes: 'Mano eu', palavra: 'vou', depois: 'morrer' },
   },
@@ -2112,6 +2125,7 @@ export default {
       texto_entrada: 'Animação de entrada do título temporário (ele só aparece)',
       titulo_faixa: 'Papel rasgado do título Faixa rasgada (vira uma caixa da mesma cor)',
       legenda_destaque: 'Destaque da palavra falada (a frase aparece inteira)',
+      legenda_forte: 'Movimento e tamanho da palavra forte (a frase aparece inteira)',
     },
     espaco: 'O projeto ocupa cerca de {tamanho}: a pasta do CapCut fica em outro disco, e o vídeo é copiado.',
     semEspacoExtra: 'Quase não ocupa espaço: o projeto aproveita o vídeo que o app já guarda.',

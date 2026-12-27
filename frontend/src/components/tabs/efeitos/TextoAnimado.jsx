@@ -1,41 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useI18n } from '../../../i18n/useI18n';
 import { CORES_LEGENDA, FONTES_LEGENDA } from '../../../legendas';
 import { ALTURA_ANIMADO, CONTORNO_ANIMADO, LIMITE_ANIMADO, MOVIMENTOS, POR_LETRA, TAMANHOS_ANIMADO, animadoEmDescanso, animadoNoInstante, montarAnimado, pecasDoAnimado, porTras } from '../../../textoAnimado';
+import { medir, useFontePronta } from '../../../medidaDoTexto';
 import { Opcoes } from '../../studio/VideoInteiro';
 
 const fonteDe = id => FONTES_LEGENDA.find(fonte => fonte.id === id) ?? FONTES_LEGENDA[0];
 const RGB = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 /** A cor mais escura quanto mais longe a letra está, como no vídeo. */
 const escurecer = (hex, luz) => (luz >= 1 ? hex : `rgb(${RGB(hex).map(valor => Math.round(valor * luz)).join(' ')})`);
-let quadro = null;
-
-/** Larguras das peças em vezes a altura das maiúsculas, e essa altura em vezes o tamanho da letra. */
-function medir(fonte, pecas) {
-  quadro ??= document.createElement('canvas').getContext?.('2d') ?? false;
-  // Sem o canvas (nos testes), uma letra média: só a posição fica aproximada.
-  if (!quadro) return { maiuscula: 0.72, larguras: pecas.map(peca => peca.length * 0.55) };
-  quadro.font = `${fonte.peso} 1000px '${fonte.familia}'`;
-  const maiuscula = quadro.measureText('H').actualBoundingBoxAscent / 1000;
-  return { maiuscula, larguras: pecas.map(peca => quadro.measureText(peca).width / 1000 / maiuscula) };
-}
 
 /** O Texto animado na tela vertical, no instante ``agora``, em pixels do corte: vai dentro do svg dos desenhos. ``parado``: com o
  *  vídeo em pausa e a agulha no começo do bloco a frase aparece inteira, para quem está escrevendo ver o que escreve. ``camada``: 'atras'
  *  (o que passa por trás da pessoa) ou 'frente'. */
 export function TextoAnimado({ efeito, agora, parado, camada = 'frente' }) {
   const fonte = fonteDe(efeito.fonte);
-  const [pronta, setPronta] = useState('');
-  // A medida só vale com a fonte carregada.
-  useEffect(() => {
-    let vivo = true;
-    Promise.resolve(document.fonts?.load(`${fonte.peso} 100px '${fonte.familia}'`)).catch(() => {}).then(() => { if (vivo) setPronta(fonte.id); });
-    return () => { vivo = false; };
-  }, [fonte]);
+  const pronta = useFontePronta(fonte);
   const { texto, texto_frente, movimento, tamanho, x, y, inicio, fim } = efeito;
   const desenho = useMemo(() => {
     const { pecas, letras, frente } = pecasDoAnimado({ movimento, texto, texto_frente });
-    if (!letras.length || pronta !== fonte.id) return null;
+    if (!letras.length || !pronta) return null;
     const { maiuscula, larguras } = medir(fonte, pecas);
     // Letras soltas ficam encostadas: o contorno de todas vai embaixo do miolo de todas.
     const solta = i => POR_LETRA.includes(movimento) || (frente.length > 0 && i >= letras.length);

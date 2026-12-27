@@ -264,6 +264,7 @@ class LinhaDoTempoTests(TestCase):
                  efeito('texto', 20, 22, texto='Olha isso', entrada='digitando')]
         linha = montar(corte(), {'estilo_titulo': 'faixa', 'estilo_legenda': 'destaque'}, [frase('uma frase', 1, 2)], lista=lista)
         self.assertEqual(linha['fora'], ['efeito_flash', 'efeito_raiva', 'titulo_faixa', 'legenda_destaque', 'texto_entrada'])
+        self.assertIn('legenda_forte', montar(corte(), {'estilo_legenda': 'forte'}, [frase('uma frase', 1, 2)])['fora'])
         self.assertEqual(montar(corte())['fora'], [])
 
     def test_titulo_e_legenda_desligados_nao_criam_faixa(self):

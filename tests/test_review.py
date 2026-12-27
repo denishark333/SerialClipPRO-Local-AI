@@ -297,6 +297,25 @@ class ReviewTests(TestCase):
         self.assertEqual(grupos[0], guardado[0]['palavras'])
         self.assertEqual([p['word'] for p in grupos[1]], ['Socorro,', 'gente!'])
 
+    def test_palavra_forte_tem_o_proprio_arquivo_e_leva_a_escolha(self):
+        self.corte['palavras'] = [dict(start=0, end=.2, word='Eu'), dict(start=.2, end=.5, word='sou'), dict(start=.5, end=.9, word='maluco')]
+        identificador = self.guardar()
+        frases = [{k: g[k] for k in ('start', 'end', 'text')} for g in review.carregar(identificador)['legendas']]
+        opcoes = dict(estilo_legenda='forte', posicao_legenda='manual', altura_legenda=60, fonte_legenda='bangers')
+        for titulo, esperado in (('', ',forte'), ('Um título', ',forte,titulo')):
+            with self.subTest(titulo=titulo):
+                chamadas, filtros = [], []
+                with patch.object(review, 'config_legenda', return_value={**opcoes, 'mostrar_titulo': True}), \
+                        patch.object(review.legenda_forte, 'filtro', side_effect=lambda p, grupos, o, centro, duracao, pausas: chamadas.append((grupos, centro)) or ',forte'), \
+                        patch.object(review, 'filtro_legenda', return_value=',titulo'), \
+                        patch.object(review, 'compor_video', side_effect=lambda c, w, h, filtro, s: filtros.append(filtro) or ('', 0)), \
+                        patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
+                    with self.assertRaises(RuntimeError):
+                        review.aplicar(identificador, [{**frases[0], 'forte': 1}], 0, titulo=titulo)
+                self.assertEqual(filtros, [esperado])
+                (grupos, centro), = chamadas
+                self.assertEqual(([p['word'] for p in grupos[0] if p.get('forte')], centro), (['sou'], .6))
+
     def test_sem_legenda_refaz_o_corte_sem_legenda_queimada(self):
         identificador = self.guardar()
         guardado = review.carregar(identificador)['legendas']

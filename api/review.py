@@ -22,6 +22,8 @@ class Grupo(BaseModel):
     start: float = Field(ge=0, allow_inf_nan=False)
     end: float = Field(gt=0, allow_inf_nan=False)
     text: str = Field(min_length=1, max_length=500, pattern=r'^[^\r\n<>\{\}]+$')
+    #: Estilo Palavra forte: a palavra escolhida (índice no texto); ausente, a do app.
+    forte: int | None = Field(default=None, ge=0, le=500)
 
 
 class Efeito(BaseModel):
@@ -216,7 +218,7 @@ def audio(identificador: str):
 
 def executar(identificador, payload):
     try:
-        review.aplicar(identificador, [g.model_dump() for g in payload.legendas], payload.revisao,
+        review.aplicar(identificador, [g.model_dump(exclude_none=True) for g in payload.legendas], payload.revisao,
                        payload.enquadramento.model_dump() if payload.enquadramento else None,
                        inicio=payload.inicio, fim=payload.fim, titulo=payload.titulo,
                        altura_legenda=(payload.altura_legenda if 'altura_legenda' in payload.model_fields_set

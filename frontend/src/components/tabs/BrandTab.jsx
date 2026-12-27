@@ -8,12 +8,13 @@ import { acompanharPonteiro } from '../studio/gestos';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { BrandRange } from './BrandRange';
 import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA as FONTES, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
+import { LegendaForte } from './LegendaForte';
 import { ConteudoTitulo } from './TituloNoVideo';
 import { ESTILOS_TITULO } from '../../tituloEstilos';
 import { ZONAS_PLATAFORMAS, centroDaLegenda, conflitoDaLegenda } from '../../zonasPlataformas';
 
 // Textos em marca.estilos.*; o exemplo é "antes / palavra falada / depois" para destacar a do meio.
-const ESTILOS_LEGENDA = ['destaque', 'classico'];
+const ESTILOS_LEGENDA = ['classico', 'destaque', 'forte'];
 const POSICOES = ['divisao', 'manual', 'topo'];
 const CORES = CORES_LEGENDA;
 const POSICOES_LEGENDA = ['embaixo', 'divisao', 'topo', 'automatica', 'manual'];
@@ -24,8 +25,22 @@ const TOPO_PCT = 48 / 1920 * 100;
 
 function ExemploLegenda({ id, t }) {
   const [antes, palavra, depois] = ['antes', 'palavra', 'depois'].map(parte => t(`marca.exemplo.${parte}`));
+  // A frase pequena é sempre branca; a cor escolhida fica na palavra forte.
+  if (id === 'forte') return <span className="block leading-none">
+    <span className="block text-[0.85em] text-white">{antes} {palavra}</span><span className="block text-[1.8em] leading-[0.95]">{depois}</span></span>;
   if (id !== 'destaque') return `${antes} ${palavra} ${depois}`;
   return <>{antes} <span className="inline-block text-[1.22em] leading-none">{palavra}</span> {depois}</>;
+}
+
+/** Chave de ligar e desligar, com o nome ao lado. */
+function Chave({ ligada, disabled, onMudar, className = '', children }) {
+  return <button type="button" role="switch" aria-checked={ligada} disabled={disabled} onClick={() => onMudar(!ligada)}
+    className={`${className} flex items-center gap-2 text-left text-xs font-semibold text-slate-300 disabled:opacity-60`}>
+    <span aria-hidden="true" className={`relative inline-block h-5 w-9 shrink-0 rounded-full border transition ${ligada ? 'border-cyan-400 bg-cyan-500/40' : 'border-slate-600 bg-slate-800'}`}>
+      <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${ligada ? 'left-[18px]' : 'left-0.5'}`} />
+    </span>
+    {children}
+  </button>;
 }
 
 export function BrandTab() {
@@ -164,16 +179,21 @@ export function BrandTab() {
     }
   };
   const mostrarLegenda = config?.mostrar_legenda !== false;
+  const estiloLegenda = config?.estilo_legenda || 'destaque';
   const mostrarTitulo = config?.mostrar_titulo === true;
   const tamanhoTitulo = config?.tamanho_titulo || 100;
   const zonaAtual = ZONAS_PLATAFORMAS[zona];
   const tamanhoLegenda = config?.tamanho_legenda || 100;
   const margemLegenda = margemLateralPct(tamanhoLegenda);
   const conflito = zonaAtual && mostrarLegenda
-    ? conflitoDaLegenda(zonaAtual, centroDaLegenda(config), { tamanho: tamanhoLegenda, margem: margemLegenda }) : null;
+    ? conflitoDaLegenda(zonaAtual, centroDaLegenda(config), { tamanho: tamanhoLegenda, margem: margemLegenda, forte: estiloLegenda === 'forte' }) : null;
   const conflitoTitulo = zonaAtual && mostrarTitulo
     ? conflitoDaLegenda(zonaAtual, config.altura_titulo ?? 22, { tamanho: tamanhoTitulo, margem: margemLateralPct(100) }) : null;
   const posicaoExemplo = posicaoLegendaCss(config);
+  // O cartão de cada estilo e o de cada fonte: o nome em cima e o exemplo embaixo.
+  const cartao = marcado => `min-w-0 cursor-pointer rounded-lg border p-2 max-md:p-1.5 flex flex-col gap-1.5 focus-within:outline focus-within:outline-cyan-300 ${marcado ? 'border-cyan-400 bg-cyan-950/30' : 'border-contorno-roxo/60 bg-realce hover:border-purple-500'}`;
+  const nomeDoCartao = 'flex min-w-0 items-center gap-1.5 text-xs font-semibold max-md:justify-center max-md:text-center max-md:text-[11px] max-md:leading-tight';
+  const exemploDoCartao = 'sempre-escuro flex flex-1 items-center justify-center overflow-hidden rounded-md bg-slate-800 px-1 py-1 text-center leading-[1.2]';
   // No celular a simulação fica à vista enquanto os controles rolam, com o aviso ao lado dela.
   const aviso = <p role="status" className="text-sm text-cyan-300 max-md:text-xs max-md:font-semibold">{message}</p>;
   // Sem card externo: os cards de dentro ficam direto na página, com o título padrão.
@@ -220,14 +240,7 @@ export function BrandTab() {
         {/* Título no vídeo, acima da simulação onde ele é arrastado: liga, cor e tamanho. O texto é de cada corte (Revisão). */}
         <fieldset disabled={busy} className="min-w-0 max-w-72 mx-auto mb-3 max-md:mx-0 max-md:mb-0 max-md:w-full max-md:max-w-none 3xl:order-3 3xl:mt-3.5 3xl:mb-0 3xl:max-w-none 3xl:w-full flex flex-col gap-2 rounded-xl border border-purple-800/60 bg-purple-950/20 px-3 pb-3 pt-1 text-left">
           <legend className="px-2 text-sm font-bold">{t('marca.tituloVideo')}</legend>
-          <button type="button" role="switch" aria-checked={mostrarTitulo} disabled={busy}
-            onClick={() => salvarLegenda({ mostrar_titulo: !mostrarTitulo })}
-            className="self-start flex items-center gap-2 text-xs font-semibold text-slate-300 whitespace-nowrap disabled:opacity-60">
-            <span aria-hidden="true" className={`relative inline-block h-5 w-9 rounded-full border transition ${mostrarTitulo ? 'border-cyan-400 bg-cyan-500/40' : 'border-slate-600 bg-slate-800'}`}>
-              <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${mostrarTitulo ? 'left-[18px]' : 'left-0.5'}`} />
-            </span>
-            {t('marca.mostrarTitulo')}
-          </button>
+          <Chave ligada={mostrarTitulo} disabled={busy} onMudar={mostrar_titulo => salvarLegenda({ mostrar_titulo })} className="self-start">{t('marca.mostrarTitulo')}</Chave>
           <p className="text-xs text-slate-400">{t('marca.tituloTexto')}</p>
           {/* Desligado, o card fica só com a chave e a explicação: a coluna da simulação não cresce à toa. */}
           {mostrarTitulo && <div className="flex flex-col gap-2">
@@ -249,14 +262,7 @@ export function BrandTab() {
                 </button>;
               })}
             </div>
-            <button type="button" role="switch" aria-checked={config.maiusculas_titulo === true} disabled={busy}
-              onClick={() => salvarLegenda({ maiusculas_titulo: !config.maiusculas_titulo })}
-              className="self-start flex items-center gap-2 text-xs font-semibold text-slate-300 whitespace-nowrap disabled:opacity-60">
-              <span aria-hidden="true" className={`relative inline-block h-5 w-9 rounded-full border transition ${config.maiusculas_titulo ? 'border-cyan-400 bg-cyan-500/40' : 'border-slate-600 bg-slate-800'}`}>
-                <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${config.maiusculas_titulo ? 'left-[18px]' : 'left-0.5'}`} />
-              </span>
-              {t('marca.maiusculasTitulo')}
-            </button>
+            <Chave ligada={config.maiusculas_titulo === true} disabled={busy} onMudar={maiusculas_titulo => salvarLegenda({ maiusculas_titulo })} className="self-start">{t('marca.maiusculasTitulo')}</Chave>
             {estiloTitulo === 'tarja' && <p className="text-xs text-slate-400">{t('marca.dicaTarja')}</p>}
             <div role="radiogroup" aria-label={t('marca.corTitulo')} className="flex items-center flex-wrap gap-2 py-1">
               <span className="w-full text-xs text-slate-400">{t(`marca.corTituloPor.${estiloTitulo}`)}</span>
@@ -287,10 +293,10 @@ export function BrandTab() {
         </fieldset>
         <div className="max-md:sticky max-md:-top-4 max-md:z-20 max-md:order-first max-md:-mx-3 max-md:grid max-md:w-[calc(100%+1.5rem)] max-md:grid-cols-[auto_minmax(0,1fr)] max-md:grid-rows-[auto_1fr] max-md:gap-x-3 max-md:border-b max-md:border-purple-800/60 max-md:bg-fundo max-md:px-3 max-md:py-2 3xl:order-4 3xl:mt-3.5">
         <div role="radiogroup" aria-label={t('marca.zonas.titulo')} className="max-w-72 mx-auto mb-2 max-md:col-start-2 max-md:mx-0 max-md:w-full">
-          <div className="grid grid-cols-4 max-md:grid-cols-2 gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
+          <div className="flex max-md:grid max-md:grid-cols-2 gap-0.5 max-md:gap-1 rounded-xl border border-purple-800/60 bg-trilho/80 p-1">
             {['', ...Object.keys(ZONAS_PLATAFORMAS)].map(id => <button key={id || 'nenhuma'} type="button" role="radio"
               aria-checked={zona === id} onClick={() => escolherZona(id)}
-              className={`whitespace-nowrap rounded-lg px-1 py-1 max-md:py-2.5 text-[10px] max-md:text-xs font-bold leading-tight transition ${zona === id
+              className={`flex-auto whitespace-nowrap rounded-lg px-1 py-1 max-md:py-2.5 text-[10px] max-md:text-xs font-bold leading-tight transition ${zona === id
                 ? 'bg-gradient-to-r from-[#9333ea]/40 to-[#00ffff]/25 text-forte shadow'
                 : 'text-slate-400 hover:bg-card hover:text-slate-200'}`}>
               {id ? ZONAS_PLATAFORMAS[id].rotulo : t('marca.zonas.nenhuma')}
@@ -314,7 +320,8 @@ export function BrandTab() {
             title={t('marca.arrastarLegenda')} onPointerDown={arrastarLegenda} onKeyDown={alturaPeloTeclado} onKeyUp={salvarAlturaDoTeclado}
             className={`absolute z-10 text-center select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoLegenda ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
             style={{ ...estiloExemplo(fonteAtual), fontFamily: `'${fonteAtual.corte}', sans-serif`, ...CONTORNO_NO_CORTE, ...letraNoCorte(tamanhoLegenda), left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoExemplo }}>
-            <ExemploLegenda id={config.estilo_legenda} t={t} />
+            {estiloLegenda === 'forte' ? <LegendaForte frase={{ text: ['antes', 'palavra', 'depois'].map(parte => t(`marca.exemplo.${parte}`)).join(' ') }} aparencia={config} />
+              : <ExemploLegenda id={estiloLegenda} t={t} />}
           </span>}
           {mostrarTitulo && <span role="slider" tabIndex={0} aria-label={t('marca.alturaTitulo')}
             aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(config.altura_titulo ?? 22)} aria-valuetext={`${Math.round(config.altura_titulo ?? 22)}%`}
@@ -353,14 +360,7 @@ export function BrandTab() {
         {/* A chave fica na legenda do fieldset: assim continua clicável com os controles desligados. */}
         <legend className="px-2 text-lg font-bold flex flex-wrap items-center gap-x-4 gap-y-1">
           {t('marca.estiloTitulo')}
-          <button type="button" role="switch" aria-checked={mostrarLegenda} disabled={busy}
-            onClick={() => salvarLegenda({ mostrar_legenda: !mostrarLegenda })}
-            className="flex items-center gap-2 text-xs font-semibold text-slate-300 whitespace-nowrap disabled:opacity-60">
-            <span aria-hidden="true" className={`relative inline-block h-5 w-9 rounded-full border transition ${mostrarLegenda ? 'border-cyan-400 bg-cyan-500/40' : 'border-slate-600 bg-slate-800'}`}>
-              <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${mostrarLegenda ? 'left-[18px]' : 'left-0.5'}`} />
-            </span>
-            {t('marca.mostrarLegenda')}
-          </button>
+          <Chave ligada={mostrarLegenda} disabled={busy} onMudar={mostrar_legenda => salvarLegenda({ mostrar_legenda })}>{t('marca.mostrarLegenda')}</Chave>
         </legend>
         {!mostrarLegenda && <p role="status" className="text-xs text-amber-300 mb-3 font-semibold">{t('marca.semLegendaAviso')}</p>}
         <div className={`flex flex-col flex-1 ${mostrarLegenda ? '' : 'opacity-40'}`}>
@@ -375,7 +375,7 @@ export function BrandTab() {
             {t(`marca.posicoesLegenda.${id}`)}
           </button>)}
         </div>
-        <div className="flex items-center justify-between flex-wrap gap-x-6 gap-y-3 mb-4">
+        <div className="flex items-center justify-between flex-wrap gap-x-5 gap-y-3 mb-4">
         <div role="radiogroup" aria-label={t('marca.corLegenda')} className="flex items-center flex-wrap gap-2.5 py-1">
           <span className="text-xs text-slate-400 mr-1">{t('marca.corLegenda')}</span>
           {Object.entries(CORES).map(([id, cor]) => <button key={id} type="button" role="radio"
@@ -384,41 +384,40 @@ export function BrandTab() {
             onClick={() => salvarLegenda({ cor_legenda: id })}
             className={`w-6 h-6 max-md:w-8 max-md:h-8 rounded-full border-2 transition hover:scale-110 focus-visible:outline focus-visible:outline-cyan-300 ${(config.cor_legenda || 'amarelo') === id ? 'border-white ring-2 ring-cyan-400 ring-offset-2 ring-offset-realce' : 'border-slate-900'}`}
             style={{ backgroundColor: cor }} />)}
+          {/* Só a palavra forte brilha: nos outros estilos a chave não aparece. */}
+          {estiloLegenda === 'forte' && <Chave ligada={config.brilho_legenda === true} onMudar={brilho_legenda => salvarLegenda({ brilho_legenda })} className="ml-2 max-md:ml-0">{t('marca.brilhoLegenda')}</Chave>}
         </div>
-        <div className="w-[202px] max-w-full ml-auto max-md:ml-0 max-md:w-full">
+        <div className="min-w-0 max-w-[202px] flex-[1_1_170px] ml-auto max-md:ml-0 max-md:max-w-none max-md:flex-[1_1_100%]">
           <BrandRange label={t('marca.tamanhoLegenda')} min={50} max={130} step={5} value={config.tamanho_legenda || 100}
             onChange={value => setConfig(prev => ({ ...prev, tamanho_legenda: value }))}
             onCommit={value => salvarLegenda({ tamanho_legenda: value })} />
         </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-          {FONTES.map(fonte => <div key={fonte.id} role="group" aria-label={fonte.nome} className="min-w-0">
-            <div className="flex justify-center">
-              <span style={{ fontFamily: `'${fonte.familia}', sans-serif`, fontWeight: fonte.peso }} className={`inline-flex h-7 items-center rounded-full border px-3 text-sm ${(config.fonte_legenda || 'bangers') === fonte.id
-                ? 'border-cyan-400/70 bg-cyan-950/30 text-cyan-200' : 'border-contorno-roxo/60 bg-realce text-slate-300'}`}>
-                {fonte.nome}
-              </span>
-            </div>
-            <svg aria-hidden="true" viewBox="0 0 100 16" preserveAspectRatio="none" className="w-full h-4 text-purple-500/60">
-              <path d="M50 0 V5 Q50 8 47 8 H28 Q25 8 25 11 V16 M50 5 Q50 8 53 8 H72 Q75 8 75 11 V16"
-                fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-            </svg>
-            <div className="grid grid-cols-2 gap-2">
-            {[...ESTILOS_LEGENDA].reverse().map(id => <label key={id} title={t(`marca.estilos.${id}.descricao`)} className={`min-w-0 cursor-pointer rounded-lg border px-2 py-1.5 flex flex-col gap-1 ${config.estilo_legenda === id && (config.fonte_legenda || 'bangers') === fonte.id ? 'border-cyan-400 bg-cyan-950/30' : 'border-contorno-roxo/60 bg-realce hover:border-purple-500'}`}>
-              <span className="flex items-center gap-1.5 text-xs font-semibold">
-                <input type="radio" name="fonte_estilo_legenda" value={`${fonte.id}-${id}`} aria-label={`${fonte.nome} · ${t(`marca.estilos.${id}.nome`)}`}
-                  checked={config.estilo_legenda === id && (config.fonte_legenda || 'bangers') === fonte.id}
-                  onChange={() => salvarLegenda({ fonte_legenda: fonte.id, estilo_legenda: id })} />
+        {/* Primeiro o estilo, depois a fonte: os exemplos das fontes já aparecem no estilo escolhido. */}
+        <div role="radiogroup" aria-label={t('marca.estiloLegenda')}>
+          <p className="mb-1.5 text-xs font-semibold text-cyan-200">{t('marca.estiloLegenda')}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {ESTILOS_LEGENDA.map(id => <label key={id} className={cartao(estiloLegenda === id)}>
+              <span className={nomeDoCartao}>
+                <input type="radio" name="estilo_legenda" value={id} className="shrink-0 max-md:sr-only" aria-label={t(`marca.estilos.${id}.nome`)} checked={estiloLegenda === id} onChange={() => salvarLegenda({ estilo_legenda: id })} />
                 {t(`marca.estilos.${id}.nome`)}
               </span>
-              <span aria-hidden="true" className="sempre-escuro flex items-center justify-center h-[72px] min-[1800px]:h-14 shrink-0 rounded-md bg-slate-800 px-1 py-1 text-center leading-[1.2]"
-                style={{ ...estiloExemplo(fonte), fontSize: '17.6px' }}><span><ExemploLegenda id={id} t={t} /></span></span>
+              <span aria-hidden="true" className={`${exemploDoCartao} min-h-20`} style={{ ...estiloExemplo(fonteAtual), fontSize: pequena ? '16px' : '20px' }}><span><ExemploLegenda id={id} t={t} /></span></span>
             </label>)}
-            </div>
-          </div>)}
+          </div>
+          <p className="mt-1.5 text-[11px] text-slate-400 leading-snug"><span className="font-semibold">{t(`marca.estilos.${estiloLegenda}.nome`)}:</span> {t(`marca.estilos.${estiloLegenda}.descricao`)}</p>
         </div>
-        <div className="mt-3 space-y-1 text-[11px] text-slate-400 leading-snug text-center">
-          {ESTILOS_LEGENDA.map(id => <p key={id}><span className="font-semibold">{t(`marca.estilos.${id}.nome`)}:</span> {t(`marca.estilos.${id}.descricao`)}</p>)}
+        <div role="radiogroup" aria-label={t('marca.fonteLegenda')} className="mt-4">
+          <p className="mb-1.5 text-xs font-semibold text-cyan-200">{t('marca.fonteLegenda')}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {FONTES.map(fonte => <label key={fonte.id} className={cartao(fonteAtual.id === fonte.id)}>
+              <span className={nomeDoCartao}>
+                <input type="radio" name="fonte_legenda" value={fonte.id} className="shrink-0 max-md:sr-only" aria-label={fonte.nome} checked={fonteAtual.id === fonte.id} onChange={() => salvarLegenda({ fonte_legenda: fonte.id })} />
+                {fonte.nome}
+              </span>
+              <span aria-hidden="true" className={`${exemploDoCartao} min-h-[72px]`} style={{ ...estiloExemplo(fonte), fontSize: pequena ? '11.5px' : '16px' }}><span><ExemploLegenda id={estiloLegenda} t={t} /></span></span>
+            </label>)}
+          </div>
         </div>
         <p className="text-xs text-slate-400 leading-relaxed text-center mt-auto pt-4">{t(`marca.dicasLegenda.${config.posicao_legenda || 'automatica'}`)}</p>
         </div>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import referencia from '../../tests/dados/efeitos_contas.json';
 import { RAIO_CIRCULO, degrausDaRampa, duracaoFinal } from '../src/efeitosCorte';
 import { LARGURA, caminhoDoCirculo, setaNoTempo } from '../src/sobreposicoes';
+import { legendaNoInstante, montarLegenda, pecasDaLegenda, unidades } from '../src/legendaForte';
 import { animadoNoInstante, montarAnimado } from '../src/textoAnimado';
 
 // A prévia da tela e o vídeo final usam as mesmas contas: esta referência é gravada pelo Python
@@ -31,6 +32,22 @@ describe('prévia dos efeitos igual ao vídeo final', () => {
       expect([...plano.fortes].sort((a, b) => a - b)).toEqual(fortes);
       iguais(animadoNoInstante(plano, t).map(e => [e.i, e.x, e.y, e.altura, e.escala, e.giro, e.alfa, e.volta, e.luz, e.atras, e.vazado, e.copia,
         ...(e.janela ?? [])].map(Number)), estados.map(estado => estado.map(Number)), 0.01);
+    }
+  });
+
+  it('a legenda Palavra forte: as palavras juntas, a escolhida, os lugares e o movimento', () => {
+    for (const { frase, escolhida, escala, unidades: juntas, pecas, total, lugares, estados } of referencia.legenda_forte) {
+      const textos = frase.split(' ');
+      expect(unidades(textos), frase).toEqual(juntas);
+      expect(pecasDaLegenda(textos, escolhida), frase).toEqual(pecas);
+      const plano = montarLegenda(pecas.map(([, , papel]) => papel), pecas.map(([texto]) => [...texto].length * 0.8), 74, escala);
+      expect(plano.total, frase).toBeCloseTo(total, 2);
+      iguais(plano.lugares, lugares, 0.01);
+      for (const [t, lista] of estados) lista.forEach((esperado, i) => {
+        const estado = legendaNoInstante(plano, i, pecas[i][2] === 'forte', i * 0.3, 2.6, t);
+        expect(estado === null, `${frase} ${i} ${t}`).toBe(esperado === null);
+        if (esperado) for (const chave of Object.keys(esperado)) expect(Math.abs(estado[chave] - esperado[chave]), `${frase} ${chave}`).toBeLessThan(0.001);
+      });
     }
   });
 

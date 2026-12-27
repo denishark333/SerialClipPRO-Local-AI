@@ -92,7 +92,7 @@ class FalhaNaMargemTests(TestCase):
                       transcricao={'palavras': []}, termos='', idioma='pt')
         corte = dict(trecho_path=str(trecho), duracao=10., palavras=[], reserva_origem=origem)
 
-        def preparar(_origem, destino, _execucao):
+        def preparar(_origem, destino, _execucao, *_):
             destino.write_bytes(b'parcial')
             destino.with_suffix('.progress.txt').write_text('out_time_us=1')
             raise falha

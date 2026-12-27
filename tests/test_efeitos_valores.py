@@ -9,7 +9,7 @@ import os
 import unittest
 from pathlib import Path
 
-from core import efeitos, sobreposicoes, texto_animado
+from core import efeitos, legenda_forte, sobreposicoes, texto_animado
 from core.config import BASE_DIR
 
 REFERENCIA = Path(__file__).parent / 'dados' / 'efeitos_contas.json'
@@ -57,6 +57,28 @@ def _pontos(pontos):
     return [[round(x, 3), round(y, 3)] for x, y in pontos]
 
 
+#: Legenda Palavra forte: a frase, a palavra escolhida na Revisão (ou None) e o tamanho da letra.
+LEGENDAS = (('mas o que eu usava era o Pirate Bay,', None, 1.0), ('assinaturas de streaming', 0, 1.0), ('eu sou da época', 1, .6),
+            ('É DO TIPO', None, 1.3), ('Hoje O Jogo Mais Difícil Acabou', None, 1.0), ('coração', None, 1.0),
+            ('a gente precisa conversar sobre aquele campeonato internacional gigantesco amanhã, viu', None, 1.0),
+            ('com a', None, 1.0), ('Это очень важно', None, 1.0), ('Marcos, Pedro foram', 5, 1.0))
+
+
+def _legenda(frase, escolhida, escala):
+    textos = frase.split()
+    lista = legenda_forte.pecas(textos, escolhida)
+    papeis = [papel for _, _, papel in lista]
+    # Larguras de mentira, uma por letra: o que se confere aqui são as contas.
+    plano = legenda_forte.montar(papeis, [len(texto) * .8 for texto, _, _ in lista], 74.0, escala)
+    estados = [[t, [legenda_forte.no_instante(plano, i, papel == 'forte', i * .3, 2.6, t) for i, papel in enumerate(papeis)]]
+               for t in (0.0, .05, .31, 1.0, 2.55, 2.7)]
+    return {'frase': frase, 'escolhida': escolhida, 'escala': escala, 'unidades': legenda_forte.unidades(textos),
+            'pecas': [list(peca) for peca in lista], 'total': round(plano['total'], 3),
+            'lugares': [[round(valor, 3) for valor in lugar] for lugar in plano['lugares']],
+            # O desfoque só amacia o contorno no vídeo; a prévia fica sem ele.
+            'estados': [[t, [e and {k: round(v, 4) for k, v in e.items() if k != 'desfoque'} for e in lista]] for t, lista in estados]}
+
+
 def contas():
     return {
         'intervalo': [INICIO, FIM],
@@ -71,6 +93,7 @@ def contas():
             efeitos.pedacos(efeitos.validar(lista, INICIO, FIM), INICIO, FIM)), 3)} for nome, lista in LISTAS.items()],
         'animado': [_animado(movimento, frase, round(frase[4] * parte, 3)) for movimento in texto_animado.MOVIMENTOS
                     for frase in DE_TRAS.get(movimento, FRASES) for parte in (0.02, 0.15, 0.4, 0.62, 0.8, 0.97)],
+        'legenda_forte': [_legenda(*caso) for caso in LEGENDAS],
     }
 
 

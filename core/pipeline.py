@@ -21,7 +21,7 @@ from core.branding import snapshot as snapshot_marca, filtro_marca, config_legen
 from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live, eh_bloqueio_youtube, com_node
 from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR
 from core.transcription import salvar_json, substituir
-from core.subtitles import filtro_legenda, escrever_legenda, linha_titulo
+from core.subtitles import agrupar_palavras, filtro_legenda, escrever_legenda, linha_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
 from core.review import guardar as guardar_base_revisao
@@ -34,7 +34,7 @@ from core.janela_hls import abrir_em
 from core.estudio import normalizar as normalizar_enquadramento
 from core.resultado import (CANCELADO, CONCLUIDO, FALHOU, PARCIAL, SEM_CORTES, Resultado, detalhe_tecnico, frase_parcial,
                             motivo_da_falha, previsto, pular_corte)
-from core import cores, registro, transcricao_nuvem
+from core import cores, legenda_forte, registro, transcricao_nuvem
 from core.audio import medir_duracao
 from core.disco import conferir_espaco, eh_disco_cheio
 from core.energia import manter_acordado
@@ -316,11 +316,19 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
     if com_legenda or titulo:
         srt_path = os.path.abspath(os.path.join(pasta_temp, f"legenda_corte_{idx+1}.ass"))
         try:
-            escrever_legenda(srt_path, corte['palavras'] if com_legenda else [], estilo, centro=posicao_da_legenda(
-                config_estudio, segmentos, opcoes_legenda.get('posicao_legenda', 'automatica'),
-                opcoes_legenda.get('altura_legenda', 50)), titulo=titulo)
+            lugar = posicao_da_legenda(config_estudio, segmentos, opcoes_legenda.get('posicao_legenda', 'automatica'),
+                                       opcoes_legenda.get('altura_legenda', 50))
+            # O estilo Palavra forte tem um arquivo só dele, embaixo do título.
+            forte = com_legenda and estilo == 'forte'
+            da_legenda = ''
+            if forte:
+                pasta_legenda = os.path.join(pasta_temp, f"legenda_corte_{idx+1}")
+                os.makedirs(pasta_legenda, exist_ok=True)
+                da_legenda = legenda_forte.filtro(pasta_legenda, agrupar_palavras(corte['palavras'], estilo), opcoes_legenda,
+                                                  lugar, corte['duracao'])
+            escrever_legenda(srt_path, corte['palavras'] if com_legenda and not forte else [], estilo, centro=lugar, titulo=titulo)
 
-            srt_param = filtro_legenda(srt_path, opcoes_legenda)
+            srt_param = da_legenda + (filtro_legenda(srt_path, opcoes_legenda) if titulo or not forte else '')
         except Exception as e:
             registro.erro('pipeline', f"Legenda do corte {idx+1} não gerada; o corte sai sem legenda.", e)
 
@@ -355,7 +363,7 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
     validar_video(output_video, execucao)
     execucao.verificar()
     guardar_base_revisao(corte, os.path.basename(output_video), config_estudio, marca, orig_w, orig_h, timestamp_sessao,
-                        execucao=execucao)
+                        execucao=execucao, estilo=estilo)
     # O antivírus pode segurar o arquivo recém-criado por instantes: insiste, em vez de perder o corte pronto.
     substituir(output_video, os.path.join(PASTA_DESTINO, os.path.basename(output_video)))
     # Ao lado do corte: a avaliação da IA e de que vídeo ele veio, para a Galeria separar por vídeo.

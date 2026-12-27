@@ -3,7 +3,7 @@ import shutil
 import subprocess
 
 from core.execution import executar_comando, Execucao
-from core.subtitles import grupos_para_revisao
+from core.subtitles import PADRAO, grupos_para_revisao
 from core.textos import tr
 
 MARGEM = 15.0
@@ -24,7 +24,7 @@ def lacunas(inicio, fim, cobertura):
     return faltantes
 
 
-def preparar(origem, destino, execucao):
+def preparar(origem, destino, execucao, estilo=PADRAO):
     """Guarda até 15 s de cada lado, sem mudar a seleção inicial da IA.
 
     O vídeo com a margem já foi baixado na extração (``origem['ampliado']``, de ``a`` a ``b`` da
@@ -77,4 +77,4 @@ def preparar(origem, destino, execucao):
     inicio_base, fim_base = round(inicio - a, 3), round(fim - a, 3)
     return dict(duracao=b-a, inicio_corte=inicio_base, fim_corte=fim_base,
                 inicio_inicial=inicio_base, fim_inicial=fim_base,
-                origem_inicio=a, legendas=grupos_para_revisao(unicas), versao_base=2)
+                origem_inicio=a, legendas=grupos_para_revisao(unicas, estilo), versao_base=2)

@@ -680,6 +680,38 @@ describe('Revisão de Cortes: título no vídeo', () => {
     } finally { delete CORTE.titulo; }
   });
 
+  it('Palavra forte: a palavra grande é trocada na lista, aparece na prévia e vai no Aplicar', async () => {
+    const { aplicados } = backend({ marca: { ...MARCA, estilo_legenda: 'forte' } });
+    const janela = await abrirCorte1({ ask: vi.fn(async () => true) });
+    const pequenas = () => [...within(janela).getByTestId('legenda-forte').querySelectorAll('text[fill="#fff"]')].map(x => x.textContent);
+    await waitFor(() => expect(pequenas()).toEqual(['isso']));
+    fireEvent.click(within(janela).getByRole('button', { name: 'Trocar a palavra forte da legenda 1: Olha' }));
+    const grupo = within(janela).getByRole('radiogroup', { name: 'Palavra forte da legenda 1' });
+    fireEvent.click(within(grupo).getByRole('radio', { name: 'isso' }));
+    expect(pequenas()).toEqual(['Olha']);
+    // O texto muda e a escolha acompanha a palavra.
+    fireEvent.change(within(janela).getByLabelText('Texto da legenda 1'), { target: { value: 'Mano, olha isso' } });
+    expect(pequenas()).toEqual(['Mano,', 'olha']);
+    // Na outra legenda ninguém mexeu: a escolha do app nem vai no pedido.
+    fireEvent.click(within(janela).getByRole('button', { name: 'Aplicar Correções' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].legendas.map(g => g.forte)).toEqual([2, undefined]);
+  });
+
+  it('Palavra forte: voltar para a do app não conta como mudança, e nos outros estilos a escolha não aparece', async () => {
+    backend({ marca: { ...MARCA, estilo_legenda: 'forte' } });
+    const ask = vi.fn(async () => false);
+    const janela = await abrirCorte1({ ask });
+    fireEvent.click(await within(janela).findByRole('button', { name: /palavra forte da legenda 2/ }));
+    fireEvent.click(within(janela).getByRole('radio', { name: 'que' }));
+    fireEvent.click(within(janela).getByRole('button', { name: 'Deixar o app escolher' }));
+    fireEvent.click(within(janela).getByRole('button', { name: /Voltar/ }));
+    expect(ask).not.toHaveBeenCalled();
+    cleanup();
+    backend();
+    expect(within(await abrirCorte1()).queryByText('Palavra forte')).toBeNull();
+  });
+
   it('com o título desligado na Marca, avisa; corte sem título envia vazio', async () => {
     const { aplicados } = backend();
     const janela = await abrirCorte1({ ask: vi.fn(async () => true) });

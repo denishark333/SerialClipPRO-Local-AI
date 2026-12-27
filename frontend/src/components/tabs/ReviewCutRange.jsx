@@ -5,6 +5,7 @@ import { acompanharPonteiro } from '../studio/gestos';
 import { MontagemCorte } from '../studio/MontagemCorte';
 import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
 import { centroDaLegenda } from '../../zonasPlataformas';
+import { LegendaForte, LegendaForteNaPrevia } from './LegendaForte';
 import { ConteudoTitulo } from './TituloNoVideo';
 import { aparenciaNoTemplate } from '../../templatesVertical';
 import { pontoDoVideo, saltar, vaiSaltar } from '../../saltoNoVideo';
@@ -22,20 +23,23 @@ function Icon({ kind }) {
 /** Título e legenda por cima de uma prévia 9:16, com a fonte, as cores, os tamanhos e as alturas da
  *  Marca do Canal. Sem a aparência carregada, a legenda sai no estilo simples de antes.
  *  ``arrastar``: atributos que deixam a legenda arrastável; sem frase no instante, ``fantasma`` aparece
- *  apagada no lugar dela, para dar onde pegar. */
-function TextosNoCorte({ aparencia, titulo, destaque, legenda, fantasma, arrastar }) {
+ *  apagada no lugar dela, para dar onde pegar. ``fala``: as legendas e o vídeo, para o estilo Palavra forte se mexer com ele. */
+function TextosNoCorte({ aparencia, titulo, destaque, legenda, fantasma, arrastar, fala }) {
   const fonte = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_legenda) || FONTES_LEGENDA[0];
   // O título pode ter fonte própria; "igual" (o padrão) fica com a da legenda.
   const fonteTitulo = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_titulo) || fonte;
   const texto = cor => ({ fontFamily: `'${fonte.corte}', sans-serif`, fontWeight: fonte.peso, color: cor, ...CONTORNO_NO_CORTE });
   const tamanhoLegenda = aparencia?.tamanho_legenda || 100;
   const margemLegenda = margemLateralPct(tamanhoLegenda);
+  const forte = aparencia?.estilo_legenda === 'forte';
+  const andando = forte && fala.tocando;
   const frase = legenda || (arrastar && fantasma);
   return <>
-    {aparencia?.mostrar_legenda !== false && frase && <span data-testid="legenda-na-previa" {...arrastar}
-      className={`absolute text-center ${legenda ? '' : 'opacity-50'} ${arrastar ? arrastar.className : 'pointer-events-none'}`}
+    {aparencia?.mostrar_legenda !== false && (frase || andando) && <span data-testid="legenda-na-previa" {...arrastar}
+      className={`absolute text-center ${legenda || andando ? '' : 'opacity-50'} ${arrastar ? arrastar.className : 'pointer-events-none'}`}
       style={{ ...texto(CORES_LEGENDA[aparencia?.cor_legenda] || CORES_LEGENDA.amarelo), ...letraNoCorte(tamanhoLegenda),
-        left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoLegendaCss(aparencia) }}>{frase}</span>}
+        left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoLegendaCss(aparencia) }}>
+      {!forte ? frase : legenda || andando ? <LegendaForteNaPrevia {...fala} aparencia={aparencia} /> : <LegendaForte frase={{ text: frase }} aparencia={aparencia} />}</span>}
     {aparencia?.mostrar_titulo && titulo?.trim() && <span data-testid="titulo-na-previa" className="pointer-events-none absolute text-center"
       style={{ fontFamily: `'${fonteTitulo.corte}', sans-serif`, ...letraNoCorte(aparencia.tamanho_titulo),
         left: `${margemLateralPct(100)}%`, right: `${margemLateralPct(100)}%`, top: `${aparencia.altura_titulo ?? 22}%`, transform: 'translateY(-50%)' }}>
@@ -171,7 +175,8 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
         }} />
       <FonteDoVideo.Provider value={fonte}><MontagemCorte value={enquadramento} aspecto={aspecto} /></FonteDoVideo.Provider>
       <TextosNoCorte aparencia={aparenciaDoCorte} titulo={corte.titulo} destaque={corte.destaque_titulo} legenda={subtitle}
-        fantasma={corte.legendas[0]?.text} arrastar={legendaArrastavel} />
+        fantasma={corte.legendas[0]?.text} arrastar={legendaArrastavel}
+        fala={{ legendas: corte.legendas, video, tocando: playing, posicao: position }} />
     </div>
     {enquadramento.ativo && <p className="text-center text-[10px] leading-snug text-slate-400 max-md:hidden">{t('revisao.previaAproximada')}</p>}
     {/* Posição no vídeo. */}

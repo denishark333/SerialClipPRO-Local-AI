@@ -28,7 +28,9 @@ class MarcaConfig(BaseModel):
     y_pct: float = Field(default=8, ge=0, le=100, allow_inf_nan=False)
     posicao: str = Field(default='divisao', pattern='^(divisao|manual|topo)$')
     # Fica com a marca porque também é identidade visual; vale mesmo com a logo desativada.
-    estilo_legenda: Literal['destaque', 'classico'] = 'destaque'
+    estilo_legenda: Literal['destaque', 'classico', 'forte'] = 'destaque'
+    # Só no estilo Palavra forte: a palavra grande brilha na cor dela.
+    brilho_legenda: bool = False
     fonte_legenda: Literal['bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell'] = 'bangers'
     cor_legenda: Literal['amarelo', 'branco', 'ciano', 'lima', 'rosa', 'laranja', 'vermelho', 'azul', 'lilas', 'dourado'] = 'amarelo'
     # 'manual': arrastada na simulação; altura_legenda é o centro da frase, em % da altura do corte.

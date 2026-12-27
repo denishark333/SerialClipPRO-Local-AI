@@ -15,10 +15,10 @@ from core.config import DATA_DIR, PASTA_DESTINO, PASTA_EXPORTADOS, PASTA_TEMP
 from core.clip_order import chave_corte
 from core.transcription import salvar_json, substituir
 from core.sobreposicoes import titulo_nos_trechos
-from core.subtitles import FONTES, _tempo as _tempo_ass, filtro_desenhado, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
+from core.subtitles import FONTES, PADRAO, _tempo as _tempo_ass, filtro_desenhado, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
-from core import efeitos as efeitos_corte, pessoa, texto_animado
+from core import efeitos as efeitos_corte, legenda_forte, pessoa, texto_animado
 from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando, PipelineCancelado
 from core.encoders import renderizar, medir_volume, args_audio
@@ -38,7 +38,7 @@ def pasta(identificador):
     return destino
 
 
-def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None):
+def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None, estilo=PADRAO):
     ROOT.mkdir(parents=True, exist_ok=True)
     tamanho = Path(corte['trecho_path']).stat().st_size
     if shutil.disk_usage(ROOT).free < tamanho + 64 * 1024 * 1024:
@@ -52,7 +52,7 @@ def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None):
             shutil.copyfile(marca['arquivo'], base / 'marca.png')
             marca_salva.pop('arquivo', None)
         # O tempo de cada palavra fica guardado para a legenda animada na revisão.
-        grupos = grupos_para_revisao(corte['palavras'])
+        grupos = grupos_para_revisao(corte['palavras'], estilo)
         salvar_json(base / 'dados.json', dict(id=identificador, sessao=sessao, nome=nome,
             duracao=corte['duracao'], config=config, marca=marca_salva, largura=largura,
             altura=altura, legendas=grupos, revisao=0,
@@ -67,7 +67,7 @@ def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None):
             atualizar_estado(tr('status.reserva_revisao'), 3, progresso)
             reserva = base / 'reserva.mp4'
             try:
-                adicionais = preparar(corte['reserva_origem'], reserva, execucao)
+                adicionais = preparar(corte['reserva_origem'], reserva, execucao, estilo)
             except PipelineCancelado:
                 raise
             except Exception as erro:  # noqa: BLE001 - a margem é opcional; o corte já está pronto
@@ -282,7 +282,7 @@ def limites(dados, inicio=None, fim=None):
 
 
 def palavras_no_intervalo(grupos, inicio, fim):
-    return [[dict(start=max(0., p['start']-inicio), end=min(fim-inicio, p['end']-inicio), word=p['word'])
+    return [[{**p, 'start': max(0., p['start']-inicio), 'end': min(fim-inicio, p['end']-inicio)}
              for p in g['palavras'] if p['end'] > inicio and p['start'] < fim] for g in grupos]
 
 
@@ -414,11 +414,17 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
                                       efeitos_corte.trechos_do_titulo(lista, partes, duracao), _tempo_ass)
         linha = do_corte + efeitos_corte.desenhos_ass(lista, partes, _tempo_ass, opcoes_legenda, linha_titulo,
                                                       FONTES['schoolbell'][0])
-        palavras = (efeitos_corte.remapear_palavras(legendas, partes) if efeitos_corte.tem_tempo(lista)
-                    else palavras_no_intervalo(legendas, inicio, fim))
+        # O estilo Palavra forte tem um arquivo só dele, embaixo do título e dos desenhos.
+        forte = com_legenda and opcoes_legenda['estilo_legenda'] == 'forte'
+        frases = [{**g, 'palavras': legenda_forte.marcar(g)} for g in legendas] if forte else legendas
+        palavras = (efeitos_corte.remapear_palavras(frases, partes) if efeitos_corte.tem_tempo(lista)
+                    else palavras_no_intervalo(frases, inicio, fim))
+        lugar = posicao_da_legenda(config, segmentos, posicao, altura)
+        da_legenda = (legenda_forte.filtro(tmp, palavras, opcoes_legenda, lugar, duracao, efeitos_corte.inseridos(partes))
+                      if forte else '')
+        com_legenda = com_legenda and not forte
         escrever_ass(legenda, palavras if com_legenda else [],
-                     opcoes_legenda['estilo_legenda'],
-                     centro=posicao_da_legenda(config, segmentos, posicao, altura), titulo=linha)
+                     opcoes_legenda['estilo_legenda'], centro=lugar, titulo=linha)
         # Zoom e tremor entram antes da legenda: a imagem amplia e treme, o texto fica firme.
         camera = efeitos_corte.filtro_camera(lista, partes)
         # Texto animado por trás da pessoa: o recorte dela, com a mesma montagem e a mesma câmera da imagem.
@@ -430,7 +436,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
         atras = desenhos.get('atras', '')
         camera += (pessoa.filtro_por_tras(atras, recorte[2]) if recorte and atras else atras) + desenhos.get('frente', '')
         filtro, altura = compor_video(config, dados['largura'], dados['altura'],
-                                      camera + (filtro_legenda(legenda, opcoes_legenda) if com_legenda or linha else ''),
+                                      camera + da_legenda + (filtro_legenda(legenda, opcoes_legenda) if com_legenda or linha else ''),
                                       segmentos)
         entradas = ['ffmpeg', '-y', '-i', str(fonte)]
         saida = '[v_final]'

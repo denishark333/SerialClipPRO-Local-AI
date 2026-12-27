@@ -18,6 +18,13 @@ describe('zonas das plataformas', () => {
     }
   });
 
+  it('a Palavra forte é um bloco mais alto: fica mais longe da borda e esbarra antes na interface', () => {
+    const [classica, forte] = ['classico', 'forte'].map(estilo_legenda => centroDaLegenda({ posicao_legenda: 'embaixo', estilo_legenda }));
+    expect(forte).toBeLessThan(classica);
+    expect(conflitoDaLegenda(ZONAS_PLATAFORMAS.tiktok, 76, { margem: 20 })).toBeNull();
+    expect(conflitoDaLegenda(ZONAS_PLATAFORMAS.tiktok, 76, { margem: 20, forte: true })).toBe('base');
+  });
+
   it('no TikTok, uma frase a 60% passa pelos botões', () => {
     expect(conflitoDaLegenda(ZONAS_PLATAFORMAS.tiktok, 60)).toBe('coluna');
     expect(conflitoDaLegenda(ZONAS_PLATAFORMAS.tiktok, 36)).toBeNull();

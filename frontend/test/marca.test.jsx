@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { BrandTab } from '../src/components/tabs/BrandTab';
 import { reiniciarPainel } from '../src/painel';
 import { renderizar, simularNavegador } from './telas';
@@ -142,12 +142,32 @@ describe('Marca do Canal: a legenda', () => {
     expect(radio('Cor', 'Rosa').getAttribute('aria-checked')).toBe('true');
   });
 
-  it('fonte e estilo são escolhidos juntos e salvos na hora', async () => {
+  it('o estilo e a fonte são escolhidos à parte e salvos na hora', async () => {
     const { salvo } = backend();
     renderizar(<BrandTab />);
-    fireEvent.click(await screen.findByRole('radio', { name: 'Anton · Clássico' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Clássico' }));
+    await waitFor(() => expect(salvo()).toMatchObject({ fonte_legenda: 'bangers', estilo_legenda: 'classico' }));
+    const anton = () => within(screen.getByRole('radiogroup', { name: 'Fonte' })).getByRole('radio', { name: 'Anton' });
+    fireEvent.click(anton());
     await waitFor(() => expect(salvo()).toMatchObject({ fonte_legenda: 'anton', estilo_legenda: 'classico' }));
-    expect(screen.getByRole('radio', { name: 'Anton · Clássico' }).checked).toBe(true);
+    expect(anton().checked).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Clássico' }).checked).toBe(true);
+  });
+
+  it('Palavra forte: a chave do Brilho só aparece com ele, e a simulação mostra a legenda do vídeo', async () => {
+    const { salvo } = backend();
+    renderizar(<BrandTab />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Clássico' }));
+    await waitFor(() => expect(salvo().estilo_legenda).toBe('classico'));
+    expect(screen.queryByRole('switch', { name: 'Brilho' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Palavra forte' }));
+    fireEvent.click(await screen.findByRole('switch', { name: 'Brilho' }));
+    await waitFor(() => expect(salvo()).toMatchObject({ estilo_legenda: 'forte', brilho_legenda: true }));
+    const legenda = await screen.findByTestId('legenda-forte');
+    // Sombra e texto das três palavras pequenas; a forte tem ainda as duas camadas do brilho.
+    const cores = [...legenda.querySelectorAll('text')].map(x => [x.textContent, x.getAttribute('fill')]);
+    expect(cores.filter(([texto]) => texto === 'morrer').map(([, cor]) => cor)).toEqual(['#000', '#ffff00', '#ffff00', '#ffff00']);
+    expect(cores.filter(([texto]) => texto === 'vou').map(([, cor]) => cor)).toEqual(['#000', '#fff']);
   });
 
   it('o tamanho é salvo só ao soltar a barra', async () => {

@@ -11,6 +11,8 @@ import { CirculoNota } from '../layout/CirculoNota';
 import { resumoLegenda } from '../../legendas';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { ReviewCutRange } from './ReviewCutRange';
+import { EscolhaDaPalavra } from './LegendaForte';
+import { comTextoNovo } from '../../legendaForte';
 import { palavraDestacada } from '../../tituloEstilos';
 import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
 import { ReviewEfeitos } from './ReviewEfeitos';
@@ -39,7 +41,7 @@ function TempoLegenda({ label, value, onChange }) {
 }
 
 /** O que o usuário edita num corte, para saber se há algo a perder ao fechar. */
-const edicao = corte => JSON.stringify([corte.legendas, corte.inicio_corte, corte.fim_corte, corte.titulo, corte.altura_legenda, corte.efeitos,
+const edicao = corte => JSON.stringify([corte.legendas.map(g => ({ ...g, forte: g.forte ?? null })), corte.inicio_corte, corte.fim_corte, corte.titulo, corte.altura_legenda, corte.efeitos,
   corte.destaque_titulo]);
 // Mesmo limite (efeitos.json) e mesmos caracteres recusados do backend.
 const limparTitulo = texto => texto.replace(/[\r\n<>{}\\]+/g, ' ').replace(/ {2,}/g, ' ').slice(0, LIMITE_TITULO);
@@ -98,6 +100,8 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
   // Enquadramento individual do corte aberto; só vai no pedido se for alterado.
   const [enquadramento, setEnquadramento] = useState(null);
   const [enquadramentoAlterado, setEnquadramentoAlterado] = useState(false);
+  // A legenda com as palavras abertas para trocar a forte (estilo Palavra forte).
+  const [palavraAberta, setPalavraAberta] = useState(null);
   // Etapa do editor: na Revisão, ① Texto (legendas e título) ou ② Enquadramento; na Edição, só os Efeitos.
   const etapaInicial = naEdicao ? 'efeitos' : 'texto';
   const [etapa, setEtapa] = useState(etapaInicial);
@@ -218,7 +222,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
       setCorte(aberto);
       comoAbriu.current = edicao(aberto);
       setEnquadramento(configParaEnquadramento(dados.config));
-      setEnquadramentoAlterado(false); setErroOriginal(false); setEtapa(naEtapa);
+      setEnquadramentoAlterado(false); setErroOriginal(false); setEtapa(naEtapa); setPalavraAberta(null);
       setTime(dados.inicio_corte ?? 0); setMessage('');
       setAparencia(null); setErroAparencia(false);
       try { await lerAparencia(); }
@@ -246,7 +250,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
     return false;
   }
   function alterar(i, chave, valor) {
-    setCorte(prev => ({ ...prev, legendas: prev.legendas.map((g, n) => n === i ? { ...g, [chave]: valor } : g) }));
+    setCorte(prev => ({ ...prev, legendas: prev.legendas.map((g, n) => n !== i ? g : chave === 'text' ? comTextoNovo(g, valor) : { ...g, [chave]: valor }) }));
   }
   function alterarEnquadramento(valor) {
     setEnquadramento(valor); setEnquadramentoAlterado(true);
@@ -452,11 +456,14 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
                       <path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" />
                     </svg>
                   </button>
-                  <button className="ml-1 rounded-lg border border-rose-400/50 bg-rose-950/60 px-2 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900 focus-visible:outline-2 focus-visible:outline-rose-400" onClick={() => setCorte(prev => ({ ...prev, legendas: prev.legendas.filter((_,n) => n !== i) }))}>{t('revisao.excluir')}</button>
+                  <button className="ml-1 rounded-lg border border-rose-400/50 bg-rose-950/60 px-2 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900 focus-visible:outline-2 focus-visible:outline-rose-400" onClick={() => { setCorte(prev => ({ ...prev, legendas: prev.legendas.filter((_,n) => n !== i) })); setPalavraAberta(null); }}>{t('revisao.excluir')}</button>
                 </div>
                 <label className="block text-xs font-semibold text-purple-200">{t('revisao.texto')}
                   <textarea rows={1} aria-label={t('revisao.textoDe', { numero: i + 1 })} maxLength={500} value={g.text} onChange={e => alterar(i,'text',e.target.value.replace(/[\r\n]+/g, ' '))} className="mt-1 w-full resize-y rounded-lg border border-purple-500/60 bg-campo px-2 py-2 text-sm leading-5 text-forte outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
                 </label>
+                {/* Estilo Palavra forte: a palavra grande da frase; uma legenda aberta por vez. */}
+                {aparencia?.estilo_legenda === 'forte' && aparencia.mostrar_legenda !== false && <EscolhaDaPalavra legenda={g} numero={i + 1}
+                  aberta={palavraAberta === i} onAbrir={() => setPalavraAberta(i)} onEscolher={forte => alterar(i, 'forte', forte)} />}
               </div>)}
               <button className="w-full rounded-lg border border-dashed border-cyan-400/70 bg-cyan-950/40 px-4 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-900/50 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => setCorte(prev => ({ ...prev, legendas: [...prev.legendas, { start: time, end: Math.min(prev.duracao,time+1), text: t('revisao.novaLegenda') }].sort((a,b) => a.start-b.start) }))}>+ {t('revisao.adicionar')}</button>
               </div>

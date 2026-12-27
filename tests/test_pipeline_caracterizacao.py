@@ -82,7 +82,7 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
 
     def rodar(self, entrada='local', cortes=2, config=None, marca=False, segmentos=None, falha_render_no_corte=None,
               cancelar_no_corte=None, modo='hibrido', sem_audio=False,
-              nenhum_aprovado=False):
+              nenhum_aprovado=False, estilo='destaque'):
         with tempfile.TemporaryDirectory() as pasta, contextlib.ExitStack() as pilha:
             raiz = Path(pasta)
             normalizar = Normalizador(raiz)
@@ -190,7 +190,7 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
                                 ('obter_stream_youtube', stream_youtube), ('preparar_origem_youtube', origem_youtube),
                                 ('escrever_legenda', legenda), ('compor_video', compor), ('filtro_marca', filtro_marca),
                                 ('segmentos_do_corte', segmentos_do_corte), ('atualizar_estado', atualizar),
-                                ('snapshot_marca', snapshot_marca), ('config_legenda', lambda: dict(estilo_legenda='destaque'))]:
+                                ('snapshot_marca', snapshot_marca), ('config_legenda', lambda: dict(estilo_legenda=estilo))]:
                 pilha.enter_context(patch.object(pipeline, nome, valor))
             pilha.enter_context(patch.object(review, 'ROOT', raiz / 'cache_revisao'))
             # Sem relatório herdado de outro teste: o pipeline só atualiza o que a curadoria criou.
@@ -249,6 +249,17 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
         for nome in esperado:
             with self.subTest(cenario=nome):
                 self.assertEqual(json.loads(json.dumps(atual[nome])), esperado[nome])
+
+    def test_palavra_forte_vai_no_proprio_arquivo_e_divide_a_base_do_mesmo_jeito(self):
+        with patch.object(review, 'grupos_para_revisao', wraps=review.grupos_para_revisao) as grupos:
+            rodada = self.rodar(cortes=1, estilo='forte')
+        legenda, = [c['legenda'] for c in rodada['composicao']]
+        self.assertIn('legenda_forte.ass', legenda)
+        # Sem título, só o arquivo dela; o da legenda comum sai vazio.
+        self.assertEqual(legenda.count('subtitles='), 1)
+        self.assertEqual(rodada['legendas'][0]['palavras'], [])
+        self.assertEqual(grupos.call_args.args[1], 'forte')
+        self.assertEqual(rodada['estado_final']['status'], self.rodar(cortes=1)['estado_final']['status'])
 
     def test_duas_rodadas_iguais_dao_o_mesmo_registro(self):
         # Garante que a referência não depende de nada que mude entre execuções.

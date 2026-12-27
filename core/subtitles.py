@@ -3,7 +3,8 @@
 As legendas são gravadas em ASS. No estilo "destaque", a frase inteira aparece
 e a palavra que está sendo falada fica maior; no "clássico", a frase aparece
 inteira, como nas versões anteriores. Fonte, cor e contorno são os mesmos nos
-dois estilos (definidos em ``filtro_legenda``).
+dois estilos (definidos em ``filtro_legenda``). O estilo "forte" tem as próprias
+contas e o próprio arquivo ASS (``core/legenda_forte.py``).
 """
 from core.config import BASE_DIR, DATA_DIR
 from core.efeitos_valores import VALORES
@@ -15,7 +16,7 @@ import threading
 import uuid
 from pathlib import Path
 
-ESTILOS = ("destaque", "classico")
+ESTILOS = ("destaque", "classico", "forte")
 PADRAO = "destaque"
 #: Tamanho da palavra falada no estilo destaque, em % do tamanho normal.
 ESCALA_DESTAQUE = 122
@@ -56,8 +57,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
 
-def agrupar_palavras(palavras):
-    """Até cinco palavras, quebrando em pausas e finais de frase; sem preencher silêncios."""
+def agrupar_palavras(palavras, estilo=PADRAO):
+    """Até cinco palavras, quebrando em pausas e finais de frase; sem preencher silêncios. O estilo "forte" divide do
+    jeito dele (legenda_forte.dividir)."""
+    if estilo == 'forte':
+        from core.legenda_forte import dividir
+        return dividir(_validas(palavras))
     grupos, grupo = [], []
     def fechar():
         if not grupo:
@@ -69,18 +74,13 @@ def agrupar_palavras(palavras):
             fim = posicao + tamanho + (indice < extras)
             grupos.append(grupo[posicao:fim])
             posicao = fim
-    for palavra in palavras:
-        inicio, fim = float(palavra['start']), float(palavra['end'])
-        texto = palavra['word'].strip()
-        if not texto or not math.isfinite(inicio) or not math.isfinite(fim) or fim <= max(0, inicio):
-            continue
-        item = dict(start=max(0, inicio), end=fim, word=texto)
-        if grupo and (inicio - grupo[-1]['end'] >= .45
-                      or fim - grupo[0]['start'] > 3.5):
+    for item in _validas(palavras):
+        if grupo and (item['start'] - grupo[-1]['end'] >= .45
+                      or item['end'] - grupo[0]['start'] > 3.5):
             fechar()
             grupo = []
         grupo.append(item)
-        if texto.endswith(('.', '!', '?')):
+        if item['word'].endswith(('.', '!', '?')):
             fechar()
             grupo = []
     if grupo:
@@ -88,10 +88,21 @@ def agrupar_palavras(palavras):
     return grupos
 
 
-def grupos_para_revisao(palavras):
+def _validas(palavras):
+    """As palavras com texto e com um tempo que faz sentido."""
+    validas = []
+    for palavra in palavras:
+        inicio, fim = float(palavra['start']), float(palavra['end'])
+        texto = palavra['word'].strip()
+        if texto and math.isfinite(inicio) and math.isfinite(fim) and fim > max(0, inicio):
+            validas.append(dict(start=max(0, inicio), end=fim, word=texto))
+    return validas
+
+
+def grupos_para_revisao(palavras, estilo=PADRAO):
     """Frases editáveis na revisão, guardando o tempo de cada palavra."""
     return [{'start': g[0]['start'], 'end': max(p['end'] for p in g),
-             'text': ' '.join(p['word'] for p in g), 'palavras': g} for g in agrupar_palavras(palavras)]
+             'text': ' '.join(p['word'] for p in g), 'palavras': g} for g in agrupar_palavras(palavras, estilo)]
 
 
 def palavras_estimadas(grupo):

@@ -343,7 +343,7 @@ def remapear_palavras(grupos, partes):
                 if anterior and any(anterior['end'] - 1e-6 <= a and a < de for a, _ in pausas):
                     resultado.append(palavras)
                     palavras = []
-                palavras.append({'start': round(de, 3), 'end': round(ate, 3), 'word': p['word']})
+                palavras.append({**p, 'start': round(de, 3), 'end': round(ate, 3)})
         resultado.append(palavras)
     return resultado
 

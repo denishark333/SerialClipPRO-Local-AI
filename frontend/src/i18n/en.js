@@ -777,6 +777,15 @@ export default {
     destaqueAutomatico: 'picked by the app (the longest)',
     destaqueEscolhido: 'picked by you',
     destaqueVoltarAuto: 'Let the app pick',
+    palavraForte: 'Power word',
+    palavraForteDe: 'Power word of subtitle {numero}',
+    palavraForteTrocar: 'Change the power word of subtitle {numero}: {palavra}',
+    palavraForteAutomatica: 'picked by the app',
+    palavraForteEscolhida: 'picked by you',
+    palavraForteClique: 'click to change',
+    palavraForteToque: 'tap to change',
+    palavraForteQual: 'click the one that should be big',
+    palavraForteQualToque: 'tap the one that should be big',
     tituloPlaceholder: 'No title in this clip',
     tituloDica: 'Suggested by the curation AI; shows for the whole clip. Leave it empty for no title.',
     tituloDesligado: 'The title is off in Channel Branding: turn it on there for it to show in clips.',
@@ -1468,7 +1477,7 @@ export default {
         },
         estilo: {
           titulo: '③ Subtitle style and title',
-          texto: 'Pick the font, Classic or Highlight (the spoken word gets bigger), the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. In Title on video, the Title in clips switch turns on a fixed line for the whole clip; pick its font, style (Plain, Sticker, Box, Torn strip or Black bar), color and size. Everything is saved right away and applies to the next clips and to Clip Review.',
+          texto: 'Pick the subtitle style, Classic, Highlight (the spoken word gets bigger) or Power word (the sentence comes in with the speech and one word lands big), the font, the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. In Title on video, the Title in clips switch turns on a fixed line for the whole clip; pick its font, style (Plain, Sticker, Box, Torn strip or Black bar), color and size. Everything is saved right away and applies to the next clips and to Clip Review.',
         },
       },
       duvidas: {
@@ -1611,7 +1620,7 @@ export default {
       etapas: {
         texto: {
           titulo: '① Text and title',
-          texto: 'In Clip Review, click Review clip. In this tab you fix the text and timing of each subtitle (the current line is highlighted), write the title and, in the vertical preview, drag the subtitle to change its height in this clip only. In the bar under the preview, drag the handles to change the start and end.',
+          texto: 'In Clip Review, click Review clip. In this tab you fix the text and timing of each subtitle (the current line is highlighted), write the title and, in the vertical preview, drag the subtitle to change its height in this clip only. In the Power word style, each subtitle shows the word that gets big, and you can change it. In the bar under the preview, drag the handles to change the start and end.',
         },
         enquadramento: {
           titulo: '② Framing',
@@ -2015,7 +2024,10 @@ export default {
     explicacaoPosicoesTitulo: 'Positions and application',
     mudancas: 'Changes apply to new runs. Videos already generated and the branding stored in the review bases stay as they were.',
     estiloTitulo: 'Subtitle style',
-    estiloTexto: 'Choose the font, color and style. Applies to new runs and to Clip Review.',
+    estiloLegenda: 'Style',
+    fonteLegenda: 'Font',
+    brilhoLegenda: 'Glow',
+    estiloTexto: 'Choose the color, style and font. Applies to new runs and to Clip Review.',
     estiloSalvo: 'Subtitle settings saved for new runs and reviews.',
     corLegenda: 'Color',
     coresLegenda: { amarelo: 'Yellow', branco: 'White', ciano: 'Cyan', lima: 'Lime', rosa: 'Pink',
@@ -2069,6 +2081,7 @@ export default {
     estilos: {
       destaque: { nome: 'Highlight', descricao: 'The whole sentence shows and the word being spoken gets bigger.' },
       classico: { nome: 'Classic', descricao: 'The whole sentence shows at once, with no animation.' },
+      forte: { nome: 'Power word', descricao: 'The sentence comes in small and white, word by word with the speech, and the power word lands big, in the chosen color. The app picks the word, and you can change it in Clip Review.' },
     },
     exemplo: { antes: 'Bro I’m', palavra: 'gonna', depois: 'die' },
   },
@@ -2112,6 +2125,7 @@ export default {
       texto_entrada: 'Entrance animation of the temporary title (it just appears)',
       titulo_faixa: 'Torn paper of the Torn strip title (becomes a box in the same color)',
       legenda_destaque: 'Highlight of the spoken word (the whole sentence appears)',
+      legenda_forte: 'Motion and size of the power word (the whole sentence appears)',
     },
     espaco: 'The project takes about {tamanho}: the CapCut folder is on another disk, so the video is copied.',
     semEspacoExtra: 'Takes almost no space: the project reuses the video the app already keeps.',
