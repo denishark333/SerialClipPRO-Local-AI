@@ -888,9 +888,9 @@
     95
    ],
    [
-    "Erro: Falha ao renderizar o corte 2: falha do encoder no corte 2",
-    -1,
-    95
+    "1 de 2 cortes prontos. O de 11:40 do vídeo falhou. (00:00)",
+    3,
+    100
    ]
   ],
   "fontes": [],
@@ -1033,13 +1033,19 @@
    "videos": [
     "/videos/corte_<sessao>_1.mp4"
    ],
-   "resultado_pipeline": "Erro: Falha ao renderizar o corte 2: falha do encoder no corte 2",
-   "erro_detalhe": "falha do encoder no corte 2"
+   "resultado_pipeline": "1 de 2 cortes prontos. O de 11:40 do vídeo falhou. (00:00)",
+   "cortes_com_falha": [
+    {
+     "inicio": 700.0,
+     "momento": "11:40",
+     "erro": "Falha ao renderizar o corte 2: falha do encoder no corte 2"
+    }
+   ]
   },
   "estado_final": {
-   "status": "Erro: Falha ao renderizar o corte 2: falha do encoder no corte 2",
-   "etapa": -1,
-   "progresso_pct": 95,
+   "status": "1 de 2 cortes prontos. O de 11:40 do vídeo falhou. (00:00)",
+   "etapa": 3,
+   "progresso_pct": 100,
    "videos": [
     "/videos/corte_<sessao>_1.mp4"
    ],

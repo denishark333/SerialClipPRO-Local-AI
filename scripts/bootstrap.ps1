@@ -164,8 +164,14 @@ function Select-ModeloPrincipal($Escolhidos) {
 }
 function Save-ConfigIa($DataDir, $Modelo) {
     New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
+    $arquivo = Join-Path $DataDir 'config_ia.json'
+    # Instalar por cima troca so o modelo local: a IA em uso (Gemini, ChatGPT, endereco proprio) e as outras escolhas ficam.
+    $config = $null
+    try { $config = [IO.File]::ReadAllText($arquivo) | ConvertFrom-Json } catch {}
+    if ($config -isnot [Management.Automation.PSCustomObject]) { $config = New-Object PSObject }
+    $config | Add-Member -NotePropertyName modelo -NotePropertyValue $Modelo -Force
     # Sem BOM: o app le o arquivo como JSON UTF-8 puro.
-    [IO.File]::WriteAllText((Join-Path $DataDir 'config_ia.json'), (@{ modelo = $Modelo } | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding($false)))
+    [IO.File]::WriteAllText($arquivo, ($config | ConvertTo-Json -Compress -Depth 5), (New-Object Text.UTF8Encoding($false)))
 }
 function Get-NomeModelo($Nome) {
     if ($script:CatalogoModelos.Contains($Nome)) { return $script:CatalogoModelos[$Nome] }

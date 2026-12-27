@@ -195,6 +195,14 @@ class FalhaTests(Base):
         self.assertEqual((len(self.chamadas), status['itens'][0]['estado'], status['itens'][0]['cortes']),
                          (1, r.FALHOU, ['um.mp4']))
 
+    def test_faltou_um_corte_mostra_o_problema_sem_parar_nem_repetir(self):
+        self.respostas['a.mp4'] = falha(r.PARCIAL, ['um.mp4', 'tres.mp4'])
+        self.por('a.mp4', 'b.mp4')
+        status = self.rodar()
+        self.assertEqual((len(self.chamadas), self.estados(status), status['pausa']), (2, [r.FALHOU, r.CONCLUIDO], None))
+        self.assertEqual((status['itens'][0]['cortes'], status['itens'][0]['mensagem']),
+                         (['um.mp4', 'tres.mp4'], 'frase de parcial'))
+
     def test_youtube_bloqueado_segue_com_as_outras_plataformas(self):
         y1, y2, t, k = YOUTUBE.format(1), YOUTUBE.format(2), TWITCH.format(1), KICK.format(1)
         self.respostas[y1] = falha(r.BLOQUEIO)

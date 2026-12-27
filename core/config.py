@@ -36,7 +36,7 @@ estado_pipeline = {
     "tempo_decorrido": "00:00",
     "tempo_total": "00:00"
 }
-estado_pipeline.update(executando=False, cancelando=False)
+estado_pipeline.update(executando=False, cancelando=False, cortes_com_falha=[])
 
 #: Caminho e data de modificação da última config que não serviu: o aviso vai ao log uma vez por versão do arquivo.
 _config_recusada = None

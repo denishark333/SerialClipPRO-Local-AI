@@ -393,6 +393,7 @@ export default {
     concluido: 'Processing complete',
     pronto: 'Ready to start',
     detalhesExecucao: 'Run and curation details',
+    cortesQueFaltaram: 'Clips that failed',
     baixarRelatorio: 'Download curation report',
     blocosAvaliados: 'Blocks evaluated: {analisadas}/{janelas}. Failures: {falhas}. Suspended: {suspensos}.',
     motivosDescartes: 'Discard reasons',

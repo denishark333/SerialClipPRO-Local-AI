@@ -142,7 +142,7 @@ class ExecucaoTests(unittest.TestCase):
 
     def test_falha_no_meio_guarda_os_que_ficaram_prontos(self):
         resultado, _ = self.rodar(falhar_no=1)
-        self.assertEqual((resultado.situacao, resultado.cortes, resultado.motivo), (r.FALHOU, ['corte_1.mp4'], r.OUTRO))
+        self.assertEqual((resultado.situacao, resultado.cortes, resultado.motivo), (r.FALHOU, ['corte_1.mp4'], r.PARCIAL))
 
     def test_falha_antes_de_comecar(self):
         resultado, configs = self.rodar(erro=ErroProvedor('limite_dia', 'Gemini'))

@@ -1,4 +1,4 @@
-param([string]$DataDir, [ValidateSet('success','failed-runtime','restart','installer','models','repair','outdated-ollama','cuda','node','node-falha','ollama')][string]$Scenario = 'success')
+param([string]$DataDir, [ValidateSet('success','failed-runtime','restart','installer','models','repair','reinstall','outdated-ollama','cuda','node','node-falha','ollama')][string]$Scenario = 'success')
 # Simula instaladores/rede; nunca instala programas nem abre janelas.
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts\bootstrap.ps1') -LibraryOnly
 $env:CLIPPRO_DATA_DIR = $DataDir
@@ -171,13 +171,17 @@ if ($Scenario -eq 'ollama') {
     exit 0
 }
 
-if ($Scenario -in @('models', 'repair', 'outdated-ollama')) {
+if ($Scenario -in @('models', 'repair', 'reinstall', 'outdated-ollama')) {
     New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
     if ($Scenario -eq 'repair') { Save-ConfigIa $DataDir 'qwen3.5:9b' }
+    # Como o app grava (core/ia.py): Gemini em uso, modelos por servico, endereco proprio e Ollama sem abrir junto.
+    $configDoApp = '{"modelo": "qwen3.5:9b", "provedor": "gemini", "modelos": {"gemini": "gemini-x", "personalizado": "meu/modelo:1"}, "servico_chave": "gemini", "endereco": "http://127.0.0.1:1234/v1?a=1&b=2", "abrir_ollama": false}'
+    if ($Scenario -eq 'reinstall') { [IO.File]::WriteAllText((Join-Path $DataDir 'config_ia.json'), $configDoApp) }
     $script:WVReady = $script:NetReady = $script:VCReady = $true
     switch ($Scenario) {
         'models' { $result = Install-ClipPro -Modelos 'llama3.1,gemma4:12b' -Gpu }
         'repair' { $result = Install-ClipPro }
+        'reinstall' { $result = Install-ClipPro -Modelos 'llama3.1' }
         'outdated-ollama' { $result = Install-ClipPro -Modelos 'gemma4:12b' }
     }
     if ($result -ne 0) { throw "Retorno invalido: $result" }
@@ -192,6 +196,23 @@ if ($Scenario -in @('models', 'repair', 'outdated-ollama')) {
             if ($script:Calls.Contains('cuda')) { throw 'Reparo sem escolha nao deveria baixar CUDA.' }
             if (-not $script:Calls.Contains('pull:qwen3.5:9b')) { throw 'Reparo nao verificou o modelo configurado.' }
             Test-ConfigIa 'qwen3.5:9b'
+        }
+        'reinstall' {
+            # Instalar por cima troca o modelo local, que foi a escolha feita no instalador, e so ele.
+            Test-ConfigIa 'llama3.1'
+            $config = Join-Path $DataDir 'config_ia.json'
+            $antes = $configDoApp | ConvertFrom-Json; $antes.modelo = 'llama3.1'
+            $depois = [IO.File]::ReadAllText($config) | ConvertFrom-Json
+            foreach ($campo in $antes.PSObject.Properties.Name) {
+                $a = $antes.$campo | ConvertTo-Json -Compress; $d = $depois.$campo | ConvertTo-Json -Compress
+                if ($a -ne $d) { throw "A reinstalacao mudou ${campo}: $d (era $a)" }
+            }
+            # Arquivo danificado: grava so o modelo, como numa instalacao nova.
+            foreach ($dano in @('{"modelo": "qw', '[]', '', "`0`0`0")) {
+                [IO.File]::WriteAllText($config, $dano)
+                Save-ConfigIa $DataDir 'gemma4:12b'
+                Test-ConfigIa 'gemma4:12b'
+            }
         }
         'outdated-ollama' {
             if (-not $script:Calls.Contains('install-ollama') -or -not $script:Calls.Contains('pull:gemma4:12b')) { throw "Atualizacao do Ollama nao ocorreu: $($script:Calls -join ',')" }

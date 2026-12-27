@@ -15,6 +15,7 @@ from core.erros import ErroEsperado, ErroFFmpeg, com_motivo
 from core.janela_hls import abrir_em
 from core import cores, registro
 from core.plataformas import plataforma
+from core.resultado import REDE, motivo_da_falha, pular_corte
 from core.review_margin import MARGEM as MARGEM_REVISAO
 from core.whisper import identificador
 
@@ -31,6 +32,8 @@ TENTATIVAS_EXTRACAO = 3
 MARGEM_EXTRACAO = 10.0
 #: Pausa (s) antes de tentar de novo, para a rede se recompor.
 ESPERA_NOVA_TENTATIVA = 3
+#: Cortes seguidos perdidos pela rede antes de desistir dos que faltam: parada, ela custa minutos em cada um.
+LIMITE_SEM_REDE = 2
 
 
 def cortar_trecho_local(ampliado, trecho, deslocamento, duracao, execucao):
@@ -149,9 +152,12 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 registro.atividade('transcricao', f"[Curadoria] {reajustados} corte(s) reajustado(s) com a fala além da amostra.")
                 registrar({"selecionados": resultado["selecionados"], "bordas_estendidas": reajustados})
             execucao.verificar()
-        cortes = []
         inicio_extracao = time.monotonic()
-        for indice, candidato in enumerate(resultado["selecionados"]):
+
+        def extrair(indice, candidato):
+            """Baixa um corte com a margem da Revisão e separa o trecho exato e as palavras dele."""
+            # Links renovados num corte valem para os próximos.
+            nonlocal fonte_audio, fonte_video
             execucao.verificar()
             inicio, fim = candidato["inicio"], candidato["fim"]
             trecho = str(Path(pasta_temp) / f"trecho_contexto_{indice+1}.mp4")
@@ -231,11 +237,31 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 for p in transcricao["palavras"] if p["end"] > inicio and p["start"] < fim
                 and (modo not in AMOSTRADOS + ("manual",) or p.get("amostra") == candidato.get("amostra"))
             ]
-            cortes.append({"inicio": inicio, "duracao": fim-inicio, "palavras": palavras,
-                           "trecho_path": trecho, "curadoria": {**candidato, "relatorio": report_id},
-                           "reserva_origem": dict(inicio=inicio, fim=fim, a=a, b=b, ampliado=ampliado,
-                                                  duracao=transcricao['duracao'], transcricao=transcricao,
-                                                  termos=termos, idioma=idioma)})
+            return {"inicio": inicio, "duracao": fim-inicio, "palavras": palavras,
+                    "trecho_path": trecho, "curadoria": {**candidato, "relatorio": report_id},
+                    "reserva_origem": dict(inicio=inicio, fim=fim, a=a, b=b, ampliado=ampliado,
+                                           duracao=transcricao['duracao'], transcricao=transcricao,
+                                           termos=termos, idioma=idioma)}
+
+        # Um corte que falha não leva os outros junto: fica anotado, e os que deram certo seguem para a renderização.
+        cortes, perdidos, sem_rede = [], [], 0
+        for indice, candidato in enumerate(resultado["selecionados"]):
+            rotulo = f"Corte {indice+1}/{len(resultado['selecionados'])} (extração)"
+            if sem_rede == LIMITE_SEM_REDE:
+                pular_corte(rotulo, candidato['inicio'], ErroEsperado(tr('pipeline.corte_sem_rede'), categoria='fonte'))
+                continue
+            try:
+                cortes.append(extrair(indice, candidato))
+                sem_rede = 0
+            except PipelineCancelado:
+                raise
+            except Exception as erro:  # noqa: BLE001 - o motivo vai ao log e à tela; os outros cortes seguem
+                execucao.verificar()
+                pular_corte(rotulo, candidato['inicio'], erro)
+                perdidos.append(erro)
+                sem_rede = sem_rede + 1 if motivo_da_falha(erro) == REDE else 0
+        if perdidos and not cortes:
+            raise perdidos[0]
         registrar({"estado": "selecao_concluida", "tempo_extracao_video": time.monotonic()-inicio_extracao,
                    "observacao": "A renderização dos arquivos é uma etapa posterior."})
         if not cortes:

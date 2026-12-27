@@ -11,11 +11,14 @@ from PIL import Image
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from core import registro
 from core.composition import instante_da_troca
 from core.config import DATA_DIR
 
 BRAND_DIR = DATA_DIR / 'marca'
 lock = threading.RLock()
+#: Arquivos com problema já avisados no log (caminho e data): a tela lê a marca o tempo todo, e um aviso basta.
+_avisados = set()
 
 
 class MarcaConfig(BaseModel):
@@ -48,12 +51,32 @@ class MarcaConfig(BaseModel):
     altura_titulo: float = Field(default=22, ge=5, le=95, allow_inf_nan=False)
 
 
+def _avisar(arquivo, frase, erro):
+    try:
+        versao = (str(arquivo), arquivo.stat().st_mtime_ns)
+    except OSError:
+        versao = (str(arquivo), None)
+    if versao not in _avisados:
+        _avisados.add(versao)
+        registro.aviso('arquivos', f'[Marca] {frase}: {erro}')
+
+
 def carregar(pasta=None):
-    """A marca salva, ou a cópia guardada em ``pasta`` (ver ``copiar``)."""
+    """A marca salva, ou a cópia guardada em ``pasta`` (ver ``copiar``).
+
+    Um arquivo que não serve (zerado numa queda de energia, de uma versão mais nova) vale como o padrão, e não
+    trava a geração nem a Revisão. Ele fica como está até a pessoa salvar a marca de novo.
+    """
     with lock:
         pasta = Path(pasta or BRAND_DIR)
         arquivo = pasta / 'config.json'
-        config = MarcaConfig.model_validate_json(arquivo.read_text(encoding='utf-8')) if arquivo.exists() else MarcaConfig()
+        try:
+            config = MarcaConfig.model_validate_json(arquivo.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            config = MarcaConfig()
+        except (OSError, ValueError) as erro:
+            _avisar(arquivo, 'Configuração salva ignorada; usando o padrão até salvar de novo na Marca do Canal', erro)
+            config = MarcaConfig()
         return {**config.model_dump(), 'tem_imagem': (pasta / 'logo.png').is_file()}
 
 
@@ -139,10 +162,16 @@ def snapshot(pasta, origem=None):
         config = carregar(origem)
         if not config['ativo'] or not config['tem_imagem']:
             return None
+        logo = Path(origem or BRAND_DIR) / 'logo.png'
+        try:
+            with Image.open(logo) as img:
+                img.load()   # o cabeçalho pode abrir num arquivo cortado no meio; o FFmpeg só falharia no fim
+                config['aspecto'] = img.width / img.height
+        except (OSError, SyntaxError, ValueError) as erro:
+            _avisar(logo, 'A imagem não abre; os cortes saem sem a marca até enviar outra na Marca do Canal', erro)
+            return None
         caminho = Path(pasta) / 'marca.png'
-        shutil.copyfile(Path(origem or BRAND_DIR) / 'logo.png', caminho)
-        with Image.open(caminho) as img:
-            config['aspecto'] = img.width / img.height
+        shutil.copyfile(logo, caminho)
         return {**config, 'arquivo': str(caminho)}
 
 

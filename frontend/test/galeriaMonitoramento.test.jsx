@@ -52,6 +52,23 @@ describe('Pipeline: monitoramento', () => {
     expect(screen.getAllByRole('status')[0].className).not.toContain('text-rose-300');
   });
 
+  it('terminou com um corte a menos: avisa em amarelo e diz o motivo nos detalhes', () => {
+    const frase = '2 de 3 cortes prontos. O de 25:00 do vídeo falhou. (12:34)';
+    const info = { ...STATUS, etapa: 3, progresso_pct: 100, status: frase,
+      cortes_com_falha: [{ inicio: 1500, momento: '25:00', erro: 'A conexão caiu.' }] };
+    const { rerender } = renderizar(<PainelMonitoramento carregando={false} statusInfo={info} />);
+    const status = screen.getAllByRole('status')[0];
+    expect(status.textContent).toBe(frase);
+    expect(status.className).toContain('text-amber-300');
+    expect(within(screen.getByRole('list', { name: 'Cortes que não saíram' })).getByText(/A conexão caiu/)).toBeTruthy();
+    // Ainda gerando os outros: a etapa atual continua à vista.
+    rerender(<ComProvedores>
+      <PainelMonitoramento carregando statusInfo={{ ...info, progresso_pct: 80, status: 'Renderizando corte 3 de 3...' }} />
+    </ComProvedores>);
+    expect(screen.getAllByRole('status')[0].textContent).toBe('Renderizando corte 3 de 3...');
+    expect(screen.queryByRole('list', { name: 'Cortes que não saíram' })).toBeNull();
+  });
+
   it('resume a curadoria: blocos avaliados, aviso e link do relatório', () => {
     renderizar(<PainelMonitoramento carregando={false} statusInfo={{
       ...STATUS, progresso_pct: 100, relatorio_curadoria: 'relatorios/curadoria_123.json',

@@ -12,6 +12,8 @@ export function PainelMonitoramento({ statusInfo, carregando, estimativa = null,
   // No Pipeline, a fila aparece enquanto roda e, quando termina, com o resumo; na aba Fila (sem abrirFila), sempre que há vídeos nela.
   const mostrarFila = fila && (fila.rodando || (filaAtual(fila).length > 0
     && (!abrirFila || (!carregando && fila.rodada.feitos > 0 && filaTerminou(fila)))));
+  // Terminou, mas um ou mais cortes não saíram: a frase diz quantos e de que ponto do vídeo.
+  const faltaram = !carregando && statusInfo.progresso_pct === 100 ? statusInfo.cortes_com_falha ?? [] : [];
   return (
     <div className={`bg-barra border border-linha-fraca p-5 max-md:p-4 rounded-2xl shadow-xl flex flex-col justify-between ${className}`}>
       <div>
@@ -27,7 +29,7 @@ export function PainelMonitoramento({ statusInfo, carregando, estimativa = null,
         {/* Altura fixa de três linhas, texto centralizado: trocar de etapa (ou um erro longo) não empurra o painel.
             Um texto maior é cortado com reticências; ele aparece inteiro em Detalhes da execução e ao passar o mouse. */}
         <div className="h-[6.5rem] max-md:h-auto max-md:min-h-16 bg-card border border-linha p-4 max-md:p-3 rounded-xl mb-4 flex items-center gap-3 justify-between text-sm font-mono">
-          <span role="status" title={statusInfo.status} className={`min-w-0 flex-1 text-center line-clamp-3 whitespace-pre-wrap break-words leading-relaxed ${(statusInfo.etapa === -1 && !statusInfo.cancelado) || statusInfo.semComunicacao ? 'text-rose-300' : 'text-lima'}`}>{carregando && <span aria-hidden="true" className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />}{carregando || statusInfo.etapa === -1 || statusInfo.semComunicacao ? statusInfo.status : statusInfo.progresso_pct === 100 ? t('pipeline.concluido') : t('pipeline.pronto')}</span>
+          <span role="status" title={statusInfo.status} className={`min-w-0 flex-1 text-center line-clamp-3 whitespace-pre-wrap break-words leading-relaxed ${(statusInfo.etapa === -1 && !statusInfo.cancelado) || statusInfo.semComunicacao ? 'text-rose-300' : faltaram.length ? 'text-amber-300' : 'text-lima'}`}>{carregando && <span aria-hidden="true" className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />}{carregando || statusInfo.etapa === -1 || statusInfo.semComunicacao || faltaram.length ? statusInfo.status : statusInfo.progresso_pct === 100 ? t('pipeline.concluido') : t('pipeline.pronto')}</span>
           <span className="shrink-0 font-bold text-forte bg-chip px-2.5 py-0.5 rounded-full border border-contorno">
             {statusInfo.progresso_pct}%
           </span>
@@ -36,6 +38,9 @@ export function PainelMonitoramento({ statusInfo, carregando, estimativa = null,
         <details className="my-4 rounded-xl border border-purple-900/60 bg-card p-3 text-sm">
           <summary className="cursor-pointer font-semibold text-cyan-300">{t('pipeline.detalhesExecucao')}</summary>
           <p className="mt-3 whitespace-pre-wrap break-words text-slate-300 leading-relaxed">{statusInfo.status}</p>
+          {faltaram.length > 0 && <ul aria-label={t('pipeline.cortesQueFaltaram')} className="mt-2 space-y-1 text-xs text-amber-300">
+            {faltaram.map(falha => <li key={falha.inicio} className="break-words"><span className="font-mono font-bold">{falha.momento}</span> {falha.erro}</li>)}
+          </ul>}
         {statusInfo.relatorio_curadoria && <a
           href={`${API_BASE_URL}/relatorios-curadoria/${statusInfo.relatorio_curadoria.split('/').pop()}`}
           className="text-xs text-cyan-400 underline" target="_blank" rel="noreferrer">

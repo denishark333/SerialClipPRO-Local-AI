@@ -66,7 +66,7 @@ def reservar_execucao():
             videos=[], tempo_inicio=time.time(), tempo_decorrido="00:00",
             tempo_total="00:00", executando=True, cancelando=False, cancelado=False,
             relatorio_curadoria=None, resumo_curadoria=None,
-            tempos_etapas={}, encoder=None, encoder_tentativa=None,
+            tempos_etapas={}, encoder=None, encoder_tentativa=None, cortes_com_falha=[],
         )
         return _ativa
 

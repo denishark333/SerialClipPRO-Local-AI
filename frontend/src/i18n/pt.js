@@ -393,6 +393,7 @@ export default {
     concluido: 'Processamento concluído',
     pronto: 'Pronto para iniciar',
     detalhesExecucao: 'Detalhes da execução e curadoria',
+    cortesQueFaltaram: 'Cortes que não saíram',
     baixarRelatorio: 'Baixar relatório de curadoria',
     blocosAvaliados: 'Blocos avaliados: {analisadas}/{janelas}. Falhas: {falhas}. Suspensos: {suspensos}.',
     motivosDescartes: 'Motivos dos descartes',

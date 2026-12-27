@@ -20,7 +20,7 @@ from core.config import (
 from core.branding import snapshot as snapshot_marca, filtro_marca, config_legenda
 from core.downloader import obter_url_direta_cdn, obter_fontes_cdn, extrair_info, recusar_live, eh_bloqueio_youtube, com_node
 from core.context_pipeline import preparar_cortes_contextuais, REPORT_DIR
-from core.transcription import salvar_json
+from core.transcription import salvar_json, substituir
 from core.subtitles import filtro_legenda, escrever_legenda, linha_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
@@ -32,7 +32,8 @@ from core.ia import modelo as modelo_ia, servico as servico_ia
 from core.erros import ErroEsperado, ErroFFmpeg, com_motivo, resumir_ffmpeg
 from core.janela_hls import abrir_em
 from core.estudio import normalizar as normalizar_enquadramento
-from core.resultado import CANCELADO, CONCLUIDO, FALHOU, SEM_CORTES, Resultado, motivo_da_falha
+from core.resultado import (CANCELADO, CONCLUIDO, FALHOU, PARCIAL, SEM_CORTES, Resultado, detalhe_tecnico, frase_parcial,
+                            motivo_da_falha, previsto, pular_corte)
 from core import cores, registro, transcricao_nuvem
 from core.audio import medir_duracao
 from core.disco import conferir_espaco, eh_disco_cheio
@@ -40,7 +41,7 @@ from core.energia import manter_acordado
 
 from core.execution import (
     executar_comando, reservar_execucao, finalizar_execucao, PipelineCancelado, tem_trilha,
-    vigiar_avanco, SemAvanco, ConexaoTravada,
+    vigiar_avanco, SemAvanco,
 )
 
 def limpar_url_youtube(url: str) -> str:
@@ -341,11 +342,15 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
     execucao.verificar()
     guardar_base_revisao(corte, os.path.basename(output_video), config_estudio, marca, orig_w, orig_h, timestamp_sessao,
                         execucao=execucao)
-    os.replace(output_video, os.path.join(PASTA_DESTINO, os.path.basename(output_video)))
+    # O antivírus pode segurar o arquivo recém-criado por instantes: insiste, em vez de perder o corte pronto.
+    substituir(output_video, os.path.join(PASTA_DESTINO, os.path.basename(output_video)))
     # Ao lado do corte: a avaliação da IA e de que vídeo ele veio, para a Galeria separar por vídeo.
     ficha = {**(corte.get("curadoria") or {}), **({"video_origem": video_origem} if video_origem else {})}
     if ficha:
-        salvar_json(os.path.join(PASTA_DESTINO, os.path.basename(output_video) + ".json"), ficha)
+        try:
+            salvar_json(os.path.join(PASTA_DESTINO, os.path.basename(output_video) + ".json"), ficha)
+        except OSError as erro:
+            registro.aviso('arquivos', f"Corte {idx+1} pronto, mas sem a ficha dele (nota e vídeo de origem): {erro}")
     return f"/videos/corte_{timestamp_sessao}_{idx+1}.mp4"
 
 
@@ -356,13 +361,15 @@ def _fechar_relatorio(tempos, execucao, detalhe_erro):
         relatorio_url = estado_pipeline.get("relatorio_curadoria")
         # Cópia do que vai para o relatório: o arquivo é gravado fora do lock.
         final = dict(tempos_etapas=estado_pipeline["tempos_etapas"], videos=list(estado_pipeline["videos"]),
-                     status=estado_pipeline["status"])
+                     status=estado_pipeline["status"], cortes_com_falha=estado_pipeline["cortes_com_falha"])
     if relatorio_url:
         caminho_relatorio = REPORT_DIR / os.path.basename(relatorio_url)
         try:
             dados = json.loads(caminho_relatorio.read_text(encoding="utf-8"))
             dados.update(tempos_etapas=final["tempos_etapas"], videos=final["videos"],
                          resultado_pipeline="cancelado" if execucao.cancelamento.is_set() else final["status"])
+            if final["cortes_com_falha"]:
+                dados["cortes_com_falha"] = final["cortes_com_falha"]
             if detalhe_erro:
                 dados.setdefault("erro_detalhe", detalhe_erro)
             salvar_json(caminho_relatorio, dados)
@@ -387,14 +394,15 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         raise RuntimeError(tr('pipeline.em_andamento'))
     temporarios = None
     detalhe_erro = None
-    falha = None
+    falha = parcial = None
     videos_gerados = []
     marco_etapa = time.monotonic()
     etapa_medida = "preparacao_origem"
     tempos = {}
     try:
         execucao.verificar()
-        temporarios = tempfile.TemporaryDirectory(prefix="pipeline_", dir=PASTA_TEMP)
+        # Um temporário ainda aberto por outro programa não anula os cortes prontos: a sobra sai no Limpar cache.
+        temporarios = tempfile.TemporaryDirectory(prefix="pipeline_", dir=PASTA_TEMP, ignore_cleanup_errors=True)
         pasta_temp = temporarios.name
         marca = snapshot_marca(pasta_temp, **copia_da_marca)
         opcoes_legenda = config_legenda(**copia_da_marca)  # fixadas no início: todos os cortes usam as mesmas escolhas
@@ -478,6 +486,7 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         etapa_medida = "renderizacao"
         timestamp_sessao = time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8]
 
+        primeira_falha = None
         for idx, corte in enumerate(cortes_validados):
             execucao.verificar()
             if emendas:
@@ -485,19 +494,32 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
             pct = 50 + int(((idx + 1) / total_validos) * 45)
             atualizar_estado(tr('status.passo3', atual=idx+1, total=total_validos), 3, pct)
             
-            videos_gerados.append(_renderizar_corte(
-                idx, corte, pasta_temp=pasta_temp, timestamp_sessao=timestamp_sessao,
-                config_estudio=config_estudio, marca=marca, estilo=estilo, opcoes_legenda=opcoes_legenda, orig_w=orig_w, orig_h=orig_h,
-                execucao=execucao, video_origem=video_origem))
+            try:
+                videos_gerados.append(_renderizar_corte(
+                    idx, corte, pasta_temp=pasta_temp, timestamp_sessao=timestamp_sessao,
+                    config_estudio=config_estudio, marca=marca, estilo=estilo, opcoes_legenda=opcoes_legenda, orig_w=orig_w, orig_h=orig_h,
+                    execucao=execucao, video_origem=video_origem))
+            except PipelineCancelado:
+                raise
+            except Exception as e:  # noqa: BLE001 - o motivo vai ao log e à tela; os outros cortes seguem
+                execucao.verificar()
+                pular_corte(f"Corte {idx+1}/{total_validos}", corte.get('inicio', 0), e)
+                primeira_falha = primeira_falha or e
+                continue
 
             with estado_lock:
                 estado_pipeline["videos"] = list(videos_gerados)
 
         execucao.verificar()
+        if not videos_gerados:
+            raise primeira_falha
         with estado_lock:
             estado_pipeline["tempo_total"] = formatar_tempo(time.time() - estado_pipeline["tempo_inicio"])
             resumo, tempo_total = estado_pipeline.get('resumo_curadoria'), estado_pipeline['tempo_total']
-        atualizar_estado(mensagem_conclusao(resumo, tempo_total), 3, 100)
+            com_falha = estado_pipeline['cortes_com_falha']
+        if com_falha:
+            parcial = frase_parcial(len(videos_gerados), com_falha)
+        atualizar_estado(f"{parcial} ({tempo_total})" if parcial else mensagem_conclusao(resumo, tempo_total), 3, 100)
 
     except PipelineCancelado:
         pass
@@ -510,15 +532,11 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
             inicio = estado_pipeline["tempo_inicio"]
             estado_pipeline["tempo_total"] = formatar_tempo(time.time() - inicio if inicio > 0 else 0)
             pct = estado_pipeline["progresso_pct"]
-        # Erros esperados (link privado, arquivo movido) já têm frase clara; o traceback só ajuda nos outros.
-        esperado = isinstance(e, (ErroFFmpeg, ConexaoTravada, FileNotFoundError, ValueError)) or type(e).__module__.startswith('yt_dlp')
-        # Do FFmpeg, o fim da saída dele é o que explica a falha.
-        detalhe = f"\n{e.detalhe[-1500:]}" if isinstance(e, ErroFFmpeg) and e.detalhe else ""
         if isinstance(e, ErroEsperado):
             # Desfecho conhecido (nenhum momento bom, a plataforma recusou): aviso de uma linha.
             registro.aviso(registro.categoria_de(e), f"Execução encerrada: {e}")
         else:
-            registro.erro(registro.categoria_de(e), f"Execução interrompida: {e}{detalhe}", None if esperado else e)
+            registro.erro(registro.categoria_de(e), f"Execução interrompida: {e}{detalhe_tecnico(e)}", None if previsto(e) else e)
         atualizar_estado(tr('status.erro', erro=str(e)), -1, pct)
         falha = motivo_da_falha(e), str(e)
         if isinstance(e, ErroFFmpeg):
@@ -539,6 +557,8 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
     if falha:
         # A análise foi até o fim e não havia o que cortar: não é um defeito do vídeo nem do app.
         return Resultado(CONCLUIDO if falha[0] == SEM_CORTES else FALHOU, cortes, *falha)
+    if parcial:
+        return Resultado(FALHOU, cortes, PARCIAL, parcial)
     return Resultado(CONCLUIDO, cortes)
 
 
