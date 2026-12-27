@@ -321,15 +321,18 @@ body {
 }
 
 /* Shared grid cell reserves space for either source without moving the controls below. */
-/* Altura da linha dos cards do Pipeline em tela larga: o card do Pipeline fechado e o Modo Estúdio usam esta
-   medida, e nenhum mede o outro. Ela depende só da largura da janela (colunas estreitas quebram mais linhas) e
-   já tem lugar para tudo que pode aparecer no card: o arquivo escolhido e o aviso de IA fora do PC. Se um texto
-   novo não couber, o check:larguras falha: aumente a medida aqui, sem ligar um card ao outro. */
-:root { --altura-cards: 676px; }
-@media (min-width: 1440px) { :root { --altura-cards: 644px; } }
-@media (min-width: 1536px) { :root { --altura-cards: 548px; } }
-@media (min-width: 1620px) { :root { --altura-cards: 520px; } }
-@media (min-width: 1880px) { :root { --altura-cards: 500px; } }
+/* Altura do card do Pipeline fechado, em tela larga. Ela depende só da largura da janela (colunas estreitas quebram
+   mais linhas) e já tem lugar para tudo que pode aparecer no card: o arquivo escolhido e o aviso de IA fora do PC.
+   Se um texto novo não couber, o check:larguras falha: aumente a medida aqui. */
+:root { --altura-pipeline: 676px; }
+@media (min-width: 1440px) { :root { --altura-pipeline: 644px; } }
+@media (min-width: 1536px) { :root { --altura-pipeline: 548px; } }
+@media (min-width: 1620px) { :root { --altura-pipeline: 520px; } }
+@media (min-width: 1880px) { :root { --altura-pipeline: 500px; } }
+/* Altura do Modo Estúdio, em tela larga: fixa e só dele, pelo que ele tem para mostrar (o vídeo cresce com a
+   largura). Nunca use aqui a medida do Pipeline: era isso que esticava o card, com a prévia pequena no meio. */
+:root { --altura-estudio: 470px; }
+@media (min-width: 1800px) { :root { --altura-estudio: 500px; } }
 
 .pipeline-source-panel {
   grid-area: 1 / 1;

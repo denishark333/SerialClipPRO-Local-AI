@@ -44,8 +44,8 @@ export function PipelineTab({
   const telaLarga = useTelaLarga();
   const estudioHorizontal = telaLarga;
   const larguraGrade = useLargura(gradeRef, estudioHorizontal);
-  // O Estúdio e o card do Pipeline fechado seguem a mesma altura (--altura-cards, no index.css), e nenhum mede
-  // o outro. Com uma seção aberta, só o Pipeline cresce, e a Galeria passa para o lado dele.
+  // O Estúdio e o card do Pipeline têm cada um a sua altura fixa (--altura-estudio e --altura-pipeline, no
+  // index.css), e nenhum mede o outro. Com uma seção aberta, só o Pipeline cresce, e a Galeria passa para o lado dele.
   const [pipelineExpandido, setPipelineExpandido] = React.useState(false);
   const galeriaAoLado = estudioHorizontal && visao === 'completo' && pipelineExpandido;
   const iniciar = async () => {
@@ -153,8 +153,8 @@ export function PipelineTab({
         <PainelMonitoramento className={carregando ? '' : 'max-md:order-1'} statusInfo={statusInfo} carregando={carregando} estimativa={estimativa} fila={fila} abrirFila={abrirFila} verCortes={verCortes} />
 
         {/* 3. MODO ESTÚDIO COMPONENTIZADO (em tela larga, na horizontal: até metade da largura e na altura
-            fixa da linha: nada que apareça no card do Pipeline muda a dele) */}
-        <div data-card="estudio" className="min-w-0 flex flex-col xl:h-[var(--altura-cards)]">
+            fixa dele: nada que apareça no card do Pipeline a muda) */}
+        <div data-card="estudio" className="min-w-0 flex flex-col xl:h-[var(--altura-estudio)]">
           <StudioCropper
             source={entrada}
             previewPronto={previewPronto}

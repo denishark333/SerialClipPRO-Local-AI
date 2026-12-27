@@ -169,7 +169,7 @@ export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusIn
 
       {/* 1. OS VÍDEOS E AS ESCOLHAS DE CADA UM */}
       <div data-card="campos-fila" style={estiloModo(escolhas.modoCuradoria)}
-        className="relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border-2 border-transparent p-4 [background:linear-gradient(var(--color-barra),var(--color-barra))_padding-box,linear-gradient(135deg,var(--cor),var(--cor2))_border-box] shadow-[0_0_28px_-8px_var(--brilho)] md:col-start-1 md:row-start-2 xl:min-h-[var(--altura-cards)]">
+        className="relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border-2 border-transparent p-4 [background:linear-gradient(var(--color-barra),var(--color-barra))_padding-box,linear-gradient(135deg,var(--cor),var(--cor2))_border-box] shadow-[0_0_28px_-8px_var(--brilho)] md:col-start-1 md:row-start-2 xl:min-h-[var(--altura-pipeline)]">
         <div className="flex flex-col gap-2">
           <h2 className={edicao ? 'text-sm font-bold uppercase tracking-wider text-slate-200' : 'sr-only'}>{t(edicao ? 'fila.ajuste.titulo' : 'fila.videos')}</h2>
           {edicao
@@ -219,7 +219,7 @@ export function FilaTab({ rascunhos, setRascunhos, padrao, fila, pedir, statusIn
       </div>
 
       {/* 3. MODO ESTÚDIO DO VÍDEO ATIVO */}
-      <div data-card="estudio" className="flex min-w-0 flex-col md:col-span-full xl:col-span-1 xl:col-start-3 xl:row-start-2 xl:h-[var(--altura-cards)]">
+      <div data-card="estudio" className="flex min-w-0 flex-col md:col-span-full xl:col-span-1 xl:col-start-3 xl:row-start-2 xl:h-[var(--altura-estudio)]">
         <StudioCropper source={campo.entrada} previewPronto={previewPronto} buscandoPreview={carregandoPreview} erroPreview={erroPreview}
           horizontal={telaLarga} larguraMaxima={larguraGrade ? larguraGrade / 2 : 800}
           controle={{ valor: campo.enquadramento ?? enquadramentoSalvo, mudar: valor => mudar({ enquadramento: valor }),

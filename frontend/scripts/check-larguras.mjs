@@ -2,7 +2,8 @@
 // O Vitest roda num navegador simulado que não calcula tamanhos: foi assim que o botão Link sumiu em
 // 1366 px na 3.4.0 sem nenhum teste perceber.
 // Confere também, em tela larga, que nada do card do Pipeline (modo, vídeo escolhido, aviso de IA fora do
-// PC, seção aberta) muda a altura do Modo Estúdio, e que a Galeria abre espaço ao lado dele.
+// PC, seção aberta) muda a altura do Modo Estúdio, que a Galeria abre espaço ao lado dele e que o Estúdio, no
+// Pipeline e na Fila, não estica com vazio no meio nem passa da própria margem.
 //
 // Precisa do app rodando com o build do frontend (o backend serve o frontend/dist):
 //   CLIPPRO_DATA_DIR=<pasta vazia> python -m uvicorn main:app --port 8765
@@ -26,7 +27,6 @@ const URL_APP = process.env.CLIPPRO_URL || 'http://127.0.0.1:8765';
 const LARGURAS = process.env.CLIPPRO_LARGURAS
   ? process.env.CLIPPRO_LARGURAS.split(',').map(Number)
   : [minimo - BORDAS_DA_JANELA, 1100, 1280, 1366];
-// Onde a altura dos cards muda (--altura-cards, lido do index.css): cada degrau a partir daí.
 const IDIOMAS = { 'pt-BR': pt, en };
 const ABAS = ['pipeline', 'fila', 'revisao', 'marca', 'social', 'copyright', 'celular', 'passos', 'comoUsar', 'novidades'];
 
@@ -64,12 +64,12 @@ function cortados() {
 
 // Tela larga (a regra do useEstudioHorizontal): os três cards ficam lado a lado.
 const TELA_LARGA = 1280;
-// A prova das alturas roda uma vez por degrau de --altura-cards, na largura mais estreita dele: dentro do
-// degrau a altura é a mesma, e é na tela mais estreita que o texto quebra mais e tem mais dificuldade de caber.
-// Um degrau novo no index.css entra aqui sozinho.
+// A prova das alturas roda uma vez por degrau de --altura-pipeline e de --altura-estudio, na largura mais estreita
+// dele: dentro do degrau a altura é a mesma, e é na tela mais estreita que o texto quebra mais e tem mais
+// dificuldade de caber. Um degrau novo no index.css entra aqui sozinho.
 const DEGRAUS = [...readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
-  .matchAll(/@media \(min-width: (\d+)px\) \{ :root \{ --altura-cards:/g)].map(m => Number(m[1]));
-if (!DEGRAUS.length) throw new Error('--altura-cards não encontrado no index.css');
+  .matchAll(/@media \(min-width: (\d+)px\) \{ :root \{ --altura-(?:pipeline|estudio):/g)].map(m => Number(m[1])).sort((a, b) => a - b);
+if (!DEGRAUS.length) throw new Error('--altura-pipeline e --altura-estudio não encontrados no index.css');
 const LARGURAS_ALTURA = process.env.CLIPPRO_LARGURAS ? LARGURAS.filter(largura => largura >= TELA_LARGA) : [TELA_LARGA, ...DEGRAUS];
 const MODOS = ['hibrido', 'contexto', 'picos', 'manual'];
 
@@ -79,7 +79,76 @@ function cards() {
     return { topo: r.top, base: r.bottom, esquerda: r.left, direita: r.right, altura: r.height };
   };
   const iniciar = document.querySelector('[data-iniciar]').getBoundingClientRect().top;
-  return { pipeline: caixa('pipeline'), estudio: caixa('estudio'), galeria: caixa('galeria'), iniciar };
+  const medida = nome => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--altura-${nome}`)) || 0;
+  return { pipeline: caixa('pipeline'), estudio: caixa('estudio'), galeria: caixa('galeria'), iniciar,
+    certa: { pipeline: medida('pipeline'), estudio: medida('estudio') } };
+}
+
+// Dentro do card do Modo Estúdio: a maior faixa, de cima a baixo, sem nada à vista (o card esticado) e o quanto
+// alguma peça passa da margem direita (a lupa cortada).
+function dentroDoEstudio() {
+  const card = document.querySelector('[data-card="estudio"]').firstElementChild.firstElementChild;
+  const caixa = card.getBoundingClientRect();
+  const margem = caixa.right - parseFloat(getComputedStyle(card).paddingRight) - 1;
+  const faixas = [];
+  let passou = 0;
+  for (const el of card.querySelectorAll('*')) {
+    // O que fica dentro do vídeo e dos celulares é recortado por eles de propósito: vale a moldura.
+    const moldura = el.closest('.sempre-escuro');
+    if (el.closest('.sr-only') || (moldura && moldura !== el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 3 || r.height < 3) continue;
+    passou = Math.max(passou, r.right - margem);
+    const temTexto = [...el.childNodes].some(no => no.nodeType === 3 && no.textContent.trim());
+    if (moldura || temTexto || el.matches('button, input')) faixas.push([r.top, r.bottom]);
+  }
+  faixas.sort((a, b) => a[0] - b[0]);
+  let fim = caixa.top;
+  let vazio = 0;
+  for (const [topo, base] of [...faixas, [caixa.bottom, caixa.bottom]]) {
+    vazio = Math.max(vazio, topo - fim);
+    fim = Math.max(fim, base);
+  }
+  return { vazio: Math.round(vazio), passou: Math.round(passou) };
+}
+
+// Sem vídeo, o que falta (a pausa, a posição e, desligado, o celular) deixa um vazio natural, diferente em cada
+// estado. Acima disto, o card esticou além do que tem para mostrar.
+const VAZIO_MAXIMO = { webcam: 60, react: 60, podcast: 110, desligado: 170 };
+async function conferirEstudio(contexto, idioma, textos) {
+  const problemas = [];
+  const pagina = await contexto.newPage();
+  await pagina.addInitScript(convites => {
+    for (const [chave, valor] of Object.entries(convites)) localStorage.setItem(chave, valor);
+  }, CONVITES_RESOLVIDOS);
+  // Ligar e desligar salva o enquadramento: aqui, só de mentira.
+  await pagina.route('**/api/studio-config', rota => rota.request().method() === 'POST' ? rota.fulfill({ json: {} }) : rota.continue());
+  await pagina.goto(URL_APP, { waitUntil: 'networkidle' });
+  await pagina.locator(`button[lang="${idioma}"]`).first().click();
+  await pagina.waitForFunction(id => document.querySelector(`button[lang="${id}"]`)?.getAttribute('aria-pressed') === 'true', idioma);
+  for (const aba of ['pipeline', 'fila']) {
+    await pagina.locator('nav').first().getByRole('button', { name: textos.compacto.itens[aba], exact: true }).first().click();
+    const card = pagina.locator('[data-card="estudio"]');
+    const chave = card.getByRole('checkbox').first();
+    await card.getByRole('radio').first().waitFor();
+    const conferir = async estado => {
+      await pagina.waitForTimeout(200);
+      const { vazio, passou } = await pagina.evaluate(dentroDoEstudio);
+      if (vazio > VAZIO_MAXIMO[estado]) problemas.push(`${aba}, Estúdio (${estado}): ${vazio} px vazios dentro do card (até ${VAZIO_MAXIMO[estado]})`);
+      if (passou > 0) problemas.push(`${aba}, Estúdio (${estado}): uma peça passa ${passou} px da margem direita`);
+    };
+    for (const ligado of [true, false]) {
+      if (await chave.isChecked() !== ligado) await chave.evaluate(botao => botao.click());
+      await pagina.waitForTimeout(200);
+      if (!ligado) { await conferir('desligado'); continue; }
+      for (const [i, tipo] of ['webcam', 'react', 'podcast'].entries()) {
+        await card.getByRole('radio').nth(i).click();
+        await conferir(tipo);
+      }
+    }
+  }
+  await pagina.close();
+  return problemas;
 }
 
 // O carrossel gira: o modo pode estar fora da vista, então o clique vai direto no elemento.
@@ -88,8 +157,8 @@ async function escolherModo(pagina, nome) {
   await pagina.waitForTimeout(250);
 }
 
-// Tudo que pode aparecer no card fechado: a IA em uso (e o aviso dela), a origem do vídeo e o modo. A altura
-// dos dois cards é sempre a mesma, e o Iniciar não sai do lugar ao trocar de modo.
+// Tudo que pode aparecer no card fechado: a IA em uso (e o aviso dela), a origem do vídeo e o modo. Cada card
+// fica sempre na altura dele, e o Iniciar não sai do lugar ao trocar de modo.
 const IAS = {
   'IA local': { ollama_online: true, modelo_instalado: true },
   'API Key': { servico: 'teste', pronto: true },
@@ -97,7 +166,6 @@ const IAS = {
 };
 async function conferirAlturaFixa(contexto, idioma, textos) {
   const problemas = [];
-  let referencia = null;
   for (const [ia, estado] of Object.entries(IAS)) {
     const pagina = await contexto.newPage();
     // Cada IA começa do zero, sem o vídeo e a origem lembrados da anterior.
@@ -129,10 +197,9 @@ async function conferirAlturaFixa(contexto, idioma, textos) {
         await escolherModo(pagina, nome);
         const medida = await pagina.evaluate(cards);
         const onde = `${ia}, ${origem}, ${nome}`;
-        referencia ??= medida.estudio.altura;
         iniciar ??= medida.iniciar;
-        if (Math.abs(medida.estudio.altura - referencia) > 1) problemas.push(`${onde}: o Estúdio mudou de ${referencia} para ${medida.estudio.altura} px`);
-        if (Math.abs(medida.pipeline.altura - referencia) > 1) problemas.push(`${onde}: o conteúdo do Pipeline (${medida.pipeline.altura} px) não coube na altura dos cards (${referencia} px)`);
+        if (Math.abs(medida.estudio.altura - medida.certa.estudio) > 1) problemas.push(`${onde}: o Estúdio está com ${medida.estudio.altura} px, e a altura dele é ${medida.certa.estudio} px`);
+        if (Math.abs(medida.pipeline.altura - medida.certa.pipeline) > 1) problemas.push(`${onde}: o conteúdo do Pipeline (${medida.pipeline.altura} px) não coube na altura dele (${medida.certa.pipeline} px)`);
         if (Math.abs(medida.iniciar - iniciar) > 1) problemas.push(`${onde}: o Iniciar geração saiu do lugar (${iniciar} para ${medida.iniciar} px)`);
       }
     }
@@ -141,7 +208,7 @@ async function conferirAlturaFixa(contexto, idioma, textos) {
   return problemas;
 }
 
-// Com as seções fechadas, Pipeline e Estúdio têm a mesma altura e a Galeria ocupa a largura toda, embaixo.
+// Com as seções fechadas, a Galeria ocupa a largura toda, embaixo do Pipeline e do Estúdio.
 // Abertas, o Estúdio não muda e a Galeria fica à direita do Pipeline, logo abaixo do Estúdio.
 async function conferirAlturas(pagina, textos) {
   const problemas = [];
@@ -154,8 +221,7 @@ async function conferirAlturas(pagina, textos) {
     const nome = textos.pipeline.modosCurtos[modo];
     await escolherModo(pagina, nome);
     const antes = await pagina.evaluate(cards);
-    if (Math.abs(antes.estudio.altura - antes.pipeline.altura) > 1) problemas.push(`${nome}: fechado, o Estúdio (${antes.estudio.altura}) e o Pipeline (${antes.pipeline.altura}) têm alturas diferentes`);
-    if (antes.galeria.topo < antes.pipeline.base) problemas.push(`${nome}: fechado, a Galeria não está embaixo do Pipeline`);
+    if (antes.galeria.topo < Math.max(antes.pipeline.base, antes.estudio.base)) problemas.push(`${nome}: fechado, a Galeria não está embaixo dos cards`);
     await alternar();
     const aberto = await pagina.evaluate(cards);
     if (aberto.pipeline.altura <= antes.pipeline.altura) problemas.push(`${nome}: as seções não abriram`);
@@ -215,7 +281,8 @@ try {
       // Cada janela conferida sozinha: sem os controles compartilhados, uma não muda o que outra mostra.
       await contexto.route('**/api/painel', rota => rota.abort());
       for (const problema of await conferirAlturaFixa(contexto, idioma, textos)) falhas.push(`${idioma} ${largura}px alturas: ${problema}`);
-      conferidas += 1;
+      for (const problema of await conferirEstudio(contexto, idioma, textos)) falhas.push(`${idioma} ${largura}px: ${problema}`);
+      conferidas += 3;
       await contexto.close();
     }
   }

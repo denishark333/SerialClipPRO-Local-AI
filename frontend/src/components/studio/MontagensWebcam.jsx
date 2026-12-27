@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import { QuadroDoVideo } from './QuadroDoVideo';
+import { RotuloCelular } from './RotuloCelular';
 
 // Espaço da webcam no corte: 608 de 1920 px de altura (mesma conta de core/composition.py).
 export const FRACAO_WEBCAM = 608 / 1920;
@@ -43,7 +44,7 @@ export function MontagensWebcam({
     <div className="flex items-start gap-2">
       {celulares.map(({ chave, rotulo, ativa }) => (
         <div key={chave} className={`flex flex-col items-center gap-1 transition-opacity ${ativa ? '' : 'opacity-40'}`}>
-          <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider whitespace-nowrap">{rotulo}</span>
+          <RotuloCelular larguraCelular={larguraCelular}>{rotulo}</RotuloCelular>
           <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-24 '}overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
             style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
             {chave === 'webcam' ? (

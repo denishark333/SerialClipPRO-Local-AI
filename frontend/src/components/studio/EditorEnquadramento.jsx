@@ -74,7 +74,7 @@ export function EditorEnquadramento({
 
   useEffect(() => { onReadyChange?.(mediaReady); }, [mediaReady, onReadyChange]);
 
-  // Horizontal: a altura vem do card (a da linha do Pipeline). O vídeo e os celulares encolhem para
+  // Horizontal: a altura vem do card. O vídeo e os celulares encolhem para
   // caber nela e na largura máxima do Estúdio, com um teto para telas muito largas.
   const corpoRef = useRef(null);
   const [alturaCorpo, setAlturaCorpo] = useState(ALTURA_MAXIMA);

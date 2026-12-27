@@ -3,6 +3,7 @@ import React from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { CORES_QUADRO } from './enquadramento';
 import { QuadroDoVideo } from './QuadroDoVideo';
+import { RotuloCelular } from './RotuloCelular';
 import { BotaoComoFunciona } from './LupaWebcam';
 
 // Prévia do Podcast: as duas montagens do corte vertical (tela dividida e close), com a legenda
@@ -19,9 +20,9 @@ export function CelularesPodcast({
         const ativa = montagemAtiva(tipo);
         return (
           <div key={tipo} className={`flex flex-col items-center gap-1 transition-opacity ${ativa ? '' : 'opacity-40'}`}>
-            <span className="text-[10px] font-mono text-slate-300 font-bold uppercase tracking-wider whitespace-nowrap">
+            <RotuloCelular larguraCelular={larguraCelular}>
               {t(tipo === 'close' ? 'estudio.montagemClose' : 'estudio.montagemDividida')}
-            </span>
+            </RotuloCelular>
             <div className={`sempre-escuro relative ${larguraCelular ? '' : 'w-28 '}overflow-hidden rounded-[10px] bg-black outline outline-1 ${ativa ? 'outline-white/70' : 'outline-[#221838]'}`}
               style={{ aspectRatio: 9 / 16, ...(larguraCelular ? { width: larguraCelular } : {}) }}>
               {tipo === 'dividido' ? ordemCorte.map(([lado, box]) => (

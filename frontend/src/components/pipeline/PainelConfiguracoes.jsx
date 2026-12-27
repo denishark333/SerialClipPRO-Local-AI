@@ -368,11 +368,11 @@ export function PainelConfiguracoes({
   if (parte === 'escolhas') return <div>{parteDoModo}{avancadas}</div>;
   if (parte === 'acoes') return <div style={estiloModo(modoCuradoria)} className="flex flex-col gap-2.5">{botoes}</div>;
 
-  // Em tela larga o card fechado tem a altura fixa da linha (--altura-cards, a mesma do Modo Estúdio) e só ele
+  // Em tela larga o card fechado tem a altura fixa dele (--altura-pipeline; o Modo Estúdio tem a própria) e só ele
   // cresce ao abrir uma seção; nas menores, estica até a altura da linha. O carrossel de modos fica acima da grade
   // (PipelineTab); o contorno do card e o Iniciar ficam na cor do modo.
   return (
-    <div data-card="pipeline" style={estiloModo(modoCuradoria)} className={`min-w-0 p-4 rounded-2xl relative overflow-hidden border-2 border-transparent self-stretch xl:self-start xl:min-h-[var(--altura-cards)] xl:col-start-1 xl:row-start-2 ${expandido ? 'xl:row-span-2' : ''} flex flex-col justify-between [background:linear-gradient(var(--color-barra),var(--color-barra))_padding-box,linear-gradient(135deg,var(--cor),var(--cor2))_border-box] shadow-[0_0_28px_-8px_var(--brilho)]`}>
+    <div data-card="pipeline" style={estiloModo(modoCuradoria)} className={`min-w-0 p-4 rounded-2xl relative overflow-hidden border-2 border-transparent self-stretch xl:self-start xl:min-h-[var(--altura-pipeline)] xl:col-start-1 xl:row-start-2 ${expandido ? 'xl:row-span-2' : ''} flex flex-col justify-between [background:linear-gradient(var(--color-barra),var(--color-barra))_padding-box,linear-gradient(135deg,var(--cor),var(--cor2))_border-box] shadow-[0_0_28px_-8px_var(--brilho)]`}>
       <div>
         {/* Quebra de linha: em janelas estreitas o seletor Arquivo | Link desce para
             baixo do título em vez de ser cortado pela borda do card (overflow-hidden). */}

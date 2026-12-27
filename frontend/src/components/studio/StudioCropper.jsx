@@ -15,7 +15,7 @@ const MOLDURA_CARD = 34;
 const emTexto = enquadramento => JSON.stringify(enquadramentoParaConfig(enquadramento));
 
 // `horizontal` (modo Compacto): vídeo e celulares lado a lado, na largura que o editor calcula,
-// até `larguraMaxima`, e na altura da linha do Pipeline.
+// até `larguraMaxima`, e na altura que quem usa define (--altura-estudio, no Pipeline e na Fila).
 // `controle` (Fila): o enquadramento é de um vídeo e fica com quem usa ({valor, mudar, rodape}); nada é
 // lido nem salvo em /studio-config, e o `rodape` entra no lugar do Salvar.
 export function StudioCropper({ source, previewPronto, buscandoPreview = false, erroPreview = '', prepararRef, horizontal = false, larguraMaxima = Infinity, controle = null }) {
