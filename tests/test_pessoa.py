@@ -290,6 +290,24 @@ class RecorteTests(TestCase):
         self.assertLess(self.pior_na_pessoa(sem, mudou), .05)
         self.assertLess(mudou[-10:].max(), 25)
 
+    def test_no_zoom_a_pessoa_recortada_anda_junto_com_a_imagem(self):
+        opcoes = dict(estilo_legenda='cena', fonte_legenda='anton', cor_legenda='vermelho', tamanho_legenda=100, posicao_legenda='automatica',
+                      altura_legenda=50, mostrar_titulo=False, mostrar_legenda=True)
+        videos, escrever = {}, review.fala_na_cena.escrever
+        for nome, zoom, escrita in (('parado', False, lambda *resto: {}), ('sem_texto', True, lambda *resto: {}), ('com_texto', True, escrever)):
+            identificador, _, _ = self.base(CONFIG, f'zoom_{nome}.mp4')
+            with patch.object(review, 'config_legenda', return_value=opcoes), patch.object(pessoa, 'vistas', self.olhar), \
+                    patch.object(review.fala_na_cena, 'escrever', escrita):
+                review.aplicar(identificador, [dict(start=.5, end=1.3, text='assinaturas', lugar='atras', zoom=zoom)], 0, titulo='', inicio=.2, fim=2.6)
+            videos[nome] = self.quadros(f'zoom_{nome}.mp4')
+        tamanho = {nome: [(quadro.min(2) > 200).sum() for quadro in video] for nome, video in videos.items()}
+        # Com 1 s de corte, no meio da tela, o quadrado está maior; no fim, do tamanho de sempre.
+        self.assertGreater(tamanho['sem_texto'][31], tamanho['parado'][31] * 1.3)
+        self.assertAlmostEqual(tamanho['sem_texto'][-5] / tamanho['parado'][-5], 1, delta=.03)
+        mudou = np.abs(videos['com_texto'] - videos['sem_texto']).max(3)
+        self.assertGreater(((mudou[:, 60:200] > 60).mean((1, 2)) > .05).sum(), 20)
+        self.assertLess(self.pior_na_pessoa(videos['sem_texto'], mudou), .05)
+
     def test_a_previa_pergunta_onde_a_pessoa_esta_sem_esperar(self):
         _, pasta, dados = self.base()
         fonte = pessoa.fonte_do_original(pasta, dados)
@@ -358,7 +376,13 @@ class RecorteTests(TestCase):
             inteiro = {**CONFIG, 'enquadramento_vertical': 'inteiro'}
             sem_ninguem = cliente.post(rota, json={'legendas': legendas, 'enquadramento': inteiro}).json()
             self.assertEqual([f['lugar'] for f in sem_ninguem['frases']], ['frente', 'frente'])
-            for corpo in ({}, {'legendas': [dict(start=0, end=1, text='')]}, {'legendas': legendas, 'altura_legenda': 200}, {'legendas': legendas, 'inicio': 2, 'fim': 1}):
+            # O que a pessoa escolheu em cada frase.
+            escolhido = [{**legendas[0], 'lugar': 'frente', 'zoom': True}, {**legendas[1], 'zoom': False}]
+            frases = cliente.post(rota, json={'legendas': escolhido, 'inicio': .2, 'fim': 2.6}).json()['frases']
+            self.assertEqual([(f['lugar'], bool(f['zoom']), f['do_app']['lugar']) for f in frases], [('frente', True, 'atras'), ('frente', False, 'frente')])
+            self.assertAlmostEqual(frases[0]['zoom']['inicio'], .5)
+            for corpo in ({}, {'legendas': [dict(start=0, end=1, text='')]}, {'legendas': legendas, 'altura_legenda': 200}, {'legendas': legendas, 'inicio': 2, 'fim': 1},
+                          {'legendas': [{**legendas[0], 'lugar': 'do lado'}]}, {'legendas': [{**legendas[0], 'zoom': 'muito'}]}):
                 self.assertEqual(cliente.post(rota, json=corpo).status_code, 422, corpo)
 
     def test_no_video_final_o_texto_passa_por_tras_e_a_pessoa_nao_muda(self):

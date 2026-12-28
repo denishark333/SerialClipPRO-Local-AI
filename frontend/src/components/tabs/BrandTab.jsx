@@ -401,6 +401,8 @@ export function BrandTab() {
             style={{ backgroundColor: cor }} />)}
           {/* Só a palavra forte brilha: nos outros estilos a chave não aparece. */}
           {estiloLegenda === 'forte' && <Chave ligada={config.brilho_legenda === true} onMudar={brilho_legenda => salvarLegenda({ brilho_legenda })} className="ml-2 max-md:ml-0">{t('marca.brilhoLegenda')}</Chave>}
+          {/* Na Fala na cena, a imagem se aproxima da pessoa em algumas palavras fortes. */}
+          {estiloLegenda === 'cena' && <Chave ligada={config.zoom_legenda !== false} onMudar={zoom_legenda => salvarLegenda({ zoom_legenda })} className="ml-2 max-md:ml-0">{t('marca.zoomLegenda')}</Chave>}
         </div>
         <div className="min-w-0 max-w-[202px] flex-[1_1_170px] ml-auto max-md:ml-0 max-md:max-w-none max-md:flex-[1_1_100%]">
           <BrandRange label={t('marca.tamanhoLegenda')} min={50} max={130} step={5} value={config.tamanho_legenda || 100}

@@ -3,16 +3,63 @@ import io
 import shutil
 import subprocess
 import tempfile
+from fractions import Fraction
 from pathlib import Path
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
+import numpy as np
 from PIL import Image
-from core import branding
+from core import branding, fala_na_cena
 from core.composition import compor_video
 
 
 class CompositionTests(TestCase):
+    @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
+    def test_o_zoom_da_fala_aproxima_so_a_pessoa_a_partir_da_cabeca_dela(self):
+        zoom = {'inicio': 1.25, 'ate': 2.0, 'acaba': 2.24, 'x': 400.0, 'y': 100.0, 'quanto': .3}
+        # Um ponto branco na webcam e outro no conteúdo: (na origem 640 x 360, na tela do corte).
+        webcam = {'modo_estudio_ativo': True, 'crop_webcam': {'w': 50, 'h': 50, 'x': 50, 'y': 0}, 'crop_jogo': {'x': 0, 'y': 0, 'w': 100, 'h': 100}}
+        cheia = {'modo_estudio_ativo': False, 'foco_conteudo': 50}
+        quadros = [0, 36, 40, 50, 59, 62, 66, 70, 80]
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Image.new('L', (640, 360))
+            origem.paste(255, (478, 88, 482, 92))   # webcam: (540, 304) no corte
+            origem.paste(255, (298, 148, 302, 152))
+            caminho = Path(pasta) / 'origem.png'
+            origem.save(caminho)
+            casos = (('webcam', webcam, None), ('webcam', webcam, [(0, 1, 'webcam', None), (1, 3, 'webcam', None)]), ('cheia', cheia, None))
+            for area, config, segmentos in casos:
+                pontos = {}
+                for com in (False, True):
+                    extra = {'zoom_da_fala': {'taxa': Fraction(30), 'zooms': [{**zoom, 'area': area}]}} if com else {}
+                    filtro, _ = compor_video({**config, **extra}, 640, 360, '', segmentos)
+                    escolhe = '+'.join(f'eq(n,{n})' for n in quadros)
+                    resultado = subprocess.run(['ffmpeg', '-v', 'error', '-loop', '1', '-framerate', '30', '-t', '3', '-i', str(caminho), '-filter_complex',
+                                                f"{filtro};[v_final]select='{escolhe}',format=gray[saida]", '-map', '[saida]', '-fps_mode', 'passthrough',
+                                                '-f', 'rawvideo', '-'], capture_output=True, timeout=60)
+                    self.assertEqual(resultado.returncode, 0, resultado.stderr)
+                    imagens = np.frombuffer(resultado.stdout, np.uint8).reshape(-1, 1920, 1080).astype(float)
+                    self.assertEqual(len(imagens), len(quadros))
+                    corte = 608 if area == 'webcam' else 1920
+                    pontos[com] = [self.meio(imagem[:corte]) for imagem in imagens]
+                    if area == 'webcam':
+                        conteudo = imagens[:, 608:]
+                        # O conteúdo não se mexe.
+                        self.assertLess(np.abs(conteudo - conteudo[0]).max(), 2)
+                for n, (x, y), (x1, y1) in zip(quadros, pontos[False], pontos[True], strict=True):
+                    vezes = fala_na_cena.zoom_no_instante(zoom, n / 30)
+                    with self.subTest(area=area, cenas=bool(segmentos), quadro=n):
+                        self.assertAlmostEqual(x1, zoom['x'] + (x - zoom['x']) * vezes, delta=.8)
+                        self.assertAlmostEqual(y1, zoom['y'] + (y - zoom['y']) * vezes, delta=.8)
+
+    @staticmethod
+    def meio(imagem):
+        """O centro do ponto branco."""
+        claro = np.where(imagem > 60, imagem, 0)
+        y, x = np.mgrid[:imagem.shape[0], :imagem.shape[1]]
+        return (x * claro).sum() / claro.sum() + .5, (y * claro).sum() / claro.sum() + .5
+
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
     def test_webcam_separada_com_recorte_central_sem_faixas_e_marca(self):
         with tempfile.TemporaryDirectory() as pasta, patch.object(branding, 'BRAND_DIR', Path(pasta)/'marca'):

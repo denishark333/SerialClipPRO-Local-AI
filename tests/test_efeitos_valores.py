@@ -81,6 +81,8 @@ def _legenda(frase, escolhida, escala):
 
 #: Legenda Fala na cena: os segundos desde que a palavra entrou e os que faltam para ela sair.
 FALA = ((-.01, 1), (0, 1), (.05, 1), (.16, 1), (.4, 1), (1, 0), (1, -.04), (.1, -.1), (1, -.13))
+#: O zoom dela: a palavra forte começa em 2 s, e a frase sai em 6 s.
+ZOOM = {'inicio': 2.0, 'ate': 6.0, 'acaba': 6.24, 'quanto': .28}
 
 
 def contas():
@@ -100,6 +102,8 @@ def contas():
         'legenda_forte': [_legenda(*caso) for caso in LEGENDAS],
         'fala_na_cena': [[t, falta, (estado := fala_na_cena.no_instante(t, falta)) and [round(v, 4) for v in estado]]
                          for t, falta in FALA],
+        'zoom_da_fala': {'zoom': ZOOM, 'estados': [[t, round(fala_na_cena.zoom_no_instante(ZOOM, t), 5)]
+                                                   for t in (1.99, 2, 2.05, 2.1, 2.2, 4, 5.5, 6, 6.08, 6.2, 6.24, 7)]},
     }
 
 

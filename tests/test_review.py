@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 from contextlib import ExitStack
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
@@ -323,32 +324,35 @@ class ReviewTests(TestCase):
         opcoes = dict(estilo_legenda='cena', posicao_legenda='automatica', altura_legenda=50, fonte_legenda='bangers', mostrar_titulo=True)
         for recorte, esperado in ((None, ',frente,titulo'), (([], ';recorte', 'mapa'), ',por_tras(,atras|mapa),frente,titulo')):
             with self.subTest(recorte=bool(recorte)):
-                filtros, janelas = [], []
+                filtros, janelas, zooms = [], [], []
 
                 def planejar(atras=True):
-                    return [{'lugar': 'atras' if atras else 'frente', 'inicio': 0.0, 'ate': 1.4}]
+                    return [{'lugar': 'atras' if atras else 'frente', 'inicio': 0.0, 'ate': 1.4, 'zoom': {'com_o_recorte': atras}}]
 
                 def do_corte(fonte, desvio, palavras, op, *resto):
                     self.assertEqual(([p['word'] for p in palavras[0] if p.get('forte')], op['posicao_legenda'], op['altura_legenda']), (['sou'], 'manual', 70))
+                    self.assertEqual((palavras[0][0]['lugar'], palavras[0][0]['zoom']), ('atras', False))
                     return planejar
 
                 def usar(base, tmp, lista, *resto):
                     janelas.append(next(r for r in resto if isinstance(r, list) and r and isinstance(r[0], tuple) and len(r[0]) == 2))
                     return lista, recorte
                 with patch.object(review, 'config_legenda', return_value=opcoes), \
-                        patch.object(review.pessoa, 'fonte_do_aplicar', return_value=('fonte', 0.0)), \
+                        patch.object(review.pessoa, 'fonte_do_aplicar', return_value=(SimpleNamespace(taxa=30), 0.0)), \
                         patch.object(review.fala_na_cena, 'do_corte', side_effect=do_corte), \
                         patch.object(review.pessoa, 'usar_no_corte', side_effect=usar), \
                         patch.object(review.pessoa, 'filtro_por_tras', side_effect=lambda filtro, mapa: f',por_tras({filtro}|{mapa})'), \
                         patch.object(review.fala_na_cena, 'escrever', side_effect=lambda p, plano, o: {
                             'frente': ',frente', **({'atras': ',atras'} if plano[0]['lugar'] == 'atras' else {})}), \
                         patch.object(review, 'filtro_legenda', return_value=',titulo'), \
-                        patch.object(review, 'compor_video', side_effect=lambda c, w, h, filtro, s: filtros.append(filtro) or ('', 0)), \
+                        patch.object(review, 'compor_video', side_effect=lambda c, w, h, filtro, s: zooms.append(c['zoom_da_fala']) or filtros.append(filtro) or ('', 0)), \
                         patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
                     with self.assertRaises(RuntimeError):
-                        review.aplicar(identificador, [{**frases[0], 'forte': 1}], 0, titulo='Um título', altura_legenda=70)
+                        review.aplicar(identificador, [{**frases[0], 'forte': 1, 'lugar': 'atras', 'zoom': False}], 0, titulo='Um título', altura_legenda=70)
                 self.assertEqual(filtros, [esperado])
                 self.assertEqual(len(janelas), 1)
+                # Os zooms são os do plano que ficou.
+                self.assertEqual(zooms, [{'taxa': 30, 'zooms': [{'com_o_recorte': bool(recorte)}]}])
 
     def test_sem_legenda_refaz_o_corte_sem_legenda_queimada(self):
         identificador = self.guardar()

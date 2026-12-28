@@ -31,6 +31,8 @@ class MarcaConfig(BaseModel):
     estilo_legenda: Literal['destaque', 'classico', 'forte', 'cena'] = 'destaque'
     # Só no estilo Palavra forte: a palavra grande brilha na cor dela.
     brilho_legenda: bool = False
+    # Só no estilo Fala na cena: a imagem se aproxima da pessoa em algumas palavras fortes, escolhidas pelo app.
+    zoom_legenda: bool = True
     fonte_legenda: Literal['bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell'] = 'bangers'
     cor_legenda: Literal['amarelo', 'branco', 'ciano', 'lima', 'rosa', 'laranja', 'vermelho', 'azul', 'lilas', 'dourado'] = 'amarelo'
     # 'manual': arrastada na simulação; altura_legenda é o centro da frase, em % da altura do corte.

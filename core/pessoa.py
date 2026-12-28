@@ -668,7 +668,10 @@ def no_video(pasta, janelas, fonte, config, dados, segmentos, camera, deslocamen
         primeiro, (w, h, x, y) = trilha
         # O corte recomeça a contar os quadros do zero: o instante vai para a mesma grade.
         entra = round(float(Fraction(primeiro + deslocamento) * fonte.taxa)) / float(fonte.taxa)
-        montagem, _ = compor_video({**config, 'so_a_pessoa': True}, largura, altura, '', _so_na_janela(segmentos, entra, fim + deslocamento + 1))
+        da_pessoa = {**config, 'so_a_pessoa': True}
+        if config.get('zoom_da_fala'):
+            da_pessoa['zoom_da_fala'] = {**config['zoom_da_fala'], 'desde': entra}
+        montagem, _ = compor_video(da_pessoa, largura, altura, '', _so_na_janela(segmentos, entra, fim + deslocamento + 1))
         # Os nomes dos passos da montagem já existem no filtro da imagem: aqui eles ganham outro começo.
         montagem = re.sub(r'\[([^\[\]]+)\]', lambda nome: f'[pes{n}_{"entra" if nome[1] == "0:v" else nome[1]}]', montagem)  # noqa: B023
         # No fim, um terço de quadro antes: cada quadro da imagem encontra a máscara dele, e não a anterior.

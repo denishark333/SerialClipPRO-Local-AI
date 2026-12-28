@@ -1,16 +1,20 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { blocoDaFrente, centroDaFala, frasesNaTela, naAltura, palavrasNoInstante } from '../src/falaNaCena';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { blocoDaFrente, centroDaFala, fraseDaLegenda, frasesNaTela, naAltura, palavrasNoInstante, zoomNoInstante } from '../src/falaNaCena';
+import { FonteDoVideo } from '../src/components/studio/fonteDoVideo';
+import { MontagemCorte } from '../src/components/studio/MontagemCorte';
+import { ZoomDaFala } from '../src/components/studio/zoomDaFala';
 import { ReviewTab } from '../src/components/tabs/ReviewTab';
 import { renderizar, simularNavegador } from './telas';
 
 // Legenda Fala na cena: o app manda o plano pronto e a prévia só desenha, com a pessoa entre as palavras de trás e as da frente.
 
 const peca = (texto, inicio, ate, y, atras = false) => ({ texto, fonte: 'anton', x: 540, y, altura: 200, giro: 0, atras, inicio, ate, corpo: 230 });
+const ZOOM = { area: 'webcam', inicio: 15.6, ate: 17, acaba: 17.24, x: 540, y: 152, quanto: 0.3 };
 const FRASES = [
-  { lugar: 'atras', inicio: 15, ate: 17, meio: 170, indice: 0, pecas: [peca('só que', 15, 17, 40), peca('JUNTA', 15.6, 17, 190, true)] },
-  { lugar: 'frente', inicio: 16, ate: 17, meio: 680, indice: 1, pecas: [peca('todas as', 16, 17, 540), peca('ASSINATURAS', 16.4, 17, 700)] },
+  { lugar: 'atras', inicio: 15, ate: 17, meio: 170, indice: 0, zoom: ZOOM, do_app: { lugar: 'atras', zoom: true }, sem_atras: null, sem_zoom: null, pecas: [peca('só que', 15, 17, 40), peca('JUNTA', 15.6, 17, 190, true)] },
+  { lugar: 'frente', inicio: 16, ate: 17, meio: 680, indice: 1, zoom: null, do_app: { lugar: 'frente', zoom: false }, sem_atras: null, sem_zoom: null, pecas: [peca('todas as', 16, 17, 540), peca('ASSINATURAS', 16.4, 17, 700)] },
 ];
 const textos = palavras => palavras.map(p => p.texto);
 
@@ -42,6 +46,41 @@ describe('Fala na cena: o que está na tela', () => {
     expect(centro('automatica', 40)).toBeGreaterThan(centro('automatica'));
     expect(centro('topo')).toBeLessThan(centro('automatica'));
     expect(centro('embaixo')).toBeGreaterThan(80);
+  });
+});
+
+describe('Fala na cena: o zoom na prévia', () => {
+  afterEach(cleanup);
+
+  it('aproxima só a parte da pessoa, a partir da cabeça dela, junto com o quadro do vídeo', () => {
+    const telas = new Set();
+    const fonte = { inscrever: tela => { telas.add(tela); return () => telas.delete(tela); } };
+    const quadro = instante => telas.forEach(tela => tela({ videoWidth: 0, videoHeight: 0 }, instante));
+    const montagem = (value, zooms) => <FonteDoVideo.Provider value={fonte}><ZoomDaFala.Provider value={zooms}><MontagemCorte value={value} aspecto={16 / 9} /></ZoomDaFala.Provider></FonteDoVideo.Provider>;
+    const webcam = { ativo: true, layout: 'webcam', webcam: { x: 60, y: 50, width: 37, height: 37 }, foco: 50 };
+    const { rerender } = render(montagem(webcam, [ZOOM]));
+    const area = screen.getByTestId('area-webcam');
+    quadro(16);
+    expect(area.style.transform).toBe(`scale(${Number(zoomNoInstante(ZOOM, 16).toFixed(4))})`);
+    expect(area.style.transformOrigin).toBe('50% 25%');
+    // O conteúdo, embaixo, está fora da área que cresce.
+    expect(screen.getByTestId('montagem-webcam').nextElementSibling.contains(area)).toBe(false);
+    quadro(17.3);
+    expect(area.style.transform).toBe('');
+    // Tela cheia: o zoom da webcam não é dela.
+    rerender(montagem({ ativo: false, foco: 50 }, [ZOOM]));
+    quadro(16);
+    expect(screen.getByTestId('area-cheia').style.transform).toBe('');
+  });
+
+  it('cada legenda acha o que o app decidiu para ela, mesmo com o plano anterior', () => {
+    const legendas = [{ start: 15, end: 16, text: 'a' }, { start: 16, end: 16.2, text: ' ' }, { start: 16.2, end: 17, text: 'b' }];
+    const plano = { pronto: true, pedidas: [legendas[0], legendas[2]], frases: FRASES };
+    expect(legendas.map(g => fraseDaLegenda(plano, legendas, g)?.indice)).toEqual([0, undefined, 1]);
+    // Uma foi excluída e o app ainda não respondeu.
+    expect(fraseDaLegenda(plano, [legendas[2]], legendas[2]).indice).toBe(1);
+    expect(fraseDaLegenda({ ...plano, pronto: false }, legendas, legendas[0])).toBeUndefined();
+    expect(fraseDaLegenda(null, legendas, legendas[0])).toBeUndefined();
   });
 });
 
@@ -127,6 +166,46 @@ describe('Fala na cena na Revisão', () => {
     fireEvent.click(janela.getByRole('button', { name: 'Aplicar Correções' }));
     await waitFor(() => expect(aplicados).toHaveLength(1));
     expect(aplicados[0]).toMatchObject({ altura_legenda: 40.4, legendas: [{ text: 'só que junta' }, { text: 'todas as assinaturas', forte: 0 }] });
+  });
+
+  it('Lugar e Zoom: mostram a escolha do app, trocam só aquela frase e dá para voltar', async () => {
+    const { falas, aplicados } = backend();
+    const janela = await abrir();
+    const lugar = (n, nome) => within(janela.getByRole('radiogroup', { name: `Lugar da legenda ${n}` })).getByRole('radio', { name: nome });
+    const zoom = n => janela.getByRole('button', { name: `Zoom na palavra forte da legenda ${n}` });
+    await waitFor(() => expect(lugar(1, 'Atrás').getAttribute('aria-checked')).toBe('true'));
+    expect([lugar(2, 'Na frente').getAttribute('aria-checked'), zoom(1).getAttribute('aria-pressed'), zoom(2).getAttribute('aria-pressed')]).toEqual(['true', 'true', 'false']);
+    // A explicação só na legenda do instante.
+    expect(janela.getAllByText('Escolhido pelo app · clique para trocar')).toHaveLength(1);
+    fireEvent.click(lugar(1, 'Na frente'));
+    fireEvent.click(zoom(1));
+    fireEvent.click(zoom(2));
+    expect([lugar(1, 'Na frente').getAttribute('aria-checked'), zoom(1).getAttribute('aria-pressed'), zoom(2).getAttribute('aria-pressed')]).toEqual(['true', 'false', 'true']);
+    await waitFor(() => expect(falas.at(-1).legendas).toEqual([{ ...CORTE.legendas[0], lugar: 'frente', zoom: false }, { ...CORTE.legendas[1], zoom: true }]));
+    // Escolher o mesmo que o app escolheria não fica guardado.
+    fireEvent.click(zoom(2));
+    fireEvent.click(lugar(1, 'Atrás'));
+    await waitFor(() => expect(falas.at(-1).legendas).toEqual([{ ...CORTE.legendas[0], zoom: false }, CORTE.legendas[1]]));
+    // O texto novo não perde a escolha, e o Aplicar leva tudo.
+    fireEvent.change(janela.getByLabelText('Texto da legenda 1'), { target: { value: 'só que juntou' } });
+    fireEvent.click(janela.getByRole('button', { name: 'Aplicar Correções' }));
+    await waitFor(() => expect(aplicados).toHaveLength(1));
+    expect(aplicados[0].legendas[0]).toMatchObject({ text: 'só que juntou', zoom: false });
+  });
+
+  it('o que não dá para fazer na frase fica apagado, com o motivo', async () => {
+    const [atras, frente] = structuredClone(FRASES);
+    const { falas } = backend({ planos: [{ ...PRONTO, frases: [{ ...atras, lugar: 'frente', zoom: null, do_app: { lugar: 'frente', zoom: false }, sem_atras: 'espaco', sem_zoom: 'espaco' }, frente] }] });
+    const janela = await abrir();
+    const atrasDa1 = () => within(janela.getByRole('radiogroup', { name: 'Lugar da legenda 1' })).getByRole('radio', { name: 'Atrás' });
+    await waitFor(() => expect(atrasDa1().disabled).toBe(true));
+    expect(janela.getByRole('button', { name: 'Zoom na palavra forte da legenda 1' }).disabled).toBe(true);
+    expect(janela.getByText(/Não cabe atrás: falta espaço em cima da cabeça\. Sem zoom: a pessoa já está perto demais da câmera\./)).toBeTruthy();
+    fireEvent.click(janela.getByRole('button', { name: /^Trocar a palavra forte da legenda 1/ }));
+    fireEvent.click(within(janela.getByRole('radiogroup', { name: 'Palavra forte da legenda 1' })).getByRole('radio', { name: 'só' }));
+    await waitFor(() => expect(falas.at(-1).legendas[0].forte).toBe(0));
+    fireEvent.click(janela.getByRole('button', { name: 'Deixar o app escolher' }));
+    await waitFor(() => expect(falas.at(-1).legendas).toEqual(CORTE.legendas));
   });
 
   it('uma legenda vazia não apaga a prévia, e sem o recorte dá para tentar de novo', async () => {

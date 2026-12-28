@@ -12,6 +12,7 @@ import { resumoLegenda } from '../../legendas';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { ReviewCutRange } from './ReviewCutRange';
 import { EscolhaDaPalavra } from './LegendaForte';
+import { EscolhasDaFala } from './EscolhasDaFala';
 import { comTextoNovo } from '../../legendaForte';
 import { palavraDestacada } from '../../tituloEstilos';
 import { useLargura, useTelaLarga } from '../studio/useEstudioHorizontal';
@@ -249,8 +250,8 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
     }
     return false;
   }
-  function alterar(i, chave, valor) {
-    setCorte(prev => ({ ...prev, legendas: prev.legendas.map((g, n) => n !== i ? g : chave === 'text' ? comTextoNovo(g, valor) : { ...g, [chave]: valor }) }));
+  function alterar(i, mudancas) {
+    setCorte(prev => ({ ...prev, legendas: prev.legendas.map((g, n) => n !== i ? g : 'text' in mudancas ? comTextoNovo(g, mudancas.text) : { ...g, ...mudancas }) }));
   }
   function alterarEnquadramento(valor) {
     setEnquadramento(valor); setEnquadramentoAlterado(true);
@@ -439,18 +440,18 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
                   : t(erroAparencia ? 'revisao.aparenciaIndisponivel' : 'revisao.aparenciaCarregando')}</p>
               </details>
             </>}
-            legendas={<>
+            legendas={plano => <>
               <h4 className="mb-2 shrink-0 text-sm font-bold text-purple-200">{t('revisao.textoSincronizacao')}</h4>
               <div className="min-h-0 flex-1 overflow-y-auto space-y-2 pr-2 max-md:overflow-visible max-md:pr-0">
               {corte.legendas.map((g,i) => <div key={i} className={`rounded-xl border p-2 ${atual === g ? 'border-cyan-400 bg-cyan-950/30' : 'border-contorno-roxo/60 bg-realce'}`}>
                 <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-200">
                   <p className="mr-auto font-bold uppercase tracking-wide text-cyan-300 max-md:w-full">{t('revisao.legenda', { numero: i + 1 })}</p>
-                  <label className="flex items-center gap-1.5">{t('revisao.inicio')}<TempoLegenda label={t('revisao.inicioDe', { numero: i + 1 })} value={g.start} onChange={value => alterar(i,'start',value)} /></label>
-                  <label className="flex items-center gap-1.5">{t('revisao.fim')}<TempoLegenda label={t('revisao.fimDe', { numero: i + 1 })} value={g.end} onChange={value => alterar(i,'end',value)} /></label>
+                  <label className="flex items-center gap-1.5">{t('revisao.inicio')}<TempoLegenda label={t('revisao.inicioDe', { numero: i + 1 })} value={g.start} onChange={start => alterar(i, { start })} /></label>
+                  <label className="flex items-center gap-1.5">{t('revisao.fim')}<TempoLegenda label={t('revisao.fimDe', { numero: i + 1 })} value={g.end} onChange={end => alterar(i, { end })} /></label>
                 </div>
                 <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-stretch gap-1.5 max-md:min-h-11">
-                  <button className="rounded-lg border border-purple-400/60 bg-purple-900 px-2 py-1.5 text-xs font-semibold hover:bg-purple-700 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => alterar(i, 'start', Number(player.current.currentTime.toFixed(2)))}>{t('revisao.inicioAqui')}</button>
-                  <button className="rounded-lg border border-purple-400/60 bg-purple-900 px-2 py-1.5 text-xs font-semibold hover:bg-purple-700 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => alterar(i, 'end', Number(player.current.currentTime.toFixed(2)))}>{t('revisao.fimAqui')}</button>
+                  <button className="rounded-lg border border-purple-400/60 bg-purple-900 px-2 py-1.5 text-xs font-semibold hover:bg-purple-700 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => alterar(i, { start: Number(player.current.currentTime.toFixed(2)) })}>{t('revisao.inicioAqui')}</button>
+                  <button className="rounded-lg border border-purple-400/60 bg-purple-900 px-2 py-1.5 text-xs font-semibold hover:bg-purple-700 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => alterar(i, { end: Number(player.current.currentTime.toFixed(2)) })}>{t('revisao.fimAqui')}</button>
                   <button title={t('revisao.ouvir')} aria-label={t('revisao.ouvir')} className="flex min-w-8 items-center justify-center rounded-lg border border-cyan-400/60 bg-cyan-950 px-1.5 py-1.5 text-cyan-200 hover:bg-cyan-900 focus-visible:outline-2 focus-visible:outline-cyan-400 max-md:min-w-11" onClick={() => { player.current.currentTime = g.start; player.current.play().catch(() => {}); }}>
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M11 5 6 9H3v6h3l5 4V5Z" />
@@ -460,11 +461,13 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
                   <button className="ml-1 rounded-lg border border-rose-400/50 bg-rose-950/60 px-2 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900 focus-visible:outline-2 focus-visible:outline-rose-400" onClick={() => { setCorte(prev => ({ ...prev, legendas: prev.legendas.filter((_,n) => n !== i) })); setPalavraAberta(null); }}>{t('revisao.excluir')}</button>
                 </div>
                 <label className="block text-xs font-semibold text-purple-200">{t('revisao.texto')}
-                  <textarea rows={1} aria-label={t('revisao.textoDe', { numero: i + 1 })} maxLength={500} value={g.text} onChange={e => alterar(i,'text',e.target.value.replace(/[\r\n]+/g, ' '))} className="mt-1 w-full resize-y rounded-lg border border-purple-500/60 bg-campo px-2 py-2 text-sm leading-5 text-forte outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
+                  <textarea rows={1} aria-label={t('revisao.textoDe', { numero: i + 1 })} maxLength={500} value={g.text} onChange={e => alterar(i, { text: e.target.value.replace(/[\r\n]+/g, ' ') })} className="mt-1 w-full resize-y rounded-lg border border-purple-500/60 bg-campo px-2 py-2 text-sm leading-5 text-forte outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
                 </label>
                 {/* Palavra forte e Fala na cena: a palavra grande da frase; uma legenda aberta por vez. */}
-                {['forte', 'cena'].includes(aparencia?.estilo_legenda) && aparencia.mostrar_legenda !== false && <EscolhaDaPalavra legenda={g} numero={i + 1}
-                  aberta={palavraAberta === i} onAbrir={() => setPalavraAberta(i)} onEscolher={forte => alterar(i, 'forte', forte)} />}
+                {aparencia?.estilo_legenda === 'forte' && aparencia.mostrar_legenda !== false && <EscolhaDaPalavra legenda={g} numero={i + 1}
+                  aberta={palavraAberta === i} onAbrir={() => setPalavraAberta(i)} onEscolher={forte => alterar(i, { forte })} />}
+                {aparencia?.estilo_legenda === 'cena' && aparencia.mostrar_legenda !== false && <EscolhasDaFala plano={plano} legendas={corte.legendas} legenda={g}
+                  numero={i + 1} ativa={atual === g} aberta={palavraAberta === i} onAbrir={() => setPalavraAberta(i)} onEscolher={escolhas => alterar(i, escolhas)} />}
               </div>)}
               <button className="w-full rounded-lg border border-dashed border-cyan-400/70 bg-cyan-950/40 px-4 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-900/50 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => setCorte(prev => ({ ...prev, legendas: [...prev.legendas, { start: time, end: Math.min(prev.duracao,time+1), text: t('revisao.novaLegenda') }].sort((a,b) => a.start-b.start) }))}>+ {t('revisao.adicionar')}</button>
               </div>

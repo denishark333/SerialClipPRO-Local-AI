@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { FonteDoVideo, useFonteDoVideo } from '../studio/fonteDoVideo';
 import { acompanharPonteiro } from '../studio/gestos';
@@ -11,6 +11,7 @@ import { ConteudoTitulo } from './TituloNoVideo';
 import { usePessoa } from './efeitos/usePessoa';
 import { useFalaNaCena } from './useFalaNaCena';
 import { RecorteDaPessoa } from '../studio/recorteDaPessoa';
+import { ZoomDaFala } from '../studio/zoomDaFala';
 import { frasesNaTela, naAltura } from '../../falaNaCena';
 import { aparenciaNoTemplate } from '../../templatesVertical';
 import { pontoDoVideo, saltar, vaiSaltar } from '../../saltoNoVideo';
@@ -81,7 +82,8 @@ function FalaNaPrevia({ plano, pessoa, enquadramento, aspecto, aparencia, video,
 
 /** Etapa Texto e título, num card só: o título à esquerda, as legendas ao lado e, no canto direito, a
  *  prévia vertical (o único player do editor) com a posição e os limites do corte logo abaixo dela.
- *  O play da seleção para no fim do corte; a reprodução pelos controles do vídeo segue livre. */
+ *  O play da seleção para no fim do corte; a reprodução pelos controles do vídeo segue livre.
+ *  ``legendas``: recebe o plano da Fala na cena (ou null), para mostrar em cada legenda o que o app escolheu. */
 export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, onAlturaLegenda, aparencia, enquadramento, enquadramentoMudado = null, titulo, legendas }) {
   const { t } = useI18n();
   const panel = useRef(null);
@@ -109,9 +111,10 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
     : { ...aparenciaBase, posicao_legenda: 'manual', altura_legenda: corte.altura_legenda };
   // Fala na cena: o app manda onde cada palavra fica, e o recorte da pessoa nos trechos com palavras atrás dela.
   const naCena = aparencia?.estilo_legenda === 'cena' && aparencia.mostrar_legenda !== false;
-  const doApp = useFalaNaCena({ corte, enquadramento: enquadramentoMudado, ativo: naCena });
+  const doApp = useFalaNaCena({ corte, enquadramento: enquadramentoMudado, aparencia, ativo: naCena });
   const altura = corte.altura_legenda ?? null;
   const plano = doApp && altura !== null && altura !== doApp.altura ? { ...doApp, frases: naAltura(doApp.frases, altura) } : doApp;
+  const zooms = useMemo(() => doApp?.frases.map(frase => frase.zoom).filter(Boolean), [doApp]);
   // Os trechos perto de onde o vídeo está vêm primeiro.
   const perto = Math.round(position / 20) * 20;
   const pessoa = usePessoa({ corte, visivel: naCena, enquadramento: enquadramentoMudado, pedidos: (plano?.janelas ?? [])
@@ -195,7 +198,7 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
     <div className="grid gap-5 max-md:flex max-md:flex-col max-md:gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,520px)_minmax(0,1fr)_auto]">
     <div className="min-w-0 flex flex-col gap-3">{titulo}</div>
     {/* As legendas acompanham a altura da coluna da prévia e rolam por dentro dela. */}
-    <div className="flex min-w-0 max-h-[520px] flex-col max-md:max-h-none lg:h-0 lg:min-h-full lg:max-h-none">{legendas}</div>
+    <div className="flex min-w-0 max-h-[520px] flex-col max-md:max-h-none lg:h-0 lg:min-h-full lg:max-h-none">{legendas(doApp)}</div>
     <div aria-hidden="true" className="hidden lg:block" />
     <div className="flex w-full flex-col gap-2 justify-self-center max-md:sticky max-md:top-14 max-md:z-20 max-md:order-first max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:items-center max-md:gap-x-3 max-md:rounded-b-lg max-md:bg-card max-md:pb-2 md:w-[400px]">
     <div ref={tela} data-testid="previa-corte" className="sempre-escuro review-cut-range__previa review-reference-frame relative self-center overflow-hidden rounded-lg bg-black" style={{ aspectRatio: '9 / 16', containerType: 'inline-size' }}>
@@ -215,10 +218,10 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
           if (tocandoSelecao.current && !atual.paused && atual.currentTime >= end) { atual.pause(); atual.currentTime = end; }
           setPosition(atual.currentTime); onTime(atual.currentTime);
         }} />
-      <FonteDoVideo.Provider value={fonte}><MontagemCorte value={enquadramento} aspecto={aspecto} />
+      <FonteDoVideo.Provider value={fonte}><ZoomDaFala.Provider value={zooms}><MontagemCorte value={enquadramento} aspecto={aspecto} />
         {plano && <FalaNaPrevia plano={plano} pessoa={pessoa} enquadramento={enquadramento} aspecto={aspecto} aparencia={aparencia}
           video={video} tocando={playing} posicao={position} arrastar={legendaArrastavel} />}
-      </FonteDoVideo.Provider>
+      </ZoomDaFala.Provider></FonteDoVideo.Provider>
       <TextosNoCorte aparencia={aparenciaDoCorte} titulo={corte.titulo} destaque={corte.destaque_titulo} legenda={subtitle}
         fantasma={corte.legendas[0]?.text} arrastar={legendaArrastavel}
         fala={{ legendas: corte.legendas, video, tocando: playing, posicao: position }} />

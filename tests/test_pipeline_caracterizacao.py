@@ -154,7 +154,8 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
             def compor(config_, largura, altura, legenda_, segmentos_):
                 saida = original_compor(config_, largura, altura, legenda_, segmentos_)
                 registro['composicao'].append({'largura': largura, 'altura': altura, 'legenda': legenda_,
-                                               'segmentos': segmentos_, 'altura_webcam': saida[1]})
+                                               'segmentos': segmentos_, 'altura_webcam': saida[1],
+                                               **({'zoom_da_fala': config_['zoom_da_fala']} if 'zoom_da_fala' in config_ else {})})
                 return saida
 
             original_marca = pipeline.filtro_marca
@@ -264,7 +265,7 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
     def test_fala_na_cena_leva_o_recorte_da_pessoa_no_corte_e_cancela_no_meio(self):
         def olhar(fonte, trechos, avisar=None):
             [area] = fonte.areas[0][2]
-            return {k: [pipeline.pessoa.Vista(area, [.5, .6, .3], [1.0] * 22 + [.4] * 20 + [1.0] * 22)] for k in pipeline.pessoa.olhadas(fonte, trechos)}
+            return {k: [pipeline.pessoa.Vista(area, [.5, .5, .2], [1.0] * 22 + [.4] * 20 + [1.0] * 22)] for k in pipeline.pessoa.olhadas(fonte, trechos)}
         frases = [[{'word': 'assinaturas', 'start': 1.0, 'end': 1.4}], [{'word': 'olha', 'start': 1.4, 'end': 1.9}]]
         contexto = patch.object(pipeline, 'agrupar_palavras', lambda *resto: frases)
         contexto.start()
@@ -290,11 +291,17 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
             raise pipeline.PipelineCancelado('parou')
         with patch.object(pipeline.pessoa, 'vistas', olhar), patch.object(pipeline.pessoa, 'usar_no_corte', cancelar):
             self.assertEqual(self.rodar(cortes=1, estilo='cena')['estado_final']['status'], self.rodar(cortes=1, cancelar_no_corte=1)['estado_final']['status'])
-        # Sem o recorte, tudo na frente.
+        # Sem o recorte, tudo na frente; o zoom na palavra forte continua, no filtro da imagem e no do recorte.
+        frases[:] = [[{'word': 'assinaturas', 'start': 2.0, 'end': 3.4}]]
         with patch.object(pipeline.pessoa, 'vistas', olhar), patch.object(pipeline.pessoa, 'usar_no_corte', lambda base, pasta, lista, *resto: (lista, None)):
-            legenda, = [c['legenda'] for c in self.rodar(cortes=1, estilo='cena')['composicao']]
-        self.assertNotIn('fala_atras', legenda)
-        self.assertIn('fala_frente.ass', legenda)
+            corte, = self.rodar(cortes=1, estilo='cena')['composicao']
+        self.assertNotIn('fala_atras', corte['legenda'])
+        self.assertIn('fala_frente.ass', corte['legenda'])
+        self.assertEqual([zoom['inicio'] for zoom in corte['zoom_da_fala']['zooms']], [2.0])
+        with patch.object(pipeline.pessoa, 'vistas', olhar), patch.object(pipeline.pessoa, 'usar_no_corte', usar), \
+                patch.object(pipeline.pessoa, 'filtro_por_tras', lambda *resto: ''):
+            corte, = self.rodar(cortes=1, estilo='cena')['composicao']
+        self.assertEqual(chamadas[-1][1]['zoom_da_fala'], corte['zoom_da_fala'])
 
     def test_duas_rodadas_iguais_dao_o_mesmo_registro(self):
         # Garante que a referência não depende de nada que mude entre execuções.

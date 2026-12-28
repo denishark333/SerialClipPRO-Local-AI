@@ -71,8 +71,8 @@ export function LegendaForteNaPrevia({ legendas, aparencia, video, tocando, posi
   return <LegendaForte frase={atual.frase} aparencia={aparencia} {...(tocando && { instante, ate: atual.ate })} />;
 }
 
-/** Na lista da Revisão: a palavra forte da frase; aberta, as palavras para trocar. */
-export function EscolhaDaPalavra({ legenda, numero, aberta, onAbrir, onEscolher }) {
+/** Na lista da Revisão: a palavra forte da frase; aberta, as palavras para trocar. ``children``: as outras escolhas da Fala na cena, ao lado. */
+export function EscolhaDaPalavra({ legenda, numero, aberta, onAbrir, onEscolher, children }) {
   const { t } = useI18n();
   const toque = useTelaPequena();
   const textos = palavrasDoTexto(legenda.text);
@@ -86,13 +86,13 @@ export function EscolhaDaPalavra({ legenda, numero, aberta, onAbrir, onEscolher 
   if (!aberta) return <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
     <span className="font-semibold text-cyan-200">{t('revisao.palavraForte')}</span>
     <button type="button" aria-expanded="false" aria-label={t('revisao.palavraForteTrocar', { numero, palavra: nome(grupos[marcada]) })} onClick={onAbrir} className={pilula(true)}>{nome(grupos[marcada])}</button>
-    <span className="text-slate-400">{t(escolhida ? 'revisao.palavraForteEscolhida' : 'revisao.palavraForteAutomatica')} · {t(toque ? 'revisao.palavraForteToque' : 'revisao.palavraForteClique')}</span>
+    {children ?? <span className="text-slate-400">{t(escolhida ? 'revisao.palavraForteEscolhida' : 'revisao.palavraForteAutomatica')} · {t(toque ? 'revisao.palavraForteToque' : 'revisao.palavraForteClique')}</span>}
   </div>;
-  return <div role="radiogroup" aria-label={t('revisao.palavraForteDe', { numero })} className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+  return <><div role="radiogroup" aria-label={t('revisao.palavraForteDe', { numero })} className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
     <span className="w-full font-semibold text-cyan-200">{t('revisao.palavraForte')}
       <span className="font-normal text-slate-400"> · {t(toque ? 'revisao.palavraForteQualToque' : 'revisao.palavraForteQual')}</span></span>
     {grupos.map((grupo, k) => <button key={grupo[0]} type="button" role="radio" aria-checked={k === marcada}
       onClick={() => onEscolher(k === automatica ? undefined : grupo[0])} className={pilula(k === marcada)}>{nome(grupo)}</button>)}
-    {escolhida && <button type="button" onClick={() => onEscolher(undefined)} className="text-cyan-300 underline-offset-2 hover:underline">{t('revisao.destaqueVoltarAuto')}</button>}
-  </div>;
+    {escolhida && !children && <button type="button" onClick={() => onEscolher(undefined)} className="text-cyan-300 underline-offset-2 hover:underline">{t('revisao.destaqueVoltarAuto')}</button>}
+  </div>{children && <div className="mt-1.5 flex text-xs">{children}</div>}</>;
 }

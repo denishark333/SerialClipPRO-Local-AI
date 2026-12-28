@@ -24,6 +24,9 @@ class Grupo(BaseModel):
     text: str = Field(min_length=1, max_length=500, pattern=r'^[^\r\n<>\{\}]+$')
     #: Estilo Palavra forte: a palavra escolhida (índice no texto); ausente, a do app.
     forte: int | None = Field(default=None, ge=0, le=500)
+    #: Estilo Fala na cena: a frase atrás da pessoa ou na frente, e com ou sem o zoom na palavra forte; ausentes, como o app escolheu.
+    lugar: Literal['atras', 'frente'] | None = None
+    zoom: bool | None = None
 
 
 class Efeito(BaseModel):

@@ -3,7 +3,7 @@ import referencia from '../../tests/dados/efeitos_contas.json';
 import { RAIO_CIRCULO, degrausDaRampa, duracaoFinal } from '../src/efeitosCorte';
 import { LARGURA, caminhoDoCirculo, setaNoTempo } from '../src/sobreposicoes';
 import { legendaNoInstante, montarLegenda, pecasDaLegenda, unidades } from '../src/legendaForte';
-import { falaNoInstante } from '../src/falaNaCena';
+import { falaNoInstante, zoomNoInstante } from '../src/falaNaCena';
 import { animadoNoInstante, montarAnimado } from '../src/textoAnimado';
 
 // A prévia da tela e o vídeo final usam as mesmas contas: esta referência é gravada pelo Python
@@ -58,6 +58,11 @@ describe('prévia dos efeitos igual ao vídeo final', () => {
       expect(estado === null, `${t} ${falta}`).toBe(esperado === null);
       if (esperado) iguais([[estado.dy, estado.alfa, estado.rastro]], [esperado], 0.001);
     }
+  });
+
+  it('a legenda Fala na cena: quanto a imagem se aproxima no zoom', () => {
+    const { zoom, estados } = referencia.zoom_da_fala;
+    for (const [t, esperado] of estados) expect(zoomNoInstante(zoom, t), t).toBeCloseTo(esperado, 4);
   });
 
   it('os degraus da velocidade em rampa', () => {

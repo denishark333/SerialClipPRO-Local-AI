@@ -170,6 +170,20 @@ describe('Marca do Canal: a legenda', () => {
     expect(cores.filter(([texto]) => texto === 'vou').map(([, cor]) => cor)).toEqual(['#000', '#fff']);
   });
 
+  it('Fala na cena: a chave do Zoom só aparece com ele e começa ligada', async () => {
+    const { salvo } = backend();
+    renderizar(<BrandTab />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Palavra forte' }));
+    await waitFor(() => expect(salvo().estilo_legenda).toBe('forte'));
+    expect(screen.queryByRole('switch', { name: 'Zoom' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Fala na cena' }));
+    const chave = await screen.findByRole('switch', { name: 'Zoom' });
+    expect(chave.getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('switch', { name: 'Brilho' })).toBeNull();
+    fireEvent.click(chave);
+    await waitFor(() => expect(salvo()).toMatchObject({ estilo_legenda: 'cena', zoom_legenda: false }));
+  });
+
   it('Fala na cena: a simulação tem alguém na frente da palavra, e a fonte escolhida vale para as grandes', async () => {
     const { salvo } = backend();
     renderizar(<BrandTab />);

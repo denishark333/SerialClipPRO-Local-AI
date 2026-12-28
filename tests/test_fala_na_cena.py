@@ -28,7 +28,7 @@ def fala(texto, inicio=0.0, passo=.3):
 def silhueta(topo=250.0, queixo=520.0, largura=240):
     """Alguém no meio da tela: a cabeça com ``largura`` pixels e os ombros da tela toda no queixo."""
     x = (np.arange(fala_na_cena.COLUNAS) + .5) * 1080 / fala_na_cena.COLUNAS
-    return Silhueta(topo, queixo, np.where(abs(x - 540) < largura / 2, topo, queixo)[None])
+    return Silhueta(topo, queixo, np.where(abs(x - 540) < largura / 2, topo, queixo)[None], 540.0)
 
 
 class OlhoDeMentira:
@@ -211,6 +211,35 @@ class PlanoTests(unittest.TestCase):
             for p in item['pecas']:
                 self.assertTrue(item['inicio'] <= p['inicio'] <= p['ate'] == item['ate'])
 
+    def test_a_pessoa_manda_a_frase_para_tras_ou_para_a_frente(self):
+        textos = ['só que junta', 'todas as assinaturas', 'de streaming', 'na última bala de']
+        def com(**escolhas):
+            frases, t = [], 0.0
+            for n, texto in enumerate(textos):
+                frases.append(fala_na_cena.marcar({'text': texto, 'palavras': fala(texto, t), **escolhas.get(f'f{n}', {})}))
+                t = frases[-1][-1]['end'] + .05
+            return fala_na_cena.planejar(frases, OPCOES, OlhoDeMentira(vista=silhueta()))
+        do_app = com()
+        self.assertEqual(lugares(do_app), ['atras', 'frente', 'atras', 'frente'])
+        self.assertEqual([item['sem_atras'] for item in do_app], [None, None, None, 'fim'])
+        # Só a frase mexida muda; o que o app escolheria continua à mão, para a tela oferecer a volta.
+        mexido = com(f1={'lugar': 'atras'}, f2={'lugar': 'frente'}, f3={'lugar': 'atras'})
+        self.assertEqual(lugares(mexido), ['atras', 'atras', 'frente', 'frente'])
+        self.assertEqual([item['do_app']['lugar'] for item in mexido], lugares(do_app))
+        self.assertEqual(mexido[0]['pecas'][0]['y'], do_app[0]['pecas'][0]['y'])
+        # A mesma palavra forte de antes continua valendo junto.
+        trocada = com(f0={'forte': 1, 'lugar': 'frente'})[0]
+        self.assertEqual([p['texto'] for p in trocada['pecas']], ['só', 'QUE', 'junta'])
+
+    def test_mandada_para_tras_ela_vai_mesmo_onde_o_app_nao_poria_se_couber(self):
+        def lugar(vista, escolha='atras', texto='de streaming'):
+            [item] = fala_na_cena.planejar([fala_na_cena.marcar({'lugar': escolha, 'palavras': fala(texto)})], OPCOES, OlhoDeMentira(vista=vista))
+            return item['lugar'], item['sem_atras'], item['do_app']['lugar']
+        self.assertEqual((lugar(silhueta(100), None), lugar(silhueta(100))), (('frente', None, 'frente'), ('atras', None, 'frente')))
+        self.assertEqual(lugar(silhueta(), texto='é o que'), ('atras', None, 'frente'))
+        self.assertEqual(lugar(silhueta(10)), ('frente', 'espaco', 'frente'))
+        self.assertEqual(lugar(None), ('frente', 'pessoa', 'frente'))
+
     def test_janelas_do_recorte(self):
         def item(lugar, a, b):
             return {'lugar': lugar, 'inicio': a, 'ate': b}
@@ -218,6 +247,93 @@ class PlanoTests(unittest.TestCase):
         sai = fala_na_cena.V['sai']
         self.assertEqual(fala_na_cena.janelas(plano), [(1, 3 + sai), (9, 10 + sai)])
         self.assertEqual(fala_na_cena.janelas(plano[1:2]), [])
+
+
+class ZoomTests(unittest.TestCase):
+    TEXTOS = ['só que junta', 'todas as assinaturas', 'de streaming', 'pra você ver', 'e eu usava', 'um aplicativo', 'pra ouvir música', 'sem pagar assinatura']
+
+    def com_zoom(self, plano):
+        return [n for n, item in enumerate(plano) if item['zoom']]
+
+    def planejar(self, textos=None, escolhas=None, passo=.45, **resto):
+        frases, t = [], 0.0
+        for n, texto in enumerate(textos or self.TEXTOS):
+            frases.append(fala_na_cena.marcar({'palavras': fala(texto, t, passo), **(escolhas or {}).get(n, {})}))
+            t = frases[-1][-1]['end'] + .05
+        opcoes = {**OPCOES, **resto.pop('opcoes', {})}
+        return fala_na_cena.planejar(frases, opcoes, resto.pop('olho', None) or OlhoDeMentira(vista=silhueta(200, 420)), **resto)
+
+    def test_poucas_palavras_fortes_e_longe_umas_das_outras(self):
+        plano = self.planejar(self.TEXTOS * 3)
+        zooms = [item['zoom'] for item in plano if item['zoom']]
+        self.assertGreater(len(zooms), 2)
+        self.assertLessEqual(len(zooms), round(plano[-1]['ate'] / fala_na_cena.ZOOM_CADA))
+        self.assertGreaterEqual(zooms[0]['inicio'], fala_na_cena.ZOOM_DEPOIS)
+        for a, b in zip(zooms, zooms[1:], strict=False):
+            self.assertGreaterEqual(b['inicio'] - a['inicio'], fala_na_cena.ZOOM_LONGE)
+        for item in plano:
+            if item['zoom']:
+                # Começa na palavra grande e acaba logo depois da frase.
+                grande = next(p for p in item['pecas'] if p['fonte'] == 'anton')
+                self.assertAlmostEqual(item['zoom']['inicio'], grande['inicio'])
+                self.assertTrue(item['zoom']['ate'] <= item['ate'] < item['zoom']['acaba'])
+
+    def test_so_se_aproxima_de_alguem_com_o_queixo_dentro_da_imagem(self):
+        for olho in (OlhoDeMentira('divisao', silhueta()), OlhoDeMentira('fundo', silhueta()), OlhoDeMentira(vista=None)):
+            plano = self.planejar(olho=olho, escolhas={2: {'zoom': True}})
+            self.assertEqual(self.com_zoom(plano), [])
+            self.assertEqual({item['sem_zoom'] for item in plano}, {'pessoa'})
+        perto = self.planejar(olho=OlhoDeMentira(vista=silhueta(40, 590)), escolhas={2: {'zoom': True}})
+        self.assertEqual((self.com_zoom(perto), {item['sem_zoom'] for item in perto}), ([], {'espaco'}))
+        for tipo, vista, chao in (('webcam', silhueta(200, 480), 628), ('cheia', silhueta(300, 900), 1920)):
+            zoom = self.planejar(olho=OlhoDeMentira(tipo, vista), escolhas={2: {'zoom': True}})[2]['zoom']
+            self.assertEqual((zoom['area'], zoom['x'], zoom['y']), (tipo, vista.x, vista.topo))
+            self.assertLessEqual(vista.topo + (vista.queixo - vista.topo) * (1 + zoom['quanto']), chao)
+
+    def test_nao_disputa_com_o_zoom_que_a_pessoa_ja_pos_na_edicao(self):
+        plano = self.planejar()
+        [n, *_] = self.com_zoom(plano)
+        dela = plano[n]['zoom']
+        self.assertNotIn(n, self.com_zoom(self.planejar(camera=[(dela['inicio'] - 1, dela['inicio'] + .2)])))
+        self.assertIn(n, self.com_zoom(self.planejar(camera=[(dela['acaba'] + .1, dela['acaba'] + 1)])))
+
+    def test_a_chave_da_marca_e_a_escolha_de_cada_frase(self):
+        do_app = self.com_zoom(self.planejar())
+        self.assertTrue(do_app)
+        self.assertEqual(self.com_zoom(self.planejar(opcoes={'zoom_legenda': False})), [])
+        n, outra = do_app[0], next(k for k in range(1, 8) if k not in do_app)
+        # Desligado na Marca, ainda dá para pôr numa frase; ligado, dá para tirar.
+        desligado = self.planejar(opcoes={'zoom_legenda': False}, escolhas={outra: {'zoom': True}})
+        self.assertEqual((self.com_zoom(desligado), desligado[outra]['do_app']['zoom']), ([outra], False))
+        mexido = self.planejar(escolhas={n: {'zoom': False, 'lugar': 'frente'}, outra: {'zoom': True}})
+        self.assertEqual(self.com_zoom(mexido), sorted({*do_app, outra} - {n}))
+        self.assertEqual([k for k, item in enumerate(mexido) if item['do_app']['zoom']], do_app)
+
+    def test_dois_seguidos_a_imagem_volta_antes_do_segundo(self):
+        plano = self.planejar(escolhas={k: {'zoom': True} for k in range(1, 4)})
+        zooms = [item['zoom'] for item in plano if item['zoom']]
+        self.assertGreaterEqual(len(zooms), 3)
+        for a, b in zip(zooms, zooms[1:], strict=False):
+            self.assertLessEqual(a['acaba'], b['inicio'])
+            self.assertLess(a['ate'], a['acaba'])
+            self.assertEqual(fala_na_cena.zoom_no_instante(a, a['acaba']), 1)
+
+    def test_de_perto_a_palavra_de_tras_continua_legivel(self):
+        """Com a pessoa larga, a imagem ampliada cobriria a palavra: o app não se aproxima, mas a pessoa pode mandar."""
+        larga = OlhoDeMentira(vista=silhueta(215, 430, largura=420))
+        plano = self.planejar(['de assinaturas', 'e depois streaming'], olho=larga, passo=1)
+        for item in plano:
+            if item['zoom'] and item['lugar'] == 'atras':
+                x0, x1, cima, baixo = caixa(next(p for p in item['pecas'] if p['atras']))
+                vista = fala_na_cena._ampliada(larga.vista, 1 + item['zoom']['quanto'])
+                self.assertTrue(fala_na_cena._da_para_ler(fala_na_cena.SOME['webcam'], vista, x0, x1 - x0, cima, baixo - cima))
+        self.assertTrue(self.planejar(['de assinaturas'], olho=larga, escolhas={0: {'zoom': True}})[0]['zoom'])
+
+    def test_a_config_do_corte_leva_os_zooms(self):
+        plano = self.planejar()
+        com = fala_na_cena.com_zoom(CONFIG, plano, Fraction(30))
+        self.assertEqual(com, {**CONFIG, 'zoom_da_fala': {'taxa': Fraction(30), 'zooms': [item['zoom'] for item in plano if item['zoom']]}})
+        self.assertIs(fala_na_cena.com_zoom(CONFIG, self.planejar(opcoes={'zoom_legenda': False}), Fraction(30)), CONFIG)
 
 
 class ArquivoTests(unittest.TestCase):
@@ -295,6 +411,13 @@ class DoCorteTests(unittest.TestCase):
                 self.assertAlmostEqual(q['inicio'] - p['inicio'], 5)
                 self.assertGreater(q['corpo'], q['altura'])
         self.assertAlmostEqual(tela['janelas'][0][0], 5)
+
+    def test_na_previa_o_zoom_tambem_vem_no_tempo_do_original(self):
+        frases = [fala_na_cena.marcar({'palavras': fala('só que junta'), 'zoom': True})]
+        with patch.object(pessoa, 'vistas_adiantadas', lambda fonte, trechos: (self.vistas(fonte, trechos), 1.0, False)):
+            aqui, la = (fala_na_cena.na_previa(self.fonte, desvio, frases, OPCOES, ESTUDIO, self.DADOS, 9)['frases'][0]['zoom'] for desvio in (0.0, 5.0))
+        for chave in aqui:
+            self.assertEqual(la[chave], aqui[chave] + 5 if chave in ('inicio', 'ate', 'acaba') else aqui[chave])
 
     def test_sem_ninguem_para_olhar_a_previa_ja_vem_pronta(self):
         with patch.object(pessoa, 'vistas_adiantadas', side_effect=AssertionError('não precisa olhar')):

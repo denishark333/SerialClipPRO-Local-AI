@@ -22,6 +22,28 @@ export function falaNoInstante(t, falta) {
     rastro: (1 - entrou) * V.borrao + sai * V.sai_borrao };
 }
 
+/** Quantas vezes a imagem está ampliada em ``t``; a mesma conta do vídeo (core/fala_na_cena.zoom_no_instante). */
+export function zoomNoInstante(zoom, t) {
+  if (!(t >= zoom.inicio && t < zoom.acaba)) return 1;
+  const v = V.zoom;
+  const passou = t - zoom.inicio;
+  const volta = Math.min(1, Math.max(0, (t - zoom.ate) / v.sai));
+  return 1 + (zoom.quanto * (1 - (1 - Math.min(1, passou / v.entra)) ** 4) + v.avanca * Math.min(v.avanca_ate, passou)) * (1 - volta * volta * (3 - 2 * volta));
+}
+
+const valida = g => g.text.trim() && g.end > g.start;
+
+/** As legendas que vão para o plano, com as escolhas da pessoa em cada uma. */
+export const legendasDoPlano = legendas => legendas.filter(valida).map(({ start, end, text, forte, lugar, zoom }) => ({ start, end, text, forte, lugar, zoom }));
+
+/** O que o app decidiu para uma legenda, ou undefined: ela está fora do corte, ou o plano ainda não chegou. */
+export function fraseDaLegenda(plano, legendas, legenda) {
+  if (!plano?.pronto) return undefined;
+  const validas = legendas.filter(valida);
+  const n = validas.length === plano.pedidas.length ? validas.indexOf(legenda) : plano.pedidas.findIndex(g => g.start === legenda.start && g.end === legenda.end);
+  return plano.frases.find(frase => frase.indice === n);
+}
+
 const PARADA = { dy: 0, alfa: 1, rastro: 0 };
 const naTela = (frase, instante) => instante >= frase.inicio && instante < frase.ate;
 

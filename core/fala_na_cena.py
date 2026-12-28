@@ -1,9 +1,10 @@
 """Legenda "Fala na cena": a fala vira parte da imagem. Cada frase tem palavras pequenas, de pincel, e uma palavra grande; uma
-frase passa atrás da cabeça da pessoa e a seguinte cai na frente, embaixo dela.
+frase passa atrás da cabeça da pessoa e a seguinte cai na frente, embaixo dela. Em poucas palavras fortes, a câmera se aproxima dela.
 
 O app escolhe tudo sozinho: a divisão das frases, a palavra grande, o lugar e o tamanho. O lugar sai do enquadramento do corte
 e de onde a cabeça está (umas olhadas espalhadas, em ``pessoa.vistas``), e uma palavra só vai para trás se der para ler. Quem
-está em cima sempre é dito antes de quem está embaixo.
+está em cima sempre é dito antes de quem está embaixo. Na Revisão, a pessoa troca a palavra, o lugar e o zoom de cada frase, e as
+outras ficam como o app deixou.
 
 ``planejar`` decide e devolve cada palavra com o lugar, o tamanho e os tempos. O vídeo desenha esse plano num ASS em pixels do
 corte (1080 x 1920) e a prévia da tela desenha o mesmo plano (``frontend/src/falaNaCena.js``): as contas moram só aqui, e lá fica
@@ -45,6 +46,8 @@ MENOR = {'webcam': 100, 'cheia': 160}
 COBRE = {'webcam': (.45, .3, .57), 'cheia': (.48, .3, .7)}
 #: Parte da palavra que pode sumir atrás da pessoa: na posição normal dela e no pior momento.
 SOME = {'webcam': (.26, .38), 'cheia': (.4, .5)}
+#: Os mesmos limites quando foi a pessoa que mandou a frase para trás, e a menor palavra (em vezes a ``MENOR``).
+COBRE_PEDIDO, SOME_PEDIDO, MENOR_PEDIDO = .8, (.6, .75), .6
 #: Entre as pequenas e a grande; e quanto um acento sobe acima das maiúsculas.
 VAO, ACENTO = V['vao'], .28
 #: A partir de que parte das olhadas a frase conta como "com a pessoa à vista".
@@ -55,12 +58,17 @@ PEITO, QUEIXO = 1290, 60
 COLUNAS = 90
 #: Palavras juntas numa olhada só do recorte: janelas mais próximas que isto (s) viram uma.
 EMENDA = 1.0
+#: O zoom que o app escolhe: nunca na abertura do corte, com esta distância entre um e outro, um a cada tantos segundos no máximo,
+#: só se a palavra ficar um tempo na tela (s) e se ela for forte mesmo.
+ZOOM_DEPOIS, ZOOM_LONGE, ZOOM_CADA, ZOOM_FICA, ZOOM_FORCA = 1.5, 4.0, 6.0, .5, 5
+#: O menor zoom que se nota: se nem ele cabe sem o queixo sair da imagem, não há zoom.
+MENOR_ZOOM = .1
 
 #: O enquadramento num instante: o ``tipo`` ('webcam', 'cheia', 'divisao' ou 'fundo'), a ``camada`` em que a pessoa aparece, o
 #: número do plano e quando ele acaba.
 Cena = namedtuple('Cena', 'tipo camada plano fim')
-#: Onde a pessoa está na tela: o topo da cabeça e o queixo (px), e onde ela começa em cada coluna, uma linha por olhada.
-Silhueta = namedtuple('Silhueta', 'topo queixo colunas')
+#: Onde a pessoa está na tela: o topo da cabeça, o queixo e o meio do rosto (px), e onde ela começa em cada coluna, uma linha por olhada.
+Silhueta = namedtuple('Silhueta', 'topo queixo colunas x')
 
 
 # ------------------------------------------------------------------------------------------------- a fala
@@ -152,11 +160,12 @@ class Olho:
         achadas = [s for k in dentro for s in [_na_tela(camada, self.vistas[k], em[k])] if s]
         if len(achadas) < max(1, PRESENTE * len(dentro)):
             return None
-        return Silhueta(float(np.median([s[0] for s in achadas])), float(np.median([s[1] for s in achadas])), np.stack([s[2] for s in achadas]))
+        topo, queixo, x = (float(np.median([s[k] for s in achadas])) for k in (0, 1, 3))
+        return Silhueta(topo, queixo, np.stack([s[2] for s in achadas]), x)
 
 
 def _na_tela(camada, vistas, t):
-    """Uma olhada em pixels do corte: (topo da cabeça, queixo, onde a pessoa começa em cada coluna); None sem ninguém."""
+    """Uma olhada em pixels do corte: (topo da cabeça, queixo, onde a pessoa começa em cada coluna, meio do rosto); None sem ninguém."""
     if not vistas:
         return None
     (rw, rh, rx, ry), (cw, ch, cx, cy) = camada['recorte'], camada['caixa']
@@ -176,7 +185,7 @@ def _na_tela(camada, vistas, t):
     meio = np.abs((np.arange(COLUNAS) + .5) * LARGURA / COLUNAS - x) < .35 * alto
     if not meio.any() or colunas[meio].min() > y:
         return None
-    return float(colunas[meio].min()), y + alto / 2, colunas
+    return float(colunas[meio].min()), y + alto / 2, colunas, min(float(LARGURA), max(0.0, x))
 
 
 # --------------------------------------------------------------------------------------------- as palavras
@@ -233,11 +242,19 @@ class _Frase:
 
     def __init__(self, palavras, pincel, grande, escala):
         self.antes, self.forte, self.depois = _pecas(palavras)
+        depois = self.depois[0]['em'] if self.depois else max(p['end'] for p in palavras)
+        self.dita = max(0.0, depois - self.forte[0]['em'])   # quanto tempo a palavra grande leva
         self.pincel, self.grande, self.escala = pincel, grande, escala
         self.cabe = CABE * min(1.0, escala)
         self.larguras = [grande.largura(p['texto']) for p in self.forte]
         self.larga = _soma(self.larguras, ESPACO_GRANDE)
-        self.tem_forca = any(forca(p['texto']) for p in self.forte)
+        self.forca = sum(forca(p['texto']) for p in self.forte)
+
+    def lugar_da_grande(self, pecas):
+        """Onde a palavra grande ficou: (começo, largura, topo, altura)."""
+        peca = next(p for p in pecas if p['atras'])
+        largura = self.larga * peca['altura']
+        return (LARGURA - largura) / 2, largura, peca['y'] - peca['altura'] / 2, peca['altura']
 
     def acentos(self, altura, inicio):
         """Os acentos da palavra grande na tela, com ela começando em ``inicio`` (x)."""
@@ -284,19 +301,21 @@ class _Frase:
         topo = max(BORDA, min(ALTURA - BORDA - y, topo))
         return [{**p, 'y': p['y'] + topo, 'atras': False} for p in pecas], topo + y / 2, topo
 
-    def por_tras(self, tipo, silhueta, teto, ocupado=None):
+    def por_tras(self, tipo, silhueta, teto, ocupado=None, pedido=False):
         """O bloco atrás da cabeça: (peças, topo, fundo), ou None se a palavra não couber ou não der para ler.
 
-        ``teto``: até onde o texto pode subir; ``ocupado``: (x0, x1, y1) do que já está ali em cima (a marca do canal)."""
+        ``teto``: até onde o texto pode subir; ``ocupado``: (x0, x1, y1) do que já está ali em cima (a marca do canal); ``pedido``:
+        foi a pessoa que mandou, e aí basta caber."""
         maxima, pequena = (v * self.escala for v in POR_TRAS[tipo])
-        if self.depois or not self.tem_forca:
+        if self.depois or not (self.forca or pedido):
             return None   # depois da grande já vem a cabeça: a frase não teria onde terminar
         fileiras, alta = self.fileiras(self.antes, pequena)
         if len(fileiras) > 1:
             return None
         larguras = fileiras[0][1] if fileiras else []
         altura = min(maxima, self.cabe / self.larga)
-        while altura >= MENOR[tipo] * min(1.0, self.escala):
+        ate, some = (COBRE_PEDIDO, SOME_PEDIDO) if pedido else (COBRE[tipo][2], SOME[tipo])
+        while altura >= MENOR[tipo] * min(1.0, self.escala) * (MENOR_PEDIDO if pedido else 1):
             largura = self.larga * altura
             inicio = (LARGURA - largura) / 2
             acentos = self.acentos(altura, inicio)
@@ -313,7 +332,7 @@ class _Frase:
                 minimo = max(minimo, de_cima + alta + VAO / 2 + (0 if meio is not None else sobe))
             for cobre in COBRE[tipo][:2]:
                 y = max(minimo, silhueta.topo - (1 - cobre) * altura)
-                if (y + altura - silhueta.topo) / altura <= COBRE[tipo][2] and self._da_para_ler(tipo, silhueta, inicio, largura, y, altura):
+                if (y + altura - silhueta.topo) / altura <= ate and _da_para_ler(some, silhueta.colunas, inicio, largura, y, altura):
                     if fileiras:
                         base = y - VAO / 2 - (0 if meio is not None else sobe)
                     pecas = _em_fila(self.forte, self.larguras, ESPACO_GRANDE, altura, LARGURA / 2, y + altura, self.grande, atras=True)
@@ -323,13 +342,71 @@ class _Frase:
             altura *= .94
         return None
 
-    @staticmethod
-    def _da_para_ler(tipo, silhueta, inicio, largura, y, altura):
-        """Some pouco da palavra atrás da pessoa, no normal do trecho e no pior momento dele?"""
-        x = (np.arange(COLUNAS) + .5) * LARGURA / COLUNAS
-        dentro = silhueta.colunas[:, (x >= inicio) & (x < inicio + largura)]
-        some = np.clip((y + altura - dentro) / altura, 0, 1).mean(1)
-        return float(np.median(some)) <= SOME[tipo][0] and float(some.max()) <= SOME[tipo][1]
+
+def _da_para_ler(limites, colunas, inicio, largura, y, altura):
+    """Some pouco da palavra atrás da pessoa, no normal do trecho e no pior momento dele?"""
+    x = (np.arange(COLUNAS) + .5) * LARGURA / COLUNAS
+    some = np.clip((y + altura - colunas[:, (x >= inicio) & (x < inicio + largura)]) / altura, 0, 1).mean(1)
+    return float(np.median(some)) <= limites[0] and float(some.max()) <= limites[1]
+
+
+# -------------------------------------------------------------------------------------------------- o zoom
+
+def _zoom(tipo, silhueta, em, ate, limite):
+    """A câmera se aproximando da pessoa de ``em`` a ``ate``: {'area', 'inicio', 'ate', 'acaba', 'x', 'y', 'quanto'}, crescendo a partir
+    do alto da cabeça, para o espaço de cima continuar da palavra. None se o queixo sairia da imagem."""
+    chao = ALTURA_WEBCAM + 20 if tipo == 'webcam' else PEITO   # o quadro do rosto passa um pouco do queixo
+    cabe = (chao - silhueta.topo) / max(1.0, silhueta.queixo - silhueta.topo) - 1 - V['zoom']['avanca'] * 2
+    quanto = min(V['zoom'][tipo], cabe)
+    if quanto < MENOR_ZOOM:
+        return None
+    return {'area': tipo, 'inicio': em, 'ate': ate, 'acaba': min(ate + V['zoom']['sai'], limite), 'x': silhueta.x, 'y': max(0.0, silhueta.topo),
+            'quanto': quanto}
+
+
+def zoom_no_instante(zoom, t):
+    """Quantas vezes a imagem está ampliada em ``t`` (composition.zoom_da_fala faz a mesma conta no filtro)."""
+    if not zoom['inicio'] <= t < zoom['acaba']:
+        return 1.0
+    v, passou, volta = V['zoom'], t - zoom['inicio'], min(1.0, max(0.0, (t - zoom['ate']) / V['zoom']['sai']))
+    entrou = 1 - (1 - min(1.0, passou / v['entra'])) ** 4
+    return 1 + (zoom['quanto'] * entrou + v['avanca'] * min(v['avanca_ate'], passou)) * (1 - volta * volta * (3 - 2 * volta))
+
+
+def _ampliada(silhueta, quanto):
+    """As colunas da silhueta com a imagem ampliada em ``quanto`` a partir do alto da cabeça."""
+    x = (np.arange(COLUNAS) + .5) * LARGURA / COLUNAS
+    de = np.clip(((silhueta.x + (x - silhueta.x) / quanto) * COLUNAS / LARGURA).astype(int), 0, COLUNAS - 1)
+    vistas = silhueta.colunas[:, de]
+    return np.where(vistas < ALTURA, silhueta.topo + (vistas - silhueta.topo) * quanto, ALTURA)
+
+
+def _escolher_zooms(plano, duracao, camera):
+    """Marca em ``do_app`` as frases em que o app se aproxima: as palavras mais fortes, poucas e longe umas das outras. ``camera``:
+    trechos em que a pessoa já pôs um zoom dela."""
+    def serve(n):
+        item, zoom = plano[n], plano[n]['cabe_zoom']
+        if not zoom or item['forca'] < ZOOM_FORCA or zoom['inicio'] < ZOOM_DEPOIS or item['ate'] - zoom['inicio'] < ZOOM_FICA:
+            return False
+        if any(a < zoom['acaba'] and b > zoom['inicio'] for a, b in camera):
+            return False
+        # De perto a cabeça cobre mais: as palavras atrás dela têm de continuar legíveis.
+        atras = [i for i in plano[max(0, n - 1):n + 1] if i['de_tras'] and i['ate'] > zoom['inicio']]
+        maior = zoom_no_instante(zoom, zoom['ate'] - .001)
+        return all(_da_para_ler(SOME[zoom['area']], _ampliada(item['silhueta'], maior), *i['de_tras']) for i in atras)
+    fim = min(duracao, max((item['ate'] for item in plano), default=0.0))
+    escolhidos = []
+    for n in sorted(filter(serve, range(len(plano))), key=lambda n: (-min(10, plano[n]['forca']) - 2 * plano[n]['dita'] - 2 * bool(plano[n]['de_tras']), n)):
+        if len(escolhidos) < max(1, round(fim / ZOOM_CADA)) and all(abs(plano[n]['cabe_zoom']['inicio'] - plano[k]['cabe_zoom']['inicio']) >= ZOOM_LONGE for k in escolhidos):
+            escolhidos.append(n)
+    for n, item in enumerate(plano):
+        item['do_app']['zoom'] = n in escolhidos
+
+
+def com_zoom(config, plano, taxa):
+    """A ``config`` do corte com os zooms do plano, para composition.compor_video. ``taxa``: quadros por segundo do vídeo."""
+    zooms = [item['zoom'] for item in plano if item['zoom']]
+    return {**config, 'zoom_da_fala': {'taxa': taxa, 'zooms': zooms}} if zooms else config
 
 
 # ------------------------------------------------------------------------------------------------- o plano
@@ -353,16 +430,61 @@ def _ancora(tipo, posicao, altura, silhueta, marca, com_pequenas, pequena):
     return 'baixo', CHAO
 
 
-def planejar(frases, opcoes, olho, duracao=math.inf, pausas=(), marca=None, atras=True):
-    """O plano da fala: [{'lugar': 'atras' | 'frente', 'inicio', 'ate', 'meio', 'pecas'}], uma entrada por frase.
+def escolha(palavras, qual):
+    """O que a pessoa escolheu na Revisão para esta frase ('lugar' ou 'zoom'); None deixa com o app."""
+    return next((p[qual] for p in palavras if p.get(qual) is not None), None)
 
-    ``frases``: as palavras de cada uma ([{'start', 'end', 'word'}]); ``pausas``: replays e congelados, em que a legenda some;
-    ``marca``: (largura, altura, x, y) da marca do canal, ou uma função do instante; ``atras``: falso deixa tudo na frente.
-    Cada peça: o texto, a fonte, o meio (x, y) e a altura das maiúsculas, o giro, e de quando a quando ela aparece."""
+
+def marcar(grupo):
+    """As palavras da frase com as escolhas dela: a palavra forte, o lugar e o zoom (as frases viram listas de palavras no caminho)."""
+    escolhas = {qual: grupo[qual] for qual in ('lugar', 'zoom') if grupo.get(qual) is not None}
+    return [{**p, **escolhas} for p in legenda_forte.marcar(grupo)]
+
+
+def planejar(frases, opcoes, olho, duracao=math.inf, pausas=(), marca=None, camera=(), atras=True):
+    """O plano da fala: [{'lugar': 'atras' | 'frente', 'inicio', 'ate', 'meio', 'pecas', 'zoom', 'do_app', 'sem_atras', 'sem_zoom'}], uma
+    entrada por frase.
+
+    ``frases``: as palavras de cada uma ([{'start', 'end', 'word'}], com as escolhas de ``marcar``); ``pausas``: replays e congelados,
+    em que a legenda some; ``marca``: (largura, altura, x, y) da marca do canal, ou uma função do instante; ``camera``: trechos que já
+    têm um zoom da pessoa; ``atras``: falso deixa tudo na frente.
+    Cada peça: o texto, a fonte, o meio (x, y) e a altura das maiúsculas, o giro, e de quando a quando ela aparece. ``zoom``: o de
+    ``_zoom``, ou None. ``do_app``: o lugar e o zoom que o app escolheria. ``sem_atras`` e ``sem_zoom``: por que não dá ('pessoa': ninguém
+    à vista; 'fim': há palavras depois da grande; 'espaco'), ou None se dá."""
+    frases = [f for f in frases if f]
+    montar = partial(_montar, frases, opcoes, olho, duracao, pausas, marca)
+    pedidos = [escolha(f, 'lugar') for f in frases]
+    plano = montar([None if atras else 'frente'] * len(frases))
+    _escolher_zooms(plano, duracao, camera)
+    if atras and any(pedidos):
+        # As outras frases ficam como o app já as tinha deixado: mexer numa não muda as vizinhas.
+        do_app = {item['indice']: item['do_app'] for item in plano}
+        plano = montar([pedido or do_app.get(n, {}).get('lugar', 'frente') for n, pedido in enumerate(pedidos)], pedidos)
+        for item in plano:
+            item['do_app'] = do_app.get(item['indice'], {'lugar': 'frente', 'zoom': False})
+    seguinte = None
+    for item in reversed(plano):
+        do_app = item['do_app']['zoom'] = item['do_app']['zoom'] and opcoes.get('zoom_legenda', True)
+        pedido = escolha(frases[item['indice']], 'zoom')
+        cabe = item.pop('cabe_zoom')
+        item['zoom'] = cabe if (do_app if pedido is None else pedido) else None
+        if item['zoom']:
+            if seguinte and seguinte['inicio'] < item['zoom']['acaba']:
+                # Dois seguidos: a câmera volta antes de se aproximar de novo.
+                item['zoom'].update(ate=max(item['zoom']['inicio'] + V['zoom']['entra'], min(item['zoom']['ate'], seguinte['inicio'] - V['zoom']['sai'])),
+                                    acaba=seguinte['inicio'])
+            seguinte = item['zoom']
+        for sobra in ('forca', 'dita', 'de_tras', 'silhueta'):
+            del item[sobra]
+    return plano
+
+
+def _montar(frases, opcoes, olho, duracao, pausas, marca, lugares, pedidos=None):
+    """As frases nos lugares dados (None: o app escolhe), ainda sem os zooms. ``pedidos``: os que a pessoa escolheu."""
     escala = opcoes.get('tamanho_legenda', 100) / 100
     posicao, altura = opcoes.get('posicao_legenda', 'automatica'), opcoes.get('altura_legenda', 50)
     pincel, grande = _Letra(PINCEL), _Letra(opcoes.get('fonte_legenda', 'bangers'))
-    frases, plano = [f for f in frases if f], []
+    plano = []
     for n, palavras in enumerate(frases):
         inicio, fala = palavras[0]['start'], max(p['end'] for p in palavras)
         proxima = frases[n + 1][0]['start'] if n + 1 < len(frases) else math.inf
@@ -373,29 +495,47 @@ def planejar(frases, opcoes, olho, duracao=math.inf, pausas=(), marca=None, atra
         tipo = 'fundo' if cena.tipo == 'cheia' and not silhueta else cena.tipo
         ancora = _ancora(tipo, posicao, altura, silhueta, da_marca, bool(frase.antes), NA_FRENTE[tipo][1] * escala)
         pecas, meio, topo = frase.na_frente(tipo, ancora, V['giro'] + (tipo == 'cheia'))
-        anterior, lugar = plano[-1] if plano else None, 'frente'
+        anterior, lugar, fundo = plano[-1] if plano else None, 'frente', None
         # Uma atrás e a seguinte na frente: em cima fica sempre o que foi dito antes.
-        em_cima = anterior and anterior['lugar'] == 'atras' and anterior['plano'] == cena.plano and inicio - anterior['fala'] <= JUNTA
-        if atras and silhueta and posicao != 'topo' and not em_cima:
-            ocupado = da_marca and (da_marca[2] - 14, da_marca[2] + da_marca[0] + 14, da_marca[3] + da_marca[1])
-            if ocupado and da_marca[3] > silhueta.topo:
-                ocupado = None   # a marca está mais embaixo: não disputa o lugar
-            por_tras = frase.por_tras(cena.tipo, silhueta, BORDA / 2 if cena.tipo == 'webcam' else BORDA, ocupado)
+        em_cima = (anterior and anterior['lugar'] == 'atras' and anterior['plano'] == cena.plano and inicio - anterior['fala'] <= JUNTA
+                   and anterior['fundo'] < topo)
+        ocupado = da_marca and (da_marca[2] - 14, da_marca[2] + da_marca[0] + 14, da_marca[3] + da_marca[1])
+        if ocupado and silhueta and da_marca[3] > silhueta.topo:
+            ocupado = None   # a marca está mais embaixo: não disputa o lugar
+        por_tras = partial(frase.por_tras, cena.tipo, silhueta, BORDA / 2 if cena.tipo == 'webcam' else BORDA, ocupado) if silhueta else None
+        sem_atras = 'pessoa' if not silhueta else 'fim' if frase.depois else None
+        pedida = None
+        if not sem_atras:
+            pedida = por_tras(pedido=True)
+            sem_atras = None if pedida else 'espaco'
+        achada = None
+        if not sem_atras and (lugares[n] == 'atras' or (lugares[n] is None and posicao != 'topo' and not em_cima)):
+            achada = por_tras()
             # O bloco da frente que vem depois não pode cair em cima do de trás.
-            if por_tras and por_tras[2] < topo:
-                pecas, meio, lugar = por_tras[0], (por_tras[1] + por_tras[2]) / 2, 'atras'
+            if lugares[n] is None and achada and achada[2] >= topo:
+                achada = None
+            if not achada and pedidos and pedidos[n] == 'atras':
+                achada = pedida
+        if achada:
+            pecas, meio, fundo, lugar, em_cima = achada[0], (achada[1] + achada[2]) / 2, achada[2], 'atras', False
         ate = min(fala + FICA, proxima, *limites)
         if em_cima:
             # As duas saem juntas.
             anterior['ate'] = max(anterior['ate'], min(ate, anterior['limite']))
         if ate <= inicio:
             continue
-        plano.append({'lugar': lugar, 'inicio': inicio, 'fala': fala, 'ate': ate, 'meio': meio, 'plano': cena.plano,
-                      'limite': min([cena.fim, *limites]), 'indice': n, 'pecas': pecas})
+        plano.append({'lugar': lugar, 'inicio': inicio, 'fala': fala, 'ate': ate, 'meio': meio, 'plano': cena.plano, 'fundo': fundo,
+                      'limite': min([cena.fim, *limites]), 'indice': n, 'pecas': pecas, 'do_app': {'lugar': lugar}, 'sem_atras': sem_atras,
+                      'silhueta': silhueta, 'tipo': cena.tipo, 'forca': frase.forca, 'dita': frase.dita, 'em': frase.forte[0]['em'],
+                      'de_tras': frase.lugar_da_grande(pecas) if achada else None})
     for item in plano:
+        em, limite, silhueta, tipo = (item.pop(k) for k in ('em', 'limite', 'silhueta', 'tipo'))
+        item['silhueta'] = silhueta
+        item['cabe_zoom'] = _zoom(tipo, silhueta, em, item['ate'], limite) if silhueta and em < item['ate'] else None
+        item['sem_zoom'] = None if item['cabe_zoom'] else 'espaco' if silhueta else 'pessoa'
         for peca in item['pecas']:
             peca.update(inicio=max(item['inicio'], peca.pop('em')), ate=item['ate'])
-        for sobra in ('fala', 'plano', 'limite'):
+        for sobra in ('fala', 'plano', 'fundo'):
             del item[sobra]
     return plano
 
@@ -477,7 +617,7 @@ def escrever(pasta, plano, opcoes):
     return filtros
 
 
-def do_corte(fonte, desvio, frases, opcoes, config, dados, segmentos=None, duracao=math.inf, pausas=(), avisar=lambda parte: None):
+def do_corte(fonte, desvio, frases, opcoes, config, dados, segmentos=None, duracao=math.inf, pausas=(), camera=(), avisar=lambda parte: None):
     """Olha onde a pessoa está no vídeo e devolve ``planejar`` pronta para este corte: chamada sem nada, dá o plano; com
     ``atras=False``, o plano com tudo na frente. Sem conseguir olhar, as palavras ficam só na frente.
 
@@ -492,10 +632,10 @@ def do_corte(fonte, desvio, frases, opcoes, config, dados, segmentos=None, durac
             raise
         except Exception as erro:  # noqa: BLE001 - sem saber onde a pessoa está, a legenda sai na frente
             registro.erro('rostos', f'Não deu para ver onde a pessoa está; a fala fica na frente: {erro}', erro)
-    return partial(planejar, frases, opcoes, olho, duracao, pausas, lugar_da_marca(dados.get('marca'), config, segmentos))
+    return partial(planejar, frases, opcoes, olho, duracao, pausas, lugar_da_marca(dados.get('marca'), config, segmentos), camera)
 
 
-def na_previa(fonte, desvio, frases, opcoes, config, dados, duracao=math.inf):
+def na_previa(fonte, desvio, frases, opcoes, config, dados, duracao=math.inf, camera=()):
     """O plano para a prévia da tela, no tempo da ``fonte``: {'pronto', 'progresso', 'falhou', 'frases', 'janelas'}. Enquanto o app
     ainda olha onde a pessoa está, vem tudo na frente e ``pronto`` falso; a tela pergunta de novo."""
     olho = Olho(config, dados['largura'], dados['altura'], None, fonte, desvio)
@@ -504,10 +644,12 @@ def na_previa(fonte, desvio, frases, opcoes, config, dados, duracao=math.inf):
     vistas, parte, falhou = pessoa.vistas_adiantadas(fonte, trechos) if trechos else ({}, 1.0, False)
     if trechos and parte == 1:
         olho.lembrar(vistas, frases)
-    plano = planejar(frases, opcoes, olho, duracao, marca=lugar_da_marca(dados.get('marca'), config))
+    plano = planejar(frases, opcoes, olho, duracao, marca=lugar_da_marca(dados.get('marca'), config), camera=camera)
     trechos_de_tras, letras = janelas(plano), {}
     for item in plano:
         item.update(indice=indices[item['indice']], inicio=item['inicio'] + desvio, ate=item['ate'] + desvio)
+        if item['zoom']:
+            item['zoom'].update({k: item['zoom'][k] + desvio for k in ('inicio', 'ate', 'acaba')})
         for peca in item['pecas']:
             letra = letras.setdefault(peca['fonte'], _Letra(peca['fonte']))
             # ``corpo``: o tamanho da letra no CSS.

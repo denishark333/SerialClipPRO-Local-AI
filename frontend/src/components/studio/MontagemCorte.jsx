@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { AreaDaPessoa } from './AreaDaPessoa';
 import { FRACAO_WEBCAM, WebcamNoEspaco } from './MontagensWebcam';
 import { recorteEmUso } from '../../templatesVertical';
 import { QuadroDoVideo } from './QuadroDoVideo';
@@ -29,15 +30,16 @@ export function MontagemCorte({ value, aspecto }) {
     // No Podcast, o centro, onde o app começa antes de achar os rostos.
     const x = (100 - larguraTela) * (ativo && layout === 'podcast' ? 50 : foco) / 100;
     return <div data-testid="montagem-preencher" className="absolute inset-0 overflow-hidden">
-      <QuadroDoVideo box={{ x, y: 0, width: larguraTela, height: 100 }} />
+      <AreaDaPessoa area="cheia" altura={1920}><QuadroDoVideo box={{ x, y: 0, width: larguraTela, height: 100 }} /></AreaDaPessoa>
     </div>;
   }
   const proporcaoWebcam = webcam.width / webcam.height * aspecto;
   const larguraConteudo = Math.min(100, 1080 / (1920 - 608) / aspecto * 100);
   return <>
     <div data-testid="montagem-webcam" className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: `${FRACAO_WEBCAM * 100}%` }}>
-      <WebcamNoEspaco box={webcam} preenche={Math.abs(proporcaoWebcam / (16 / 9) - 1) <= 0.03}
-        proporcao={proporcaoWebcam} />
+      <AreaDaPessoa area="webcam" altura={608}>
+        <WebcamNoEspaco box={webcam} preenche={Math.abs(proporcaoWebcam / (16 / 9) - 1) <= 0.03} proporcao={proporcaoWebcam} />
+      </AreaDaPessoa>
     </div>
     <div className="absolute inset-x-0 bottom-0 overflow-hidden" style={{ height: `${(1 - FRACAO_WEBCAM) * 100}%` }}>
       <QuadroDoVideo box={{ x: (100 - larguraConteudo) * foco / 100, y: 0, width: larguraConteudo, height: 100 }} />

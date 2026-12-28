@@ -54,7 +54,8 @@
     "sombra": [[13, 0.76], [4, 0.4]], "pincel": "permanentmarker",
     "cabe": 1000, "vao": 18, "giro": 2,
     "na_frente": { "webcam": [250, 72], "cheia": [360, 96], "divisao": [230, 72], "fundo": [290, 80] },
-    "por_tras": { "webcam": [215, 52], "cheia": [330, 72] }
+    "por_tras": { "webcam": [215, 52], "cheia": [330, 72] },
+    "zoom": { "webcam": 0.33, "cheia": 0.18, "entra": 0.15, "sai": 0.24, "avanca": 0.03, "avanca_ate": 3 }
   },
   "legenda_forte": {
     "pequena": 0.85, "forte": 1.8, "largura": 900, "aperta": 0.8, "espaco": 0.36, "entrelinha": 1.62,

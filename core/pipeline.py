@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import uuid
 import math
+from functools import partial
 from urllib.parse import urlsplit
 import yt_dlp
 from core.plataformas import limpar_entrada, plataforma
@@ -288,7 +289,8 @@ def _resolvedor_de_links(entrada, modo_curadoria):
 
 
 def _fala_na_cena(idx, corte, frases, pasta, opcoes, config, marca, segmentos, largura, altura, execucao):
-    """A legenda Fala na cena do corte: (o filtro que a desenha, o recorte da pessoa para as palavras de trás ou None).
+    """A legenda Fala na cena do corte: (o filtro que a desenha, o recorte da pessoa para as palavras de trás ou None, a ``config`` com
+    os zooms dela).
 
     O recorte demora mais que o próprio render: a tela mostra quanto falta, e cancelar para no meio dele."""
     dados, partes = {'largura': largura, 'altura': altura, 'marca': marca}, [(0.0, corte['duracao'], 1.0)]
@@ -302,12 +304,16 @@ def _fala_na_cena(idx, corte, frases, pasta, opcoes, config, marca, segmentos, l
     planejar = fala_na_cena.do_corte(fonte, 0.0, frases, opcoes, config, dados, segmentos, corte['duracao'],
                                      avisar=lambda parte: execucao.verificar())
     plano = planejar()
-    recorte = pessoa.usar_no_corte(pasta, pasta, [], corte['trecho_path'], {**dados, 'nome': f'corte {idx + 1}'}, config, segmentos, partes,
-                                   0.0, '', 2 if marca else 1, fala_na_cena.janelas(plano), avisar, fonte)[1]
+    com_zoom = partial(fala_na_cena.com_zoom, config, taxa=fonte.taxa)
+    recorte = pessoa.usar_no_corte(pasta, pasta, [], corte['trecho_path'], {**dados, 'nome': f'corte {idx + 1}'}, com_zoom(plano), segmentos,
+                                   partes, 0.0, '', 2 if marca else 1, fala_na_cena.janelas(plano), avisar, fonte)[1]
     atualizar_estado(antes, 3, progresso)
-    fala = fala_na_cena.escrever(pasta, plano if recorte else planejar(atras=False), opcoes)
+    if not recorte:
+        plano = planejar(atras=False)
+    fala = fala_na_cena.escrever(pasta, plano, opcoes)
     atras = fala.get('atras', '')
-    return (pessoa.filtro_por_tras(atras, recorte[2]) if recorte and atras else atras) + fala.get('frente', ''), recorte if atras else None
+    return ((pessoa.filtro_por_tras(atras, recorte[2]) if recorte and atras else atras) + fala.get('frente', ''), recorte if atras else None,
+            com_zoom(plano))
 
 
 def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudio, marca, estilo, opcoes_legenda=None,
@@ -317,6 +323,7 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
 
     srt_param = ""
     srt_path = recorte = None
+    montagem = config_estudio
     # Podcast automático: perfil 1 ou 2 em cada plano, pelos rostos que aparecem nele.
     # Webcam + conteúdo: o quadro da webcam acompanha o rosto se ela mudar de lugar.
     segmentos = segmentos_do_corte(config_estudio, corte['trecho_path'], corte['duracao'],
@@ -351,8 +358,8 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
                 if estilo == 'forte':
                     da_legenda = legenda_forte.filtro(pasta_legenda, frases, opcoes_legenda, lugar, corte['duracao'])
                 else:
-                    da_legenda, recorte = _fala_na_cena(idx, corte, frases, pasta_legenda, opcoes_legenda, config_estudio, marca, segmentos,
-                                                        orig_w, orig_h, execucao)
+                    da_legenda, recorte, montagem = _fala_na_cena(idx, corte, frases, pasta_legenda, opcoes_legenda, config_estudio, marca,
+                                                                  segmentos, orig_w, orig_h, execucao)
             escrever_legenda(srt_path, corte['palavras'] if com_legenda and not proprio else [], estilo, centro=lugar, titulo=titulo)
 
             srt_param = da_legenda + (filtro_legenda(srt_path, opcoes_legenda) if titulo or not proprio else '')
@@ -360,8 +367,9 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
             raise
         except Exception as e:
             registro.erro('pipeline', f"Legenda do corte {idx+1} não gerada; o corte sai sem legenda.", e)
+            montagem = config_estudio
 
-    filtro, altura_webcam = compor_video(config_estudio, orig_w, orig_h, srt_param, segmentos)
+    filtro, altura_webcam = compor_video(montagem, orig_w, orig_h, srt_param, segmentos)
     map_args = ["-filter_complex", filtro, "-map", "[v_final]", "-map", "0:a"]
 
     entradas_render = ["ffmpeg", "-y", "-i", corte['trecho_path']]

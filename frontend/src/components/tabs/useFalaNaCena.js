@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
-import { FONTE_PINCEL, alturaDeTras, blocoDaFrente, corDe, fonteDe } from '../../falaNaCena';
+import { FONTE_PINCEL, alturaDeTras, blocoDaFrente, corDe, fonteDe, legendasDoPlano } from '../../falaNaCena';
 import { medir, useFontePronta } from '../../medidaDoTexto';
 
 /** Tempo sem mexer em nada antes de pedir o plano, e entre uma pergunta e outra enquanto o app olha onde a pessoa está (ms). */
@@ -9,14 +9,14 @@ const INTERVALO = 600;
 
 /**
  * O plano da legenda Fala na cena para o corte aberto: onde cada palavra fica, como no vídeo final. Quem decide é o app; a tela pede
- * de novo quando algo muda e, enquanto não chega, continua com o anterior. ``enquadramento``: o mudado na Revisão (config), ou null.
- * Devolve { frases, janelas, altura (a pedida), pronto, progresso } ou null.
+ * de novo quando algo muda (a Marca do Canal também) e, enquanto não chega, continua com o anterior. ``enquadramento``: o mudado na
+ * Revisão (config), ou null.
+ * Devolve { frases, janelas, altura e pedidas (as do pedido), pronto, progresso } ou null.
  */
-export function useFalaNaCena({ corte, enquadramento, ativo }) {
+export function useFalaNaCena({ corte, enquadramento, aparencia, ativo }) {
   const [plano, setPlano] = useState(null);
   const altura = corte.altura_legenda ?? null;
-  const pedido = JSON.stringify({ legendas: corte.legendas.filter(g => g.text.trim() && g.end > g.start).map(({ start, end, text, forte }) => ({ start, end, text, forte })),
-    inicio: corte.inicio_corte, fim: corte.fim_corte, altura_legenda: altura, enquadramento });
+  const pedido = JSON.stringify({ legendas: legendasDoPlano(corte.legendas), inicio: corte.inicio_corte, fim: corte.fim_corte, altura_legenda: altura, enquadramento });
   useEffect(() => {
     if (!ativo) return undefined;
     const controle = new AbortController();
@@ -26,13 +26,14 @@ export function useFalaNaCena({ corte, enquadramento, ativo }) {
         const resposta = await apiFetch(`/revisao/clips/${corte.id}/fala`, { method: 'POST', signal: controle.signal,
           headers: { 'Content-Type': 'application/json' }, body: pedido });
         const novo = await resposta.json();
-        setPlano({ ...novo, altura: JSON.parse(pedido).altura_legenda, corte: corte.id });
+        const { altura_legenda, legendas } = JSON.parse(pedido);
+        setPlano({ ...novo, altura: altura_legenda, pedidas: legendas, corte: corte.id });
         if (!novo.pronto) espera = setTimeout(perguntar, INTERVALO);
       } catch { /* uma legenda pela metade, ou o app fechando: vale o plano anterior */ }
     };
     espera = setTimeout(perguntar, ESPERA);
     return () => { controle.abort(); clearTimeout(espera); };
-  }, [pedido, ativo, corte.id]);
+  }, [pedido, ativo, corte.id, aparencia]);
   return ativo && plano?.corte === corte.id ? plano : null;
 }
 
