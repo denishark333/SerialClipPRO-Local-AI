@@ -6,6 +6,14 @@ Release notes, newest first. Entries describe each release; for current features
 
 ## Serial ClipPRO 3.8.0
 
+**Speech in the scene subtitles**
+
+- **Your speech becomes part of the picture:** one sentence passes behind your head and the next one lands in front, with one big word in the color you chose and the others in brush lettering.
+- **The app picks the place:** it looks at the framing and at where the head is. With no space above it, or with nobody in the video, the sentence stays in front.
+- **Zoom on the power word:** on a few words, the picture moves closer to you. In **Webcam + Content** only the webcam grows, and the content stays still. To turn it off, use the **Zoom** switch in **Channel Branding**.
+- **You change whatever you want:** in **Clip Review**, each subtitle shows the word, the **Place** and the **Zoom** the app picked. A change applies only to that sentence and shows in the preview.
+- **Done on your PC:** the app cuts the person out by itself, only where there are words behind them. That is why a clip in this style takes longer to be ready.
+
 **Animated text, in Clip Editing**
 
 - **A moving text, at the moment you want:** the new **Animated text** effect has eight movements. You write the text and choose the font, size, color and place.
@@ -20,7 +28,7 @@ Release notes, newest first. Entries describe each release; for current features
 - **You decide which one:** the app picks the word, and in **Clip Review** one click changes it for each subtitle.
 - **Style and font apart:** in **Channel Branding**, choose the style first and then the font, with the example already in that style.
 - **Nothing changes by itself:** if you use Classic or Highlight, your clips stay the same. A finished clip takes the new style too: open it in **Clip Review** and apply.
-- **How to Use:** new questions about Power word and Animated text.
+- **How to Use:** new questions about Speech in the scene, Power word and Animated text.
 
 **Fixes**
 

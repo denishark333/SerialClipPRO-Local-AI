@@ -68,7 +68,7 @@ const SECOES = [
       { chave: 'posicao', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'estilo', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['coberta', 'palavraForte', 'estiloDepois', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar', 'tarja'],
+    duvidas: ['coberta', 'palavraForte', 'soNaFrente', 'zoomDaFala', 'estiloDepois', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar', 'tarja'],
   },
   {
     // O corte vertical sem o Modo Estúdio; por isso fica fora do grupo dele.

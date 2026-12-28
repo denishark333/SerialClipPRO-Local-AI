@@ -6,6 +6,14 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 
 ## Serial ClipPRO 3.8.0
 
+**Legenda Fala na cena**
+
+- **A fala vira parte da imagem:** uma frase passa atrás da sua cabeça e a seguinte cai na frente, com uma palavra grande na cor que você escolheu e as outras em letra de pincel.
+- **O app escolhe o lugar:** ele olha o enquadramento e onde a cabeça está. Sem espaço em cima dela, ou sem ninguém no vídeo, a frase fica na frente.
+- **Zoom na palavra forte:** em poucas palavras, a imagem se aproxima de você. No **Webcam + Conteúdo** só a webcam cresce, e o conteúdo fica parado. Para desligar, use a chave **Zoom** na **Marca do Canal**.
+- **Você muda o que quiser:** na **Revisão de Cortes**, cada legenda mostra a palavra, o **Lugar** e o **Zoom** que o app escolheu. A troca vale só para aquela frase e aparece na prévia.
+- **Feito no seu PC:** o app recorta a pessoa sozinho, só onde há palavras atrás dela. Por isso, um corte neste estilo demora mais para ficar pronto.
+
 **Texto animado, na Edição de Cortes**
 
 - **Um texto em movimento, no momento que você quiser:** o efeito novo **Texto animado** tem oito movimentos. Você escreve o texto e escolhe a fonte, o tamanho, a cor e o lugar.
@@ -20,7 +28,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 - **Você decide qual:** o app escolhe a palavra, e na **Revisão de Cortes** um clique troca em cada legenda.
 - **Estilo e fonte separados:** na **Marca do Canal**, escolha primeiro o estilo e depois a fonte, já com o exemplo naquele estilo.
 - **Nada muda sozinho:** quem usa Clássico ou Destaque continua com os mesmos cortes. Um corte pronto também aceita o estilo novo: abra na **Revisão de Cortes** e aplique.
-- **Como Usar:** dúvidas novas sobre a Palavra forte e o Texto animado.
+- **Como Usar:** dúvidas novas sobre a Fala na cena, a Palavra forte e o Texto animado.
 
 **Correções**
 

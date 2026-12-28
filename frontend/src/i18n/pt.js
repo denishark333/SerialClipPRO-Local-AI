@@ -1495,7 +1495,7 @@ export default {
         },
         estilo: {
           titulo: '③ Estilo da legenda e título',
-          texto: 'Escolha o estilo da legenda, Clássico, Destaque (a palavra falada fica maior) ou Palavra forte (a frase entra com a fala e uma palavra chega grande), a fonte, a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Em Título no vídeo, a chave Título nos cortes liga uma frase fixa durante o corte inteiro; escolha a fonte, o estilo (Simples, Adesivo, Caixa, Faixa rasgada ou Tarja preta), a cor e o tamanho. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
+          texto: 'Escolha o estilo da legenda, Clássico, Destaque (a palavra falada fica maior), Palavra forte (a frase entra com a fala e uma palavra chega grande) ou Fala na cena (a fala passa atrás de você e cai na frente), a fonte, a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Em Título no vídeo, a chave Título nos cortes liga uma frase fixa durante o corte inteiro; escolha a fonte, o estilo (Simples, Adesivo, Caixa, Faixa rasgada ou Tarja preta), a cor e o tamanho. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
         },
       },
       duvidas: {
@@ -1524,12 +1524,20 @@ export default {
           resposta: 'Escolha a plataforma acima da simulação (Shorts, Reels ou TikTok) e arraste a legenda até a mensagem ficar verde. Se o aviso for a coluna de botões, diminuir o tamanho também resolve: abaixo de 100%, a legenda inteira fica mais estreita.',
         },
         palavraForte: {
-          pergunta: 'Na Palavra forte, como o app escolhe a palavra?',
+          pergunta: 'Na Palavra forte e na Fala na cena, como o app escolhe a palavra?',
           resposta: 'É a mais longa da frase, sem contar as muito comuns, como "porque" e "quando". Um nome próprio de duas ou três palavras conta como uma só. Para trocar, abra o corte na Revisão de Cortes e clique na palavra, embaixo do texto da legenda.',
+        },
+        soNaFrente: {
+          pergunta: 'Na Fala na cena, por que algumas frases ficam só na frente?',
+          resposta: 'O app alterna de propósito: depois de uma frase atrás, a seguinte cai na frente. E ela só vai para trás se couber em cima da cabeça e der para ler. Com o rosto muito perto da câmera, sem ninguém no vídeo ou na posição Topo, fica tudo na frente. Para mudar uma frase, use o Lugar dela na Revisão de Cortes.',
+        },
+        zoomDaFala: {
+          pergunta: 'Na Fala na cena, quando a imagem se aproxima?',
+          resposta: 'Em poucas palavras fortes, cerca de uma a cada 6 segundos. Com a webcam em cima do conteúdo, só a webcam cresce. Para tirar o zoom de todos os cortes novos, desligue a chave Zoom, ao lado das cores. Para mudar uma frase só, use o Zoom dela na Revisão de Cortes.',
         },
         estiloDepois: {
           pergunta: 'Posso mudar o estilo da legenda de um corte pronto?',
-          resposta: 'Pode. Escolha o estilo aqui, abra o corte na Revisão de Cortes e clique em Aplicar Correções. Na Palavra forte, um corte antigo mantém as frases que já tinha; nos cortes novos, o app já divide as frases para ela.',
+          resposta: 'Pode. Escolha o estilo aqui, abra o corte na Revisão de Cortes e clique em Aplicar Correções. Na Palavra forte e na Fala na cena, um corte antigo mantém as frases que já tinha; nos cortes novos, o app já divide as frases para o estilo.',
         },
         titulo: {
           pergunta: 'De onde vem o título do corte?',
@@ -1646,7 +1654,7 @@ export default {
       etapas: {
         texto: {
           titulo: '① Texto e título',
-          texto: 'Na Revisão de Cortes, clique em Revisar corte. Nesta aba você corrige o texto e os tempos de cada legenda (a da fala atual fica em destaque), escreve o título e, na prévia vertical, arrasta a legenda para mudar a altura só neste corte. No estilo Palavra forte, cada legenda mostra a palavra que fica grande, e você pode trocar. Na barra embaixo da prévia, arraste as alças para mudar o início e o fim.',
+          texto: 'Na Revisão de Cortes, clique em Revisar corte. Nesta aba você corrige o texto e os tempos de cada legenda (a da fala atual fica em destaque), escreve o título e, na prévia vertical, arrasta a legenda para mudar a altura só neste corte. Nos estilos Palavra forte e Fala na cena, cada legenda mostra a palavra que fica grande, e você pode trocar. Na Fala na cena, dá para mudar também o Lugar (Atrás ou Na frente) e o Zoom de cada frase. Na barra embaixo da prévia, arraste as alças para mudar o início e o fim.',
         },
         enquadramento: {
           titulo: '② Enquadramento',

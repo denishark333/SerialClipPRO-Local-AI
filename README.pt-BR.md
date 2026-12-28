@@ -163,7 +163,7 @@ A montagem acompanha cada cena: webcam + conteúdo, close no rosto ou só o cont
 Na aba **Marca do Canal**:
 
 - **Marca d'água:** sua logo, assinatura ou endereço do canal em PNG, no tamanho e na posição que você quiser. Quem encontrar o corte em outro lugar sabe onde assistir à live.
-- **Legendas:** nove fontes, três estilos (a frase inteira, a palavra falada em destaque ou a **Palavra forte**, em que uma palavra chega grande), dez cores, tamanho de 50% a 130% e altura arrastável.
+- **Legendas:** nove fontes, quatro estilos (a frase inteira, a palavra falada em destaque, a **Palavra forte**, em que uma palavra chega grande, ou a **Fala na cena**, em que a fala passa atrás de você e cai na frente), dez cores, tamanho de 50% a 130% e altura arrastável.
 - **Guia das plataformas:** os botões **Shorts**, **Reels** e **TikTok** mostram onde cada app coloca seus botões, para a legenda não ficar escondida.
 - **Título no vídeo:** uma frase fixa durante o corte, sugerida pela IA, com fonte própria e cinco estilos: Simples, Adesivo, Caixa, Faixa rasgada e Tarja preta.
 
@@ -174,6 +174,8 @@ Na aba **Marca do Canal**:
 Na **Revisão de Cortes**, cada corte abre em duas abas: **① Texto e título** (corrigir legendas, trocar a palavra forte, mudar início e fim) e **② Enquadramento** (só daquele corte). Na **Edição de Cortes** ficam os efeitos: velocidade, rampa, remover pedaço, replay, congelar, zoom, tremor, transições, Raiva, seta, círculo, título temporário, texto animado e To Be Continued (com a sua música). Os cards da galeria têm atalhos para as duas.
 
 O **Texto animado** tem oito movimentos. Em cinco deles, o texto passa por trás da pessoa. O recorte é automático e feito no seu PC, só no trecho do efeito.
+
+Na legenda **Fala na cena**, o app escolhe o que vai atrás da sua cabeça, o que cai na frente e em quais palavras a imagem se aproxima. Na Revisão, você muda isso frase por frase.
 
 ![Editor da Revisão de Cortes com a barra de início e fim do corte e a legenda da fala atual](assets/readme/06_legendas_pt.webp)
 
@@ -204,6 +206,7 @@ O que está marcado já funciona; o que não está ainda é ideia ou espera um t
 
 - [x] **Texto animado:** oito movimentos na Edição de Cortes, cinco deles por trás da pessoa.
 - [x] **Palavra forte:** estilo de legenda com uma palavra grande na cor escolhida.
+- [x] **Fala na cena:** estilo de legenda em que a fala passa atrás da pessoa e cai na frente dela, com zoom em algumas palavras.
 
 **Em estudo**
 

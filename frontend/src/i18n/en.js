@@ -1495,7 +1495,7 @@ export default {
         },
         estilo: {
           titulo: '③ Subtitle style and title',
-          texto: 'Pick the subtitle style, Classic, Highlight (the spoken word gets bigger) or Power word (the sentence comes in with the speech and one word lands big), the font, the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. In Title on video, the Title in clips switch turns on a fixed line for the whole clip; pick its font, style (Plain, Sticker, Box, Torn strip or Black bar), color and size. Everything is saved right away and applies to the next clips and to Clip Review.',
+          texto: 'Pick the subtitle style, Classic, Highlight (the spoken word gets bigger), Power word (the sentence comes in with the speech and one word lands big) or Speech in the scene (your speech passes behind you and lands in front), the font, the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. In Title on video, the Title in clips switch turns on a fixed line for the whole clip; pick its font, style (Plain, Sticker, Box, Torn strip or Black bar), color and size. Everything is saved right away and applies to the next clips and to Clip Review.',
         },
       },
       duvidas: {
@@ -1524,12 +1524,20 @@ export default {
           resposta: 'Pick the platform above the simulation (Shorts, Reels or TikTok) and drag the subtitle until the message turns green. If the warning is about the button column, a smaller size also fixes it: below 100%, the whole subtitle gets narrower.',
         },
         palavraForte: {
-          pergunta: 'In Power word, how does the app pick the word?',
+          pergunta: 'In Power word and Speech in the scene, how does the app pick the word?',
           resposta: 'It is the longest one in the sentence, leaving out the very common ones, such as "because" and "about". A proper name of two or three words counts as one. To change it, open the clip in Clip Review and click the word, under the subtitle text.',
+        },
+        soNaFrente: {
+          pergunta: 'In Speech in the scene, why do some sentences only show in front?',
+          resposta: 'The app alternates on purpose: after a sentence behind you, the next one lands in front. And a sentence only goes behind if it fits above the head and stays readable. With the face too close to the camera, nobody in the video or the Top position, everything stays in front. To change one sentence, use its Place in Clip Review.',
+        },
+        zoomDaFala: {
+          pergunta: 'In Speech in the scene, when does the picture move closer?',
+          resposta: 'On a few power words, about one every 6 seconds. With the webcam above the content, only the webcam grows. To remove the zoom from all new clips, turn off the Zoom switch, next to the colors. To change just one sentence, use its Zoom in Clip Review.',
         },
         estiloDepois: {
           pergunta: 'Can I change the subtitle style of a finished clip?',
-          resposta: 'Yes. Pick the style here, open the clip in Clip Review and click Apply Corrections. In Power word, an older clip keeps the sentences it already had; in new clips, the app already splits the sentences for it.',
+          resposta: 'Yes. Pick the style here, open the clip in Clip Review and click Apply Corrections. In Power word and Speech in the scene, an older clip keeps the sentences it already had; in new clips, the app already splits the sentences for the style.',
         },
         titulo: {
           pergunta: 'Where does the clip title come from?',
@@ -1646,7 +1654,7 @@ export default {
       etapas: {
         texto: {
           titulo: '① Text and title',
-          texto: 'In Clip Review, click Review clip. In this tab you fix the text and timing of each subtitle (the current line is highlighted), write the title and, in the vertical preview, drag the subtitle to change its height in this clip only. In the Power word style, each subtitle shows the word that gets big, and you can change it. In the bar under the preview, drag the handles to change the start and end.',
+          texto: 'In Clip Review, click Review clip. In this tab you fix the text and timing of each subtitle (the current line is highlighted), write the title and, in the vertical preview, drag the subtitle to change its height in this clip only. In the Power word and Speech in the scene styles, each subtitle shows the word that gets big, and you can change it. In Speech in the scene, you can also change the Place (Behind or In front) and the Zoom of each sentence. In the bar under the preview, drag the handles to change the start and end.',
         },
         enquadramento: {
           titulo: '② Framing',

@@ -163,7 +163,7 @@ The layout follows each scene: webcam + content, a close-up on the face or conte
 In the **Channel Branding** tab:
 
 - **Watermark:** your logo, signature or channel address as a PNG, at the size and position you want. People who find the clip elsewhere know where to watch the stream.
-- **Subtitles:** nine fonts, three styles (the whole phrase, the spoken word highlighted or **Power word**, where one word lands big), ten colors, size from 50% to 130% and a draggable height.
+- **Subtitles:** nine fonts, four styles (the whole phrase, the spoken word highlighted, **Power word**, where one word lands big, or **Speech in the scene**, where your speech passes behind you and lands in front), ten colors, size from 50% to 130% and a draggable height.
 - **Platform guide:** the **Shorts**, **Reels** and **TikTok** buttons show where each app places its buttons, so the subtitle is not hidden.
 - **Title on video:** a line that stays on screen for the whole clip, suggested by the AI, with its own font and five styles: Plain, Sticker, Box, Torn strip and Black bar.
 
@@ -174,6 +174,8 @@ In the **Channel Branding** tab:
 In **Clip Review**, each clip opens in two tabs: **① Text and title** (fix subtitles, change the power word, change start and end) and **② Framing** (for that clip only). **Clip Editing** holds the effects: speed, speed ramp, remove part, replay, freeze, zoom, shake, transitions, Rage, arrow, circle, temporary title, animated text and To Be Continued (with your own song). The gallery cards have shortcuts to both.
 
 **Animated text** has eight movements. In five of them, the text goes behind the person. The cut-out is automatic and done on your PC, only for the part with the effect.
+
+In **Speech in the scene** subtitles, the app picks what goes behind your head, what lands in front and on which words the picture moves closer. In Review, you change that sentence by sentence.
 
 ![Clip Review editor with the clip start and end bar and the subtitle for the current line](assets/readme/06_legendas_en.webp)
 
@@ -204,6 +206,7 @@ Checked items already work; the others are still ideas or waiting for a test.
 
 - [x] **Animated text:** eight movements in Clip Editing, five of them behind the person.
 - [x] **Power word:** a subtitle style with one big word in the chosen color.
+- [x] **Speech in the scene:** a subtitle style where the speech passes behind the person and lands in front of them, with a zoom on some words.
 
 **Under consideration**
 
