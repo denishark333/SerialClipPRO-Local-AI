@@ -261,6 +261,41 @@ class CaracterizacaoPipelineTests(unittest.TestCase):
         self.assertEqual(grupos.call_args.args[1], 'forte')
         self.assertEqual(rodada['estado_final']['status'], self.rodar(cortes=1)['estado_final']['status'])
 
+    def test_fala_na_cena_leva_o_recorte_da_pessoa_no_corte_e_cancela_no_meio(self):
+        def olhar(fonte, trechos, avisar=None):
+            [area] = fonte.areas[0][2]
+            return {k: [pipeline.pessoa.Vista(area, [.5, .6, .3], [1.0] * 22 + [.4] * 20 + [1.0] * 22)] for k in pipeline.pessoa.olhadas(fonte, trechos)}
+        frases = [[{'word': 'assinaturas', 'start': 1.0, 'end': 1.4}], [{'word': 'olha', 'start': 1.4, 'end': 1.9}]]
+        contexto = patch.object(pipeline, 'agrupar_palavras', lambda *resto: frases)
+        contexto.start()
+        self.addCleanup(contexto.stop)
+        chamadas = []
+
+        def usar(base, pasta, lista, video, *resto):
+            chamadas.append(resto)
+            return lista, (['trilha.mkv'], '[recorte]', 'mapa')
+        with patch.object(pipeline.pessoa, 'vistas', olhar), patch.object(pipeline.pessoa, 'usar_no_corte', usar), \
+                patch.object(pipeline.pessoa, 'filtro_por_tras', lambda filtro, mapa: f'{filtro}|por_tras({mapa})'):
+            rodada = self.rodar(cortes=1, estilo='cena', marca=True)
+        legenda, = [c['legenda'] for c in rodada['composicao']]
+        self.assertRegex(legenda, r"fala_atras\.ass.*\|por_tras\(mapa\).*fala_frente\.ass")
+        render = next(c for c in rodada['comandos'] if '-filter_complex' in c)
+        self.assertEqual(render[render.index('trilha.mkv') - 1], '-i')
+        self.assertTrue(render[render.index('-filter_complex') + 1].endswith(';[recorte]'))
+        # A trilha do recorte entra depois do vídeo e da marca do canal.
+        self.assertEqual(chamadas[0][6], 2)
+
+        def cancelar(*resto):
+            solicitar_cancelamento()
+            raise pipeline.PipelineCancelado('parou')
+        with patch.object(pipeline.pessoa, 'vistas', olhar), patch.object(pipeline.pessoa, 'usar_no_corte', cancelar):
+            self.assertEqual(self.rodar(cortes=1, estilo='cena')['estado_final']['status'], self.rodar(cortes=1, cancelar_no_corte=1)['estado_final']['status'])
+        # Sem o recorte, tudo na frente.
+        with patch.object(pipeline.pessoa, 'vistas', olhar), patch.object(pipeline.pessoa, 'usar_no_corte', lambda base, pasta, lista, *resto: (lista, None)):
+            legenda, = [c['legenda'] for c in self.rodar(cortes=1, estilo='cena')['composicao']]
+        self.assertNotIn('fala_atras', legenda)
+        self.assertIn('fala_frente.ass', legenda)
+
     def test_duas_rodadas_iguais_dao_o_mesmo_registro(self):
         # Garante que a referência não depende de nada que mude entre execuções.
         primeira = json.dumps(self.rodar(config=WEBCAM, marca=True), sort_keys=True)

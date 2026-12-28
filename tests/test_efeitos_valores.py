@@ -9,7 +9,7 @@ import os
 import unittest
 from pathlib import Path
 
-from core import efeitos, legenda_forte, sobreposicoes, texto_animado
+from core import efeitos, fala_na_cena, legenda_forte, sobreposicoes, texto_animado
 from core.config import BASE_DIR
 
 REFERENCIA = Path(__file__).parent / 'dados' / 'efeitos_contas.json'
@@ -79,6 +79,10 @@ def _legenda(frase, escolhida, escala):
             'estados': [[t, [e and {k: round(v, 4) for k, v in e.items() if k != 'desfoque'} for e in lista]] for t, lista in estados]}
 
 
+#: Legenda Fala na cena: os segundos desde que a palavra entrou e os que faltam para ela sair.
+FALA = ((-.01, 1), (0, 1), (.05, 1), (.16, 1), (.4, 1), (1, 0), (1, -.04), (.1, -.1), (1, -.13))
+
+
 def contas():
     return {
         'intervalo': [INICIO, FIM],
@@ -94,6 +98,8 @@ def contas():
         'animado': [_animado(movimento, frase, round(frase[4] * parte, 3)) for movimento in texto_animado.MOVIMENTOS
                     for frase in DE_TRAS.get(movimento, FRASES) for parte in (0.02, 0.15, 0.4, 0.62, 0.8, 0.97)],
         'legenda_forte': [_legenda(*caso) for caso in LEGENDAS],
+        'fala_na_cena': [[t, falta, (estado := fala_na_cena.no_instante(t, falta)) and [round(v, 4) for v in estado]]
+                         for t, falta in FALA],
     }
 
 

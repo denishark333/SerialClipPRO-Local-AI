@@ -46,6 +46,8 @@ TEXTOS = {
                            'Could not measure the video length to check the marked segments.'),
     'manual.fora_do_video': ('O vídeo tem {duracao}; o(s) trecho(s) {trechos} passa(m) do fim. Ajuste os tempos e tente de novo.',
                              'The video is {duracao} long; segment(s) {trechos} go past the end. Adjust the times and try again.'),
+    'status.recorte_pessoa': ('Passo 3/3: Separando a pessoa do fundo no corte {atual} ({pct}%)...',
+                              'Step 3/3: Cutting the person out of the background in clip {atual} ({pct}%)...'),
     'status.passo3': ('Passo 3/3: Renderizando corte {atual} de {total}...', 'Step 3/3: Rendering clip {atual} of {total}...'),
     'status.erro': ('Erro: {erro}', 'Error: {erro}'),
     'status.concluido': ('Pipeline Concluído com Sucesso! ({tempo})', 'Pipeline Completed Successfully! ({tempo})'),

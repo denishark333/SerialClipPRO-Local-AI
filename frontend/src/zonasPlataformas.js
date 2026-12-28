@@ -29,11 +29,11 @@ export function centroDaLegenda(config) {
 
 /**
  * Que parte da interface da plataforma cobre a legenda: 'topo', 'base', 'coluna' ou null.
- * ``margem``: borda livre de cada lado da legenda, em % da largura (margemLateralPct); ``forte``: no estilo Palavra forte.
+ * ``margem``: borda livre de cada lado da legenda, em % da largura (margemLateralPct); ``forte``: no estilo Palavra forte; ``meia``:
+ * a meia altura dela, se já medida (% da altura).
  */
-export function conflitoDaLegenda(zona, centro, { tamanho = 100, margem = 2.6, forte = false } = {}) {
+export function conflitoDaLegenda(zona, centro, { tamanho = 100, margem = 2.6, forte = false, meia = (forte ? MEIA_FORTE : MEIA_FRASE) * Math.min(1, tamanho / 100) } = {}) {
   if (!zona) return null;
-  const meia = (forte ? MEIA_FORTE : MEIA_FRASE) * Math.min(1, tamanho / 100);
   if (centro - meia < zona.topo) return 'topo';
   if (centro + meia > 100 - zona.base) return 'base';
   // A frase é centralizada, mas uma longa vai até a margem: passa por baixo dos botões se a

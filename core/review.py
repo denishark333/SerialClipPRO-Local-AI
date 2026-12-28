@@ -18,7 +18,7 @@ from core.sobreposicoes import titulo_nos_trechos
 from core.subtitles import FONTES, PADRAO, _tempo as _tempo_ass, filtro_desenhado, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
-from core import efeitos as efeitos_corte, legenda_forte, pessoa, texto_animado
+from core import efeitos as efeitos_corte, fala_na_cena, legenda_forte, pessoa, texto_animado
 from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando, PipelineCancelado
 from core.encoders import renderizar, medir_volume, args_audio
@@ -286,6 +286,26 @@ def palavras_no_intervalo(grupos, inicio, fim):
              for p in g['palavras'] if p['end'] > inicio and p['start'] < fim] for g in grupos]
 
 
+def plano_da_fala(identificador, legendas, inicio=None, fim=None, altura_legenda=None, enquadramento=None):
+    """A legenda Fala na cena como o Aplicar vai desenhar, para a prévia da tela, com os tempos do original
+    (fala_na_cena.na_previa). As cenas que o app troca sozinho ao gerar ficam de fora, como no resto da prévia."""
+    dados = carregar(identificador)
+    inicio, fim = limites(dados, inicio, fim)
+    config = config_da_edicao(dados, enquadramento)
+    opcoes = opcoes_no_template(config, config_legenda(), dados['largura'], dados['altura'])
+    if altura_legenda is not None:
+        opcoes = {**opcoes, 'posicao_legenda': 'manual', 'altura_legenda': altura_legenda}
+    frases = [{**g, 'palavras': palavras_da_frase(g, dados['legendas'])} for g in legendas]
+    palavras = palavras_no_intervalo([{**g, 'palavras': legenda_forte.marcar(g)} for g in frases], inicio, fim)
+    fonte = pessoa.fonte_do_original(pasta(identificador), dados, config)
+    return fala_na_cena.na_previa(fonte, inicio, palavras, opcoes, config, dados, fim - inicio)
+
+
+def config_da_edicao(dados, enquadramento=None):
+    """O enquadramento em uso na Revisão: o que a pessoa mudou nela, ou o da execução."""
+    return {**enquadramento, 'enquadramento_feito': True} if enquadramento else dados['config']
+
+
 def onda(identificador):
     """Picos do áudio do original da base (core/efeitos.picos_do_audio), guardados na própria base."""
     base = pasta(identificador)
@@ -365,7 +385,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
     partes = efeitos_corte.pedacos(lista, inicio, fim)
     duracao = efeitos_corte.duracao_final(partes)
     opcoes_legenda = config_legenda()
-    config = {**enquadramento, 'enquadramento_feito': True} if enquadramento else dados['config']
+    config = config_da_edicao(dados, enquadramento)
     # Template do corte vertical: título na faixa de cima e legenda automática na de baixo.
     opcoes_legenda = opcoes_no_template(config, opcoes_legenda, dados['largura'], dados['altura'])
     if dados['revisao'] != revisao:
@@ -414,27 +434,34 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
                                       efeitos_corte.trechos_do_titulo(lista, partes, duracao), _tempo_ass)
         linha = do_corte + efeitos_corte.desenhos_ass(lista, partes, _tempo_ass, opcoes_legenda, linha_titulo,
                                                       FONTES['schoolbell'][0])
-        # O estilo Palavra forte tem um arquivo só dele, embaixo do título e dos desenhos.
-        forte = com_legenda and opcoes_legenda['estilo_legenda'] == 'forte'
-        frases = [{**g, 'palavras': legenda_forte.marcar(g)} for g in legendas] if forte else legendas
+        # Os estilos Palavra forte e Fala na cena têm arquivos só deles, embaixo do título e dos desenhos.
+        forte, cena = (com_legenda and opcoes_legenda['estilo_legenda'] == estilo for estilo in ('forte', 'cena'))
+        frases = [{**g, 'palavras': legenda_forte.marcar(g)} for g in legendas] if forte or cena else legendas
         palavras = (efeitos_corte.remapear_palavras(frases, partes) if efeitos_corte.tem_tempo(lista)
                     else palavras_no_intervalo(frases, inicio, fim))
         lugar = posicao_da_legenda(config, segmentos, posicao, altura)
         da_legenda = (legenda_forte.filtro(tmp, palavras, opcoes_legenda, lugar, duracao, efeitos_corte.inseridos(partes))
                       if forte else '')
-        com_legenda = com_legenda and not forte
+        com_legenda = com_legenda and not forte and not cena
         escrever_ass(legenda, palavras if com_legenda else [],
                      opcoes_legenda['estilo_legenda'], centro=lugar, titulo=linha)
         # Zoom e tremor entram antes da legenda: a imagem amplia e treme, o texto fica firme.
         camera = efeitos_corte.filtro_camera(lista, partes)
-        # Texto animado por trás da pessoa: o recorte dela, com a mesma montagem e a mesma câmera da imagem.
+        # Texto por trás da pessoa (Texto animado e Fala na cena): o recorte dela, com a mesma montagem e a mesma câmera da imagem.
+        planejar, plano = None, []
+        if cena:
+            planejar = fala_na_cena.do_corte(*pessoa.fonte_do_aplicar(base, fonte, dados, config, segmentos, partes, inicio, lista), palavras,
+                                             {**opcoes_legenda, 'posicao_legenda': posicao, 'altura_legenda': altura}, config, dados, segmentos,
+                                             duracao, efeitos_corte.inseridos(partes))
+            plano = planejar()
         lista, recorte = pessoa.usar_no_corte(base, tmp, lista, fonte, dados, config, segmentos, partes, inicio, camera,
-                                              2 if dados['marca'] else 1)
+                                              2 if dados['marca'] else 1, fala_na_cena.janelas(plano))
+        fala = fala_na_cena.escrever(tmp, plano if recorte or not plano else planejar(atras=False), opcoes_legenda)
         camera += efeitos_corte.filtro_transicoes(lista, partes) + efeitos_corte.filtro_clima(lista, partes)
         # Ele tem os arquivos dele, embaixo da legenda: ela continua legível quando os dois se cruzam.
         desenhos = {camada: filtro_desenhado(*arquivo) for camada, arquivo in texto_animado.escrever(tmp, lista, partes).items()}
-        atras = desenhos.get('atras', '')
-        camera += (pessoa.filtro_por_tras(atras, recorte[2]) if recorte and atras else atras) + desenhos.get('frente', '')
+        atras = desenhos.get('atras', '') + fala.get('atras', '')
+        camera += (pessoa.filtro_por_tras(atras, recorte[2]) if recorte and atras else atras) + desenhos.get('frente', '') + fala.get('frente', '')
         filtro, altura = compor_video(config, dados['largura'], dados['altura'],
                                       camera + da_legenda + (filtro_legenda(legenda, opcoes_legenda) if com_legenda or linha else ''),
                                       segmentos)

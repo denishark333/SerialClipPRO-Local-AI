@@ -264,6 +264,17 @@ class FonteTests(TestCase):
                 with self.assertRaises(FileNotFoundError):
                     subtitles.filtro_legenda(root / 'x.ass', {'mostrar_titulo': True, 'fonte_titulo': 'anton'})
 
+    def test_copia_da_fonte_estragada_numa_queda_de_energia_e_refeita(self):
+        with tempfile.TemporaryDirectory() as pasta, patch.object(subtitles, 'PASTA_FONTES', Path(pasta) / 'fontes'):
+            copia = subtitles.pasta_fontes() / 'Anton-Regular.ttf'
+            certo = copia.read_bytes()
+            copia.write_bytes(bytes(len(certo)))   # o tamanho certo, só com zeros
+            subtitles.pasta_fontes()
+            self.assertEqual(copia.read_bytes(), certo)
+            antes = copia.stat().st_mtime_ns
+            subtitles.pasta_fontes()
+            self.assertEqual(copia.stat().st_mtime_ns, antes, 'inteira, não é copiada de novo')
+
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
     def test_legenda_e_titulo_saem_cada_um_na_sua_fonte(self):
         with tempfile.TemporaryDirectory() as pasta:

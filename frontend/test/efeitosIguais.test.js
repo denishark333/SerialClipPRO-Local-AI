@@ -3,6 +3,7 @@ import referencia from '../../tests/dados/efeitos_contas.json';
 import { RAIO_CIRCULO, degrausDaRampa, duracaoFinal } from '../src/efeitosCorte';
 import { LARGURA, caminhoDoCirculo, setaNoTempo } from '../src/sobreposicoes';
 import { legendaNoInstante, montarLegenda, pecasDaLegenda, unidades } from '../src/legendaForte';
+import { falaNoInstante } from '../src/falaNaCena';
 import { animadoNoInstante, montarAnimado } from '../src/textoAnimado';
 
 // A prévia da tela e o vídeo final usam as mesmas contas: esta referência é gravada pelo Python
@@ -48,6 +49,14 @@ describe('prévia dos efeitos igual ao vídeo final', () => {
         expect(estado === null, `${frase} ${i} ${t}`).toBe(esperado === null);
         if (esperado) for (const chave of Object.keys(esperado)) expect(Math.abs(estado[chave] - esperado[chave]), `${frase} ${chave}`).toBeLessThan(0.001);
       });
+    }
+  });
+
+  it('a legenda Fala na cena: a entrada, a saída e o rastro de cada palavra', () => {
+    for (const [t, falta, esperado] of referencia.fala_na_cena) {
+      const estado = falaNoInstante(t, falta);
+      expect(estado === null, `${t} ${falta}`).toBe(esperado === null);
+      if (esperado) iguais([[estado.dy, estado.alfa, estado.rastro]], [esperado], 0.001);
     }
   });
 

@@ -5,8 +5,13 @@ import { acompanharPonteiro } from '../studio/gestos';
 import { MontagemCorte } from '../studio/MontagemCorte';
 import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
 import { centroDaLegenda } from '../../zonasPlataformas';
+import { CamadaDaFala, PegadorDaFala } from './FalaNaCena';
 import { LegendaForte, LegendaForteNaPrevia } from './LegendaForte';
 import { ConteudoTitulo } from './TituloNoVideo';
+import { usePessoa } from './efeitos/usePessoa';
+import { useFalaNaCena } from './useFalaNaCena';
+import { RecorteDaPessoa } from '../studio/recorteDaPessoa';
+import { frasesNaTela, naAltura } from '../../falaNaCena';
 import { aparenciaNoTemplate } from '../../templatesVertical';
 import { pontoDoVideo, saltar, vaiSaltar } from '../../saltoNoVideo';
 
@@ -23,7 +28,8 @@ function Icon({ kind }) {
 /** Título e legenda por cima de uma prévia 9:16, com a fonte, as cores, os tamanhos e as alturas da
  *  Marca do Canal. Sem a aparência carregada, a legenda sai no estilo simples de antes.
  *  ``arrastar``: atributos que deixam a legenda arrastável; sem frase no instante, ``fantasma`` aparece
- *  apagada no lugar dela, para dar onde pegar. ``fala``: as legendas e o vídeo, para o estilo Palavra forte se mexer com ele. */
+ *  apagada no lugar dela, para dar onde pegar. ``fala``: as legendas e o vídeo, para o estilo Palavra forte se mexer com ele.
+ *  A legenda Fala na cena não passa por aqui: ela tem as camadas dela (FalaNaPrevia). */
 function TextosNoCorte({ aparencia, titulo, destaque, legenda, fantasma, arrastar, fala }) {
   const fonte = FONTES_LEGENDA.find(f => f.id === aparencia?.fonte_legenda) || FONTES_LEGENDA[0];
   // O título pode ter fonte própria; "igual" (o padrão) fica com a da legenda.
@@ -35,7 +41,7 @@ function TextosNoCorte({ aparencia, titulo, destaque, legenda, fantasma, arrasta
   const andando = forte && fala.tocando;
   const frase = legenda || (arrastar && fantasma);
   return <>
-    {aparencia?.mostrar_legenda !== false && (frase || andando) && <span data-testid="legenda-na-previa" {...arrastar}
+    {aparencia?.mostrar_legenda !== false && aparencia?.estilo_legenda !== 'cena' && (frase || andando) && <span data-testid="legenda-na-previa" {...arrastar}
       className={`absolute text-center ${legenda || andando ? '' : 'opacity-50'} ${arrastar ? arrastar.className : 'pointer-events-none'}`}
       style={{ ...texto(CORES_LEGENDA[aparencia?.cor_legenda] || CORES_LEGENDA.amarelo), ...letraNoCorte(tamanhoLegenda),
         left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoLegendaCss(aparencia) }}>
@@ -47,10 +53,36 @@ function TextosNoCorte({ aparencia, titulo, destaque, legenda, fantasma, arrasta
   </>;
 }
 
+/** A legenda Fala na cena por cima da montagem: as palavras de trás, a pessoa recortada e as da frente. Enquanto o recorte não chega, as
+ *  de trás aparecem por cima dela, com o andamento embaixo. */
+function FalaNaPrevia({ plano, pessoa, enquadramento, aspecto, aparencia, video, tocando, posicao, arrastar }) {
+  const { t } = useI18n();
+  const frases = plano.frases;
+  const camada = { frases, aparencia, video, tocando, posicao };
+  const daFrente = frasesNaTela(frases, posicao).findLast(frase => frase.lugar === 'frente');
+  const partes = Object.values(pessoa.andamento);
+  const andando = !pessoa.falhou && (!plano.pronto || (plano.janelas.length > 0 && !(partes.length && partes.every(parte => parte.pronto))));
+  const total = partes.reduce((soma, parte) => soma + parte.blocos.length, 0);
+  const pct = Math.min(99, Math.round(100 * partes.reduce((soma, parte) => soma + parte.progresso * parte.blocos.length, 0) / Math.max(1, total)));
+  const aviso = 'absolute inset-x-1 bottom-1 z-10 mx-auto w-fit rounded-full bg-black/75 px-2 py-0.5 text-center text-[10px] font-semibold';
+  return <>
+    <CamadaDaFala {...camada} camada="atras" />
+    {pessoa.recorte && <div data-testid="pessoa-na-frente" className="pointer-events-none absolute inset-0">
+      <RecorteDaPessoa.Provider value={pessoa.recorte}><MontagemCorte value={enquadramento} aspecto={aspecto} /></RecorteDaPessoa.Provider>
+    </div>}
+    <CamadaDaFala {...camada} camada="frente" />
+    {arrastar && daFrente && <PegadorDaFala frase={daFrente} arrastar={arrastar} />}
+    {andando && <span role="status" className={`${aviso} pointer-events-none text-amber-100`}>{plano.pronto
+      ? t('revisao.efeitos.animado.pessoa.recortando', { pct }) : t('revisao.procurandoPessoa')}</span>}
+    {pessoa.falhou && plano.janelas.length > 0 && <button type="button" onClick={pessoa.tentarDeNovo} className={`${aviso} text-amber-100 underline underline-offset-2`}>
+      {t('revisao.efeitos.animado.pessoa.falhou')}. {t('revisao.efeitos.animado.pessoa.deNovo')}</button>}
+  </>;
+}
+
 /** Etapa Texto e título, num card só: o título à esquerda, as legendas ao lado e, no canto direito, a
  *  prévia vertical (o único player do editor) com a posição e os limites do corte logo abaixo dela.
  *  O play da seleção para no fim do corte; a reprodução pelos controles do vídeo segue livre. */
-export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, onAlturaLegenda, aparencia, enquadramento, titulo, legendas }) {
+export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, onAlturaLegenda, aparencia, enquadramento, enquadramentoMudado = null, titulo, legendas }) {
   const { t } = useI18n();
   const panel = useRef(null);
   const video = useRef(null);
@@ -75,7 +107,17 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
   const aparenciaBase = aparenciaNoTemplate(aparencia, enquadramento, aspecto);
   const aparenciaDoCorte = corte.altura_legenda == null ? aparenciaBase
     : { ...aparenciaBase, posicao_legenda: 'manual', altura_legenda: corte.altura_legenda };
-  const centroLegenda = corte.altura_legenda ?? centroDaLegenda(aparenciaBase);
+  // Fala na cena: o app manda onde cada palavra fica, e o recorte da pessoa nos trechos com palavras atrás dela.
+  const naCena = aparencia?.estilo_legenda === 'cena' && aparencia.mostrar_legenda !== false;
+  const doApp = useFalaNaCena({ corte, enquadramento: enquadramentoMudado, ativo: naCena });
+  const altura = corte.altura_legenda ?? null;
+  const plano = doApp && altura !== null && altura !== doApp.altura ? { ...doApp, frases: naAltura(doApp.frases, altura) } : doApp;
+  // Os trechos perto de onde o vídeo está vêm primeiro.
+  const perto = Math.round(position / 20) * 20;
+  const pessoa = usePessoa({ corte, visivel: naCena, enquadramento: enquadramentoMudado, pedidos: (plano?.janelas ?? [])
+    .map(([de, ate], n) => [n, de, ate]).sort(([, a, b], [, c, d]) => Math.abs(a + b - 2 * perto) - Math.abs(c + d - 2 * perto)) });
+  const daFrente = plano?.frases && frasesNaTela(plano.frases, position).findLast(frase => frase.lugar === 'frente');
+  const centroLegenda = corte.altura_legenda ?? (daFrente ? daFrente.meio / 19.2 : centroDaLegenda(aparenciaBase));
   function arrastarLegenda(evento) {
     const caixa = tela.current?.getBoundingClientRect();
     if (!caixa?.height || evento.isPrimary === false) return;
@@ -173,7 +215,10 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
           if (tocandoSelecao.current && !atual.paused && atual.currentTime >= end) { atual.pause(); atual.currentTime = end; }
           setPosition(atual.currentTime); onTime(atual.currentTime);
         }} />
-      <FonteDoVideo.Provider value={fonte}><MontagemCorte value={enquadramento} aspecto={aspecto} /></FonteDoVideo.Provider>
+      <FonteDoVideo.Provider value={fonte}><MontagemCorte value={enquadramento} aspecto={aspecto} />
+        {plano && <FalaNaPrevia plano={plano} pessoa={pessoa} enquadramento={enquadramento} aspecto={aspecto} aparencia={aparencia}
+          video={video} tocando={playing} posicao={position} arrastar={legendaArrastavel} />}
+      </FonteDoVideo.Provider>
       <TextosNoCorte aparencia={aparenciaDoCorte} titulo={corte.titulo} destaque={corte.destaque_titulo} legenda={subtitle}
         fantasma={corte.legendas[0]?.text} arrastar={legendaArrastavel}
         fala={{ legendas: corte.legendas, video, tocando: playing, posicao: position }} />

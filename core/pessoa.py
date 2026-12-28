@@ -9,7 +9,9 @@ Sem efeito que mexa no tempo, os blocos são do vídeo original da base; com vel
 sozinhas, o Aplicar recorta o próprio vídeo que vai ser montado.
 """
 from collections import namedtuple
+from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
+from functools import partial
 import hashlib
 from itertools import pairwise
 import json
@@ -21,6 +23,7 @@ import shutil
 import subprocess
 import threading
 import time
+import zipfile
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -29,7 +32,7 @@ from core import recorte_cabeca, registro
 from core.composition import compor_video, modo_podcast
 from core.config import BASE_DIR
 from core.efeitos import duracao_final, no_corte, taxa_de_quadros, tem_tempo
-from core.execution import executar_comando
+from core.execution import PipelineCancelado, executar_comando
 from core.linha_do_tempo import ALTURA, LARGURA, camadas
 from core.texto_animado import por_tras
 
@@ -53,6 +56,8 @@ ANTES_DO_ROSTO = recorte_cabeca.CADA + recorte_cabeca.SUAVE
 BORDA = (.2, .8)
 #: Parte da área que precisa ser da pessoa, e em quantos quadros, para o trecho contar como "com pessoa".
 PRESENCA, PRESENTE = .015, .25
+#: Blocos recortados ao mesmo tempo: num processador com folga, dois terminam 25% antes (medido em 24 threads).
+JUNTOS = 2 if (os.cpu_count() or 2) >= 12 else 1
 #: Lado maior do recorte mandado para a prévia da tela, em pontos.
 LADO_PREVIA = 320
 #: Sem a tela perguntar há mais que isto (s), o recorte adiantado para: ela fechou ou o efeito saiu.
@@ -60,12 +65,19 @@ SEM_PEDIDO = 6
 #: Recortes diferentes (enquadramentos, montagens) guardados em cada base.
 GUARDADOS = 4
 
+#: O estilo Fala na cena escolhe o lugar das palavras antes do recorte, com olhadas espalhadas: a grade delas (por segundo) e em
+#: quantas colunas fica guardado onde a pessoa começa, de cima para baixo.
+OLHADAS, COLUNAS = 2, 64
+
 #: O vídeo recortado: ``areas`` é [(início, fim, [(w, h, x, y) em px])] no tempo dele; ``taxa``: quadros por segundo.
 Fonte = namedtuple('Fonte', 'video pasta taxa duracao areas')
 #: Uma área num bloco: o primeiro quadro do vídeo e as máscaras, uma por quadro dele (0 a 255).
 Faixa = namedtuple('Faixa', 'area primeiro quantos mascaras rostos presentes')
+#: O que uma olhada viu numa área: o rosto maior (meio x, meio y e altura) e onde a pessoa começa em cada coluna (1: não está nela),
+#: tudo em frações da área.
+Vista = namedtuple('Vista', 'area rosto topos')
 
-_calculando = threading.Lock()
+_calculando, _olhando, _trava = threading.Lock(), threading.Lock(), threading.Lock()
 
 
 # ----------------------------------------------------------------------------------------------- o modelo
@@ -74,18 +86,23 @@ class Modelo:
     """A sessão do modelo, aberta no primeiro quadro e solta no fim do trabalho: parada, ela não ocupa memória."""
 
     def __init__(self):
-        self.sessao, self.cabeca = None, recorte_cabeca.Modelo()
+        self.sessao, self.cabeca, self.trava = None, recorte_cabeca.Modelo(), threading.Lock()
 
     def __call__(self, imagem):
         """Quanto de cada ponto é da pessoa (0 a 1), para uma imagem RGB (altura x largura x 3, uint8)."""
-        if self.sessao is None:
-            import onnxruntime
-            opcoes = onnxruntime.SessionOptions()
-            opcoes.log_severity_level = 3
-            opcoes.intra_op_num_threads = max(1, min(8, (os.cpu_count() or 2) // 2))
-            self.sessao = onnxruntime.InferenceSession(str(MODELO), opcoes, providers=['CPUExecutionProvider'])
+        sessao = self.abrir()
         entrada = (imagem.astype(np.float32) / 127.5 - 1).transpose(2, 0, 1)[None]
-        return self.sessao.run(None, {self.sessao.get_inputs()[0].name: entrada})[0][0, 0]
+        return sessao.run(None, {sessao.get_inputs()[0].name: entrada})[0][0, 0]
+
+    def abrir(self):
+        with self.trava:   # dois blocos ao mesmo tempo usam a mesma sessão
+            if self.sessao is None:
+                import onnxruntime
+                opcoes = onnxruntime.SessionOptions()
+                opcoes.log_severity_level = 3
+                opcoes.intra_op_num_threads = max(1, min(8, (os.cpu_count() or 2) // 2))
+                self.sessao = onnxruntime.InferenceSession(str(MODELO), opcoes, providers=['CPUExecutionProvider'])
+        return self.sessao
 
 
 def diagnostico():
@@ -322,7 +339,8 @@ def _recortar_bloco(fonte, n, modelo, avisar):
 
 
 def pronto(fonte, n):
-    return (fonte.pasta / f'{n}.npz').is_file()
+    """O bloco está guardado e inteiro? Um que ficou pela metade numa queda de energia é recortado de novo."""
+    return zipfile.is_zipfile(fonte.pasta / f'{n}.npz')
 
 
 def ler_bloco(pasta, n, com_mascaras=True):
@@ -331,13 +349,15 @@ def ler_bloco(pasta, n, com_mascaras=True):
                 for i, f in enumerate(json.loads(dados['resumo'].tobytes()))]
 
 
-def preparar(fonte, blocos, modelo=None, avisar=lambda parte: None):
-    """Recorta os blocos que faltam. Um por vez no app inteiro: a prévia e o Aplicar nunca disputam o processador."""
-    modelo = modelo or Modelo()
-    for n in blocos:
-        with _calculando:
-            if not pronto(fonte, n):
-                _recortar_bloco(fonte, n, modelo, avisar)
+def preparar(fonte, blocos, modelo=None, avisar=lambda bloco, parte: None):
+    """Recorta os blocos que faltam, ``JUNTOS`` de cada vez, e só um pedido destes no app inteiro: a prévia e o Aplicar nunca
+    disputam o processador. ``avisar``: chamada com o bloco e quanto dele já foi (0 a 1)."""
+    modelo, blocos = modelo or Modelo(), list(blocos)
+    with ThreadPoolExecutor(JUNTOS) as fila:
+        for k in range(0, len(blocos), JUNTOS):
+            with _calculando:
+                faltam = [n for n in blocos[k:k + JUNTOS] if not pronto(fonte, n)]
+                list(fila.map(lambda n: _recortar_bloco(fonte, n, modelo, partial(avisar, n)), faltam))
 
 
 def _sem_os_antigos(raiz, manter):
@@ -349,6 +369,111 @@ def _sem_os_antigos(raiz, manter):
     for pasta in pastas[GUARDADOS:]:
         if pasta != manter:
             shutil.rmtree(pasta, ignore_errors=True)
+
+
+# ------------------------------------------------------------------------------ onde ela está, sem recortar
+
+def _ver(quadro, area, modelo, detectar):
+    """A ``Vista`` de um quadro; None sem o rosto de alguém. Só com um rosto à vista o corpo é olhado: num jogo sem webcam, a
+    conta fica barata."""
+    altura, largura = quadro.shape[:2]
+    rostos = [r for r in detectar(quadro[:, :, ::-1]) if r['h'] * altura >= recorte_cabeca.MENOR_ROSTO * min(altura, largura)]
+    if not rostos:
+        return None
+    maior = max(rostos, key=lambda r: r['h'])
+    corpo = np.clip((_olhar(quadro, modelo) - BORDA[0]) / (BORDA[1] - BORDA[0]), 0, 1)
+    cy = maior['y'] + maior['h'] / 2
+    em_volta = corpo[int(max(0, cy - .15 * maior['h']) * altura):, :][:max(1, int(.3 * maior['h'] * altura)),
+                     int(max(0, maior['cx'] - .15 * maior['h'] * altura / largura) * largura):][:, :max(1, int(.3 * maior['h'] * altura))]
+    if not em_volta.size or em_volta.mean() < .5:
+        return None   # um pôster ou um personagem: o recorte do corpo não vê ninguém ali
+    if getattr(modelo, 'cabeca', None) is not None:
+        corpo = recorte_cabeca.recortar(quadro[None], corpo[None], modelo.cabeca, lambda mascaras, _: mascaras, detectar=lambda _: rostos)[0]
+    # Uma coluna começa onde a pessoa continua por alguns pontos: uma migalha solta não conta.
+    cheio = np.asarray(Image.fromarray(np.uint8(corpo > .5) * 255).resize((COLUNAS, altura), Image.BOX)) > 127
+    seguido = max(2, altura // 40)
+    firme = np.stack([np.pad(cheio, ((0, seguido), (0, 0)))[k:k + altura] for k in range(seguido)]).all(0)
+    topos = np.where(firme.any(0), firme.argmax(0) / altura, 1.0)
+    return Vista(area, [round(float(v), 4) for v in (maior['cx'], cy, maior['h'])], [round(float(v), 4) for v in topos])
+
+
+def _vistas_guardadas(fonte):
+    try:
+        salvas = json.loads((fonte.pasta / 'vistas.json').read_text(encoding='utf-8'))
+        return {int(k): [Vista(tuple(area), rosto, topos) for area, rosto, topos in dela] for k, dela in salvas.items()}
+    except (OSError, ValueError):
+        return {}
+
+
+def olhadas(fonte, trechos):
+    """Os instantes olhados em cada trecho [(início, fim)], em ``OLHADAS`` por segundo do vídeo: um por segundo, no meio dele."""
+    ultimo, instantes = max(0, math.ceil(fonte.duracao * OLHADAS) - 1), set()
+    for a, b in trechos:
+        partes = max(1, round(b - a))
+        instantes |= {min(ultimo, int((a + (b - a) * (k + .5) / partes) * OLHADAS)) for k in range(partes)}
+    return sorted(instantes)
+
+
+def vistas(fonte, trechos, avisar=lambda parte: None, modelo=None):
+    """{instante (em ``OLHADAS`` por segundo): [``Vista``]} de cada olhada dos trechos; as que faltam são feitas agora e guardadas
+    com o recorte."""
+    from core.rostos import detectar
+    with _olhando:
+        prontas = _vistas_guardadas(fonte)
+        faltam = [k for k in olhadas(fonte, trechos) if k not in prontas]
+        if faltam:
+            modelo, espacada, feitas = modelo or Modelo(), fonte._replace(taxa=Fraction(OLHADAS)), 0
+            for inicio, fim, areas in fonte.areas:
+                da_cena = [k for k in faltam if inicio <= k / OLHADAS < fim]
+                # Vizinhos numa leitura só: abrir o vídeo a cada olhada sairia mais caro.
+                grupos = [[]]
+                for k in da_cena:
+                    if grupos[-1] and k - grupos[-1][-1] > 4:
+                        grupos.append([])
+                    grupos[-1].append(k)
+                for area in areas:
+                    for grupo in filter(None, grupos):
+                        quadros = _ler(espacada, area, grupo[0], grupo[-1] + 1)
+                        for k in grupo:
+                            vista = _ver(quadros[k - grupo[0]], area, modelo, detectar)
+                            prontas.setdefault(k, []).extend([vista] if vista else [])
+                            feitas += 1 / len(areas)
+                            avisar(min(1.0, feitas / len(faltam)))
+            for k in faltam:
+                prontas.setdefault(k, [])
+            if not fonte.video.is_file():
+                raise FileNotFoundError(fonte.video)
+            fonte.pasta.mkdir(parents=True, exist_ok=True)
+            parcial = fonte.pasta / 'vistas.parcial.json'
+            parcial.write_text(json.dumps(prontas), encoding='utf-8')
+            os.replace(parcial, fonte.pasta / 'vistas.json')
+        return prontas
+
+
+_olhares = {}
+
+
+def vistas_adiantadas(fonte, trechos):
+    """As ``vistas`` para a prévia da tela, sem fazê-la esperar: ({instante: [``Vista``]}, quanto já foi, falhou). As que faltam são
+    feitas em segundo plano, e a tela pergunta de novo."""
+    prontas = _vistas_guardadas(fonte)
+    if all(k in prontas for k in olhadas(fonte, trechos)):
+        _olhares.pop(fonte.pasta, None)
+        return prontas, 1.0, False
+    with _trava:
+        atual = _olhares.get(fonte.pasta)
+        if atual is None:
+            atual = _olhares[fonte.pasta] = {'parte': 0.0, 'falhou': False}
+
+            def olhar():
+                try:
+                    vistas(fonte, trechos, lambda parte: atual.update(parte=parte))
+                    _olhares.pop(fonte.pasta, None)
+                except Exception as erro:  # noqa: BLE001 - sem saber onde a pessoa está, a legenda fica na frente
+                    atual['falhou'] = True
+                    registro.erro('rostos', f'Não deu para ver onde a pessoa está: {erro}', erro)
+            threading.Thread(target=olhar, name='onde-a-pessoa-esta', daemon=True).start()
+    return prontas, min(.99, atual['parte']), atual['falhou']
 
 
 # ---------------------------------------------------------------------------------- quem é e onde está
@@ -399,7 +524,6 @@ _pedidos = {}
 _parcial = {}
 _falhas = {}
 _fio = None
-_trava = threading.Lock()
 
 
 def _trabalhar():
@@ -411,19 +535,20 @@ def _trabalhar():
             agora = time.monotonic()
             for pasta in [p for p, (_, _, quando) in _pedidos.items() if agora - quando > SEM_PEDIDO]:
                 del _pedidos[pasta]
-            proximo = next(((fonte, n) for fonte, blocos, _ in reversed(_pedidos.values()) if fonte.pasta not in _falhas
-                            for n in blocos if not pronto(fonte, n)), None)
+            proximo = next(((fonte, faltam) for fonte, blocos, _ in reversed(_pedidos.values()) if fonte.pasta not in _falhas
+                            for faltam in [[n for n in blocos if not pronto(fonte, n)][:JUNTOS]] if faltam), None)
             if proximo is None:
                 _fio = None
                 return
-        fonte, n = proximo
+        fonte, faltam = proximo
         try:
-            preparar(fonte, [n], modelo, lambda parte, chave=(fonte.pasta, n): _parcial.update({chave: parte}))
+            preparar(fonte, faltam, modelo, lambda n, parte, pasta=fonte.pasta: _parcial.update({(pasta, n): parte}))
         except Exception as erro:  # noqa: BLE001 - sem o recorte, o texto passa só na frente
             _falhas[fonte.pasta] = str(erro)
             registro.erro('rostos', f'Não deu para recortar a pessoa: {erro}', erro)
         finally:
-            _parcial.pop((fonte.pasta, n), None)
+            for n in faltam:
+                _parcial.pop((fonte.pasta, n), None)
 
 
 def pedir(base, dados, trechos, de_novo=False):
@@ -565,20 +690,50 @@ def filtro_por_tras(texto, quando):
             f"[pes_texto][pes_frente]overlay=format=yuv420:enable='{quando}',format=yuv420p")
 
 
-def usar_no_corte(base, pasta, lista, video, dados, config, segmentos, partes, inicio, camera, primeira_entrada):
-    """O recorte para os textos da ``lista`` de efeitos que passam por trás da pessoa, no Aplicar: (a lista com o lugar da
-    cabeça preenchido, o que ``no_video`` devolve ou None). Se ele não der certo nesta máquina, o texto passa só na frente."""
+def fonte_do_aplicar(base, video, dados, config, segmentos, partes, inicio, lista=()):
+    """A ``Fonte`` que serve ao corte e quanto somar ao tempo dele para virar o dela: o original da base, que já pode estar
+    recortado pela prévia, ou o próprio vídeo que vai ser montado, com velocidade, replay ou cenas que trocam sozinhas."""
+    if not segmentos and not tem_tempo(lista):
+        return fonte_do_original(base, dados, config), inicio
+    return fonte_do_corte(base, video, dados, config, segmentos, partes), 0.0
+
+
+def _juntas(janelas):
+    """As janelas em ordem, com as que se cruzam ou quase se encostam numa só: cada instante tem um recorte."""
+    saida = []
+    for a, b in sorted(janelas):
+        if saida and a - saida[-1][1] < .5:
+            saida[-1] = (saida[-1][0], max(b, saida[-1][1]))
+        else:
+            saida.append((a, b))
+    return saida
+
+
+def usar_no_corte(base, pasta, lista, video, dados, config, segmentos, partes, inicio, camera, primeira_entrada, da_fala=(),
+                  avisar=lambda parte: None, fonte=None):
+    """O recorte para os textos que passam por trás da pessoa, no Aplicar e na geração: os da ``lista`` de efeitos e os da
+    legenda Fala na cena (``da_fala``: [(início, fim)] no tempo do corte). ``fonte``: a do próprio ``video``, na geração, em que
+    ainda não há base.
+
+    Devolve (a lista com o lugar da cabeça preenchido, o que ``no_video`` devolve ou None). Se o recorte não der certo nesta
+    máquina, o texto passa só na frente."""
     efeitos = por_tras(lista)
-    if not efeitos:
+    if not efeitos and not da_fala:
         return lista, None
-    direto = not segmentos and not tem_tempo(lista)
     try:
-        fonte = fonte_do_original(base, dados, config) if direto else fonte_do_corte(base, video, dados, config, segmentos, partes)
-        janelas = {id(e): ((e['inicio'], e['fim']) if direto else (a, b)) for e, a, b in no_corte(efeitos, partes, ('animado',))}
-        preparar(fonte, dict.fromkeys(n for janela in janelas.values() for n in blocos_do_trecho(fonte, *janela)))
+        fonte, desvio = (fonte, 0.0) if fonte else fonte_do_aplicar(base, video, dados, config, segmentos, partes, inicio, lista)
+        janelas = {id(e): (a + desvio, b + desvio) for e, a, b in no_corte(efeitos, partes, ('animado',))}
+        falas = [(a + desvio, min(b + desvio, fonte.duracao)) for a, b in da_fala]
+        blocos = list(dict.fromkeys(n for janela in (*janelas.values(), *falas) for n in blocos_do_trecho(fonte, *janela)))
+        feito = dict.fromkeys(blocos, 0.0)
+
+        def andou(bloco, parte):
+            feito[bloco] = parte
+            avisar(sum(feito.values()) / len(blocos))
+        preparar(fonte, blocos, avisar=andou)
         os.utime(fonte.pasta)
         _sem_os_antigos(fonte.pasta.parent, fonte.pasta)
-        com_pessoa, lugares = [], {}
+        com_pessoa, lugares = falas, {}
         for efeito in efeitos:
             if id(efeito) not in janelas:
                 continue
@@ -589,7 +744,9 @@ def usar_no_corte(base, pasta, lista, video, dados, config, segmentos, partes, i
                 if 'x' not in efeito or 'y' not in efeito:
                     lugares[id(efeito)] = cabeca(fonte, faixas, config, dados['largura'], dados['altura'], *janela, segmentos)
         com_lugar = [{**(lugares.get(id(e)) or {}), **e} for e in lista]
-        return com_lugar, no_video(pasta, com_pessoa, fonte, config, dados, segmentos, camera, -inicio if direto else 0.0, primeira_entrada)
+        return com_lugar, no_video(pasta, _juntas(com_pessoa), fonte, config, dados, segmentos, camera, -desvio, primeira_entrada)
+    except PipelineCancelado:
+        raise
     except Exception as erro:  # noqa: BLE001 - sem o recorte, o corte sai com o texto na frente
         registro.erro('rostos', f'Não deu para recortar a pessoa em {dados["nome"]}; o texto passa só na frente.', erro)
         return lista, None

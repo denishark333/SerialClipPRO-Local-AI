@@ -445,7 +445,7 @@ def montar(dados, opcoes, grupos, partes, taxa=30.0, segmentos=None, efeitos=(),
         frases = legendas(grupos, opcoes, posicao_da_legenda(config, planos if segmentos else None, *lugar))
         if frases:
             textos.append({'nome': 'legendas', 'textos': frases})
-            if opcoes.get('estilo_legenda') in ('destaque', 'forte'):
+            if opcoes.get('estilo_legenda') in ('destaque', 'forte', 'cena'):
                 mudou = [*mudou, f"legenda_{opcoes['estilo_legenda']}"]
     lista = [{'nome': nome, 'clipes': clipes} for nome, clipes in faixas.items()]
     temporarios, detalhes = _titulos_temporarios(efeitos, partes, opcoes)

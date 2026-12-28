@@ -9,23 +9,29 @@ const ESPERA = 350;
 const INTERVALO = 700;
 /** Segundos de recorte guardados para a prévia: perto de 100 MB. Do que passar disso, ela mostra o texto na frente. */
 const MAXIMO_NA_PREVIA = 60;
+/** Quantos trechos o app aceita de uma vez. */
+const MAXIMO_DE_TRECHOS = 200;
+
+/** Os trechos [n, início, fim] dos efeitos que passam por trás da pessoa, o do escolhido primeiro. */
+export const trechosPorTras = (efeitos, ativo, inicio, fim) => efeitos.map((e, n) => [n, Math.max(inicio, e.inicio), Math.min(fim, e.fim)])
+  .filter(([n, de, ate]) => efeitos[n].tipo === 'animado' && porTras(efeitos[n].movimento) && ate > de)
+  .sort(([a], [b]) => (b === ativo) - (a === ativo) || a - b);
 
 /**
- * O recorte da pessoa para os textos que passam por trás dela. Pede só os trechos deles, o do efeito escolhido primeiro, e
- * acompanha até acabar; fechada a tela, o app para sozinho. ``andamento[n]``: { progresso, pronto, pessoa, cabeca } do efeito n.
+ * O recorte da pessoa para os textos que passam por trás dela. Pede só os ``pedidos`` ([[chave, início, fim]], na ordem de importância) e
+ * acompanha até acabar; fechada a tela, o app para sozinho. ``andamento[chave]``: { progresso, pronto, pessoa, cabeca } de cada um.
+ * ``enquadramento``: o que mudou na Revisão e ainda não foi aplicado (config), ou nada.
  */
-export function usePessoa({ corte, efeitos, ativo, inicio, fim, visivel }) {
+export function usePessoa({ corte, pedidos, visivel, enquadramento = null }) {
   const [estado, setEstado] = useState({ andamento: {}, falhou: false });
   const [previa, setPrevia] = useState({ recorte: null, taxa: 30, passo: 1, blocos: new Map() });
   const guardada = useRef(previa);
   const [tentativa, setTentativa] = useState(0);
   const tentada = useRef(0);
-  const pedido = JSON.stringify(efeitos.map((e, n) => [n, Math.max(inicio, e.inicio), Math.min(fim, e.fim)])
-    .filter(([n, de, ate]) => efeitos[n].tipo === 'animado' && porTras(efeitos[n].movimento) && ate > de)
-    .sort(([a], [b]) => (b === ativo) - (a === ativo) || a - b));
+  const pedido = JSON.stringify([pedidos.slice(0, MAXIMO_DE_TRECHOS), enquadramento]);
 
   useEffect(() => {
-    const trechos = JSON.parse(pedido);
+    const [trechos, enquadrado] = JSON.parse(pedido);
     if (!visivel || !trechos.length) return undefined;
     const controle = new AbortController();
     const { signal } = controle;
@@ -48,7 +54,7 @@ export function usePessoa({ corte, efeitos, ativo, inicio, fim, visivel }) {
         const deNovo = tentada.current !== tentativa;
         tentada.current = tentativa;
         const resposta = await apiFetch(`/revisao/clips/${corte.id}/pessoa`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ trechos: trechos.map(([, de, ate]) => [de, ate]), de_novo: deNovo }) });
+          body: JSON.stringify({ trechos: trechos.map(([, de, ate]) => [de, ate]), de_novo: deNovo, ...(enquadrado && { enquadramento: enquadrado }) }) });
         const dados = await resposta.json();
         setEstado({ falhou: dados.falhou, andamento: Object.fromEntries(trechos.map(([n, de, ate], k) => [n, { ...dados.trechos[k], de, ate }])) });
         await carregar(dados);

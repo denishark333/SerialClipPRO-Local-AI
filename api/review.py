@@ -158,9 +158,32 @@ def original(identificador: str, leve: bool = False):
 
 class Recorte(BaseModel):
     #: Trechos do original (início e fim, em s) em que um texto passa por trás da pessoa; o primeiro é o mais urgente.
-    trechos: list[tuple[Annotated[float, Field(ge=0, allow_inf_nan=False)], Annotated[float, Field(gt=0, allow_inf_nan=False)]]] = Field(max_length=60)
+    trechos: list[tuple[Annotated[float, Field(ge=0, allow_inf_nan=False)], Annotated[float, Field(gt=0, allow_inf_nan=False)]]] = Field(max_length=200)
     #: Tenta de novo depois de uma falha.
     de_novo: bool = False
+    #: O enquadramento mudado na Revisão, ainda sem aplicar; ausente, o da execução.
+    enquadramento: StudioConfigRequest | None = None
+
+
+class Fala(BaseModel):
+    """O que está na tela da Revisão, para o app escolher o lugar de cada palavra (estilo Fala na cena)."""
+    legendas: list[Grupo] = Field(max_length=1000)
+    inicio: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    fim: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    altura_legenda: float | None = Field(default=None, ge=5, le=95, allow_inf_nan=False)
+    enquadramento: StudioConfigRequest | None = None
+
+
+@router.post('/clips/{identificador}/fala')
+def fala(identificador: str, pedido: Fala):
+    """Onde cada palavra da legenda Fala na cena fica, como no vídeo final. Enquanto o app olha onde a pessoa está (uns segundos,
+    na primeira vez), ``pronto`` vem falso e a tela pergunta de novo."""
+    dados(identificador)
+    try:
+        return review.plano_da_fala(identificador, [g.model_dump(exclude_none=True) for g in pedido.legendas], pedido.inicio, pedido.fim,
+                                    pedido.altura_legenda, pedido.enquadramento.model_dump() if pedido.enquadramento else None)
+    except ValueError as erro:
+        raise HTTPException(422, str(erro)) from erro
 
 
 @router.post('/clips/{identificador}/pessoa')
@@ -171,6 +194,7 @@ def recortar_pessoa(identificador: str, pedido: Recorte):
     trechos = [(inicio, min(fim, base['duracao'])) for inicio, fim in pedido.trechos if inicio < min(fim, base['duracao'])]
     if not trechos:
         raise HTTPException(422, tr('efeitos.fora_do_corte'))
+    base['config'] = review.config_da_edicao(base, pedido.enquadramento.model_dump() if pedido.enquadramento else None)
     return pessoa.pedir(review.pasta(identificador), base, trechos, pedido.de_novo)
 
 

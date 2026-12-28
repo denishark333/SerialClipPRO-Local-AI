@@ -35,7 +35,7 @@ _MUDANCAS = {
         r'/api/(?:iniciar-pipeline|stop-pipeline|gerar-preview|estimativa|studio-config|studio/planos-preview)',
         r'/api/(?:publicacao/sugerir|publicacao/salvar|exportar-selecionados|interface/erro|painel)',
         r'/api/fila/(?:itens|limpar|iniciar|pausar|parar)', r'/api/fila/itens/[\w-]+/(?:mover|repetir)',
-        r'/api/revisao/clips/' + _ID + r'(?:/pessoa)?', r'/api/revisao/audios',
+        r'/api/revisao/clips/' + _ID + r'(?:/pessoa|/fala)?', r'/api/revisao/audios',
     ))),
     'PUT': re.compile(r'/api/marca|/api/marca/imagem|/api/fila/itens/[\w-]+'),
     'DELETE': re.compile(r'/api/fila/itens/[\w-]+'),

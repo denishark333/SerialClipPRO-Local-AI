@@ -34,7 +34,7 @@ from core.janela_hls import abrir_em
 from core.estudio import normalizar as normalizar_enquadramento
 from core.resultado import (CANCELADO, CONCLUIDO, FALHOU, PARCIAL, SEM_CORTES, Resultado, detalhe_tecnico, frase_parcial,
                             motivo_da_falha, previsto, pular_corte)
-from core import cores, legenda_forte, registro, transcricao_nuvem
+from core import cores, fala_na_cena, legenda_forte, pessoa, registro, transcricao_nuvem
 from core.audio import medir_duracao
 from core.disco import conferir_espaco, eh_disco_cheio
 from core.energia import manter_acordado
@@ -287,13 +287,36 @@ def _resolvedor_de_links(entrada, modo_curadoria):
     return lambda: obter_fontes_cdn(entrada)
 
 
+def _fala_na_cena(idx, corte, frases, pasta, opcoes, config, marca, segmentos, largura, altura, execucao):
+    """A legenda Fala na cena do corte: (o filtro que a desenha, o recorte da pessoa para as palavras de trás ou None).
+
+    O recorte demora mais que o próprio render: a tela mostra quanto falta, e cancelar para no meio dele."""
+    dados, partes = {'largura': largura, 'altura': altura, 'marca': marca}, [(0.0, corte['duracao'], 1.0)]
+    with estado_lock:
+        antes, progresso = estado_pipeline['status'], estado_pipeline['progresso_pct']
+
+    def avisar(parte):
+        execucao.verificar()
+        atualizar_estado(tr('status.recorte_pessoa', atual=idx + 1, pct=round(parte * 100)), 3, progresso)
+    fonte = pessoa.fonte_do_corte(pasta, corte['trecho_path'], dados, config, segmentos, partes)
+    planejar = fala_na_cena.do_corte(fonte, 0.0, frases, opcoes, config, dados, segmentos, corte['duracao'],
+                                     avisar=lambda parte: execucao.verificar())
+    plano = planejar()
+    recorte = pessoa.usar_no_corte(pasta, pasta, [], corte['trecho_path'], {**dados, 'nome': f'corte {idx + 1}'}, config, segmentos, partes,
+                                   0.0, '', 2 if marca else 1, fala_na_cena.janelas(plano), avisar, fonte)[1]
+    atualizar_estado(antes, 3, progresso)
+    fala = fala_na_cena.escrever(pasta, plano if recorte else planejar(atras=False), opcoes)
+    atras = fala.get('atras', '')
+    return (pessoa.filtro_por_tras(atras, recorte[2]) if recorte and atras else atras) + fala.get('frente', ''), recorte if atras else None
+
+
 def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudio, marca, estilo, opcoes_legenda=None,
                       orig_w, orig_h, execucao, video_origem=None):
     """Legenda, layout, marca e áudio de um corte; renderiza, valida e publica. Devolve o endereço do vídeo."""
     output_video = os.path.abspath(os.path.join(pasta_temp, f"corte_{timestamp_sessao}_{idx+1}.mp4"))
 
     srt_param = ""
-    srt_path = None
+    srt_path = recorte = None
     # Podcast automático: perfil 1 ou 2 em cada plano, pelos rostos que aparecem nele.
     # Webcam + conteúdo: o quadro da webcam acompanha o rosto se ela mudar de lugar.
     segmentos = segmentos_do_corte(config_estudio, corte['trecho_path'], corte['duracao'],
@@ -318,17 +341,23 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
         try:
             lugar = posicao_da_legenda(config_estudio, segmentos, opcoes_legenda.get('posicao_legenda', 'automatica'),
                                        opcoes_legenda.get('altura_legenda', 50))
-            # O estilo Palavra forte tem um arquivo só dele, embaixo do título.
-            forte = com_legenda and estilo == 'forte'
+            # Os estilos Palavra forte e Fala na cena têm arquivos só deles, embaixo do título.
+            proprio = com_legenda and estilo in ('forte', 'cena')
             da_legenda = ''
-            if forte:
+            if proprio:
                 pasta_legenda = os.path.join(pasta_temp, f"legenda_corte_{idx+1}")
                 os.makedirs(pasta_legenda, exist_ok=True)
-                da_legenda = legenda_forte.filtro(pasta_legenda, agrupar_palavras(corte['palavras'], estilo), opcoes_legenda,
-                                                  lugar, corte['duracao'])
-            escrever_legenda(srt_path, corte['palavras'] if com_legenda and not forte else [], estilo, centro=lugar, titulo=titulo)
+                frases = agrupar_palavras(corte['palavras'], estilo)
+                if estilo == 'forte':
+                    da_legenda = legenda_forte.filtro(pasta_legenda, frases, opcoes_legenda, lugar, corte['duracao'])
+                else:
+                    da_legenda, recorte = _fala_na_cena(idx, corte, frases, pasta_legenda, opcoes_legenda, config_estudio, marca, segmentos,
+                                                        orig_w, orig_h, execucao)
+            escrever_legenda(srt_path, corte['palavras'] if com_legenda and not proprio else [], estilo, centro=lugar, titulo=titulo)
 
-            srt_param = da_legenda + (filtro_legenda(srt_path, opcoes_legenda) if titulo or not forte else '')
+            srt_param = da_legenda + (filtro_legenda(srt_path, opcoes_legenda) if titulo or not proprio else '')
+        except PipelineCancelado:
+            raise
         except Exception as e:
             registro.erro('pipeline', f"Legenda do corte {idx+1} não gerada; o corte sai sem legenda.", e)
 
@@ -341,6 +370,9 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
         filtro += ';' + filtro_marca(marca, altura_webcam, topo=modo_podcast(config_estudio),
                                      sem_divisao=trechos_sem_divisao(config_estudio, segmentos))
         map_args = ["-filter_complex", filtro, "-map", "[v_marca]", "-map", "0:a"]
+    if recorte and srt_param:
+        entradas_render += [parte for arquivo in recorte[0] for parte in ("-i", str(arquivo))]
+        map_args[1] = filtro + ';' + recorte[1]
 
     def tentativa(nome):
         with estado_lock:

@@ -8,6 +8,7 @@ leva a cadeira.
 from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
 import os
+import threading
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -46,15 +47,16 @@ class Modelo:
     """A sessão do modelo, aberta no primeiro uso, como a do corpo."""
 
     def __init__(self):
-        self.sessao = None
+        self.sessao, self.trava = None, threading.Lock()
 
     def abrir(self):
-        if self.sessao is None:
-            import onnxruntime
-            opcoes = onnxruntime.SessionOptions()
-            opcoes.log_severity_level = 3
-            opcoes.intra_op_num_threads = 1   # os quadros é que andam lado a lado
-            self.sessao = onnxruntime.InferenceSession(str(MODELO), opcoes, providers=['CPUExecutionProvider'])
+        with self.trava:   # dois blocos ao mesmo tempo usam a mesma sessão
+            if self.sessao is None:
+                import onnxruntime
+                opcoes = onnxruntime.SessionOptions()
+                opcoes.log_severity_level = 3
+                opcoes.intra_op_num_threads = 1   # os quadros é que andam lado a lado
+                self.sessao = onnxruntime.InferenceSession(str(MODELO), opcoes, providers=['CPUExecutionProvider'])
         return self.sessao
 
     def __call__(self, imagem):

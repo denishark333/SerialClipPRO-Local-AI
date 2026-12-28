@@ -388,6 +388,7 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
           <div id="etapa-texto" role="tabpanel" aria-labelledby="aba-etapa-texto" hidden={etapa !== 'texto'} className="min-w-0">
           <ReviewCutRange corte={corte} mediaUrl={videoDoCorte}
             onPlayer={el => { player.current = el; }} onTime={setTime} aparencia={aparencia} enquadramento={enquadramento}
+            enquadramentoMudado={enquadramentoAlterado ? enquadramentoParaConfig(enquadramento) : null}
             onChange={(inicio, fim) => setCorte(prev => ({ ...prev, inicio_corte: inicio, fim_corte: fim }))}
             onAlturaLegenda={altura => setCorte(prev => ({ ...prev, altura_legenda: altura }))}
             titulo={<>
@@ -461,8 +462,8 @@ export function ReviewTab({ detalhesClips = {}, ordenarPorNota = false, modo = '
                 <label className="block text-xs font-semibold text-purple-200">{t('revisao.texto')}
                   <textarea rows={1} aria-label={t('revisao.textoDe', { numero: i + 1 })} maxLength={500} value={g.text} onChange={e => alterar(i,'text',e.target.value.replace(/[\r\n]+/g, ' '))} className="mt-1 w-full resize-y rounded-lg border border-purple-500/60 bg-campo px-2 py-2 text-sm leading-5 text-forte outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30" />
                 </label>
-                {/* Estilo Palavra forte: a palavra grande da frase; uma legenda aberta por vez. */}
-                {aparencia?.estilo_legenda === 'forte' && aparencia.mostrar_legenda !== false && <EscolhaDaPalavra legenda={g} numero={i + 1}
+                {/* Palavra forte e Fala na cena: a palavra grande da frase; uma legenda aberta por vez. */}
+                {['forte', 'cena'].includes(aparencia?.estilo_legenda) && aparencia.mostrar_legenda !== false && <EscolhaDaPalavra legenda={g} numero={i + 1}
                   aberta={palavraAberta === i} onAbrir={() => setPalavraAberta(i)} onEscolher={forte => alterar(i, 'forte', forte)} />}
               </div>)}
               <button className="w-full rounded-lg border border-dashed border-cyan-400/70 bg-cyan-950/40 px-4 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-900/50 focus-visible:outline-2 focus-visible:outline-cyan-400" onClick={() => setCorte(prev => ({ ...prev, legendas: [...prev.legendas, { start: time, end: Math.min(prev.duracao,time+1), text: t('revisao.novaLegenda') }].sort((a,b) => a.start-b.start) }))}>+ {t('revisao.adicionar')}</button>

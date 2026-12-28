@@ -48,6 +48,14 @@
     "paredao": {"alturas": {"pequeno": 160, "medio": 228, "grande": 290}, "largura": 1700, "entrelinha": 1.29, "cobre": 760, "corre": 150, "abaixo": 65},
     "leque": {"alturas": {"pequeno": 200, "medio": 270, "grande": 340}, "largura": 1010, "entrelinha": 1.22, "cobre": 560, "onda": 235}
   },
+  "fala_na_cena": {
+    "entra": 0.3, "aparece": 0.105, "sobe": 85, "borrao": 30,
+    "sai": 0.13, "sai_sobe": 70, "sai_borrao": 26,
+    "sombra": [[13, 0.76], [4, 0.4]], "pincel": "permanentmarker",
+    "cabe": 1000, "vao": 18, "giro": 2,
+    "na_frente": { "webcam": [250, 72], "cheia": [360, 96], "divisao": [230, 72], "fundo": [290, 80] },
+    "por_tras": { "webcam": [215, 52], "cheia": [330, 72] }
+  },
   "legenda_forte": {
     "pequena": 0.85, "forte": 1.8, "largura": 900, "aperta": 0.8, "espaco": 0.36, "entrelinha": 1.62,
     "entra": [0.26, 0.34], "aparece": [0.13, 0.16], "vem": [20, 26], "desfoque": [9, 15], "desfoque_saida": 8, "cresce": 0.8,

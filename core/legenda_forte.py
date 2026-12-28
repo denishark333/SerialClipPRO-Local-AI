@@ -87,8 +87,9 @@ def _nota(bloco, proxima):
             - 14 * max(0, .8 - na_tela) + (2 if _termina(bloco[-1]['word'], ',.!?') else 0))
 
 
-def dividir(palavras):
-    """As frases deste estilo. Pausa e fim de frase sempre separam; entre eles, a divisão com a melhor soma das notas."""
+def dividir(palavras, nota_da_frase=_nota, maximo=V['palavras']):
+    """As frases deste estilo. Pausa e fim de frase sempre separam; entre eles, a divisão com a melhor soma das notas, com até
+    ``maximo`` palavras em cada uma."""
     trechos, trecho = [], []
     for i, palavra in enumerate(palavras):
         trecho.append(palavra)
@@ -104,7 +105,7 @@ def dividir(palavras):
         melhores = [(0.0, [])]
         for fim in range(1, len(juntas) + 1):
             proxima = juntas[fim] if fim < len(juntas) else depois
-            opcoes = [(melhores[a][0] + _nota(juntas[a:fim], proxima), a) for a in range(max(0, fim - V['palavras']), fim)]
+            opcoes = [(melhores[a][0] + nota_da_frase(juntas[a:fim], proxima), a) for a in range(max(0, fim - maximo), fim)]
             nota, a = max(opcoes, key=lambda opcao: opcao[0])
             melhores.append((nota, [*melhores[a][1], juntas[a:fim]]))
         frases += [[p for junta in bloco for p in junta['de']] for bloco in melhores[-1][1]]

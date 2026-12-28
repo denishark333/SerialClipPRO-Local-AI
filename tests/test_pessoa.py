@@ -249,6 +249,118 @@ class RecorteTests(TestCase):
         review.aplicar(identificador, [], 0, efeitos=efeitos, titulo='', **resto)
         return self.quadros(nome)
 
+    @staticmethod
+    def pior_na_pessoa(sem, mudou):
+        """No pior quadro, a parte do miolo da "pessoa" que o texto mudou."""
+        piores = []
+        for k in range(len(sem)):
+            branco = sem[k].min(2) > 225
+            miolo = branco.copy()
+            for passo in (1, 2, 3, 4):
+                miolo[passo:-passo, passo:-passo] &= branco[2 * passo:, passo:-passo] & branco[:-2 * passo, passo:-passo] \
+                    & branco[passo:-passo, 2 * passo:] & branco[passo:-passo, :-2 * passo]
+            if miolo.any():
+                piores.append((mudou[k][miolo] > 40).mean())
+        return max(piores)
+
+    def olhar(self, fonte, trechos, *resto):
+        """Onde o quadrado está em cada olhada, como ``pessoa.vistas`` diria."""
+        [(_, _, [(w, h, x, y)])] = fonte.areas
+        saida = {}
+        for k in pessoa.olhadas(fonte, trechos):
+            de = (230 + 200 * abs(k / pessoa.OLHADAS % 1 - .5) - x) / w
+            colunas = (np.arange(pessoa.COLUNAS) + .5) / pessoa.COLUNAS
+            saida[k] = [pessoa.Vista((w, h, x, y), [de + 40 / w, 140 / h, 80 / h], [100 / h if de <= c < de + 80 / w else 1.0 for c in colunas])]
+        return saida
+
+    def test_a_fala_na_cena_passa_por_tras_e_a_pessoa_nao_muda(self):
+        opcoes = dict(estilo_legenda='cena', fonte_legenda='anton', cor_legenda='vermelho', tamanho_legenda=100, posicao_legenda='automatica',
+                      altura_legenda=50, mostrar_titulo=False)
+        videos = []
+        for mostrar in (False, True):
+            nome = f'fala_{mostrar}.mp4'
+            identificador, _, _ = self.base(CONFIG, nome)
+            with patch.object(review, 'config_legenda', return_value={**opcoes, 'mostrar_legenda': mostrar}), patch.object(pessoa, 'vistas', self.olhar):
+                review.aplicar(identificador, [dict(start=.5, end=1.3, text='assinaturas')], 0, titulo='', inicio=.2, fim=2.6)
+            videos.append(self.quadros(nome))
+        sem, com = videos
+        mudou = np.abs(com - sem).max(3)
+        # A palavra passa na altura do topo do quadrado, e o quadrado fica inteiro.
+        self.assertGreater(((mudou[:, 60:200] > 60).mean((1, 2)) > .05).sum(), 20)
+        self.assertLess(self.pior_na_pessoa(sem, mudou), .05)
+        self.assertLess(mudou[-10:].max(), 25)
+
+    def test_a_previa_pergunta_onde_a_pessoa_esta_sem_esperar(self):
+        _, pasta, dados = self.base()
+        fonte = pessoa.fonte_do_original(pasta, dados)
+        rosto = [{'cx': .5, 'y': .3, 'h': .25, 'w': .3}]
+        with patch.object(rostos, 'detectar', lambda *a, **k: rosto), patch.object(pessoa, '_ver', wraps=pessoa._ver) as ver:
+            self.assertEqual(pessoa.vistas_adiantadas(fonte, [(0, 1), (1.2, 2.8)])[2], False)
+            for _ in range(400):
+                prontas, parte, falhou = pessoa.vistas_adiantadas(fonte, [(0, 1), (1.2, 2.8)])
+                if parte == 1:
+                    break
+                time.sleep(.02)
+            self.assertEqual((sorted(prontas), falhou, ver.call_count), ([1, 3, 4], False, 3))
+            # Guardadas: o Aplicar não olha de novo, e um trecho novo só olha o que falta.
+            self.assertEqual(sorted(pessoa.vistas(fonte, [(0, 1)])), [1, 3, 4])
+            self.assertEqual(ver.call_count, 3)
+            self.assertEqual(sorted(pessoa.vistas(fonte, [(0, 1), (2.6, 3)])), [1, 3, 4, 5])
+            self.assertEqual(ver.call_count, 4)
+        self.assertEqual(pessoa._olhares, {})
+
+    def test_bloco_e_olhada_estragados_numa_queda_de_energia_sao_refeitos(self):
+        _, pasta, dados = self.base()
+        fonte = pessoa.fonte_do_original(pasta, dados)
+        pessoa.preparar(fonte, [0])
+        pessoa.vistas(fonte, [(0, 1)])
+        for nome in ('0.npz', 'vistas.json'):
+            arquivo = fonte.pasta / nome
+            arquivo.write_bytes(bytes(arquivo.stat().st_size))
+        self.assertFalse(pessoa.pronto(fonte, 0))
+        pessoa.preparar(fonte, [0])
+        self.assertTrue(pessoa.pronto(fonte, 0))
+        self.assertEqual(pessoa.ler_bloco(fonte.pasta, 0)[0].quantos, 30)
+        self.assertEqual(sorted(pessoa.vistas(fonte, [(0, 1)])), [1])
+
+    def test_se_nao_der_para_olhar_a_previa_fica_sabendo(self):
+        _, pasta, dados = self.base()
+        fonte = pessoa.fonte_do_original(pasta, dados)
+        self.addCleanup(pessoa._olhares.clear)
+        with patch.object(pessoa, 'vistas', side_effect=OSError('sem o modelo')), patch.object(pessoa.registro, 'erro') as erro:
+            for _ in range(200):
+                if pessoa.vistas_adiantadas(fonte, [(0, 1)])[2]:
+                    break
+                time.sleep(.02)
+            self.assertTrue(pessoa.vistas_adiantadas(fonte, [(0, 1)])[2])
+            erro.assert_called_once()
+
+    def test_a_tela_recebe_o_plano_da_fala(self):
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from api.review import router
+        app = FastAPI()
+        app.include_router(router)
+        cliente = TestClient(app)
+        identificador, _, _ = self.base()
+        rota = f'/revisao/clips/{identificador}/fala'
+        opcoes = dict(estilo_legenda='cena', fonte_legenda='anton', posicao_legenda='automatica', altura_legenda=50, tamanho_legenda=100)
+        legendas = [dict(start=.5, end=1.3, text='assinaturas'), dict(start=1.4, end=2.4, text='de streaming', forte=0)]
+        with patch.object(review, 'config_legenda', return_value=opcoes), \
+                patch.object(pessoa, 'vistas_adiantadas', lambda fonte, trechos: (self.olhar(fonte, trechos), 1.0, False)):
+            plano = cliente.post(rota, json={'legendas': legendas, 'inicio': .2, 'fim': 2.6}).json()
+            self.assertEqual([(f['lugar'], f['inicio']) for f in plano['frases']], [('atras', .5), ('frente', 1.4)])
+            self.assertEqual([p['texto'] for p in plano['frases'][1]['pecas']], ['DE', 'streaming'])
+            self.assertAlmostEqual(plano['janelas'][0][0], .5)
+            alto = cliente.post(rota, json={'legendas': legendas, 'altura_legenda': 80}).json()
+            self.assertAlmostEqual(alto['frases'][1]['meio'], 1536, delta=1)
+            # O enquadramento mudado na Revisão, ainda sem aplicar.
+            inteiro = {**CONFIG, 'enquadramento_vertical': 'inteiro'}
+            sem_ninguem = cliente.post(rota, json={'legendas': legendas, 'enquadramento': inteiro}).json()
+            self.assertEqual([f['lugar'] for f in sem_ninguem['frases']], ['frente', 'frente'])
+            for corpo in ({}, {'legendas': [dict(start=0, end=1, text='')]}, {'legendas': legendas, 'altura_legenda': 200}, {'legendas': legendas, 'inicio': 2, 'fim': 1}):
+                self.assertEqual(cliente.post(rota, json=corpo).status_code, 422, corpo)
+
     def test_no_video_final_o_texto_passa_por_tras_e_a_pessoa_nao_muda(self):
         zoom = {'tipo': 'zoom', 'inicio': 1.6, 'fim': 2.4, 'intensidade': 'forte'}
         texto = {'tipo': 'animado', 'movimento': 'paredao', 'texto': 'WMWMWM', 'fonte': 'anton', 'tamanho': 'grande', 'cor': 'vermelho',
@@ -260,16 +372,7 @@ class RecorteTests(TestCase):
             self.assertEqual(len(sem), len(com))
             mudou = np.abs(com - sem).max(3)
             self.assertGreater(((mudou > 60).mean((1, 2)) > .05).sum(), 30)   # o texto apareceu
-            piores = []
-            for k in range(len(sem)):
-                branco = sem[k].min(2) > 225
-                miolo = branco.copy()
-                for passo in (1, 2, 3, 4):
-                    miolo[passo:-passo, passo:-passo] &= branco[2 * passo:, passo:-passo] & branco[:-2 * passo, passo:-passo] \
-                        & branco[passo:-passo, 2 * passo:] & branco[passo:-passo, :-2 * passo]
-                if miolo.any():
-                    piores.append((mudou[k][miolo] > 40).mean())
-            self.assertLess(max(piores), .05, nome)
+            self.assertLess(self.pior_na_pessoa(sem, mudou), .05, nome)
             # Fora do trecho do texto, a imagem é a mesma.
             self.assertLess(mudou[:10].max(), 25)
 

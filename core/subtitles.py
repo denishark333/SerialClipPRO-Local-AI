@@ -3,12 +3,13 @@
 As legendas são gravadas em ASS. No estilo "destaque", a frase inteira aparece
 e a palavra que está sendo falada fica maior; no "clássico", a frase aparece
 inteira, como nas versões anteriores. Fonte, cor e contorno são os mesmos nos
-dois estilos (definidos em ``filtro_legenda``). O estilo "forte" tem as próprias
-contas e o próprio arquivo ASS (``core/legenda_forte.py``).
+dois estilos (definidos em ``filtro_legenda``). Os estilos "forte" e "cena" têm as
+próprias contas e os próprios arquivos ASS (``core/legenda_forte.py`` e ``core/fala_na_cena.py``).
 """
 from core.config import BASE_DIR, DATA_DIR
 from core.efeitos_valores import VALORES
 from core.textos import tr
+import filecmp
 import math
 import os
 import shutil
@@ -16,7 +17,7 @@ import threading
 import uuid
 from pathlib import Path
 
-ESTILOS = ("destaque", "classico", "forte")
+ESTILOS = ("destaque", "classico", "forte", "cena")
 PADRAO = "destaque"
 #: Tamanho da palavra falada no estilo destaque, em % do tamanho normal.
 ESCALA_DESTAQUE = 122
@@ -58,11 +59,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def agrupar_palavras(palavras, estilo=PADRAO):
-    """Até cinco palavras, quebrando em pausas e finais de frase; sem preencher silêncios. O estilo "forte" divide do
-    jeito dele (legenda_forte.dividir)."""
-    if estilo == 'forte':
-        from core.legenda_forte import dividir
-        return dividir(_validas(palavras))
+    """Até cinco palavras, quebrando em pausas e finais de frase; sem preencher silêncios. Os estilos "forte" e
+    "cena" dividem do jeito deles."""
+    if estilo in ('forte', 'cena'):
+        from core import fala_na_cena, legenda_forte
+        return (legenda_forte if estilo == 'forte' else fala_na_cena).dividir(_validas(palavras))
     grupos, grupo = [], []
     def fechar():
         if not grupo:
@@ -277,7 +278,7 @@ def margem_lateral(escala):
 def pasta_fontes(usadas=()):
     """A pasta com uma cópia de todas as fontes do app, para o ``fontsdir`` do filtro.
 
-    Copia só o que falta ou mudou. ``usadas`` são os ids que o corte vai usar: sem uma delas, levanta
+    Copia só o que falta, mudou ou estragou. ``usadas`` são os ids que o corte vai usar: sem uma delas, levanta
     FileNotFoundError; as outras, se faltarem, só ficam de fora.
     """
     origem = BASE_DIR / 'assets' / 'fonts'
@@ -288,7 +289,8 @@ def pasta_fontes(usadas=()):
         PASTA_FONTES.mkdir(parents=True, exist_ok=True)
         for _, arquivo in FONTES.values():
             original, copia = origem / arquivo, PASTA_FONTES / Path(arquivo).name
-            if not original.is_file() or (copia.is_file() and copia.stat().st_size == original.stat().st_size):
+            # Pelo conteúdo: numa queda de energia a cópia pode ficar só com zeros, no tamanho certo.
+            if not original.is_file() or (copia.is_file() and filecmp.cmp(original, copia, shallow=False)):
                 continue
             temporario = copia.with_name(f'{copia.name}.{uuid.uuid4().hex}.tmp')
             try:

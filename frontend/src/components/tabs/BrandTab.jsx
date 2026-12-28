@@ -8,13 +8,16 @@ import { acompanharPonteiro } from '../studio/gestos';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { BrandRange } from './BrandRange';
 import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA as FONTES, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
+import { BlocoDeExemplo, ExemploDaFala, MiniaturaDaFala, PessoaDeExemplo } from './FalaNaCena';
+import { useFalaDeExemplo } from './useFalaNaCena';
 import { LegendaForte } from './LegendaForte';
 import { ConteudoTitulo } from './TituloNoVideo';
 import { ESTILOS_TITULO } from '../../tituloEstilos';
+import { centroDaFala } from '../../falaNaCena';
 import { ZONAS_PLATAFORMAS, centroDaLegenda, conflitoDaLegenda } from '../../zonasPlataformas';
 
 // Textos em marca.estilos.*; o exemplo é "antes / palavra falada / depois" para destacar a do meio.
-const ESTILOS_LEGENDA = ['classico', 'destaque', 'forte'];
+const ESTILOS_LEGENDA = ['classico', 'destaque', 'forte', 'cena'];
 const POSICOES = ['divisao', 'manual', 'topo'];
 const CORES = CORES_LEGENDA;
 const POSICOES_LEGENDA = ['embaixo', 'divisao', 'topo', 'automatica', 'manual'];
@@ -23,8 +26,10 @@ const CHAVE_ZONA = 'clippro.zonaPlataforma';
 // Margem do topo no corte de 1920 px (MARGEM_TOPO_PODCAST no backend), em % da altura.
 const TOPO_PCT = 48 / 1920 * 100;
 
+const exemploDaLegenda = t => ['antes', 'palavra', 'depois'].map(parte => t(`marca.exemplo.${parte}`));
+
 function ExemploLegenda({ id, t }) {
-  const [antes, palavra, depois] = ['antes', 'palavra', 'depois'].map(parte => t(`marca.exemplo.${parte}`));
+  const [antes, palavra, depois] = exemploDaLegenda(t);
   // A frase pequena é sempre branca; a cor escolhida fica na palavra forte.
   if (id === 'forte') return <span className="block leading-none">
     <span className="block text-[0.85em] text-white">{antes} {palavra}</span><span className="block text-[1.8em] leading-[0.95]">{depois}</span></span>;
@@ -154,7 +159,7 @@ export function BrandTab() {
   // A legenda arrastada vira "Personalizada".
   const legendaNaAltura = altura => ({ posicao_legenda: 'manual', altura_legenda: altura });
   const tituloNaAltura = altura => ({ altura_titulo: altura });
-  const arrastarLegenda = evento => arrastarAltura(evento, centroDaLegenda(config), legendaNaAltura, setArrastandoLegenda);
+  const arrastarLegenda = evento => arrastarAltura(evento, centroLegenda, legendaNaAltura, setArrastandoLegenda);
   const arrastarTitulo = evento => arrastarAltura(evento, config.altura_titulo ?? 22, tituloNaAltura, setArrastandoTitulo);
   const tituloPeloTeclado = (evento) => {
     const passo = { ArrowUp: -1, ArrowDown: 1 }[evento.key];
@@ -170,7 +175,7 @@ export function BrandTab() {
     const passo = { ArrowUp: -1, ArrowDown: 1 }[evento.key];
     if (!passo || busy) return;
     evento.preventDefault();
-    const altura = limitarAltura(centroDaLegenda(config) + passo * (evento.shiftKey ? 5 : 1));
+    const altura = limitarAltura(centroLegenda + passo * (evento.shiftKey ? 5 : 1));
     setConfig(atual => ({ ...atual, posicao_legenda: 'manual', altura_legenda: altura }));
   };
   const salvarAlturaDoTeclado = (evento) => {
@@ -180,13 +185,21 @@ export function BrandTab() {
   };
   const mostrarLegenda = config?.mostrar_legenda !== false;
   const estiloLegenda = config?.estilo_legenda || 'destaque';
+  // Fala na cena: a simulação tem alguém na webcam, com uma palavra atrás da cabeça e o bloco da frente na divisão.
+  const naCena = estiloLegenda === 'cena';
+  const [antes, palavra, depois] = exemploDaLegenda(t);
+  const daFala = useFalaDeExemplo(config, [antes, palavra, depois]);
+  const pequenas = `${antes} ${palavra}`;
+  const marcaNaDivisao = config?.posicao === 'divisao' && config.ativo && config.tem_imagem;
+  const centroLegenda = naCena ? centroDaFala(config, daFala.bloco, marcaNaDivisao ? top + height : null) : centroDaLegenda(config);
   const mostrarTitulo = config?.mostrar_titulo === true;
   const tamanhoTitulo = config?.tamanho_titulo || 100;
   const zonaAtual = ZONAS_PLATAFORMAS[zona];
   const tamanhoLegenda = config?.tamanho_legenda || 100;
   const margemLegenda = margemLateralPct(tamanhoLegenda);
   const conflito = zonaAtual && mostrarLegenda
-    ? conflitoDaLegenda(zonaAtual, centroDaLegenda(config), { tamanho: tamanhoLegenda, margem: margemLegenda, forte: estiloLegenda === 'forte' }) : null;
+    ? conflitoDaLegenda(zonaAtual, centroLegenda, { tamanho: tamanhoLegenda, margem: margemLegenda, forte: estiloLegenda === 'forte',
+      ...(naCena && { meia: daFala.bloco.total / 38.4 }) }) : null;
   const conflitoTitulo = zonaAtual && mostrarTitulo
     ? conflitoDaLegenda(zonaAtual, config.altura_titulo ?? 22, { tamanho: tamanhoTitulo, margem: margemLateralPct(100) }) : null;
   const posicaoExemplo = posicaoLegendaCss(config);
@@ -304,7 +317,7 @@ export function BrandTab() {
           </div>
         </div>
         <div ref={simulacaoRef} style={{ containerType: 'inline-size' }} className="sempre-escuro relative w-full max-w-72 mx-auto max-md:col-start-1 max-md:row-span-2 max-md:row-start-1 max-md:mx-0 max-md:w-[21.5dvh] aspect-[9/16] bg-slate-900 overflow-hidden rounded-xl border border-purple-500/40">
-          {config.posicao === 'divisao' && <div className="absolute top-0 w-full aspect-video bg-slate-700 flex items-center justify-center text-xs">{t('marca.webcamIlustrativa')}</div>}
+          {config.posicao === 'divisao' && <div className="absolute top-0 w-full aspect-video bg-slate-700 flex items-center justify-center text-xs">{!(naCena && mostrarLegenda) && t('marca.webcamIlustrativa')}</div>}
           <span className="absolute inset-x-0 bottom-1/3 text-center text-slate-500 text-xs">{t('marca.conteudoCorte')}</span>
           {zonaAtual && <div data-testid="zonas-plataforma" aria-hidden="true" className="absolute inset-0 z-[5] pointer-events-none text-[9px] font-bold text-white/90">
             {[['topo', { top: 0, left: 0, right: 0, height: `${zonaAtual.topo}%` }],
@@ -315,12 +328,14 @@ export function BrandTab() {
                 <span className={parte === 'coluna' ? '[writing-mode:vertical-rl]' : ''}>{t(`marca.zonas.${parte}`)}</span>
               </div>)}
           </div>}
+          {mostrarLegenda && naCena && <PessoaDeExemplo exemplo={daFala} comPalavra={config.posicao_legenda !== 'topo'} />}
           {mostrarLegenda && <span role="slider" tabIndex={0} aria-label={t('marca.alturaLegenda')}
-            aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(centroDaLegenda(config))} aria-valuetext={`${Math.round(centroDaLegenda(config))}%`}
+            aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(centroLegenda)} aria-valuetext={`${Math.round(centroLegenda)}%`}
             title={t('marca.arrastarLegenda')} onPointerDown={arrastarLegenda} onKeyDown={alturaPeloTeclado} onKeyUp={salvarAlturaDoTeclado}
             className={`absolute z-10 text-center select-none touch-none rounded outline-dashed outline-1 focus-visible:outline-cyan-300 ${arrastandoLegenda ? 'cursor-grabbing outline-cyan-300' : 'cursor-ns-resize outline-transparent hover:outline-cyan-300/70'}`}
-            style={{ ...estiloExemplo(fonteAtual), fontFamily: `'${fonteAtual.corte}', sans-serif`, ...CONTORNO_NO_CORTE, ...letraNoCorte(tamanhoLegenda), left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoExemplo }}>
-            {estiloLegenda === 'forte' ? <LegendaForte frase={{ text: ['antes', 'palavra', 'depois'].map(parte => t(`marca.exemplo.${parte}`)).join(' ') }} aparencia={config} />
+            style={{ ...estiloExemplo(fonteAtual), fontFamily: `'${fonteAtual.corte}', sans-serif`, ...CONTORNO_NO_CORTE, ...letraNoCorte(tamanhoLegenda), left: `${margemLegenda}%`, right: `${margemLegenda}%`, ...posicaoExemplo,
+              ...(naCena && { left: 0, right: 0, top: `${centroLegenda}%`, bottom: 'auto', transform: 'translateY(-50%)' }) }}>
+            {naCena ? <BlocoDeExemplo exemplo={daFala} /> : estiloLegenda === 'forte' ? <LegendaForte frase={{ text: `${pequenas} ${depois}` }} aparencia={config} />
               : <ExemploLegenda id={estiloLegenda} t={t} />}
           </span>}
           {mostrarTitulo && <span role="slider" tabIndex={0} aria-label={t('marca.alturaTitulo')}
@@ -396,26 +411,29 @@ export function BrandTab() {
         {/* Primeiro o estilo, depois a fonte: os exemplos das fontes já aparecem no estilo escolhido. */}
         <div role="radiogroup" aria-label={t('marca.estiloLegenda')}>
           <p className="mb-1.5 text-xs font-semibold text-cyan-200">{t('marca.estiloLegenda')}</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2 max-md:grid-cols-2">
             {ESTILOS_LEGENDA.map(id => <label key={id} className={cartao(estiloLegenda === id)}>
               <span className={nomeDoCartao}>
                 <input type="radio" name="estilo_legenda" value={id} className="shrink-0 max-md:sr-only" aria-label={t(`marca.estilos.${id}.nome`)} checked={estiloLegenda === id} onChange={() => salvarLegenda({ estilo_legenda: id })} />
                 {t(`marca.estilos.${id}.nome`)}
               </span>
-              <span aria-hidden="true" className={`${exemploDoCartao} min-h-20`} style={{ ...estiloExemplo(fonteAtual), fontSize: pequena ? '16px' : '20px' }}><span><ExemploLegenda id={id} t={t} /></span></span>
+              <span aria-hidden="true" className={`${exemploDoCartao} min-h-20`} style={{ ...estiloExemplo(fonteAtual), fontSize: pequena ? '19px' : '15px' }}><span>
+                {id === 'cena' ? <MiniaturaDaFala aparencia={config} pequenas={pequenas} grande={depois} /> : <ExemploLegenda id={id} t={t} />}</span></span>
             </label>)}
           </div>
           <p className="mt-1.5 text-[11px] text-slate-400 leading-snug"><span className="font-semibold">{t(`marca.estilos.${estiloLegenda}.nome`)}:</span> {t(`marca.estilos.${estiloLegenda}.descricao`)}</p>
         </div>
         <div role="radiogroup" aria-label={t('marca.fonteLegenda')} className="mt-4">
-          <p className="mb-1.5 text-xs font-semibold text-cyan-200">{t('marca.fonteLegenda')}</p>
+          <p className="mb-1.5 text-xs font-semibold text-cyan-200">{t(naCena ? 'marca.fonteDasGrandes' : 'marca.fonteLegenda')}
+            {naCena && <span className="font-normal text-slate-400"> · {t('marca.pequenasDePincel')}</span>}</p>
           <div className="grid grid-cols-3 gap-2">
             {FONTES.map(fonte => <label key={fonte.id} className={cartao(fonteAtual.id === fonte.id)}>
               <span className={nomeDoCartao}>
                 <input type="radio" name="fonte_legenda" value={fonte.id} className="shrink-0 max-md:sr-only" aria-label={fonte.nome} checked={fonteAtual.id === fonte.id} onChange={() => salvarLegenda({ fonte_legenda: fonte.id })} />
                 {fonte.nome}
               </span>
-              <span aria-hidden="true" className={`${exemploDoCartao} min-h-[72px]`} style={{ ...estiloExemplo(fonte), fontSize: pequena ? '11.5px' : '16px' }}><span><ExemploLegenda id={estiloLegenda} t={t} /></span></span>
+              <span aria-hidden="true" className={`${exemploDoCartao} min-h-[72px]`} style={{ ...estiloExemplo(fonte), fontSize: pequena ? '11.5px' : '16px' }}><span>
+                {naCena ? <ExemploDaFala fonte={fonte} cor={corAtual} pequenas={pequenas} grande={depois} /> : <ExemploLegenda id={estiloLegenda} t={t} />}</span></span>
             </label>)}
           </div>
         </div>

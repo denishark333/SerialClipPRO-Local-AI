@@ -14,7 +14,7 @@ import { OpcoesDoEfeito } from './efeitos/OpcoesDoEfeito';
 import { PreviaRaiva } from './efeitos/PreviaRaiva';
 import { botaoEfeito } from './efeitos/estilos';
 import { temExplicacao } from './efeitos/explicacao';
-import { usePessoa } from './efeitos/usePessoa';
+import { trechosPorTras, usePessoa } from './efeitos/usePessoa';
 import { usePreviaEfeitos } from './efeitos/usePreviaEfeitos';
 import { useTextosEfeitos } from './efeitos/useTextosEfeitos';
 
@@ -44,7 +44,7 @@ export function ReviewEfeitos({ corte, mediaUrl, efeitos, onChange, visivel, enq
   const selecionado = ativo !== null && ativo < efeitos.length ? efeitos[ativo] : null;
   const comTelaVertical = selecionado !== null && SOBREPOSICAO.includes(selecionado.tipo);
   const musicaDoCorte = efeitos.find(e => e.tipo === 'continua' && e.audio)?.audio;
-  const pessoa = usePessoa({ corte, efeitos, ativo, inicio, fim, visivel });
+  const pessoa = usePessoa({ corte, pedidos: trechosPorTras(efeitos, ativo, inicio, fim), visivel });
   // Sem um lugar escolhido na tela, o texto que passa por trás da pessoa fica na cabeça que o app achou.
   const naTela = efeitos.map((e, n) => (e.tipo === 'animado' && porTras(e.movimento)
     ? { ...e, x: e.x ?? pessoa.andamento[n]?.cabeca?.x, y: e.y ?? pessoa.andamento[n]?.cabeca?.y } : e));

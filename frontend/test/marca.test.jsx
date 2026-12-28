@@ -170,6 +170,28 @@ describe('Marca do Canal: a legenda', () => {
     expect(cores.filter(([texto]) => texto === 'vou').map(([, cor]) => cor)).toEqual(['#000', '#fff']);
   });
 
+  it('Fala na cena: a simulação tem alguém na frente da palavra, e a fonte escolhida vale para as grandes', async () => {
+    const { salvo } = backend();
+    renderizar(<BrandTab />);
+    const cartao = await screen.findByRole('radio', { name: 'Fala na cena' });
+    expect(screen.queryByTestId('pessoa-de-exemplo')).toBeNull();
+    fireEvent.click(cartao);
+    await waitFor(() => expect(salvo().estilo_legenda).toBe('cena'));
+    const pessoa = await screen.findByTestId('pessoa-de-exemplo');
+    await waitFor(() => expect(pessoa.querySelector('text')).toBeTruthy());
+    // A palavra vem antes da pessoa no desenho: fica atrás dela.
+    expect(pessoa.lastElementChild.tagName).toBe('path');
+    expect(screen.getByTestId('fala-de-exemplo').textContent).toMatch(/^(mano eu)+(VOU)+/i);
+    expect(screen.queryByRole('switch', { name: 'Brilho' })).toBeNull();
+    expect(screen.getByText(/as pequenas são sempre de pincel/)).toBeTruthy();
+    const altura = () => Number(screen.getByRole('slider', { name: 'Altura da legenda' }).getAttribute('aria-valuenow'));
+    const naDivisao = altura();
+    fireEvent.click(screen.getByRole('radio', { name: 'Embaixo' }));
+    await waitFor(() => expect(altura()).toBeGreaterThan(naDivisao + 30));
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Legenda' })).getByRole('radio', { name: 'Topo' }));
+    await waitFor(() => expect(screen.getByTestId('pessoa-de-exemplo').querySelector('text')).toBeNull());
+  });
+
   it('o tamanho é salvo só ao soltar a barra', async () => {
     const { pedidos, salvo } = backend();
     renderizar(<BrandTab />);
