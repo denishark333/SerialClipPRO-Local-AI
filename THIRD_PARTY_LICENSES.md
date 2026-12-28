@@ -72,3 +72,10 @@ SOFTWARE.
 - Arquivo: `assets/modelos/modnet/modnet.onnx`, a conversão para ONNX publicada em https://huggingface.co/Xenova/modnet (`onnx/model.onnx`). Arquivo distribuído sem alterações, com SHA-256 `07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9`.
 - Uso no app: o Texto animado, para o texto passar por trás da pessoa. Roda no computador do usuário.
 - Licença: Apache License 2.0, em [assets/modelos/modnet/LICENSE](assets/modelos/modnet/LICENSE).
+
+## PP-HumanSeg (a cabeça sem a cadeira)
+
+- Projeto: https://github.com/PaddlePaddle/PaddleSeg, dos PaddlePaddle Authors.
+- Arquivo: `assets/modelos/pphumanseg/human_segmentation_pphumanseg_2023mar.onnx`, a conversão para ONNX publicada em https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg. Arquivo distribuído sem alterações, com SHA-256 `552d8a984054e59b5d773d24b9b12022b22046ceb2bbc4c9aaeaceb36a9ddf24`.
+- Uso no app: refaz de perto o recorte da cabeça, para a cadeira não ir junto com a pessoa. Roda no computador do usuário.
+- Licença: Apache License 2.0, em [assets/modelos/pphumanseg/LICENSE](assets/modelos/pphumanseg/LICENSE).

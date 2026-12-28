@@ -10,6 +10,7 @@ Release notes, newest first. Entries describe each release; for current features
 
 - **A moving text, at the moment you want:** the new **Animated text** effect has eight movements. You write the text and choose the font, size, color and place.
 - **Behind the person:** in **Orbit**, **Ring**, **Peek**, **Wall** and **Fan**, the text goes behind whoever is in the video. **Bounce**, **Rise** and **Poster** stay in front.
+- **Without the chair:** the cut-out follows the head, not the gaming chair behind it, so the text shows right next to you.
 - **Done on your PC:** the app cuts the person out by itself, only for the part with the effect, and the picture does not leave the computer. The panel shows the progress, and you keep editing meanwhile.
 - **Nobody in that part:** the app tells you, and the text only shows in front.
 

@@ -10,6 +10,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 
 - **Um texto em movimento, no momento que você quiser:** o efeito novo **Texto animado** tem oito movimentos. Você escreve o texto e escolhe a fonte, o tamanho, a cor e o lugar.
 - **Por trás da pessoa:** em **Dá a volta**, **Anel**, **Espia**, **Paredão** e **Leque**, o texto passa por trás de quem está no vídeo. **Quique**, **Subindo** e **Montada** ficam na frente.
+- **Sem levar a cadeira:** o recorte acompanha a cabeça, e não o encosto atrás dela, então o texto aparece bem ao seu lado.
 - **Feito no seu PC:** o app recorta a pessoa sozinho, só no trecho do efeito, e a imagem não sai do computador. O painel mostra o andamento, e você continua editando enquanto isso.
 - **Sem ninguém no trecho:** o app avisa, e o texto passa só na frente.
 

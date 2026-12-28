@@ -3,7 +3,7 @@
 O modelo olha só a parte do vídeo que aparece no corte (a webcam, o recorte vertical...) e dá, quadro a quadro, quanto
 de cada ponto é da pessoa. O trabalho é dividido em blocos de um segundo, guardados na base da Revisão do corte
 (``cache_revisao/<id>/pessoa``): mudar o efeito de lugar só recorta os segundos que faltam. A prévia da tela e o vídeo
-final usam o mesmo recorte.
+final usam o mesmo recorte. Em volta de cada rosto, um segundo modelo tira a cadeira (core/recorte_cabeca.py).
 
 Sem efeito que mexa no tempo, os blocos são do vídeo original da base; com velocidade, replay ou cenas que trocam
 sozinhas, o Aplicar recorta o próprio vídeo que vai ser montado.
@@ -25,7 +25,7 @@ import time
 import numpy as np
 from PIL import Image, ImageFilter
 
-from core import registro
+from core import recorte_cabeca, registro
 from core.composition import compor_video, modo_podcast
 from core.config import BASE_DIR
 from core.efeitos import duracao_final, no_corte, taxa_de_quadros, tem_tempo
@@ -35,7 +35,7 @@ from core.texto_animado import por_tras
 
 MODELO = BASE_DIR / 'assets' / 'modelos' / 'modnet' / 'modnet.onnx'
 #: Muda quando o recorte muda de jeito: os blocos guardados antes deixam de valer.
-VERSAO = 1
+VERSAO = 2
 #: Lado menor do quadro lido do vídeo e da imagem que o modelo recebe, ampliada dele (em pontos; os lados em múltiplos de 32).
 #: Medido em vídeos reais: com mais detalhe, ele perde pedaços do corpo, pisca mais e demora mais; com menos, ou sem ampliar, perde a
 #: pessoa inteira quando ela se mexe depressa.
@@ -47,6 +47,8 @@ QUADROS = 31
 QUEDA, OUTROS_LADOS = .85, (288, 416, 224)
 #: Quadros vistos, de cada lado, que ajudam a decidir um ponto da imagem que não mudou.
 VIZINHOS = 2
+#: Quadros vistos a mais, de cada lado, só para achar o caminho do rosto: na emenda dos blocos ele é o mesmo.
+ANTES_DO_ROSTO = recorte_cabeca.CADA + recorte_cabeca.SUAVE
 #: O recorte dá a borda um pouco macia; esta faixa de opacidade vira de 0 a 1.
 BORDA = (.2, .8)
 #: Parte da área que precisa ser da pessoa, e em quantos quadros, para o trecho contar como "com pessoa".
@@ -72,7 +74,7 @@ class Modelo:
     """A sessão do modelo, aberta no primeiro quadro e solta no fim do trabalho: parada, ela não ocupa memória."""
 
     def __init__(self):
-        self.sessao = None
+        self.sessao, self.cabeca = None, recorte_cabeca.Modelo()
 
     def __call__(self, imagem):
         """Quanto de cada ponto é da pessoa (0 a 1), para uma imagem RGB (altura x largura x 3, uint8)."""
@@ -87,11 +89,13 @@ class Modelo:
 
 
 def diagnostico():
-    """Para o self-test do instalador, como ``rostos.diagnostico``: o modelo veio no pacote e abre nesta máquina?"""
-    resultado = {'modelo': MODELO.is_file(), 'carrega': False, 'erro': None}
+    """Para o self-test do instalador, como ``rostos.diagnostico``: os dois modelos vieram no pacote e abrem nesta máquina?"""
+    resultado = {'modelo': MODELO.is_file() and recorte_cabeca.MODELO.is_file(), 'carrega': False, 'erro': None}
     if resultado['modelo']:
         try:
-            Modelo()(np.zeros((64, 64, 3), np.uint8))
+            modelo = Modelo()
+            modelo(np.zeros((64, 64, 3), np.uint8))
+            modelo.cabeca(np.zeros((recorte_cabeca.LADO, recorte_cabeca.LADO, 3), np.uint8))
             resultado['carrega'] = True
         except Exception as erro:  # noqa: BLE001 - qualquer falha do onnxruntime vira diagnóstico
             resultado['erro'] = f'{type(erro).__name__}: {erro}'
@@ -211,9 +215,9 @@ def _diferenca(a, b):
     return np.asarray(Image.fromarray(np.abs(a.astype(np.int16) - b).astype(np.uint8)).filter(ImageFilter.BoxBlur(2)), np.float32)
 
 
-def _firmar(mascaras, brilho):
-    """Tira as piscadas e firma a borda: cada ponto vale a média dos quadros vizinhos em que a imagem ali é a mesma. Onde ela
-    mudou (a pessoa se mexeu), vale só o próprio quadro."""
+def _sem_piscar(mascaras, brilho):
+    """Cada ponto vale a média dos quadros vizinhos em que a imagem ali é a mesma. Onde ela mudou (a pessoa se mexeu), vale só o
+    próprio quadro."""
     soma, pesos = mascaras.copy(), np.ones_like(mascaras)
     for longe in range(1, VIZINHOS + 1):
         for k in range(len(mascaras) - longe):
@@ -221,7 +225,12 @@ def _firmar(mascaras, brilho):
             for um, outro in ((k, k + longe), (k + longe, k)):
                 soma[um] += peso * mascaras[outro]
                 pesos[um] += peso
-    return np.clip((soma / pesos - BORDA[0]) / (BORDA[1] - BORDA[0]), 0, 1)
+    return soma / pesos
+
+
+def _firmar(mascaras, brilho):
+    """Tira as piscadas e firma a borda."""
+    return np.clip((_sem_piscar(mascaras, brilho) - BORDA[0]) / (BORDA[1] - BORDA[0]), 0, 1)
 
 
 def _completar(vistos, mascaras, brilho):
@@ -235,6 +244,20 @@ def _completar(vistos, mascaras, brilho):
             depois = np.clip(.5 + 2 * (de_antes - de_depois) / (de_antes + de_depois + 6), 0, 1)
             todas[k] = mascaras[n] * (1 - depois) + mascaras[n + 1] * depois
     return todas
+
+
+def _sem_a_cadeira(lidos, antes, vistos, depois, mascaras, modelo):
+    """As máscaras dos ``vistos`` com cada cabeça refeita de perto. ``antes`` e ``depois``: os quadros que o bloco não usa, mas dizem
+    para onde o rosto vai. ``lidos``: {número do quadro no vídeo: imagem}."""
+    cabeca = getattr(modelo, 'cabeca', None)
+    if cabeca is None:
+        return mascaras
+    try:
+        todos = [*antes, *vistos, *depois]
+        return recorte_cabeca.recortar(np.stack([lidos(k) for k in todos]), mascaras, cabeca, _sem_piscar, todos, len(antes))
+    except Exception as erro:  # noqa: BLE001 - sem este olhar, vale o recorte do corpo
+        registro.erro('rostos', f'Não deu para refazer a cabeça no recorte: {erro}', erro)
+        return mascaras
 
 
 def _rostos(quadros, mascaras):
@@ -269,10 +292,14 @@ def _recortar_bloco(fonte, n, modelo, avisar):
         a, b = max(cena[0], math.ceil(n * fonte.taxa)), min(cena[1], math.ceil((n + 1) * fonte.taxa))
         # Uns quadros a mais de cada lado, dentro da cena: na emenda dos blocos vale a mesma conta do meio.
         sobra = VIZINHOS * passo
-        faixas += [(area, a, b, max(cena[0], a - sobra), min(cena[1], b + sobra)) for area in areas if a < b]
-    guardar, resumo, feitos, total = {}, [], 0, sum(math.ceil((ate - de) / passo) for *_, de, ate in faixas) or 1
-    for i, (area, a, b, de, ate) in enumerate(faixas):
-        quadros, mascaras = _ler(fonte, area, de, ate), []
+        faixas += [(area, a, b, max(cena[0], a - sobra), min(cena[1], b + sobra), cena) for area in areas if a < b]
+    guardar, resumo, feitos, total = {}, [], 0, sum(math.ceil((ate - de) / passo) for *_, de, ate, _ in faixas) or 1
+    for i, (area, a, b, de, ate, cena) in enumerate(faixas):
+        antes = [k for k in range(de - ANTES_DO_ROSTO * passo, de, passo) if k >= cena[0]]
+        depois = [k for k in range(ate - 1 + passo, ate + ANTES_DO_ROSTO * passo, passo) if k < cena[1]]
+        comeco = min([de, *antes])
+        lidos = _ler(fonte, area, comeco, max([ate - 1, *depois]) + 1)
+        quadros, mascaras = lidos[de - comeco:ate - comeco], []
         vistos = sorted({*range(0, ate - de, passo), ate - de - 1})
         for k in vistos:
             mascaras.append(_olhar(quadros[k], modelo))
@@ -280,7 +307,9 @@ def _recortar_bloco(fonte, n, modelo, avisar):
             avisar(min(1.0, feitos / total))
         mascaras = _insistir(quadros[vistos], mascaras, modelo)
         brilho = quadros[:, :, :, 1]
-        firmes = _completar(vistos, _firmar(np.stack(mascaras).astype(np.float32), brilho[vistos]), brilho)[a - de:b - de]
+        firmes = _firmar(np.stack(mascaras).astype(np.float32), brilho[vistos])
+        firmes = _sem_a_cadeira(lambda k: lidos[k - comeco], antes, [de + v for v in vistos], depois, firmes, modelo)  # noqa: B023
+        firmes = _completar(vistos, firmes, brilho)[a - de:b - de]
         presentes = int(((firmes > .5).mean((1, 2)) >= PRESENCA).sum())
         guardar[f'm{i}'] = np.round(firmes * 255).astype(np.uint8)
         resumo.append({'area': area, 'primeiro': a, 'quantos': b - a, 'presentes': presentes, 'rostos': _rostos(quadros[a - de:b - de], firmes)})
