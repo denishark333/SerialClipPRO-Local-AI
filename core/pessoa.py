@@ -11,7 +11,7 @@ sozinhas, o Aplicar recorta o próprio vídeo que vai ser montado.
 from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
-from functools import partial
+from functools import lru_cache, partial
 import hashlib
 from itertools import pairwise
 import json
@@ -74,6 +74,8 @@ GUARDADOS = 4
 #: O estilo Fala na cena escolhe o lugar das palavras antes do recorte, com olhadas espalhadas: a grade delas (por segundo) e em
 #: quantas colunas fica guardado onde a pessoa começa, de cima para baixo.
 OLHADAS, COLUNAS = 2, 64
+#: Com o recorte pronto, ele confere se as palavras de trás dão para ler: tantas vezes por segundo.
+DE_PERTO = 6
 
 #: O vídeo recortado: ``areas`` é [(início, fim, [(w, h, x, y) em px])] no tempo dele; ``taxa``: quadros por segundo.
 Fonte = namedtuple('Fonte', 'video pasta taxa duracao areas')
@@ -438,12 +440,44 @@ def _ver(quadro, area, modelo, detectar):
         return None   # um pôster ou um personagem: o recorte do corpo não vê ninguém ali
     if getattr(modelo, 'cabeca', None) is not None:
         corpo = recorte_cabeca.recortar(quadro[None], corpo[None], modelo.cabeca, lambda mascaras, _: mascaras, detectar=lambda _: rostos)[0]
+    return Vista(area, [round(float(v), 4) for v in (maior['cx'], cy, maior['h'])], _topos(corpo > .5))
+
+
+def _topos(corpo):
+    """Onde a pessoa começa em cada coluna, de cima para baixo (fração da altura; 1: não está nela)."""
+    altura = len(corpo)
     # Uma coluna começa onde a pessoa continua por alguns pontos: uma migalha solta não conta.
-    cheio = np.asarray(Image.fromarray(np.uint8(corpo > .5) * 255).resize((COLUNAS, altura), Image.BOX)) > 127
+    cheio = np.asarray(Image.fromarray(np.uint8(corpo) * 255).resize((COLUNAS, altura), Image.BOX)) > 127
     seguido = max(2, altura // 40)
     firme = np.stack([np.pad(cheio, ((0, seguido), (0, 0)))[k:k + altura] for k in range(seguido)]).all(0)
-    topos = np.where(firme.any(0), firme.argmax(0) / altura, 1.0)
-    return Vista(area, [round(float(v), 4) for v in (maior['cx'], cy, maior['h'])], [round(float(v), 4) for v in topos])
+    return [round(float(v), 4) for v in np.where(firme.any(0), firme.argmax(0) / altura, 1.0)]
+
+
+def de_perto(fonte, inicio, fim):
+    """[(instante, [``Vista``])] entre ``inicio`` e ``fim`` (s), tiradas do recorte já pronto, ``DE_PERTO`` por segundo; None se falta
+    algum bloco dele."""
+    achadas = []
+    for n in blocos_do_trecho(fonte, inicio, fim):
+        arquivo = fonte.pasta / f'{n}.npz'
+        try:
+            do_bloco = _do_bloco(arquivo, arquivo.stat().st_mtime_ns, fonte.taxa)
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+            return None
+        achadas += [(t, vistas) for t, vistas in do_bloco if inicio <= t < fim]
+    return achadas
+
+
+@lru_cache(maxsize=1200)
+def _do_bloco(arquivo, _, taxa):
+    quadros = {}
+    for f in ler_bloco(arquivo.parent, arquivo.stem):
+        passo = max(1, round(taxa / DE_PERTO))
+        for k in range(min(passo // 2, f.quantos - 1), f.quantos, passo):
+            vistas, corpo = quadros.setdefault(f.primeiro + k, []), f.mascaras[k] > 127
+            if f.rostos and corpo.mean() >= PRESENCA:
+                quando = [r[0] for r in f.rostos]
+                vistas.append(Vista(f.area, [float(np.interp(k, quando, [r[j] for r in f.rostos])) for j in (1, 2, 3)], _topos(corpo)))
+    return [(float(q / taxa), vistas) for q, vistas in sorted(quadros.items())]
 
 
 def _vistas_guardadas(fonte):
@@ -766,6 +800,17 @@ def _juntas(janelas):
     return saida
 
 
+def recortar_trechos(fonte, trechos, avisar=lambda parte: None):
+    """Recorta os segundos que cobrem os ``trechos`` [(início, fim)] da fonte. ``avisar``: chamada com quanto do total já foi (0 a 1)."""
+    blocos = list(dict.fromkeys(n for trecho in trechos for n in blocos_do_trecho(fonte, *trecho)))
+    feito = dict.fromkeys(blocos, 0.0)
+
+    def andou(bloco, parte):
+        feito[bloco] = parte
+        avisar(sum(feito.values()) / len(blocos))
+    preparar(fonte, blocos, avisar=andou)
+
+
 def usar_no_corte(base, pasta, lista, video, dados, config, segmentos, partes, inicio, camera, primeira_entrada, da_fala=(),
                   avisar=lambda parte: None, fonte=None, original=None):
     """O recorte para os textos que passam por trás da pessoa, no Aplicar e na geração: os da ``lista`` de efeitos e os da
@@ -781,13 +826,7 @@ def usar_no_corte(base, pasta, lista, video, dados, config, segmentos, partes, i
         fonte, desvio = (fonte, 0.0) if fonte else fonte_do_aplicar(base, video, dados, config, segmentos, partes, inicio, lista, original)
         janelas = {id(e): (a + desvio, b + desvio) for e, a, b in no_corte(efeitos, partes, ('animado',))}
         falas = [(a + desvio, min(b + desvio, fonte.duracao)) for a, b in da_fala]
-        blocos = list(dict.fromkeys(n for janela in (*janelas.values(), *falas) for n in blocos_do_trecho(fonte, *janela)))
-        feito = dict.fromkeys(blocos, 0.0)
-
-        def andou(bloco, parte):
-            feito[bloco] = parte
-            avisar(sum(feito.values()) / len(blocos))
-        preparar(fonte, blocos, avisar=andou)
+        recortar_trechos(fonte, (*janelas.values(), *falas), avisar)
         os.utime(fonte.pasta)
         _sem_os_antigos(fonte.pasta.parent, fonte.pasta)
         com_pessoa, lugares = falas, {}

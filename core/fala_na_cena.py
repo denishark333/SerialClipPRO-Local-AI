@@ -44,10 +44,13 @@ MENOR = {'webcam': 100, 'cheia': 160}
 #: Quanto da altura da palavra a cabeça cobre: o que se procura, o mínimo para parecer atrás dela e o máximo. De perto, na tela
 #: toda, as letras são grandes e dá para ler com menos delas à vista.
 COBRE = {'webcam': (.45, .3, .57), 'cheia': (.48, .3, .7)}
-#: Parte da palavra que pode sumir atrás da pessoa: na posição normal dela e no pior momento.
-SOME = {'webcam': (.26, .38), 'cheia': (.4, .5)}
+#: Quanto pode sumir atrás da pessoa, na posição normal dela e no pior momento: da palavra inteira e, depois, de uma letra só. Com a
+#: média boa e as letras do meio apagadas, ninguém lê a palavra.
+SOME = {'webcam': (.26, .38, .6, .75), 'cheia': (.33, .42, .56, .7)}
 #: Os mesmos limites quando foi a pessoa que mandou a frase para trás, e a menor palavra (em vezes a ``MENOR``).
-COBRE_PEDIDO, SOME_PEDIDO, MENOR_PEDIDO = .8, (.6, .75), .6
+COBRE_PEDIDO, SOME_PEDIDO, MENOR_PEDIDO = .8, (.6, .75, 1, 1), .6
+#: A largura de uma letra, em vezes a altura das maiúsculas.
+UMA_LETRA = .5
 #: Entre as pequenas e a grande; e quanto um acento sobe acima das maiúsculas.
 VAO, ACENTO = V['vao'], .28
 #: A partir de que parte das olhadas a frase conta como "com a pessoa à vista".
@@ -157,11 +160,26 @@ class Olho:
             return None
         em = {k: k / pessoa.OLHADAS - self.desvio for k in self.vistas}
         dentro = [k for k in em if a <= em[k] < b] or [min(em, key=lambda k: abs(em[k] - (a + b) / 2))]
-        achadas = [s for k in dentro for s in [_na_tela(camada, self.vistas[k], em[k])] if s]
-        if len(achadas) < max(1, PRESENTE * len(dentro)):
-            return None
-        topo, queixo, x = (float(np.median([s[k] for s in achadas])) for k in (0, 1, 3))
-        return Silhueta(topo, queixo, np.stack([s[2] for s in achadas]), x)
+        return _juntar([_na_tela(camada, self.vistas[k], em[k]) for k in dentro])
+
+    def passos(self, a, b):
+        """[(instante, o que ``_na_tela`` diz)] entre ``a`` e ``b``, com o recorte já pronto; [] se ele não está."""
+        camada = self.cena(a).camada
+        vistas = pessoa.de_perto(self.fonte, a + self.desvio, b + self.desvio) if camada and self.fonte else None
+        return [(t - self.desvio, _na_tela(camada, dela, t - self.desvio)) for t, dela in vistas or []]
+
+    def conferida(self, a, b):
+        """A ``Silhueta`` entre ``a`` e ``b`` vista no recorte pronto, várias vezes por segundo; None sem ele ou sem a pessoa à vista."""
+        return _juntar([s for _, s in self.passos(a, b)])
+
+
+def _juntar(olhadas):
+    """A ``Silhueta`` de várias olhadas de ``_na_tela``; None se a pessoa não está na maioria delas."""
+    achadas = [s for s in olhadas if s]
+    if len(achadas) < max(1, PRESENTE * len(olhadas)):
+        return None
+    topo, queixo, x = (float(np.median([s[k] for s in achadas])) for k in (0, 1, 3))
+    return Silhueta(topo, queixo, np.stack([s[2] for s in achadas]), x)
 
 
 def _na_tela(camada, vistas, t):
@@ -344,10 +362,13 @@ class _Frase:
 
 
 def _da_para_ler(limites, colunas, inicio, largura, y, altura):
-    """Some pouco da palavra atrás da pessoa, no normal do trecho e no pior momento dele?"""
+    """Some pouco da palavra atrás da pessoa, no normal do trecho e no pior momento dele? E a letra mais escondida, ainda se lê?"""
     x = (np.arange(COLUNAS) + .5) * LARGURA / COLUNAS
-    some = np.clip((y + altura - colunas[:, (x >= inicio) & (x < inicio + largura)]) / altura, 0, 1).mean(1)
-    return float(np.median(some)) <= limites[0] and float(some.max()) <= limites[1]
+    some = np.clip((y + altura - colunas[:, (x >= inicio) & (x < inicio + largura)]) / altura, 0, 1)
+    letra = max(1, min(some.shape[1], round(UMA_LETRA * altura * COLUNAS / LARGURA)))
+    de_cada = np.lib.stride_tricks.sliding_window_view(some, letra, axis=1).mean(2).max(1)
+    return all(float(quanto) <= limite for quanto, limite in
+               zip((np.median(some.mean(1)), some.mean(1).max(), np.median(de_cada), de_cada.max()), limites, strict=True))
 
 
 # -------------------------------------------------------------------------------------------------- o zoom
@@ -373,15 +394,23 @@ def zoom_no_instante(zoom, t):
     return 1 + (zoom['quanto'] * entrou + v['avanca'] * min(v['avanca_ate'], passou)) * (1 - volta * volta * (3 - 2 * volta))
 
 
-def _ampliada(silhueta, quanto):
-    """As colunas da silhueta com a imagem ampliada em ``quanto`` a partir do alto da cabeça."""
+def _ampliada(colunas, zoom, quanto):
+    """As ``colunas`` da silhueta com a imagem ampliada em ``quanto`` a partir do ponto do ``zoom``."""
     x = (np.arange(COLUNAS) + .5) * LARGURA / COLUNAS
-    de = np.clip(((silhueta.x + (x - silhueta.x) / quanto) * COLUNAS / LARGURA).astype(int), 0, COLUNAS - 1)
-    vistas = silhueta.colunas[:, de]
-    return np.where(vistas < ALTURA, silhueta.topo + (vistas - silhueta.topo) * quanto, ALTURA)
+    de = np.clip(((zoom['x'] + (x - zoom['x']) / quanto) * COLUNAS / LARGURA).astype(int), 0, COLUNAS - 1)
+    vistas = colunas[:, de]
+    return np.where(vistas < ALTURA, zoom['y'] + (vistas - zoom['y']) * quanto, ALTURA)
 
 
-def _escolher_zooms(plano, duracao, camera):
+def _legivel_com_zoom(item, zoom, silhueta, olho, conferindo):
+    """A palavra de trás do ``item`` ainda se lê com a imagem se aproximando? Com o recorte pronto, ele responde instante a instante."""
+    passos = [(t, s) for t, s in olho.passos(max(item['inicio'], zoom['inicio']), item['ate']) if s] if conferindo else []
+    colunas = (np.stack([_ampliada(s[2][None], zoom, zoom_no_instante(zoom, t))[0] for t, s in passos]) if passos
+               else _ampliada(silhueta.colunas, zoom, zoom_no_instante(zoom, zoom['ate'] - .001)))
+    return _da_para_ler(SOME[zoom['area']], colunas, *item['de_tras'])
+
+
+def _escolher_zooms(plano, duracao, camera, olho, conferindo):
     """Marca em ``do_app`` as frases em que o app se aproxima: as palavras mais fortes, poucas e longe umas das outras. ``camera``:
     trechos em que a pessoa já pôs um zoom dela."""
     def serve(n):
@@ -392,8 +421,7 @@ def _escolher_zooms(plano, duracao, camera):
             return False
         # De perto a cabeça cobre mais: as palavras atrás dela têm de continuar legíveis.
         atras = [i for i in plano[max(0, n - 1):n + 1] if i['de_tras'] and i['ate'] > zoom['inicio']]
-        maior = zoom_no_instante(zoom, zoom['ate'] - .001)
-        return all(_da_para_ler(SOME[zoom['area']], _ampliada(item['silhueta'], maior), *i['de_tras']) for i in atras)
+        return all(_legivel_com_zoom(i, zoom, item['silhueta'], olho, conferindo) for i in atras)
     fim = min(duracao, max((item['ate'] for item in plano), default=0.0))
     escolhidos = []
     for n in sorted(filter(serve, range(len(plano))), key=lambda n: (-min(10, plano[n]['forca']) - 2 * plano[n]['dita'] - 2 * bool(plano[n]['de_tras']), n)):
@@ -448,15 +476,17 @@ def planejar(frases, opcoes, olho, duracao=math.inf, pausas=(), marca=None, came
     ``frases``: as palavras de cada uma ([{'start', 'end', 'word'}], com as escolhas de ``marcar``); ``pausas``: replays e congelados,
     em que a legenda some; ``marca``: (largura, altura, x, y) da marca do canal, ou uma função do instante; ``camera``: trechos que já
     têm um zoom da pessoa; ``cenas``: as do Modo Livre (cenas_fala.janelas), em que a fala fica na frente, no lugar que a cena deixou para
-    ela; ``atras``: falso deixa tudo na frente.
+    ela; ``atras``: falso deixa tudo na frente; os índices de algumas frases, só elas podem ir para trás, e o recorte pronto confere se
+    dá para ler (``conferir``).
     Cada peça: o texto, a fonte, o meio (x, y) e a altura das maiúsculas, o giro, e de quando a quando ela aparece. ``zoom``: o de
     ``_zoom``, ou None. ``do_app``: o lugar e o zoom que o app escolheria. ``sem_atras`` e ``sem_zoom``: por que não dá ('pessoa': ninguém
     à vista; 'fim': há palavras depois da grande; 'espaco'), ou None se dá."""
     frases = [f for f in frases if f]
-    montar = partial(_montar, frases, opcoes, olho, duracao, pausas, marca, cenas)
+    conferindo = atras not in (True, False)
+    montar = partial(_montar, frases, opcoes, olho, duracao, pausas, marca, cenas, conferindo)
     pedidos = [escolha(f, 'lugar') for f in frases]
-    plano = montar([None if atras else 'frente'] * len(frases))
-    _escolher_zooms(plano, duracao, camera)
+    plano = montar([None if atras is True or atras and n in atras else 'frente' for n in range(len(frases))])
+    _escolher_zooms(plano, duracao, camera, olho, conferindo)
     if atras and any(pedidos):
         # As outras frases ficam como o app já as tinha deixado: mexer numa não muda as vizinhas.
         do_app = {item['indice']: item['do_app'] for item in plano}
@@ -480,8 +510,21 @@ def planejar(frases, opcoes, olho, duracao=math.inf, pausas=(), marca=None, came
     return plano
 
 
-def _montar(frases, opcoes, olho, duracao, pausas, marca, cenas, lugares, pedidos=None):
-    """As frases nos lugares dados (None: o app escolhe), ainda sem os zooms. ``pedidos``: os que a pessoa escolheu."""
+def conferir(montar, recortar=lambda trechos: None):
+    """O plano em duas voltas. Na primeira, as olhadas espalhadas dizem que frases podem ir para trás; ``recortar`` recebe os trechos
+    delas. Na segunda, com o recorte pronto, a frase que não dá para ler muda de altura ou vem para a frente. ``montar``: ``planejar``,
+    faltando só o ``atras``."""
+    plano = montar(atras=True)
+    de_tras = {item['indice'] for item in plano if item['lugar'] == 'atras'}
+    if de_tras:
+        recortar(janelas(plano))
+        plano = montar(atras=de_tras)
+    return plano
+
+
+def _montar(frases, opcoes, olho, duracao, pausas, marca, cenas, conferindo, lugares, pedidos=None):
+    """As frases nos lugares dados (None: o app escolhe), ainda sem os zooms. ``conferindo``: com o recorte pronto; ``pedidos``: os que a
+    pessoa escolheu."""
     escala = opcoes.get('tamanho_legenda', 100) / 100
     posicao, altura = opcoes.get('posicao_legenda', 'automatica'), opcoes.get('altura_legenda', 50)
     pincel, grande = _Letra(PINCEL), _Letra(opcoes.get('fonte_legenda', 'bangers'))
@@ -494,6 +537,9 @@ def _montar(frases, opcoes, olho, duracao, pausas, marca, cenas, lugares, pedido
         limites = [duracao, *(a for a, _ in pausas if a >= fala - .05), *(c[0] for c in cenas if not da_cena and c[0] > inicio)]
         cena, frase = olho.cena(inicio), _Frase(palavras, pincel, grande, escala)
         silhueta = olho.silhueta(inicio, max(fala, inicio + .1)) if cena.tipo in POR_TRAS else None
+        ate = min(fala + FICA, proxima, *limites)
+        # O recorte vê o tempo todo em que a palavra fica na tela, e não só a fala.
+        conferida = olho.conferida(inicio, ate) if conferindo and silhueta and lugares[n] != 'frente' and ate > inicio else None
         da_marca = marca(inicio) if callable(marca) else marca
         tipo = 'fundo' if cena.tipo == 'cheia' and not silhueta else cena.tipo
         ancora = (('meio', ALTURA * da_cena[2]) if da_cena and da_cena[2] is not None
@@ -506,11 +552,13 @@ def _montar(frases, opcoes, olho, duracao, pausas, marca, cenas, lugares, pedido
         ocupado = da_marca and (da_marca[2] - 14, da_marca[2] + da_marca[0] + 14, da_marca[3] + da_marca[1])
         if ocupado and silhueta and da_marca[3] > silhueta.topo:
             ocupado = None   # a marca está mais embaixo: não disputa o lugar
-        por_tras = partial(frase.por_tras, cena.tipo, silhueta, BORDA / 2 if cena.tipo == 'webcam' else BORDA, ocupado) if silhueta else None
+        teto = BORDA / 2 if cena.tipo == 'webcam' else BORDA
+        por_tras = partial(frase.por_tras, cena.tipo, conferida or silhueta, teto, ocupado) if silhueta else None
         sem_atras = 'pessoa' if not silhueta else 'espaco' if da_cena else 'fim' if frase.depois else None
         pedida = None
         if not sem_atras:
-            pedida = por_tras(pedido=True)
+            # Quem mandou a frase para trás já a viu lá: o recorte só ajusta a altura dela.
+            pedida = por_tras(pedido=True) or (conferida and frase.por_tras(cena.tipo, silhueta, teto, ocupado, pedido=True))
             sem_atras = None if pedida else 'espaco'
         achada = None
         if not sem_atras and (lugares[n] == 'atras' or (lugares[n] is None and posicao != 'topo' and not em_cima)):
@@ -522,15 +570,22 @@ def _montar(frases, opcoes, olho, duracao, pausas, marca, cenas, lugares, pedido
                 achada = pedida
         if achada:
             pecas, meio, fundo, lugar, em_cima = achada[0], (achada[1] + achada[2]) / 2, achada[2], 'atras', False
-        ate = min(fala + FICA, proxima, *limites)
         if em_cima:
-            # As duas saem juntas.
-            anterior['ate'] = max(anterior['ate'], min(ate, anterior['limite']))
+            # As duas saem juntas, se a de trás continuar legível.
+            juntas = min(ate, anterior['limite'])
+            if conferindo and juntas > anterior['ate']:
+                pior, legivel = [v for limite in SOME[anterior['tipo']][1::2] for v in (limite, limite)], anterior['ate']
+                for t, s in olho.passos(anterior['ate'], juntas):
+                    if s and not _da_para_ler(pior, s[2][None], *anterior['de_tras']):
+                        juntas = legivel   # a cabeça subiu: ela sai um passo antes
+                        break
+                    legivel = t
+            anterior['ate'] = max(anterior['ate'], juntas)
         if ate <= inicio:
             continue
         plano.append({'lugar': lugar, 'inicio': inicio, 'fala': fala, 'ate': ate, 'meio': meio, 'plano': cena.plano, 'fundo': fundo,
                       'limite': min([cena.fim, *limites]), 'indice': n, 'pecas': pecas, 'do_app': {'lugar': lugar}, 'sem_atras': sem_atras,
-                      'silhueta': silhueta, 'tipo': cena.tipo, 'forca': frase.forca, 'dita': frase.dita, 'em': frase.forte[0]['em'],
+                      'silhueta': conferida or silhueta, 'tipo': cena.tipo, 'forca': frase.forca, 'dita': frase.dita, 'em': frase.forte[0]['em'],
                       'de_tras': frase.lugar_da_grande(pecas) if achada else None, 'da_cena': da_cena})
     for item in plano:
         em, limite, silhueta, tipo = (item.pop(k) for k in ('em', 'limite', 'silhueta', 'tipo'))
@@ -623,11 +678,13 @@ def escrever(pasta, plano, opcoes):
 
 
 def do_corte(fonte, desvio, frases, opcoes, config, dados, segmentos=None, duracao=math.inf, pausas=(), camera=(), cenas=(),
-             avisar=lambda parte: None):
-    """Olha onde a pessoa está no vídeo e devolve ``planejar`` pronta para este corte: chamada sem nada, dá o plano; com
-    ``atras=False``, o plano com tudo na frente. Sem conseguir olhar, as palavras ficam só na frente.
+             avisar=lambda parte: None, ao_recortar=lambda parte: None):
+    """Olha onde a pessoa está no vídeo e devolve ``planejar`` pronta para este corte: chamada sem nada, recorta a pessoa onde há
+    palavras atrás dela e dá o plano conferido; com ``atras=False``, o plano com tudo na frente. Sem conseguir olhar, as palavras ficam
+    só na frente.
 
-    ``dados``: a ``largura``, a ``altura`` e a ``marca`` do canal (ou None)."""
+    ``dados``: a ``largura``, a ``altura`` e a ``marca`` do canal (ou None). ``avisar`` e ``ao_recortar``: quanto já foi das olhadas e
+    do recorte."""
     olho = Olho(config, dados['largura'], dados['altura'], segmentos, fonte, desvio)
     frases = [f for f in frases if f]
     trechos = olho.trechos(frases)
@@ -638,7 +695,16 @@ def do_corte(fonte, desvio, frases, opcoes, config, dados, segmentos=None, durac
             raise
         except Exception as erro:  # noqa: BLE001 - sem saber onde a pessoa está, a legenda sai na frente
             registro.erro('rostos', f'Não deu para ver onde a pessoa está; a fala fica na frente: {erro}', erro)
-    return partial(planejar, frases, opcoes, olho, duracao, pausas, lugar_da_marca(dados.get('marca'), config, segmentos), camera, cenas)
+    montar = partial(planejar, frases, opcoes, olho, duracao, pausas, lugar_da_marca(dados.get('marca'), config, segmentos), camera, cenas)
+
+    def recortar(trechos):
+        try:
+            pessoa.recortar_trechos(fonte, [(a + desvio, min(b + desvio, fonte.duracao)) for a, b in trechos], ao_recortar)
+        except PipelineCancelado:
+            raise
+        except Exception:  # noqa: BLE001, S110 - quem põe o recorte no corte (pessoa.usar_no_corte) tenta de novo e avisa
+            pass
+    return lambda atras=True: conferir(montar, recortar) if atras else montar(atras=False)
 
 
 def na_previa(fonte, desvio, frases, opcoes, config, dados, duracao=math.inf, camera=(), cenas=()):
@@ -650,7 +716,7 @@ def na_previa(fonte, desvio, frases, opcoes, config, dados, duracao=math.inf, ca
     vistas, parte, falhou = pessoa.vistas_adiantadas(fonte, trechos) if trechos else ({}, 1.0, False)
     if trechos and parte == 1:
         olho.lembrar(vistas, frases)
-    plano = planejar(frases, opcoes, olho, duracao, marca=lugar_da_marca(dados.get('marca'), config), camera=camera, cenas=cenas)
+    plano = conferir(partial(planejar, frases, opcoes, olho, duracao, marca=lugar_da_marca(dados.get('marca'), config), camera=camera, cenas=cenas))
     trechos_de_tras, letras = janelas(plano), {}
     for item in plano:
         item.update(indice=indices[item['indice']], inicio=item['inicio'] + desvio, ate=item['ate'] + desvio)

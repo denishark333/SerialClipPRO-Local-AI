@@ -302,7 +302,7 @@ def _fala_na_cena(idx, corte, frases, pasta, opcoes, config, marca, segmentos, l
         atualizar_estado(tr('status.recorte_pessoa', atual=idx + 1, pct=round(parte * 100)), 3, progresso)
     fonte = pessoa.fonte_do_corte(pasta, corte['trecho_path'], dados, config, segmentos, partes)
     planejar = fala_na_cena.do_corte(fonte, 0.0, frases, opcoes, config, dados, segmentos, corte['duracao'],
-                                     cenas=cenas_fala.janelas(corte.get('cenas'), partes), avisar=lambda parte: execucao.verificar())
+                                     cenas=cenas_fala.janelas(corte.get('cenas'), partes), avisar=lambda parte: execucao.verificar(), ao_recortar=avisar)
     plano = planejar()
     com_zoom = partial(fala_na_cena.com_zoom, config, taxa=fonte.taxa)
     corte['recorte_da_pessoa'] = fonte

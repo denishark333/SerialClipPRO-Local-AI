@@ -4,6 +4,7 @@ import re
 import tempfile
 import unittest
 from fractions import Fraction
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -44,11 +45,28 @@ class OlhoDeMentira:
         return self.vista
 
 
-def planejar(*textos, olho=None, opcoes=None, pausa=0.0, **resto):
+class OlhoComRecorte(OlhoDeMentira):
+    """As olhadas espalhadas viram a ``vista``; o recorte pronto diz onde a cabeça está em cada instante (``topo``: função do tempo)."""
+
+    def __init__(self, topo, vista=None, **resto):
+        super().__init__(vista=vista or silhueta(), **resto)
+        self.topo = topo
+
+    def passos(self, a, b):
+        vistas = [(t, silhueta(self.topo(t))) for t in np.arange(math.ceil(a * 6), math.ceil(b * 6)) / 6]
+        return [(float(t), (s.topo, s.queixo, s.colunas[0], s.x)) for t, s in vistas]
+
+    def conferida(self, a, b):
+        return fala_na_cena._juntar([s for _, s in self.passos(a, b)])
+
+
+def planejar(*textos, olho=None, opcoes=None, pausa=0.0, conferido=False, **resto):
     frases, t = [], 0.0
     for texto in textos:
         frases.append(fala(texto, t))
         t = frases[-1][-1]['end'] + .05 + pausa
+    if conferido:
+        return fala_na_cena.conferir(partial(fala_na_cena.planejar, frases, {**OPCOES, **(opcoes or {})}, olho, **resto))
     return fala_na_cena.planejar(frases, {**OPCOES, **(opcoes or {})}, olho or OlhoDeMentira(vista=silhueta()), **resto)
 
 
@@ -340,7 +358,7 @@ class ZoomTests(unittest.TestCase):
         for item in plano:
             if item['zoom'] and item['lugar'] == 'atras':
                 x0, x1, cima, baixo = caixa(next(p for p in item['pecas'] if p['atras']))
-                vista = fala_na_cena._ampliada(larga.vista, 1 + item['zoom']['quanto'])
+                vista = fala_na_cena._ampliada(larga.vista.colunas, item['zoom'], 1 + item['zoom']['quanto'])
                 self.assertTrue(fala_na_cena._da_para_ler(fala_na_cena.SOME['webcam'], vista, x0, x1 - x0, cima, baixo - cima))
         self.assertTrue(self.planejar(['de assinaturas'], olho=larga, escolhas={0: {'zoom': True}})[0]['zoom'])
 
@@ -386,6 +404,61 @@ class ArquivoTests(unittest.TestCase):
                 self.assertAlmostEqual(antes, depois, places=2)
 
 
+class ConferirTests(unittest.TestCase):
+    """Com o recorte pronto, o app vê a pessoa o tempo todo, e não só nas olhadas espalhadas."""
+
+    def escondido(self, item, topo):
+        x0, x1, cima, baixo = caixa(next(p for p in item['pecas'] if p['atras']))
+        x = np.arange(x0, x1)
+        return np.where(abs(x - 540) < 120, np.clip((baixo - topo) / (baixo - cima), 0, 1), 0).mean()
+
+    def test_a_cabeca_mais_alta_do_que_nas_olhadas(self):
+        self.assertEqual(lugares(planejar('de streaming')), ['atras'])
+        # Um pouco mais alta: a palavra sobe junto e continua legível. Encostada no topo da tela: ela vem para a frente.
+        subiu, = planejar('de streaming', olho=OlhoComRecorte(lambda t: 190.), conferido=True)
+        self.assertEqual(subiu['lugar'], 'atras')
+        self.assertLessEqual(self.escondido(subiu, 190), .33)
+        self.assertEqual(lugares(planejar('de streaming', olho=OlhoComRecorte(lambda t: 40.), conferido=True)), ['frente'])
+
+    def test_a_palavra_continua_na_tela_depois_da_fala(self):
+        """A cabeça só sobe quando a frase já foi dita, com a palavra ainda na tela."""
+        frase = planejar('de streaming')[0]
+        dita = frase['pecas'][-1]['inicio'] + .3
+        self.assertGreater(frase['ate'], dita + .3)
+        plano = planejar('de streaming', olho=OlhoComRecorte(lambda t: 250. if t < dita else 20.), conferido=True)
+        self.assertEqual(lugares(plano), ['frente'])
+
+    def test_a_de_tras_sai_antes_da_outra_se_a_cabeca_subir(self):
+        textos = ('só que junta', 'todas as assinaturas')
+        de_tras, da_frente = planejar(*textos)
+        sobe = da_frente['inicio'] + .4
+        self.assertGreater(de_tras['ate'], sobe + .2)
+        novo, outra = planejar(*textos, olho=OlhoComRecorte(lambda t: 250. if t < sobe else 20.), conferido=True)
+        self.assertEqual((novo['lugar'], outra['lugar'], outra['ate']), ('atras', 'frente', da_frente['ate']))
+        self.assertLess(novo['ate'], sobe)
+        self.assertGreaterEqual(novo['ate'], da_frente['inicio'] - .01)
+        # Parada, as duas saem juntas, como antes.
+        self.assertEqual(planejar(*textos, olho=OlhoComRecorte(lambda t: 250.), conferido=True)[0]['ate'], de_tras['ate'])
+
+    def test_uma_letra_apagada_basta_para_a_palavra_nao_se_ler(self):
+        colunas = np.full((1, fala_na_cena.COLUNAS), 1920.)
+        x = (np.arange(fala_na_cena.COLUNAS) + .5) * 1080 / fala_na_cena.COLUNAS
+        colunas[0, abs(x - 540) < 60] = 100.
+        limites = fala_na_cena.SOME['cheia']
+        some = np.clip((200 - colunas[0, (x >= 200) & (x < 880)]) / 100, 0, 1).mean()
+        self.assertLess(some, limites[0])
+        self.assertFalse(fala_na_cena._da_para_ler(limites, colunas, 200, 680, 100, 100))
+        self.assertTrue(fala_na_cena._da_para_ler((*limites[:2], 1, 1), colunas, 200, 680, 100, 100))
+
+    def test_so_recorta_onde_ha_palavras_atras(self):
+        frases, trechos = [fala('só que junta'), fala('todas as assinaturas', .9)], []
+        olho = OlhoComRecorte(lambda t: 250.)
+        plano = fala_na_cena.conferir(partial(fala_na_cena.planejar, frases, OPCOES, olho), trechos.extend)
+        self.assertEqual(trechos, fala_na_cena.janelas(plano))
+        nada = fala_na_cena.conferir(partial(fala_na_cena.planejar, frases, OPCOES, OlhoDeMentira(vista=None)), self.fail)
+        self.assertEqual(lugares(nada), ['frente', 'frente'])
+
+
 class DoCorteTests(unittest.TestCase):
     DADOS = {'largura': 1920, 'altura': 1080, 'marca': None}
 
@@ -407,6 +480,13 @@ class DoCorteTests(unittest.TestCase):
         erro.assert_called_once()
         with patch.object(pessoa, 'vistas', side_effect=PipelineCancelado('cancelado')), self.assertRaises(PipelineCancelado):
             fala_na_cena.do_corte(self.fonte, 0.0, frases, OPCOES, ESTUDIO, self.DADOS)
+        # Sem o recorte, o plano das olhadas continua valendo; cancelar no meio dele também para.
+        with patch.object(pessoa, 'vistas', self.vistas):
+            plano = fala_na_cena.do_corte(self.fonte, 5.0, frases, OPCOES, ESTUDIO, self.DADOS)
+        with patch.object(pessoa, 'preparar', side_effect=OSError('sem o modelo')):
+            self.assertEqual(lugares(plano()), ['atras'])
+        with patch.object(pessoa, 'preparar', side_effect=PipelineCancelado('cancelado')), self.assertRaises(PipelineCancelado):
+            plano()
 
     def test_a_previa_recebe_o_plano_do_video_no_tempo_do_original(self):
         frases = [fala('só que junta'), [], fala('todas as assinaturas', .9)]

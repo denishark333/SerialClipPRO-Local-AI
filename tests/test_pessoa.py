@@ -367,6 +367,21 @@ class RecorteTests(TestCase):
             self.assertEqual(ver.call_count, 4)
         self.assertEqual(pessoa._olhares, {})
 
+    def test_o_recorte_pronto_diz_onde_a_pessoa_esta_varias_vezes_por_segundo(self):
+        _, pasta, dados = self.base()
+        fonte = pessoa.fonte_do_original(pasta, dados)
+        self.assertIsNone(pessoa.de_perto(fonte, 0, 1))
+        rosto = [{'cx': .5, 'y': .3, 'h': .25, 'w': .3}]
+        with patch.object(rostos, 'detectar', lambda *a, **k: rosto):
+            partes = []
+            pessoa.recortar_trechos(fonte, [(0, .5), (.2, 1)], partes.append)
+        self.assertEqual((sorted(int(a.stem) for a in fonte.pasta.glob('*.npz')), partes[-1]), ([0], 1))
+        vistas = pessoa.de_perto(fonte, .2, .9)
+        self.assertGreaterEqual(len(vistas), 4)
+        self.assertTrue(all(.2 <= t < .9 for t, _ in vistas))
+        self.assertTrue(any(v.topos and min(v.topos) < 1 for _, dela in vistas for v in dela))
+        self.assertIsNone(pessoa.de_perto(fonte, .5, 1.5))   # falta o segundo bloco
+
     def test_bloco_e_olhada_estragados_numa_queda_de_energia_sao_refeitos(self):
         _, pasta, dados = self.base()
         fonte = pessoa.fonte_do_original(pasta, dados)
