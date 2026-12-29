@@ -135,6 +135,21 @@ class CadeiraTests(TestCase):
             antes, depois = self.recortar(achados)
             self.assertTrue(np.array_equal(depois, antes))
 
+    def test_a_media_em_volta_de_cada_ponto_conta_so_o_que_existe(self):
+        a = np.random.default_rng(3).random((2, 9, 5)).astype(np.float32)
+        certo = [[[c[max(0, y - 3):y + 4, max(0, x - 3):x + 4].mean() for x in range(5)] for y in range(9)] for c in a]
+        guardado = a.copy()
+        np.testing.assert_allclose(rc._caixa(a, 3), certo, atol=1e-5)
+        np.testing.assert_array_equal(a, guardado)
+
+    def test_quadros_que_o_modelo_pulou_so_mostram_o_caminho_do_rosto(self):
+        """Dos seis quadros, só três têm recorte: cada um segue o rosto do próprio quadro."""
+        vistos, modelo = [], type('M', (), {'abrir': lambda _: None, '__call__': lambda _, imagem: self.modelo(imagem)})()
+        with patch.object(rc, '_de_perto', side_effect=lambda quadro, ponto, _: vistos.append(ponto) or np.zeros(quadro.shape[:2], np.float32)), \
+                patch.object(rc, 'seguir', return_value=[rc.Caminho(0, 6, np.array([(200. + 4 * k, 130., 80.) for k in range(6)]))]):
+            prontas = rc.recortar(np.stack([self.quadro] * 6), np.stack([self.corpo] * 3), modelo, sem_mudar, quais=[1, 3, 5])
+        self.assertEqual((len(prontas), sorted(float(p[0]) for p in vistos)), (3, [204., 212., 220.]))
+
     def test_a_borda_vai_para_a_borda_da_imagem(self):
         self.quadro[self.pessoa] = PRETO
         fora_do_lugar = np.roll(rc._caixa(self.pessoa.astype(np.float32), 4), 3, 1)
@@ -164,11 +179,13 @@ class NoRecorteTests(TestCase):
     def test_le_o_video_uma_vez_e_manda_os_quadros_de_antes_e_depois(self):
         with patch.object(rc, 'recortar', side_effect=lambda quadros, corpos, *a: corpos) as recortar:
             lidos, mascaras = self.bloco('cabeca')
-        quadros, corpos, _, _, numeros, sobra = recortar.call_args.args
+        quadros, corpos, _, _, numeros, quais = recortar.call_args.args
         self.assertEqual((len(lidos), mascaras.shape), (1, (60, 64, 64)))
         self.assertEqual([int(q[0, 0, 0]) for q in quadros], numeros)
-        self.assertEqual((sobra, numeros[sobra]), (pessoa.ANTES_DO_ROSTO, 56))   # 60 menos os vizinhos da emenda
-        self.assertEqual(len(numeros), len(corpos) + 2 * pessoa.ANTES_DO_ROSTO)
+        self.assertEqual((quais[0], numeros[quais[0]]), (pessoa.ANTES_DO_ROSTO, 56))   # 60 menos os vizinhos da emenda
+        # Imagem parada: o modelo pula um sim e um não, mas o caminho do rosto vê todos.
+        self.assertEqual((len(quais), np.unique(np.diff(quais[:-1])).tolist()), (len(corpos), [2]))
+        self.assertEqual(len(numeros), quais[-1] + 1 + pessoa.ANTES_DO_ROSTO)
 
     def test_se_o_olhar_de_perto_falha_vale_o_recorte_do_corpo(self):
         with patch.object(rc, 'recortar', side_effect=OSError('sem o modelo')), patch.object(pessoa.registro, 'erro') as erro:

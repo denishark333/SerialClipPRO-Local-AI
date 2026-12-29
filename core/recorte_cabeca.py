@@ -115,12 +115,17 @@ def seguir(quadros, numeros=None, detectar=None):
 # ------------------------------------------------------------------------------------------- contas de imagem
 
 def _caixa(a, r):
-    """A média em volta de cada ponto (``r`` de cada lado), nos dois primeiros eixos."""
-    for eixo in (0, 1):
+    """A média em volta de cada ponto (``r`` de cada lado), nos dois últimos eixos. Soma fatias inteiras em vez de acumular: o
+    processador faz várias contas de uma vez."""
+    for eixo in (-2, -1):
         a = np.moveaxis(a, eixo, 0)
-        n, soma = len(a), np.cumsum(np.concatenate([np.zeros_like(a[:1]), a]), 0)
-        de, ate = np.maximum(0, np.arange(n) - r), np.minimum(n, np.arange(n) + r + 1)
-        a = np.moveaxis((soma[ate] - soma[de]) / (ate - de).reshape(-1, *[1] * (a.ndim - 1)), 0, eixo)
+        n, soma = len(a), a.copy()
+        for longe in range(1, min(r, len(a) - 1) + 1):
+            soma[longe:] += a[:-longe]
+            soma[:-longe] += a[longe:]
+        quantos = np.minimum(n, np.arange(n) + r + 1) - np.maximum(0, np.arange(n) - r)
+        soma /= quantos.astype(soma.dtype).reshape(-1, *[1] * (a.ndim - 1))
+        a = np.moveaxis(soma, 0, eixo)
     return a
 
 
@@ -129,23 +134,24 @@ def _encostar(quadro, mascara, r=3, eps=.0009):
     só o resultado dela volta ao tamanho do quadro: bem mais rápido, e nos vídeos medidos a borda sai igual."""
     altura, largura = mascara.shape
     metade = max(8, largura // 2), max(8, altura // 2)
-    pequeno = np.asarray(Image.fromarray(quadro).resize(metade, Image.BOX), np.float64) / 255
-    p = np.asarray(Image.fromarray(mascara.astype(np.float32)).resize(metade, Image.BOX), np.float64)
-    a, b, c = (pequeno[..., i] for i in range(3))
-    medias = _caixa(np.stack([a, b, c, p, a * a, a * b, a * c, b * b, b * c, c * c, a * p, b * p, c * p], -1), r)
-    ma, mb, mc, mp = (medias[..., i] for i in range(4))
-    aa, ab, ac = medias[..., 4] - ma * ma + eps, medias[..., 5] - ma * mb, medias[..., 6] - ma * mc
-    bb, bc, cc = medias[..., 7] - mb * mb + eps, medias[..., 8] - mb * mc, medias[..., 9] - mc * mc + eps
-    pa, pb, pc = medias[..., 10] - ma * mp, medias[..., 11] - mb * mp, medias[..., 12] - mc * mp
+    pequeno = np.asarray(Image.fromarray(quadro).resize(metade, Image.BOX), np.float32).transpose(2, 0, 1) / 255
+    p = np.asarray(Image.fromarray(mascara.astype(np.float32)).resize(metade, Image.BOX))
+    meio = pequeno.mean((1, 2), keepdims=True)   # em volta da cor média, 32 bits bastam para a conta
+    a, b, c = pequeno - meio
+    ma, mb, mc, mp, aa, ab, ac, bb, bc, cc, pa, pb, pc = _caixa(
+        np.stack([a, b, c, p, a * a, a * b, a * c, b * b, b * c, c * c, a * p, b * p, c * p]), r)
+    aa, ab, ac = aa - ma * ma + eps, ab - ma * mb, ac - ma * mc
+    bb, bc, cc = bb - mb * mb + eps, bc - mb * mc, cc - mc * mc + eps
+    pa, pb, pc = pa - ma * mp, pb - mb * mp, pc - mc * mp
     # A inversa da matriz de cada ponto (3 x 3, simétrica), escrita por extenso: dez vezes mais rápido que o numpy.linalg.
     i_aa, i_ab, i_ac = bb * cc - bc * bc, ac * bc - ab * cc, ab * bc - ac * bb
     i_bb, i_bc, i_cc = aa * cc - ac * ac, ab * ac - aa * bc, aa * bb - ab * ab
     det = aa * i_aa + ab * i_ab + ac * i_ac
     ra, rb, rc = ((i_aa * pa + i_ab * pb + i_ac * pc) / det, (i_ab * pa + i_bb * pb + i_bc * pc) / det,
                   (i_ac * pa + i_bc * pb + i_cc * pc) / det)
-    finais = _caixa(np.stack([ra, rb, rc, mp - ra * ma - rb * mb - rc * mc], -1), r).astype(np.float32)
-    ra, rb, rc, resto = (np.asarray(Image.fromarray(finais[..., i]).resize((largura, altura), Image.BILINEAR)) for i in range(4))
-    cor = quadro.astype(np.float32) / 255
+    finais = np.ascontiguousarray(_caixa(np.stack([ra, rb, rc, mp - ra * ma - rb * mb - rc * mc]), r))
+    ra, rb, rc, resto = (np.asarray(Image.fromarray(f).resize((largura, altura), Image.BILINEAR)) for f in finais)
+    cor = quadro.astype(np.float32) / 255 - meio[:, 0, 0]
     return np.clip(ra * cor[..., 0] + rb * cor[..., 1] + rc * cor[..., 2] + resto, 0, 1)
 
 
@@ -260,28 +266,29 @@ def _da_pessoa(quadros, corpos, de_perto, pesos, outros):
         # As migalhas (um ou dois pontos soltos no meio do encosto) saem.
         f = np.minimum(f, np.asarray(Image.fromarray((f * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))) / 255)
         # A beirada, onde o recorte do corpo já é fraco, segue o ponto ao lado: sem isso sobra o contorno da cadeira.
-        em_volta = _caixa(np.stack([f * onde, onde], -1), 2)
-        f = np.where(onde, f, np.where(em_volta[..., 1] > 0, em_volta[..., 0] / np.maximum(em_volta[..., 1], 1e-6), 1))
+        dela_ali, ali = _caixa(np.stack([f * onde, onde.astype(f.dtype)]), 2)
+        f = np.where(onde, f, np.where(ali > 0, dela_ali / np.maximum(ali, 1e-6), 1))
         prontas.append(np.asarray(Image.fromarray(f.astype(np.float32)).resize((largura, altura), Image.BILINEAR)))
     return np.stack(prontas)
 
 
-def recortar(quadros, corpos, modelo, firmar, numeros=None, sobra=0, detectar=None):
+def recortar(quadros, corpos, modelo, firmar, numeros=None, quais=None, detectar=None):
     """Os recortes do corpo (``corpos``) com cada cabeça refeita de perto.
 
-    ``quadros``: os vistos, com ``sobra`` a mais antes (e outros depois), só para achar o rosto; ``firmar``: tira as
-    piscadas de uma sequência de máscaras (a de core/pessoa.py). Sem rosto à vista, o recorte do corpo fica como veio."""
+    ``quadros``: os que mostram para onde o rosto vai; ``quais``: os índices, neles, dos que têm recorte (sem isso, todos);
+    ``firmar``: tira as piscadas de uma sequência de máscaras (a de core/pessoa.py). Sem rosto à vista, o recorte do corpo fica
+    como veio."""
     caminhos = seguir(quadros, numeros, detectar)
     if not caminhos:
         return corpos
-    quadros, quantos = quadros[sobra:sobra + len(corpos)], len(corpos)
-    corpos = corpos.copy()
+    quais = np.arange(len(quadros)) if quais is None else np.asarray(quais)
+    quadros, corpos = quadros[quais], corpos.copy()
     com_modelo = []
     for de, ate, pontos in caminhos:
-        a, b = max(0, de - sobra), min(quantos, ate - sobra)
+        a, b = np.searchsorted(quais, (de, ate))
         if a >= b:
             continue
-        pontos = pontos[a + sobra - de:b + sobra - de]
+        pontos = pontos[quais[a:b] - de]
         # O rosto de um personagem ou de um pôster não é da pessoa: o recorte do corpo também precisa ver alguém ali.
         no_rosto = [corpos[a + i][slice(*_janela(p, (.3, .3, .3), *corpos.shape[1:])[2:]), slice(*_janela(p, (.3, .3, .3), *corpos.shape[1:])[:2])].mean()
                     for i, p in enumerate(pontos)]

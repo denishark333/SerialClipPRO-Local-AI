@@ -45,6 +45,10 @@ VERSAO = 2
 LADO, LADO_MODELO = 288, 352
 #: Até quantos quadros por segundo o modelo olha; num vídeo de 60, um sim e um não (``_completar`` cuida dos outros).
 QUADROS = 31
+#: O modelo olha um quadro sim e um não, e ``_completar`` cuida dos outros enquanto pouca coisa muda (alguém falando para a câmera).
+#: Um ponto muda com mais que ``MUDOU`` de diferença; com mudança em mais que ``QUIETO`` do tamanho da pessoa, o quadro do meio também é
+#: olhado. Medido em vídeos reais: na fala o recorte sai igual; pular no meio de um movimento rápido estraga a borda.
+MUDOU, QUIETO = 16, .2
 #: Um braço que passa depressa às vezes faz o modelo perder a pessoa inteira por alguns quadros. Quando a parte dela na imagem cai
 #: a menos disto do normal do trecho, o app tenta aquele quadro de novo nestes outros tamanhos.
 QUEDA, OUTROS_LADOS = .85, (288, 416, 224)
@@ -58,6 +62,8 @@ BORDA = (.2, .8)
 PRESENCA, PRESENTE = .015, .25
 #: Blocos recortados ao mesmo tempo: num processador com folga, dois terminam 25% antes (medido em 24 threads).
 JUNTOS = 2 if (os.cpu_count() or 2) >= 12 else 1
+#: Olhadas e arquivos do recorte feitos ao mesmo tempo: contas curtas, que não se atrapalham como os blocos.
+LADO_A_LADO = max(1, min(4, (os.cpu_count() or 2) // 4))
 #: Lado maior do recorte mandado para a prévia da tela, em pontos.
 LADO_PREVIA = 320
 #: Sem a tela perguntar há mais que isto (s), o recorte adiantado para: ela fechou ou o efeito saiu.
@@ -214,6 +220,19 @@ def _ler(fonte, area, primeiro, ultimo):
     return np.concatenate([quadros, np.repeat(quadros[-1:], faltam, 0)]) if faltam > 0 else quadros
 
 
+def _so_os_que_mudam(olhar, brilho, base, primeiro, passo):
+    """{quadro: a máscara dele} dos quadros da ``base`` (de ``passo`` em ``passo``) que o modelo precisou olhar. ``olhar``: faz a máscara
+    de um. Um sim e um não, contando do começo do vídeo (``primeiro``: o número do primeiro quadro nele): blocos vizinhos pulam os
+    mesmos."""
+    prontas = {k: olhar(k) for n, k in enumerate(base) if n in (0, len(base) - 1) or (primeiro + k) // passo % 2 == 0}
+    for antes, k, depois in zip(base, base[1:], base[2:], strict=False):
+        if k not in prontas:
+            pessoa = min((prontas[v] > .5).mean() for v in (antes, depois))
+            if max((_diferenca(brilho[k], brilho[v]) > MUDOU).mean() for v in (antes, depois)) > QUIETO * pessoa:
+                prontas[k] = olhar(k)
+    return dict(sorted(prontas.items()))
+
+
 def _insistir(quadros, mascaras, modelo):
     """As máscaras, com os quadros em que a pessoa sumiu de repente olhados de novo: fica a tentativa que mais combina com o
     normal do trecho."""
@@ -266,15 +285,15 @@ def _completar(vistos, mascaras, brilho):
     return todas
 
 
-def _sem_a_cadeira(lidos, antes, vistos, depois, mascaras, modelo):
-    """As máscaras dos ``vistos`` com cada cabeça refeita de perto. ``antes`` e ``depois``: os quadros que o bloco não usa, mas dizem
-    para onde o rosto vai. ``lidos``: {número do quadro no vídeo: imagem}."""
+def _sem_a_cadeira(lidos, todos, vistos, mascaras, modelo):
+    """As máscaras dos ``vistos`` com cada cabeça refeita de perto. ``todos``: os quadros que dizem para onde o rosto vai, com os que o
+    bloco não usa e os que o modelo pulou. ``lidos``: {número do quadro no vídeo: imagem}."""
     cabeca = getattr(modelo, 'cabeca', None)
     if cabeca is None:
         return mascaras
     try:
-        todos = [*antes, *vistos, *depois]
-        return recorte_cabeca.recortar(np.stack([lidos(k) for k in todos]), mascaras, cabeca, _sem_piscar, todos, len(antes))
+        return recorte_cabeca.recortar(np.stack([lidos(k) for k in todos]), mascaras, cabeca, _sem_piscar, todos,
+                                       [todos.index(k) for k in vistos])
     except Exception as erro:  # noqa: BLE001 - sem este olhar, vale o recorte do corpo
         registro.erro('rostos', f'Não deu para refazer a cabeça no recorte: {erro}', erro)
         return mascaras
@@ -319,16 +338,21 @@ def _recortar_bloco(fonte, n, modelo, avisar):
         depois = [k for k in range(ate - 1 + passo, ate + ANTES_DO_ROSTO * passo, passo) if k < cena[1]]
         comeco = min([de, *antes])
         lidos = _ler(fonte, area, comeco, max([ate - 1, *depois]) + 1)
-        quadros, mascaras = lidos[de - comeco:ate - comeco], []
-        vistos = sorted({*range(0, ate - de, passo), ate - de - 1})
-        for k in vistos:
-            mascaras.append(_olhar(quadros[k], modelo))
+        quadros = lidos[de - comeco:ate - comeco]
+        brilho = quadros[:, :, :, 1]
+        base = sorted({*range(0, ate - de, passo), ate - de - 1})
+
+        def olhar(k, quadros=quadros):
+            nonlocal feitos
             feitos += 1
             avisar(min(1.0, feitos / total))
-        mascaras = _insistir(quadros[vistos], mascaras, modelo)
-        brilho = quadros[:, :, :, 1]
+            return _olhar(quadros[k], modelo)
+        do_modelo = _so_os_que_mudam(olhar, brilho, base, de, passo)
+        vistos = list(do_modelo)
+        mascaras = _insistir(quadros[vistos], list(do_modelo.values()), modelo)
         firmes = _firmar(np.stack(mascaras).astype(np.float32), brilho[vistos])
-        firmes = _sem_a_cadeira(lambda k: lidos[k - comeco], antes, [de + v for v in vistos], depois, firmes, modelo)  # noqa: B023
+        firmes = _sem_a_cadeira(lambda k: lidos[k - comeco], [*antes, *(de + k for k in base), *depois], [de + v for v in vistos],  # noqa: B023
+                                firmes, modelo)
         firmes = _completar(vistos, firmes, brilho)[a - de:b - de]
         presentes = int(((firmes > .5).mean((1, 2)) >= PRESENCA).sum())
         guardar[f'm{i}'] = np.round(firmes * 255).astype(np.uint8)
@@ -459,11 +483,12 @@ def vistas(fonte, trechos, avisar=lambda parte: None, modelo=None):
                 for area in areas:
                     for grupo in filter(None, grupos):
                         quadros = _ler(espacada, area, grupo[0], grupo[-1] + 1)
-                        for k in grupo:
-                            vista = _ver(quadros[k - grupo[0]], area, modelo, detectar)
-                            prontas.setdefault(k, []).extend([vista] if vista else [])
-                            feitas += 1 / len(areas)
-                            avisar(min(1.0, feitas / len(faltam)))
+                        with ThreadPoolExecutor(LADO_A_LADO) as fila:
+                            vistos = fila.map(lambda k: _ver(quadros[k - grupo[0]], area, modelo, detectar), grupo)  # noqa: B023
+                            for k, vista in zip(grupo, vistos, strict=True):
+                                prontas.setdefault(k, []).extend([vista] if vista else [])
+                                feitas += 1 / len(areas)
+                                avisar(min(1.0, feitas / len(faltam)))
             for k in faltam:
                 prontas.setdefault(k, [])
             if not fonte.video.is_file():
@@ -685,9 +710,10 @@ def no_video(pasta, janelas, fonte, config, dados, segmentos, camera, deslocamen
     máscaras passam pela mesma montagem e pela mesma câmera (zoom e tremor) da imagem, então encaixam nela."""
     largura, altura = dados['largura'], dados['altura']
     entradas, filtros, quando, rotulos = [], [], [], []
-    for n, (inicio, fim) in enumerate(janelas):
-        arquivo = Path(pasta) / f'pessoa_{n}.mkv'
-        trilha = _gravar_trilha(arquivo, fonte, inicio, fim, largura, altura)
+    arquivos = [Path(pasta) / f'pessoa_{n}.mkv' for n in range(len(janelas))]
+    with ThreadPoolExecutor(LADO_A_LADO) as fila:
+        trilhas = list(fila.map(lambda arquivo, janela: _gravar_trilha(arquivo, fonte, *janela, largura, altura), arquivos, janelas))
+    for n, ((_, fim), arquivo, trilha) in enumerate(zip(janelas, arquivos, trilhas, strict=True)):
         if not trilha:
             continue
         primeiro, (w, h, x, y) = trilha

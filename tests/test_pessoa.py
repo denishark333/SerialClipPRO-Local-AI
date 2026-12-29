@@ -103,6 +103,26 @@ class ContasTests(TestCase):
         self.assertGreater(do_meio[:, 26:].min(), .9)
         self.assertLess(do_meio[:, :14].max(), .1)
 
+    def test_o_modelo_pula_um_sim_e_um_nao_so_enquanto_a_pessoa_quase_nao_muda(self):
+        brilho = np.full((9, 64, 64), 60, np.uint8)
+        brilho[:, 30:34, 30:34] = (np.arange(9) % 2)[:, None, None] * 190   # a boca mexe, pouco perto do tamanho dela
+
+        def olhados(mascara, brilho=brilho, primeiro=0, passo=1):
+            prontas = pessoa._so_os_que_mudam(lambda k: mascara, brilho, list(range(0, 9, passo)), primeiro, passo)
+            self.assertIs(prontas[0], mascara)
+            return list(prontas)
+        grande, pequena = np.ones((64, 64), np.float32), np.zeros((64, 64), np.float32)
+        pequena[28:36, 28:36] = 1
+        self.assertEqual(olhados(grande), [0, 2, 4, 6, 8])
+        # Contando do começo do vídeo: o bloco vizinho pula os mesmos quadros. As pontas entram sempre.
+        self.assertEqual(olhados(grande, primeiro=31), [0, 1, 3, 5, 7, 8])
+        self.assertEqual(olhados(grande, passo=2), [0, 4, 8])
+        # A mesma mudança é grande para uma pessoa pequena, e um gesto no meio pede os quadros dele.
+        self.assertEqual(olhados(pequena), list(range(9)))
+        gesto = brilho.copy()
+        gesto[5, :, :40] = 200
+        self.assertEqual(olhados(grande, gesto), [0, 2, 4, 5, 6, 8])
+
     def test_a_cabeca_vai_para_o_lugar_dela_na_tela_do_corte(self):
         fonte = pessoa.Fonte(None, None, Fraction(30), 5.0, [])
 
