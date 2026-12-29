@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL, apiFetch } from './api';
 import { idiomaAtual, traduzir } from './i18n/traduzir';
-import { NO_CELULAR, NO_IPHONE } from './noCelular';
+import { NO_CELULAR } from './noCelular';
 
 // Modo Livre (core/livre.py): os takes e a montagem vêm do backend; os envios em curso ficam aqui, no App, para
 // trocar de aba não interromper nenhum.
@@ -9,9 +9,9 @@ import { NO_CELULAR, NO_IPHONE } from './noCelular';
 /** O que a Galeria guarda como origem de um vídeo montado aqui, no lugar do endereço (core/livre.py, ORIGEM). */
 export const ORIGEM_LIVRE = 'modo-livre';
 /** O que a janela de escolher arquivos mostra: vídeos, e as extensões que o Windows não reconhece como um. No celular, só "vídeo":
- * assim ele abre direto a galeria e a câmera. No iPhone, com só "vídeo" o Safari converte cada um antes de entregar, e a pessoa
- * espera duas vezes; pedindo imagem junto, ele entrega o original. Uma foto escolhida por engano é recusada (/livre/cabe). */
-export const ACEITA_VIDEO = NO_IPHONE ? 'video/*,image/*' : NO_CELULAR ? 'video/*' : 'video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.ts,.flv';
+ * assim ele abre direto a galeria e a câmera. O iPhone converte cada vídeo da Fototeca antes de entregar, e a página não tem como
+ * pedir o original: com "imagem" junto, quem converte é o Safari. */
+export const ACEITA_VIDEO = NO_CELULAR ? 'video/*' : 'video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.ts,.flv';
 /** Os passos da montagem, na ordem em que acontecem. */
 export const PASSOS_LIVRE = ['silencios', 'juntar', 'legenda', 'achar', 'cenas', 'salvar'];
 

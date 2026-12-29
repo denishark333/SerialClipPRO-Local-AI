@@ -4,16 +4,16 @@ import { cleanup, screen } from '@testing-library/react';
 import { Takes } from '../src/components/livre/Takes';
 import { renderizar, simularNavegador } from './telas';
 
-// No iPhone o Safari converte os vídeos antes de entregar quando a página pede só "vídeo".
+// O iPhone converte os vídeos da Fototeca antes de entregar, e a página só avisa.
 vi.mock('../src/noCelular', () => ({ NO_CELULAR: true, NO_IPHONE: true }));
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Modo Livre no iPhone', () => {
-  it('pede o vídeo original e avisa que ele é preparado antes', () => {
+  it('mostra só vídeos na galeria e avisa que eles são preparados antes', () => {
     simularNavegador();
     renderizar(<Takes takes={[]} envios={[]} enviar={vi.fn()} ordenar={vi.fn()} tirarTake={vi.fn()} tirarEnvio={vi.fn()} />);
-    expect(document.querySelector('input[type=file]').accept).toBe('video/*,image/*');
+    expect(document.querySelector('input[type=file]').accept).toBe('video/*');
     expect(screen.getByText(/O iPhone prepara os vídeos primeiro/)).toBeTruthy();
   });
 });
