@@ -5,12 +5,14 @@
 
 A cena não conta nada antes da fala. O movimento pode começar um pouco antes; a informação só aparece na palavra.
 """
+import copy
 from itertools import pairwise
 import math
 import re
 import unicodedata
 
 from core.efeitos import mapear
+from core.textos import tr
 
 #: Quanto antes da primeira palavra a cena começa a se mexer, e quanto ela fica depois da última (s).
 ANTES = {'like': .75, 'links': .45, 'valor': .45, 'medida': .45}
@@ -372,27 +374,66 @@ def _numeros(fala, idioma):
         yield anterior
 
 
+def _com_casas(quanto, casas, idioma):
+    texto = f'{quanto:,.{casas}f}'
+    return texto.translate(str.maketrans(',.', '.,')) if idioma == 'pt' else texto
+
+
 def escrever(passo, valor=None, idioma='pt'):
     """O número como aparece na tela: "R$ 1.500", "1,80 m", "2 mil". ``valor``: outro, no meio da contagem; arredondado para baixo, ele
     nunca mostra o número final antes da hora."""
     final, contando = passo['valor'], valor is not None
     valor = valor if contando else final
 
-    def _com_casas(quanto, casas, idioma):
-        if contando:
-            quanto = math.floor(quanto * 10 ** casas) / 10 ** casas
-        texto = f'{quanto:,.{casas}f}'
-        return texto.translate(str.maketrans(',.', '.,')) if idioma == 'pt' else texto
+    def numero(quanto, casas):
+        return _com_casas(math.floor(quanto * 10 ** casas) / 10 ** casas if contando else quanto, casas, idioma)
     for tamanho, um, varios in _CURTOS[idioma]:
         # "2 mil", "1,5 milhão"; um número quebrado (1.550) sai inteiro.
         if final >= tamanho and round(final / tamanho * 10, 6) % 1 == 0 and not (tamanho == 1e3 and passo['antes'] and final < 1e4):
             parte = valor / tamanho
             casas = 0 if round(final / tamanho, 6) % 1 == 0 and not (contando and final / tamanho < 20) else 1
             nome = um if final / tamanho < 2 else varios
-            return f"{passo['antes']}{_com_casas(parte, casas, idioma)}{' ' if idioma == 'pt' else ''}{nome}{passo['depois']}"
+            return f"{passo['antes']}{numero(parte, casas)}{' ' if idioma == 'pt' else ''}{nome}{passo['depois']}"
     # Uma medida em metros sobe de centímetro em centímetro.
     casas = 2 if contando and passo['depois'] == ' m' and final < 100 else passo['casas']
-    return f"{passo['antes']}{_com_casas(valor, casas, idioma)}{passo['depois']}"
+    return f"{passo['antes']}{numero(valor, casas)}{passo['depois']}"
+
+
+# ----------------------------------------------------------------------------------------------- o que a pessoa corrige
+
+def campos(cena):
+    """O que está escrito na cena e a pessoa pode corrigir: [{'id', 'tipo': 'numero' ou 'texto', 'antes', 'texto', 'depois'}]."""
+    if cena['tipo'] == 'links':
+        return [{'id': f'link{n}', 'tipo': 'texto', 'antes': '', 'texto': item['texto'], 'depois': ''} for n, item in enumerate(cena['itens'])]
+    saida = []
+    for n, passo in enumerate(cena.get('passos', ())):
+        saida.append({'id': f'numero{n}', 'tipo': 'numero', 'antes': passo['antes'].strip(), 'depois': passo['depois'].strip(),
+                      'texto': _com_casas(passo['valor'], passo['casas'], cena['idioma'])})
+        if passo['rotulo']:
+            saida.append({'id': f'nome{n}', 'tipo': 'texto', 'antes': '', 'texto': passo['rotulo'], 'depois': ''})
+    return saida
+
+
+def corrigir(cena, textos):
+    """A ``cena`` com os ``textos`` ({id do campo: o que a pessoa escreveu}). ValueError num número que não se entende ou num nome vazio."""
+    cena = copy.deepcopy(cena)
+    for campo in campos(cena):
+        texto = ' '.join(str(textos.get(campo['id'], campo['texto'])).split())
+        if texto == campo['texto']:
+            continue
+        n = int(re.sub(r'\D', '', campo['id']))
+        if campo['tipo'] == 'numero':
+            medido = _valor(texto, cena['idioma']) if re.fullmatch(r'[\d.,]+', texto) else None
+            if not medido or not 0 < medido[0] < 1e12:
+                raise ValueError(tr('livre.numero_invalido'))
+            cena['passos'][n].update(valor=round(medido[0], 2), casas=min(medido[1], 2))
+        elif not texto:
+            raise ValueError(tr('livre.nome_vazio'))
+        elif cena['tipo'] == 'links':
+            cena['itens'][n]['texto'] = texto[:LETRAS_DO_LINK]
+        else:
+            cena['passos'][n]['rotulo'] = texto[:LETRAS_DO_LINK]
+    return cena
 
 
 # --------------------------------------------------------------------------------------------------------- a escolha
@@ -407,7 +448,7 @@ def _esticar(cena, fala, ultima):
     return cena
 
 
-def _informa(cena):
+def informa(cena):
     """O instante em que a cena mostra a primeira coisa: antes dele, só há movimento."""
     if cena['tipo'] == 'like':
         return min(cena[c] for c in ('gostei', 'inscrever', 'sino') if cena[c] is not None)
@@ -416,7 +457,7 @@ def _informa(cena):
 
 def _cabem(antes, depois):
     """A cena ``depois`` ainda pode começar com a ``antes`` já dita?"""
-    return antes['falou'] + FICA + CHEGA <= _informa(depois)
+    return antes['falou'] + FICA + CHEGA <= informa(depois)
 
 
 def _frase(fala, primeira, ultima):
@@ -443,7 +484,7 @@ def achar(palavras, idioma, duracao):
         cansa = numero and any(f['tipo'] in ('valor', 'medida') and f['inicio'] - DESCANSO < cena['fim'] and cena['inicio'] < f['fim'] + DESCANSO for f in ficam)
         if not vizinhas and not cansa and cena['falou'] - .05 <= duracao:
             ficam.append(cena)
-    ficam.sort(key=_informa)
+    ficam.sort(key=informa)
     for antes, depois in pairwise(ficam):
         depois['inicio'] = max(depois['inicio'], antes['falou'] + FICA)
     for n, cena in enumerate(ficam):

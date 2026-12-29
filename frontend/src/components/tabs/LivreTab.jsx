@@ -7,13 +7,14 @@ import { TituloCompacto } from '../layout/TituloCompacto';
 import { AvisoForaDoPc } from '../pipeline/AvisoForaDoPc';
 import { CenasDoVideo, Montando, OQueOAppFaz, PRINCIPAL, Salvar, VideoPronto } from '../livre/Montagem';
 import { Takes } from '../livre/Takes';
+import { TrocarCena } from '../livre/TrocarCena';
 
 /**
  * Modo Livre: subir os takes, montar e pronto. No PC, os takes ficam à esquerda e o vídeo à direita; no celular,
  * um passo de cada vez. ``ocupado``: o Pipeline ou a Fila estão usando o app.
  */
 export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOllama = null }) {
-  const { estado, envios, enviar, tirarEnvio, ordenar, pedir } = livre;
+  const { estado, envios, enviar, tirarEnvio, ordenar, pedir, amostra, enviarFoto } = livre;
   const { situacao, takes, andamento, pronto, erro } = estado;
   const { t } = useI18n();
   const { notify, ask } = useDialog();
@@ -21,6 +22,13 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
   const montando = situacao === 'montando' && andamento;
   const video = useRef(null);
   const [agora, setAgora] = useState(0);
+  // A cena com as opções abertas, e a última mudada: o vídeo novo abre nela.
+  const [trocando, setTrocando] = useState(null);
+  const [mudada, setMudada] = useState(null);
+  const pedirCena = (numero, escolha) => {
+    setMudada(numero);
+    return pedir(`/cenas/${numero}`, 'POST', escolha);
+  };
   const mostrarCena = inicio => {
     const player = video.current;
     if (!player) return;
@@ -33,7 +41,7 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
     if (await ask(t('livre.tirarTodosPergunta', { total: takes.length }), t('livre.tirarTodos'))) await pedir('/takes', 'DELETE');
   });
   const chegando = envios.some(envio => !envio.erro);
-  const esperar = !montando && ocupado;
+  const esperar = !montando && (ocupado || Boolean(pronto?.mudando));
   const cartaoTakes = <Takes takes={takes} envios={envios} enviar={enviar} tirarEnvio={tirarEnvio} ordenar={fazer(ordenar)}
     tirarTake={fazer(take => pedir(`/takes/${take.id}`, 'DELETE'))} tirarTodos={tirarTodos} travado={Boolean(montando)}>
     {erro && !montando && <p role="alert" className="rounded-lg border border-rose-400/50 bg-rose-950/40 px-3 py-2.5 text-xs leading-relaxed text-rose-100">{erro}</p>}
@@ -44,13 +52,20 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
       </select></label>
     <button type="button" disabled={!takes.length || chegando || esperar || Boolean(montando)} onClick={fazer(() => pedir('/montar', 'POST', { idioma }))} className={PRINCIPAL}>
       {t(montando ? 'livre.montandoTitulo' : pronto ? 'livre.montarDeNovo' : 'livre.montar')}</button>
-    <p className="text-center text-xs text-slate-400">{t(esperar ? 'livre.ocupado' : chegando ? 'livre.esperandoEnvio' : 'livre.seguemMarca')}</p>
+    <p className="text-center text-xs text-slate-400">{t(esperar ? pronto?.mudando ? 'livre.cenas.espere' : 'livre.ocupado' : chegando ? 'livre.esperandoEnvio' : 'livre.seguemMarca')}</p>
     <AvisoForaDoPc estadoOllama={estadoOllama} usaIa={false} />
   </Takes>;
   const subtitulo = t(montando ? 'livre.subtituloMontando' : pequena && pronto ? 'livre.subtituloPronto' : 'livre.subtitulo');
   const titulo = <TituloCompacto titulo={t('compacto.itens.livre')} subtitulo={subtitulo} />;
-  const doVideo = pronto && <VideoPronto pronto={pronto} video={video} aoAndar={setAgora} />;
-  const asCenas = pronto && <CenasDoVideo pronto={pronto} agora={agora} mostrar={mostrarCena} />;
+  // Com a palavra já dita: a cena trocada está inteira no quadro em que o vídeo novo abre.
+  const nova = pronto?.cenas?.[mudada];
+  const doVideo = pronto && <VideoPronto pronto={pronto} video={video} aoAndar={setAgora}
+    comecar={nova && !nova.fora ? Math.max(nova.inicio, Math.min(nova.falou + .4, nova.fim - .55)).toFixed(2) : .1} />;
+  const cenaAberta = pronto?.trocavel ? pronto.cenas[trocando] : null;
+  const asCenas = pronto && <>
+    <CenasDoVideo pronto={pronto} agora={agora} mostrar={mostrarCena} trocar={setTrocando} mudar={fazer((numero, forma) => pedirCena(numero, { forma }))} />
+    {cenaAberta && <TrocarCena key={trocando} cena={cenaAberta} numero={trocando} amostra={amostra} enviarFoto={enviarFoto}
+      usar={escolha => pedirCena(trocando, escolha)} fechar={() => setTrocando(null)} />}</>;
   const emMontagem = montando && <Montando andamento={andamento} primeiro={takes[0]} cancelar={fazer(() => pedir('/cancelar'))} />;
 
   if (pequena) {

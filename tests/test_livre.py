@@ -10,7 +10,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from core import execution, livre as modulo
+from core import cenas, cenas_troca, execution, livre as modulo
 from core.erros import ErroEsperado
 from core.livre import ErroLivre, Livre
 from core.resultado import CANCELADO, CONCLUIDO, FALHOU, Resultado
@@ -182,25 +182,31 @@ class MontagemTests(Base):
         self.subir('a.mp4')
         execucao, feito, passos = execution.Execucao(), {'duracao': 9.}, []
         self.livre.comecar(execucao)
-        corte = {'trecho_path': 'takes.mp4', 'duracao': 9., 'reserva_origem': {'a': 0.},
+        pasta = Path(tempfile.mkdtemp(dir=self.prontos.parent))   # a temporária do Pipeline, uma por vídeo
+        (pasta / 'takes.mp4').write_bytes(b'sem cenas')
+        corte = {'trecho_path': str(pasta / 'takes.mp4'), 'duracao': 9., 'reserva_origem': {'a': 0.},
                  'palavras': [{'word': p, 'start': 1 + n * .3, 'end': 1.25 + n * .3} for n, p in enumerate(texto.split())]}
 
         def de_mentira(video, destino, achadas, duracao, pasta, config, em_curso, emendas, avisar):
             for quantas in range(len(achadas) + 1):
                 avisar(quantas, quantas / len(achadas))
                 passos.append({c: self.livre.estado()['andamento'][c] for c in ('passo', 'cenas', 'colocadas', 'pct')})
-            self.assertEqual((video, duracao, emendas), ('takes.mp4', 9., [4.]))
-            return [{**cena, 'jeito': 'palco', 'legenda': .6} for cena in achadas]
+            self.assertEqual((Path(video).name, duracao, emendas), ('takes.mp4', 9., [4.]))
+            return [{**cena, 'forma': cenas.forma(cena), 'jeito': 'palco', 'legenda': .6} for cena in achadas]
         with patch('core.livre.cenas.colocar', colocar or de_mentira), patch('core.livre.atualizar_estado'), patch('core.livre.registro.erro'):
-            self.livre._por_cenas(corte, str(self.pasta), execucao, feito, [4.], idioma)
+            self.livre._por_cenas(corte, str(pasta), execucao, feito, [4.], idioma)
         return corte, feito, passos
 
     def test_as_cenas_entram_na_imagem_do_corte(self):
         corte, feito, passos = self.por_cenas('deixa o like e se inscreva no canal . O link do Discord tá na descrição')
         self.assertEqual((Path(corte['trecho_path']).name, [c['legenda'] for c in corte['cenas']]), ('com_cenas.mp4', [.6, .6]))
         self.assertNotIn('reserva_origem', corte)   # a base da Revisão é o vídeo com as cenas
-        self.assertEqual([(c['tipo'], sorted(c)) for c in feito['cenas']],
-                         [(tipo, ['falou', 'fim', 'frase', 'inicio', 'tipo']) for tipo in ('like', 'links')])
+        self.assertEqual([(c['tipo'], c['forma'], c['volta'], [campo['texto'] for campo in c['campos']]) for c in feito['cenas']],
+                         [('like', 'video', None, []), ('links', 'fichas', None, ['Discord'])])
+        # Para trocar uma cena depois: o vídeo sem nenhuma e o que foi achado na fala.
+        guardada = Path(corte['pasta_cenas'])
+        self.assertEqual((guardada / cenas_troca.LIMPO).read_bytes(), b'sem cenas')
+        self.assertEqual([c['tipo'] for c in json.loads((guardada / cenas_troca.ARQUIVO).read_text(encoding='utf-8'))['cenas']], ['like', 'links'])
         self.assertEqual([(p['passo'], p['cenas'], p['colocadas']) for p in passos], [('cenas', 2, 0), ('cenas', 2, 1), ('cenas', 2, 2)])
         self.assertEqual([p['pct'] for p in passos], sorted(p['pct'] for p in passos))
         self.assertEqual(self.livre.estado()['andamento']['passo'], 'salvar')
@@ -209,7 +215,8 @@ class MontagemTests(Base):
         for texto, idioma in (('hoje eu vou contar uma história', 'pt'), ('deja tu like y suscríbete', 'es'),
                                ('que el video es para los que no están aquí y la verdad es que con el link lo ves, deja el like', 'auto')):
             corte, feito, passos = self.por_cenas(texto, idioma=idioma)
-            self.assertEqual((corte['trecho_path'], 'cenas' in corte, feito['cenas'], passos), ('takes.mp4', False, [], []), texto)
+            self.assertEqual((Path(corte['trecho_path']).name, 'cenas' in corte, 'pasta_cenas' in corte, feito['cenas'], passos),
+                             ('takes.mp4', False, False, [], []), texto)
             self.assertIn('reserva_origem', corte)
             self.livre._andamento = None
         self.assertEqual(self.por_cenas('deixa o like', idioma='auto')[1]['cenas'][0]['tipo'], 'like')   # fala pouca: vale o idioma do app
@@ -218,7 +225,7 @@ class MontagemTests(Base):
         def colocar(*_, **__):
             raise OSError('disco')
         corte, feito, _ = self.por_cenas('deixa o like', colocar)
-        self.assertEqual((corte['trecho_path'], feito['cenas'], feito['cenas_falharam']), ('takes.mp4', [], True))
+        self.assertEqual((Path(corte['trecho_path']).read_bytes(), feito['cenas'], feito['cenas_falharam']), (b'sem cenas', [], True))
         self.livre._andamento = None
 
         def cancelar(*_, **__):

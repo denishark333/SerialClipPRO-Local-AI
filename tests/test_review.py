@@ -334,7 +334,8 @@ class ReviewTests(TestCase):
                     self.assertEqual((palavras[0][0]['lugar'], palavras[0][0]['zoom']), ('atras', False))
                     return planejar
 
-                def usar(base, tmp, lista, *resto):
+                def usar(base, tmp, lista, *resto, original):
+                    self.assertEqual(Path(original), review.pasta(identificador) / 'original.mp4')
                     janelas.append(next(r for r in resto if isinstance(r, list) and r and isinstance(r[0], tuple) and len(r[0]) == 2))
                     return lista, recorte
                 with patch.object(review, 'config_legenda', return_value=opcoes), \

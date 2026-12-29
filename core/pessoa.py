@@ -144,20 +144,23 @@ def _fonte(base, video, dados, areas, duracao, marca):
     return Fonte(Path(video), Path(base) / 'pessoa' / chave, taxa, duracao, areas)
 
 
-def fonte_do_original(base, dados, config=None):
-    """O recorte feito no original da base, que vale para a prévia e para o Aplicar sem efeitos de tempo."""
-    original = Path(base) / 'original.mp4'
+def fonte_do_original(base, dados, config=None, original=None):
+    """O recorte feito no original da base, que vale para a prévia e para o Aplicar sem efeitos de tempo. ``original``: o vídeo que vai
+    tomar o lugar dele, numa troca de cena do Modo Livre."""
+    original = Path(original or Path(base) / 'original.mp4')
     areas = [(0, 1e9, areas_do_plano(config or dados['config'], dados['largura'], dados['altura']))]
     return _fonte(base, original, dados, areas, dados['duracao'], ['original', original.stat().st_size])
 
 
-def fonte_do_corte(base, video, dados, config, segmentos, partes):
-    """O recorte feito no vídeo já com os efeitos de tempo, ou com cenas que trocam de enquadramento sozinhas."""
+def fonte_do_corte(base, video, dados, config, segmentos, partes, do_original=None):
+    """O recorte feito no vídeo já com os efeitos de tempo, ou com cenas que trocam de enquadramento sozinhas. ``do_original``: o tamanho
+    do original da base, que muda quando uma cena do Modo Livre é trocada."""
     tamanho = dados['largura'], dados['altura']
     areas = ([(inicio, 1e9 if n == len(segmentos) - 1 else fim, areas_do_plano(config, *tamanho, perfil, (resto or [None])[0]))
               for n, (inicio, fim, perfil, *resto) in enumerate(segmentos)] if segmentos
              else [(0, 1e9, areas_do_plano(config, *tamanho))])
-    return _fonte(base, video, dados, areas, duracao_final(partes), [[list(parte) for parte in partes], segmentos])
+    return _fonte(base, video, dados, areas, duracao_final(partes),
+                  [[list(parte) for parte in partes], segmentos, *([do_original] if do_original else [])])
 
 
 def _passo(fonte):
@@ -358,6 +361,28 @@ def preparar(fonte, blocos, modelo=None, avisar=lambda bloco, parte: None):
             with _calculando:
                 faltam = [n for n in blocos[k:k + JUNTOS] if not pronto(fonte, n)]
                 list(fila.map(lambda n: _recortar_bloco(fonte, n, modelo, partial(avisar, n)), faltam))
+
+
+#: Quanto (s) em volta de um segundo também entra na conta dele.
+EM_VOLTA = .35
+
+
+def aproveitar(fonte, origens):
+    """Traz para o recorte da ``fonte`` o que já foi visto em outros vídeos iguais a ela, fora dos trechos em que eles são diferentes.
+    ``origens``: [(a ``Fonte`` do outro, [(início, fim)] diferentes)]."""
+    for outra, diferentes in origens:
+        if outra.pasta == fonte.pasta or not outra.pasta.is_dir() or (outra.areas, outra.taxa) != (fonte.areas, fonte.taxa):
+            continue
+        igual = lambda a, b, dele=diferentes: all(b + EM_VOLTA <= de or a - EM_VOLTA >= ate for de, ate in dele)  # noqa: E731
+        fonte.pasta.mkdir(parents=True, exist_ok=True)
+        for arquivo in outra.pasta.glob('*.npz'):
+            destino = fonte.pasta / arquivo.name
+            if arquivo.stem.isdigit() and igual(int(arquivo.stem), int(arquivo.stem) + 1) and not destino.exists() and zipfile.is_zipfile(arquivo):
+                shutil.copyfile(arquivo, destino.with_suffix('.parcial'))
+                os.replace(destino.with_suffix('.parcial'), destino)
+        delas = {k: v for k, v in _vistas_guardadas(outra).items() if igual(k / OLHADAS, k / OLHADAS)}
+        if delas:
+            (fonte.pasta / 'vistas.json').write_text(json.dumps({**delas, **_vistas_guardadas(fonte)}), encoding='utf-8')
 
 
 def _sem_os_antigos(raiz, manter):
@@ -695,12 +720,13 @@ def filtro_por_tras(texto, quando):
             f"[pes_texto][pes_frente]overlay=format=yuv420:enable='{quando}',format=yuv420p")
 
 
-def fonte_do_aplicar(base, video, dados, config, segmentos, partes, inicio, lista=()):
+def fonte_do_aplicar(base, video, dados, config, segmentos, partes, inicio, lista=(), original=None):
     """A ``Fonte`` que serve ao corte e quanto somar ao tempo dele para virar o dela: o original da base, que já pode estar
     recortado pela prévia, ou o próprio vídeo que vai ser montado, com velocidade, replay ou cenas que trocam sozinhas."""
     if not segmentos and not tem_tempo(lista):
-        return fonte_do_original(base, dados, config), inicio
-    return fonte_do_corte(base, video, dados, config, segmentos, partes), 0.0
+        return fonte_do_original(base, dados, config, original), inicio
+    tamanho = Path(original or Path(base) / 'original.mp4').stat().st_size
+    return fonte_do_corte(base, video, dados, config, segmentos, partes, tamanho), 0.0
 
 
 def _juntas(janelas):
@@ -715,7 +741,7 @@ def _juntas(janelas):
 
 
 def usar_no_corte(base, pasta, lista, video, dados, config, segmentos, partes, inicio, camera, primeira_entrada, da_fala=(),
-                  avisar=lambda parte: None, fonte=None):
+                  avisar=lambda parte: None, fonte=None, original=None):
     """O recorte para os textos que passam por trás da pessoa, no Aplicar e na geração: os da ``lista`` de efeitos e os da
     legenda Fala na cena (``da_fala``: [(início, fim)] no tempo do corte). ``fonte``: a do próprio ``video``, na geração, em que
     ainda não há base.
@@ -726,7 +752,7 @@ def usar_no_corte(base, pasta, lista, video, dados, config, segmentos, partes, i
     if not efeitos and not da_fala:
         return lista, None
     try:
-        fonte, desvio = (fonte, 0.0) if fonte else fonte_do_aplicar(base, video, dados, config, segmentos, partes, inicio, lista)
+        fonte, desvio = (fonte, 0.0) if fonte else fonte_do_aplicar(base, video, dados, config, segmentos, partes, inicio, lista, original)
         janelas = {id(e): (a + desvio, b + desvio) for e, a, b in no_corte(efeitos, partes, ('animado',))}
         falas = [(a + desvio, min(b + desvio, fonte.duracao)) for a, b in da_fala]
         blocos = list(dict.fromkeys(n for janela in (*janelas.values(), *falas) for n in blocos_do_trecho(fonte, *janela)))

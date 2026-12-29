@@ -214,6 +214,25 @@ class RecorteTests(TestCase):
         self.assertEqual(len(list(fonte.pasta.parent.iterdir())), pessoa.GUARDADOS)
         self.assertTrue(fonte.pasta.is_dir())
 
+    def test_o_video_com_outra_cena_aproveita_o_recorte_fora_dela(self):
+        _, pasta, dados = self.base()
+        antes = pessoa.fonte_do_original(pasta, dados)
+        pessoa.preparar(antes, [0, 1, 2])
+        with patch('core.pessoa._vistas_guardadas', lambda fonte: {k: [] for k in range(3 * pessoa.OLHADAS)} if fonte == antes else {}):
+            novo = pasta / 'com_cenas.mp4'
+            novo.write_bytes(self.video.read_bytes() + b'0')   # outro tamanho, outro vídeo
+            depois = pessoa.fonte_do_original(pasta, dados, original=novo)
+            self.assertNotEqual(antes.pasta, depois.pasta)
+            pessoa.aproveitar(depois, [(antes, [(1.4, 1.6)]), (antes._replace(pasta=pasta / 'nao-existe'), [])])
+        self.assertEqual(sorted(p.name for p in depois.pasta.iterdir()), ['0.npz', '2.npz', 'vistas.json'])
+        olhados = [int(k) / pessoa.OLHADAS for k in json.loads((depois.pasta / 'vistas.json').read_text(encoding='utf-8'))]
+        self.assertEqual([t for t in olhados if 1.4 - pessoa.EM_VOLTA < t < 1.6 + pessoa.EM_VOLTA], [])
+        self.assertTrue({0., 2.5} <= set(olhados))
+        # De um vídeo com outro enquadramento, nada serve.
+        outra = depois._replace(pasta=pasta / 'pessoa' / 'outra', areas=[(0, 1e9, [(2, 2, 0, 0)])])
+        pessoa.aproveitar(outra, [(antes, [])])
+        self.assertFalse(outra.pasta.exists())
+
     def test_a_previa_recebe_o_mesmo_recorte_em_tamanho_pequeno(self):
         from fastapi import FastAPI
         from fastapi.testclient import TestClient

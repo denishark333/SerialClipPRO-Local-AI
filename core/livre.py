@@ -12,11 +12,11 @@ import threading
 import uuid
 from pathlib import Path
 
-from core import cenas, cenas_fala, estudio, idiomas, interface, registro, takes
+from core import cenas, cenas_fala, cenas_troca, estudio, idiomas, interface, registro, review, takes
 from core.config import DATA_DIR, PASTA_DESTINO, estado_lock, estado_pipeline, atualizar_estado, formatar_tempo
 from core.disco import conferir_espaco
 from core.erros import ErroEsperado, ErroFFmpeg, com_motivo
-from core.execution import PipelineCancelado, executar_comando, solicitar_cancelamento
+from core.execution import Execucao, PipelineCancelado, executar_comando, liberar_manutencao, reservar_manutencao, solicitar_cancelamento
 from core.resultado import CANCELADO
 from core.textos import tr
 from core.transcription import ler_json, salvar_json, substituir
@@ -32,6 +32,8 @@ DURACAO_MAXIMA = 180.
 #: Quanto da barra cada passo ocupa, na ordem.
 PASSOS = (('silencios', 6), ('juntar', 30), ('legenda', 13), ('achar', 1), ('cenas', 32), ('salvar', 18))
 PARADO, MONTANDO, PRONTO = 'parado', 'montando', 'pronto'
+#: Numa troca de cena, até onde a barra vai desenhando a cena; o resto é salvar o vídeo.
+DESENHANDO = 60
 
 
 class ErroLivre(ValueError):
@@ -59,10 +61,13 @@ class Livre:
         self._executar = executar
         self._lock = threading.RLock()
         self._takes = None
-        self._pronto = None        # {'corte', 'duracao', 'silencio', 'takes', 'cenas'} do último vídeo montado
+        self._pronto = None        # {'corte', 'base', 'duracao', 'silencio', 'takes', 'cenas'} do último vídeo montado
         self._execucao = None
         self._andamento = None     # {'passo', 'parte', 'silencio', 'takes', 'cenas', 'colocadas'} enquanto monta
         self._erro = ''
+        self._mudando = None       # {'lista', 'cena', 'parte', 'salvando', 'execucao', 'erro'} enquanto uma cena é trocada
+        self._erro_da_cena = ''
+        self._visto = None         # (marca, core/cenas_troca.como_esta) do vídeo pronto
 
     # ------------------------------------------------------------------ arquivo
     @property
@@ -117,6 +122,19 @@ class Livre:
     def _conferir_livre(self):
         if self._andamento is not None:
             raise ErroLivre(tr('livre.montando'))
+
+    def _conferir_cena(self, numero):
+        """(a base do vídeo pronto, as cenas dele agora). ErroLivre se não houver a cena ``numero`` ou se este vídeo não aceitar trocas."""
+        self._conferir_livre()
+        self._carregar()
+        base = (self._pronto or {}).get('base')
+        guardado = cenas_troca.ler(base) if base else None
+        if guardado is None:
+            raise ErroLivre(tr('livre.cena_sem_base'))
+        lista = self._mudando['lista'] if self._mudando else guardado['cenas']
+        if not 0 <= numero < len(lista):
+            raise ErroLivre(tr('livre.cena_ausente'))
+        return base, lista
 
     def _alterar(self, novos):
         antes, self._takes = self._takes, novos
@@ -194,7 +212,7 @@ class Livre:
             self._conferir_livre()
             if not self._carregar():
                 raise ErroLivre(tr('livre.sem_takes'))
-            self._execucao, self._erro = execucao, ''
+            self._execucao, self._erro, self._erro_da_cena = execucao, '', ''
             self._andamento = {'passo': 'silencios', 'parte': 0., 'silencio': None, 'takes': len(self._takes), 'cenas': None, 'colocadas': 0}
             return copy.deepcopy(self._takes)
 
@@ -206,6 +224,7 @@ class Livre:
                                        lambda corte, pasta, em_curso: self._por_cenas(corte, pasta, em_curso, feito, cortes, idioma), idioma)
             erro = resultado.mensagem
             if resultado.cortes:
+                feito['base'] = review.base_do_corte(resultado.cortes[0]) if feito.get('cenas') else None
                 self._fotografar_cenas(resultado.cortes[0], feito)
         except Exception as falha:  # noqa: BLE001 - o pipeline já trata as dele; aqui, nada pode deixar a tela presa
             registro.erro('pipeline', f'[Modo Livre] Montagem interrompida: {falha}', falha)
@@ -232,6 +251,8 @@ class Livre:
         """Volta para a lista de takes. O vídeo pronto continua na Galeria."""
         with self._lock:
             self._conferir_livre()
+            if self._mudando:
+                raise ErroLivre(tr('livre.refazendo'))
             self._carregar()
             self._pronto = None
             self._erro = ''
@@ -296,9 +317,14 @@ class Livre:
                 atualizar_estado(tr('livre.status_cenas', atual=min(quantas + 1, len(achadas)), total=len(achadas)), 3, 50)
                 self._marcar('cenas', parte, colocadas=quantas)
             avisar(0, 0.)
-            destino = os.path.join(pasta, 'com_cenas.mp4')
+            # O que esta pasta guarda vai para a base da Revisão, e é com isso que a pessoa troca uma cena depois.
+            guardada, config = os.path.join(pasta, 'cenas'), _enquadramento()
+            limpo, destino = os.path.join(guardada, cenas_troca.LIMPO), os.path.join(pasta, 'com_cenas.mp4')
+            os.makedirs(guardada)
             try:
-                prontas = cenas.colocar(corte['trecho_path'], destino, achadas, corte['duracao'], pasta, _enquadramento(), execucao, cortes, avisar)
+                prontas = cenas.colocar(corte['trecho_path'], destino, achadas, corte['duracao'], guardada, config, execucao, cortes, avisar)
+                lista = cenas_troca.guardar(guardada, achadas, prontas, cortes, corte['duracao'], config)
+                substituir(corte['trecho_path'], limpo)
             except PipelineCancelado:
                 raise
             except Exception as erro:  # noqa: BLE001 - as cenas são um acréscimo: sem elas, o vídeo ainda serve
@@ -306,10 +332,10 @@ class Livre:
                 registro.erro('pipeline', f'[Modo Livre] O vídeo sai sem as cenas: {erro}', erro)
                 feito['cenas_falharam'] = True
             else:
-                corte.update(trecho_path=destino, cenas=prontas)
+                corte.update(trecho_path=destino, cenas=prontas, pasta_cenas=guardada)
                 # A Revisão guarda este vídeo, com as cenas, e não o trecho tirado de novo dos takes.
                 corte.pop('reserva_origem', None)
-                feito['cenas'] = [{campo: cena[campo] for campo in ('tipo', 'inicio', 'fim', 'falou', 'frase')} for cena in prontas]
+                feito['cenas'] = [cenas_troca.para_a_tela(cena) for cena in lista]
         self._marcar('salvar', 0.)
 
     def _fotografar_cenas(self, corte, feito):
@@ -317,12 +343,116 @@ class Livre:
         for numero, cena in enumerate(feito.get('cenas') or []):
             _fotografar(video, feito['duracao'], self.pasta / f'cena_{numero}.jpg', max(cena['inicio'], min(cena['falou'] + .1, cena['fim'] - .55)))
 
+    # ------------------------------------------------------------------ trocar uma cena
+    def trocar(self, numero, forma, textos=None, foto=None):
+        """Pede a troca da cena ``numero`` do vídeo pronto. Devolve se quem chama precisa rodar ``refazer``.
+
+        A pessoa pode mudar outra cena, ou voltar atrás, com o vídeo ainda sendo refeito: o que está sendo desenhado para, e o vídeo sai
+        com a última escolha de cada uma."""
+        with self._lock:
+            base, lista = self._conferir_cena(numero)
+            try:
+                nova = cenas_troca.com_a_escolha(base, lista[numero], forma, textos, foto)
+            except ValueError as erro:
+                raise ErroLivre(str(erro)) from erro
+            lista = [*lista[:numero], nova, *lista[numero + 1:]]
+            if self._mudando:
+                self._mudando.update(lista=lista, cena=numero)
+                self._mudando['execucao'].cancelamento.set()
+                return False
+            if not reservar_manutencao():
+                raise ErroLivre(tr('revisao.aguarde'))
+            self._erro_da_cena = ''
+            self._mudando = {'lista': lista, 'cena': numero, 'parte': 0., 'salvando': False, 'execucao': Execucao()}
+            return True
+
+    def refazer(self):
+        """Refaz o vídeo até ele ficar com a última escolha da pessoa (na thread de quem chama)."""
+        esta = self._mudando
+        try:
+            base = self._pronto['base']
+            feita = cenas_troca.ler(base)['cenas']
+            while True:
+                with self._lock:
+                    alvo = esta['lista']
+                    if [_escolha(c) for c in alvo] == [_escolha(c) for c in feita]:
+                        self._fechar_troca(esta)   # na mesma trava: um pedido que chega agora já começa outra
+                        return
+                    execucao = Execucao()
+                    self._mudando.update(execucao=execucao, parte=0., salvando=False)
+                try:
+                    feita = cenas_troca.refazer(base, alvo, execucao, self._andou)
+                except PipelineCancelado:
+                    continue   # a pessoa escolheu de novo
+                self._trocou(base, feita)
+                with self._lock:
+                    if self._mudando['lista'] is alvo:
+                        self._mudando['lista'] = feita
+        except Exception as falha:  # noqa: BLE001 - o vídeo e a lista continuam como estavam
+            registro.erro(registro.categoria_de(falha, 'app'), f'[Modo Livre] Cena não trocada: {falha}', falha)
+            with self._lock:
+                self._erro_da_cena = str(falha) if isinstance(falha, ErroEsperado) else tr('livre.cena_falhou')
+        finally:
+            self._fechar_troca(esta)
+
+    def _fechar_troca(self, esta):
+        with self._lock:
+            if self._mudando is esta:
+                self._mudando = None
+                liberar_manutencao()
+
+    def _andou(self, parte, salvando):
+        with self._lock:
+            self._mudando.update(parte=parte, salvando=salvando)
+
+    def _trocou(self, base, lista):
+        """O vídeo novo está no lugar do outro: a lista da tela e as miniaturas o acompanham."""
+        with self._lock:
+            self._pronto['cenas'] = [cenas_troca.para_a_tela(cena) for cena in lista]
+            pronto = self._como_esta(self._pronto)
+            self._salvar()
+        self._fotografar_cenas(pronto['corte'], pronto)
+
+    def _como_esta(self, pronto):
+        """O ``pronto`` com a duração e os tempos das cenas do vídeo de agora: a Revisão e a Edição também mudam o vídeo."""
+        base = pronto.get('base')
+        try:
+            marca = base and (base, (review.pasta(base) / 'dados.json').stat().st_mtime_ns)
+            if not marca:
+                return pronto
+            if not self._visto or self._visto[0] != marca:
+                self._visto = marca, cenas_troca.como_esta(base)
+        except (OSError, ValueError, KeyError):
+            return pronto   # sem a base, o vídeo continua aqui, sem trocas
+        agora = self._visto[1]
+        return {**pronto, 'versao': agora['versao'], 'duracao': agora['duracao'], 'trocavel': agora['trocavel'],
+                'cenas': [cenas_troca.no_video(cena, agora['partes']) for cena in pronto['cenas']]}
+
+    def amostra(self, numero, forma, textos=None, foto=None):
+        """Como a cena ``numero`` ficaria, num quadro do vídeo (JPEG)."""
+        with self._lock:
+            base, lista = self._conferir_cena(numero)
+        try:
+            return cenas_troca.amostra(base, cenas_troca.com_a_escolha(base, lista[numero], forma, textos, foto))
+        except ValueError as erro:
+            raise ErroLivre(str(erro)) from erro
+
+    def guardar_foto(self, conteudo):
+        with self._lock:
+            base, _ = self._conferir_cena(0)
+        try:
+            return cenas_troca.guardar_foto(base, conteudo)
+        except ValueError as erro:
+            raise ErroLivre(str(erro)) from erro
+
     # ------------------------------------------------------------------ tela
     def estado(self):
         """O que a tela mostra: os takes na ordem, a montagem em curso ou o vídeo pronto."""
         with self._lock:
             lista = [{campo: take[campo] for campo in ('id', 'nome', 'duracao')} for take in self._carregar()]
             andamento, pronto, erro = copy.deepcopy(self._andamento), copy.deepcopy(self._pronto), self._erro
+            if pronto and andamento is None:
+                pronto = self._pronto_da_tela(pronto)
         if andamento is not None:
             with estado_lock:
                 cancelando = bool(estado_pipeline['cancelando'])
@@ -334,6 +464,21 @@ class Livre:
             situacao = PRONTO if pronto else PARADO
         return {'situacao': situacao, 'takes': lista, 'andamento': andamento, 'pronto': pronto if situacao == PRONTO else None,
                 'erro': erro, 'maximo': MAXIMO_TAKES}
+
+    def _pronto_da_tela(self, pronto):
+        """O vídeo pronto e, com uma troca em curso, as cenas como vão ficar e quanto falta."""
+        if self._mudando:
+            pronto['cenas'] = [cenas_troca.para_a_tela(cena) for cena in self._mudando['lista']]
+        pronto = self._como_esta(pronto)
+        pronto.pop('base', None)
+        pronto.update(trocavel=pronto.get('trocavel', False), erro=self._erro_da_cena, mudando=self._mudando and {
+            'cena': self._mudando['cena'], 'salvando': self._mudando['salvando'], 'pct': round(DESENHANDO * self._mudando['parte'])})
+        return pronto
+
+
+def _escolha(cena):
+    """O que muda o vídeo numa cena: a forma, o que está escrito e a foto."""
+    return cena['forma'], [campo['texto'] for campo in cenas_fala.campos(cena)], cena.get('foto') if cena['forma'] == 'foto' else None
 
 
 def _porcentagem(andamento):

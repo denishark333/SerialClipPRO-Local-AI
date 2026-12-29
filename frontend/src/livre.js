@@ -62,7 +62,8 @@ export function useLivre(aberta) {
   const guardar = useCallback(dados => {
     if (Array.isArray(dados?.takes)) setEstado(atual => JSON.stringify(atual) === JSON.stringify(dados) ? atual : dados);
   }, []);
-  const montando = estado.situacao === 'montando';
+  // Enquanto o vídeo é montado, ou refeito com outra cena, a tela pergunta mais vezes.
+  const montando = estado.situacao === 'montando' || Boolean(estado.pronto?.mudando);
   useEffect(() => {
     if (!aberta) return undefined;
     let valendo = true;
@@ -117,5 +118,11 @@ export function useLivre(aberta) {
     setEstado(atual => ({ ...atual, takes }));   // a ordem nova já aparece; o servidor confirma em seguida
     return pedir('/ordem', 'PUT', { ids: takes.map(({ id }) => id) });
   }, [pedir]);
-  return { estado, envios, enviar, tirarEnvio, ordenar, pedir };
+  /** A cena ``numero`` do jeito pedido, num quadro do vídeo; não muda nada nele. */
+  const amostra = useCallback(async (numero, escolha) => (await apiFetch(`/livre/cenas/${numero}/amostra`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(escolha) })).blob(), []);
+  /** Guarda no app uma foto para as cenas deste vídeo e devolve o nome dela. */
+  const enviarFoto = useCallback(async arquivo => (await (await apiFetch('/livre/fotos', {
+    method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: arquivo })).json()).foto, []);
+  return { estado, envios, enviar, tirarEnvio, ordenar, pedir, amostra, enviarFoto };
 }

@@ -3,10 +3,12 @@
 A cena entra na imagem antes da legenda, da Marca do Canal e da Revisão: daí em diante, o vídeo é um corte como outro qualquer. O
 motor só recebe o vídeo, os instantes das palavras e onde a pessoa está; ele não sabe nada de template nem de enquadramento.
 
-Há três jeitos de a cena ocupar a tela, e o app escolhe olhando a pessoa:
+Cada cena tem uma forma (o cartão do vídeo, as fichas dos links, o número, a régua...), que a pessoa pode trocar por outra das
+``formas`` dela, e há quatro jeitos de ela ocupar a tela, que o app escolhe olhando a pessoa:
 
 * ``palco``: a imagem vira um quadro menor, com a cabeça saindo dele, e a cena fica em volta. Serve em qualquer enquadramento.
-* ``acima`` e ``peito``: a imagem continua inteira, e o cartão do número vai atrás da cabeça, no espaço de cima, ou na frente do peito.
+* ``acima`` e ``peito``: a imagem continua inteira, e o cartão vai atrás da cabeça, no espaço de cima, ou na frente do peito.
+* ``em_volta``: a imagem continua inteira, com os objetos dos dois lados da cabeça.
 * ``regua``: a régua fica presa no lugar filmado, atrás da pessoa, e acompanha a câmera.
 
 O rosto nunca é coberto, e só os trechos com cena são redesenhados.
@@ -14,6 +16,8 @@ O rosto nunca é coberto, e só os trechos com cena são redesenhados.
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
+import hashlib
+import json
 import math
 import os
 from pathlib import Path
@@ -24,17 +28,29 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from core import pessoa, registro
-from core.cenas_pecas import (ALTURA, CARTAO, FICHA, LARGURA, SOBRA, cartao_do_numero, cartao_do_video, chega, cliques, entre, ficha, folha_dos_links,
-                              largura_da_etiqueta, lugares_dos_links, ponteiro, por, preso, pulo, redondo, regua, suave, tamanho_do_cartao,
-                              titulo_da_folha)
+from core.cenas_fala import informa
+from core.cenas_pecas import (ALTURA, CARTAO, FICHA, LARGURA, SOBRA, cartao_da_foto, cartao_do_numero, cartao_do_video, chega, cliques, desenho_do_objeto,
+                              entre, ficha, folha_dos_links, largura_da_etiqueta, lugares_dos_links, objetos, ponteiro, por, preso, pulo, redondo, regua,
+                              suave, tamanho_da_foto, tamanho_do_cartao, titulo_da_folha)
 from core.erros import ErroFFmpeg
 from core.execution import encerrar_arvore, executar_comando
 from core.textos import tr
 
+#: Muda quando o desenho muda: os trechos guardados antes deixam de valer.
+VERSAO = 1
+#: As formas que cada cena aceita; a primeira é a que o app usa sozinho. Moedas em volta só fazem sentido para dinheiro.
+FORMAS = {'like': ('video', 'objetos', 'foto'), 'links': ('fichas', 'objetos', 'foto'), 'valor': ('numero', 'objetos', 'foto'),
+          'medida': ('regua', 'numero', 'foto')}
 #: O quadro da pessoa em cada cena de palco: onde ele começa e termina (px), a altura da cabeça nele e o meio da legenda (0 a 1).
-PALCOS = {'like': {'alto': 955, 'baixo': 1745, 'cabeca': 480, 'legenda': 1640 / ALTURA},
-          'links': {'alto': 560, 'baixo': 1230, 'cabeca': 420, 'legenda': 1135 / ALTURA},
-          'numero': {'alto': 520, 'baixo': 1745, 'cabeca': 660, 'legenda': 1610 / ALTURA}}
+PALCOS = {'video': {'alto': 955, 'baixo': 1745, 'cabeca': 480, 'legenda': 1640 / ALTURA},
+          'fichas': {'alto': 560, 'baixo': 1230, 'cabeca': 420, 'legenda': 1135 / ALTURA},
+          'numero': {'alto': 520, 'baixo': 1745, 'cabeca': 660, 'legenda': 1610 / ALTURA},
+          'foto': {'alto': 830, 'baixo': 1745, 'cabeca': 520, 'legenda': 1620 / ALTURA},
+          'objetos': {'alto': 500, 'baixo': 1745, 'cabeca': 620, 'legenda': 1610 / ALTURA}}
+#: O maior tamanho da foto da pessoa (px), e quanto dele o espaço livre precisa dar para a imagem não ter que abrir lugar.
+FOTO, FOTO_BOA = (840, 600), .7
+#: O mínimo livre de cada lado da cabeça (px) para os objetos em volta dela aparecerem sem a imagem abrir espaço.
+DOS_LADOS = 235
 #: Quanto a imagem leva para virar o quadro, e para voltar (s).
 VIRA = .5
 #: Duas cenas de palco a menos disto uma da outra (s) dividem o mesmo palco, sem a imagem voltar no meio.
@@ -252,8 +268,17 @@ class Camera:
 
 # ---------------------------------------------------------------------------------------------------- a escolha do jeito
 
+def forma(cena):
+    return cena.get('forma') or FORMAS[cena['tipo']][0]
+
+
+def formas(cena):
+    """As formas que esta cena aceita, na ordem em que a tela as mostra."""
+    return [f for f in FORMAS[cena['tipo']] if not (cena['tipo'] == 'valor' and f == 'objetos' and not cena['passos'][0]['antes'])]
+
+
 def _palco_da(cena):
-    return PALCOS.get(cena['tipo'], PALCOS['numero'])
+    return PALCOS[forma(cena)]
 
 
 def _regua_que_cabe(cena, dela, visto, q):
@@ -283,23 +308,106 @@ def _encosta(cena):
 
 
 def escolher(cena, dela, visto, q, com_regua=True):
-    """Como a cena ocupa a tela. Devolve o que muda nela: {'jeito', 'legenda', ...}. ``q``: o quadro da palavra principal."""
-    if cena['tipo'] in PALCOS:
-        return {'jeito': 'palco', 'legenda': _palco_da(cena)['legenda']}
-    if cena['tipo'] == 'medida' and com_regua:
+    """Como a cena ocupa a tela. Devolve o que muda nela: {'forma', 'jeito', 'legenda', ...}. ``q``: o quadro da palavra principal."""
+    qual = forma(cena)
+    if qual in ('video', 'fichas'):
+        return {'forma': qual, 'jeito': 'palco', 'legenda': _palco_da(cena)['legenda']}
+    if qual == 'objetos':
+        return {'forma': qual, **_lugar_dos_objetos(cena, dela, visto, q)}
+    if qual == 'foto':
+        return {'forma': qual, **_lugar_da_foto(cena, visto)}
+    if qual == 'regua' and com_regua:
         onde = _regua_que_cabe(cena, dela, visto, q)
         if onde:
-            return {'jeito': 'regua', 'legenda': None, 'regua': onde}
+            return {'forma': qual, 'jeito': 'regua', 'legenda': None, 'regua': onde}
     altura = tamanho_do_cartao(cena)[1]
     if visto is None:
-        return {'jeito': 'acima', 'legenda': None, 'y': 300 + altura / 2}
-    topo, queixo = float(np.percentile(visto['topo'], 5)), float(np.percentile(visto['queixo'], 90))
+        return {'forma': 'numero', 'jeito': 'acima', 'legenda': None, 'y': 300 + altura / 2}
+    topo, queixo = _cabeca(visto)
     if topo + _encosta(cena) - altura >= 120:
-        return {'jeito': 'acima', 'legenda': None, 'y': topo + _encosta(cena) - altura / 2 if topo < 760 else topo * .55}
+        return {'forma': 'numero', 'jeito': 'acima', 'legenda': None, 'y': topo + _encosta(cena) - altura / 2 if topo < 760 else topo * .55}
     if queixo + 60 + altura <= 1480:
-        y = queixo + 60 + altura / 2
-        return {'jeito': 'peito', 'legenda': min(.88, (y + altura / 2 + 150) / ALTURA), 'y': y}
-    return {'jeito': 'palco', 'legenda': PALCOS['numero']['legenda']}
+        return {'forma': 'numero', **_no_peito(queixo, altura)}
+    return {'forma': 'numero', 'jeito': 'palco', 'legenda': PALCOS['numero']['legenda']}
+
+
+def _cabeca(visto):
+    """O alto da cabeça e o queixo durante a cena, com o movimento dela: (px, px)."""
+    return float(np.percentile(visto['topo'], 5)), float(np.percentile(visto['queixo'], 90))
+
+
+def _no_peito(queixo, altura):
+    y = queixo + 60 + altura / 2
+    return {'jeito': 'peito', 'legenda': min(.88, (y + altura / 2 + 150) / ALTURA), 'y': y}
+
+
+def _lugar_da_foto(cena, visto):
+    """Onde a foto da pessoa cabe grande: acima da cabeça, no peito ou, sem lugar, com a imagem abrindo espaço."""
+    borda = 36
+    if visto is None:
+        largura, altura = tamanho_da_foto(cena['medidas'], *FOTO)
+        return {'jeito': 'acima', 'legenda': None, 'tamanho': (largura, altura), 'y': 260 + altura / 2}
+    topo, queixo = _cabeca(visto)
+    cheia = tamanho_da_foto(cena['medidas'], *FOTO)
+    for jeito, livre in (('acima', topo + ENCOSTA - 130 - borda), ('peito', 1500 - queixo - 60 - borda)):
+        if livre < 100:
+            continue
+        largura, altura = tamanho_da_foto(cena['medidas'], FOTO[0], min(FOTO[1], livre))
+        if altura >= FOTO_BOA * cheia[1]:
+            if jeito == 'peito':
+                return {**_no_peito(queixo, altura + borda), 'tamanho': (largura, altura)}
+            y = topo + ENCOSTA - (altura + borda) / 2
+            return {'jeito': jeito, 'legenda': None, 'tamanho': (largura, altura), 'y': y if topo < 960 else topo * .55}
+    return {'jeito': 'palco', 'legenda': PALCOS['foto']['legenda'], 'tamanho': tamanho_da_foto(cena['medidas'], FOTO[0], PALCOS['foto']['alto'] - SAI - 130)}
+
+
+def _lugar_dos_objetos(cena, dela, visto, q):
+    if visto is None:
+        return {'jeito': 'em_volta', 'legenda': None, 'lugares': _em_volta(cena, None, 560., 960., LARGURA / 2, q)}
+    (topo, queixo), x = _cabeca(visto), float(np.median(visto['x']))
+    if min(x, LARGURA - x) - MEIA_CABECA * (queixo - topo) >= DOS_LADOS:
+        return {'jeito': 'em_volta', 'legenda': None, 'lugares': _em_volta(cena, dela, topo, queixo, x, q)}
+    # O rosto está perto demais: a imagem vira um quadro, com a cabeça no meio dele.
+    palco = PALCOS['objetos']
+    topo = palco['alto'] - SAI
+    return {'jeito': 'palco', 'legenda': palco['legenda'], 'lugares': _em_volta(cena, None, topo, topo + palco['cabeca'], LARGURA / 2, q)}
+
+
+#: Metade da largura da cabeça, com o cabelo, em relação à altura dela.
+MEIA_CABECA = .38
+
+
+def _em_volta(cena, dela, topo, queixo, x, q):
+    """O lugar de cada objeto, dos lados da cabeça: [{'x', 'y', 'largura', 'lado'}]. Um ícone pode ficar um pouco atrás dela; a ficha de um
+    link, que tem o nome escrito, vai na frente e nunca cobre o rosto."""
+    cabeca, saida = queixo - topo, []
+    meia = MEIA_CABECA * cabeca
+    rosto = x - .8 * meia, topo + .2 * cabeca, x + .8 * meia, queixo + 10
+    for n, objeto in enumerate(objetos(cena)):
+        na_frente, melhor = 'ficha' in objeto, None
+        for lado in (-1, 1):
+            livre = (x if lado < 0 else LARGURA - x) - meia
+            largura = round((max(300, min(400, livre + 60)) if na_frente else max(200, min(330, livre + 70))) * objeto['parte'])
+            alto = largura * (FICHA[1] / FICHA[0] if na_frente else 1)
+            cx = x + lado * (meia + largura / 2 - 10)
+            cx = min(LARGURA - 26 - largura / 2, max(26 + largura / 2, cx))
+            de = round(max(230 + alto / 2, topo - .1 * cabeca))
+            for y in range(de, max(de + 1, round(min(1180., queixo + .5 * cabeca))), 40):
+                caixa = cx - largura / 2, y - alto / 2, cx + largura / 2, y + alto / 2
+                bate = sum(_sobrepoe(caixa, outra, 24) for outra in (o['caixa'] for o in saida))
+                custo = 9 * bate + abs(y - topo - (.3 if n % 2 else .45) * cabeca) / 900 + (.5 if lado == (1 if n % 2 == 0 else -1) else 0)
+                if na_frente:
+                    custo += 4 * _sobrepoe(caixa, rosto, 0)
+                elif dela:
+                    custo += 1.5 * dela.ocupa(q, *(max(0., v) for v in (caixa[0], caixa[2], caixa[1], caixa[3])))
+                if melhor is None or custo < melhor[0]:
+                    melhor = custo, {'x': round(cx), 'y': y, 'largura': largura, 'lado': lado, 'caixa': caixa}
+        saida.append(melhor[1])
+    return [{c: v for c, v in lugar.items() if c != 'caixa'} for lugar in saida]
+
+
+def _sobrepoe(a, b, folga):
+    return a[0] < b[2] + folga and b[0] < a[2] + folga and a[1] < b[3] + folga and b[1] < a[3] + folga
 
 
 def _juntar_palcos(cenas, duracao):
@@ -449,7 +557,7 @@ class Desenho:
         """As fichas saem de trás da cabeça na palavra de cada uma e, quando a pessoa diz onde estão, caem na folha."""
         itens, sai = cena['itens'], self._sai_de_cena(cena, t)
         na_mao, colunas, y_folha, na_folha = lugares_dos_links(len(itens))
-        quadro = PALCOS['links']
+        quadro = PALCOS['fichas']
         topo = entre(ALTURA + 60, 1275, chega((t - cena['inicio'] - .12) / .6)) + 760 * sai
         if na_frente and topo < ALTURA + 20:
             peca = folha_dos_links(len(itens))
@@ -468,7 +576,39 @@ class Desenho:
             por(imagem, ficha(item['texto'], n), x, y, entre(entre(.5, na_mao, chegou), na_folha, cai) * (1 - .45 * pulo(cai)),
                 entre(-lado * 7 * chegou, 0, cai), min(1., chegou * 2))
 
+    def _foto(self, imagem, cena, t, y):
+        """A foto da pessoa, que aparece na primeira palavra da cena."""
+        em, sai = informa(cena), self._sai_de_cena(cena, t, .36)
+        chegou = chega((t - em + .1) / .55)
+        if chegou < .02 or sai > .99:
+            return
+        vem = {'acima': 260, 'peito': 220, 'palco': 320}[cena['jeito']]
+        passou = preso((t - em) / max(.5, cena['fim'] - em))
+        por(imagem, cartao_da_foto(cena['foto'], *cena['tamanho']), LARGURA / 2, y + vem * (1 - chegou) + vem * sai,
+            entre(.6, 1, chegou) * (1 - .3 * sai) * (1 + .025 * passou), 2.4 * (1 - chegou), min(1., chegou * 1.6) * (1 - sai))
+
+    def _objetos(self, imagem, cena, t, na_frente=None):
+        """Os objetos chegam cada um na palavra dele e ficam balançando dos lados da cabeça. ``na_frente``: só os que passam na frente da
+        pessoa, ou só os de trás; None: todos."""
+        sai = self._sai_de_cena(cena, t, .36)
+        for n, (objeto, onde) in enumerate(zip(objetos(cena), cena['lugares'], strict=True)):
+            chegou = chega((t - objeto['em'] + .06) / .5)
+            if chegou < .02 or sai > .99 or na_frente not in (None, 'ficha' in objeto):
+                continue
+            passou, salta, lado = max(0., t - objeto['em']), pulo((t - objeto['em']) / .42), onde['lado']
+            peca, escala = desenho_do_objeto(objeto, cena, onde['largura'])
+            # Atrás da pessoa, ele sai de trás da cabeça; na frente, vem de fora da tela, para não passar pelo rosto.
+            de_onde = LARGURA / 2 + (onde['x'] - LARGURA / 2) * .25 if na_frente is False else onde['x'] + lado * 420
+            x = entre(de_onde, onde['x'], chegou) + lado * 260 * sai
+            y = onde['y'] + 60 * (1 - chegou) + 9 * math.sin(passou * 2.1 + 1.4 * n)
+            toca = 16 * math.sin(passou * 24) * math.exp(-passou * 3) if objeto.get('icone') == 'sino' else 0.
+            por(imagem, peca, x, y, escala * entre(.45, 1, chegou) * (1 + .1 * salta) * (1 - .35 * sai),
+                -lado * (5 if 'ficha' in objeto else 9) + 3 * math.sin(passou * 1.7 + n) + toca, min(1., chegou * 2) * (1 - sai))
+
     def _cartao(self, imagem, cena, t, y):
+        if cena['forma'] == 'foto':
+            self._foto(imagem, cena, t, y)
+            return
         chegou, sai = chega((t - cena['inicio'] - .06) / .5), self._sai_de_cena(cena, t, .34)
         if chegou < .02 or sai > .99:
             return
@@ -479,7 +619,7 @@ class Desenho:
             opaca=min(1., chegou * 1.6) * (1 - sai))
 
     def _na_tela_cheia(self, imagem, camera, mascara, t, q):
-        """A imagem inteira, com o número ou a régua atrás da pessoa."""
+        """A imagem inteira, com o cartão, os objetos ou a régua atrás da pessoa."""
         cena, etiqueta = self.cenas[0], None
         if cena['jeito'] == 'regua':
             com_regua = imagem.copy()
@@ -487,10 +627,14 @@ class Desenho:
             etiqueta = regua(com_regua, cena, t, onde, cena['regua']['lado'])
             some = self._sai_de_cena(cena, t, .3)
             imagem = Image.blend(com_regua, imagem, some) if some else com_regua
+        elif cena['jeito'] == 'em_volta':
+            self._objetos(imagem, cena, t, na_frente=False)
         else:
             self._cartao(imagem, cena, t, cena['y'])
         if mascara and cena['jeito'] != 'peito':
             imagem.paste(camera, (0, 0), mascara.resize((LARGURA, ALTURA), Image.BICUBIC))
+        if cena['jeito'] == 'em_volta':
+            self._objetos(imagem, cena, t, na_frente=True)
         if etiqueta:
             peca, x, y, escala, opaca = etiqueta
             por(imagem, peca, x, y, escala, opaca=opaca * (1 - some))
@@ -506,31 +650,41 @@ class Desenho:
         # A cena que está saindo e a que está entrando dividem o palco por um instante.
         agora = [c for c in self.cenas if c['inicio'] <= t <= c['fim'] + .001]
         for cena in agora:
-            if cena['tipo'] == 'like':
+            if cena['forma'] == 'video':
                 self._like(imagem, cena, t)
-            elif cena['tipo'] == 'links':
+            elif cena['forma'] == 'fichas':
                 self._links(imagem, cena, t, na_frente=False)
+            elif cena['forma'] == 'objetos':
+                continue
+            elif cena['forma'] == 'foto':
+                self._foto(imagem, cena, t, PALCOS['foto']['alto'] - SAI + ENCOSTA - cena['tamanho'][1] / 2 - 18)
             else:
                 altura = tamanho_do_cartao(cena)[1]
                 self._cartao(imagem, cena, t, max(90 + altura / 2, PALCOS['numero']['alto'] - SAI + _encosta(cena) - altura / 2))
         self._por_pessoa(imagem, camera, mascara, onde)
         for cena in agora:
-            if cena['tipo'] == 'links':
+            if cena['forma'] == 'fichas':
                 self._links(imagem, cena, t, na_frente=True)
+            elif cena['forma'] == 'objetos':
+                self._objetos(imagem, cena, t)
         return imagem
 
     def _depressa(self, t):
         """Quanto a cena está se mexendo neste instante: 0 parada, 1 depressa, 2 com as fichas caindo."""
         passa = lambda a, dura: a - .02 <= t <= a + dura  # noqa: E731
         for cena in self.cenas:
-            if cena['tipo'] == 'links' and any(passa(max(cena['lugar_em'], i['em'] + .55) + .09 * n, .56) for n, i in enumerate(cena['itens'])):
+            if cena['forma'] == 'fichas' and any(passa(max(cena['lugar_em'], i['em'] + .55) + .09 * n, .56) for n, i in enumerate(cena['itens'])):
                 return 2
         for cena in self.cenas:
             if passa(cena['inicio'], .62) or (not self.fica and passa(cena['fim'] - VIRA, VIRA)):
                 return 1
-            if cena['tipo'] == 'like' and any(passa(em - .5, .5) or passa(em + .45, .5) for em, *_ in cliques(cena)):
+            if cena['forma'] == 'video' and any(passa(em - .5, .5) or passa(em + .45, .5) for em, *_ in cliques(cena)):
                 return 1
-            if cena['tipo'] == 'links' and any(passa(i['em'], .34) for i in cena['itens']):
+            if cena['forma'] == 'fichas' and any(passa(i['em'], .34) for i in cena['itens']):
+                return 1
+            if cena['forma'] == 'objetos' and any(passa(o['em'] - .06, .3) for o in objetos(cena)):
+                return 1
+            if cena['forma'] == 'foto' and passa(informa(cena) - .1, .34):
                 return 1
         return 0
 
@@ -629,12 +783,71 @@ def _capa_do_video(video, duracao, executar):
     return _capa(Image.fromarray(melhor[1]), melhor[2]) if melhor else None
 
 
-def colocar(video, destino, cenas, duracao, pasta, config, execucao, emendas=(), avisar=lambda feitas, parte: None):
-    """Grava em ``destino`` o ``video`` (1080 x 1920) com as cenas e devolve a lista delas, com o jeito e o lugar da legenda de cada uma.
+def fonte_do_video(video, duracao, pasta, config):
+    return pessoa.fonte_do_corte(pasta, video, {'largura': LARGURA, 'altura': ALTURA, 'config': config}, config, None, [(0., duracao, 1.)])
 
+
+def _capa_guardada(video, duracao, pasta, executar):
+    """A capa do cartão do vídeo: a mesma em todas as vezes que as cenas deste vídeo são desenhadas."""
+    arquivo = Path(pasta) / 'capa.png'
+    if not arquivo.is_file():
+        capa = _capa_do_video(video, duracao, executar)
+        if capa is None:
+            return None
+        capa.save(arquivo.with_suffix('.parcial'), format='PNG')
+        os.replace(arquivo.with_suffix('.parcial'), arquivo)
+    with Image.open(arquivo) as capa:
+        return capa.convert('RGB')
+
+
+#: Trechos redesenhados que ficam guardados além dos que estão no vídeo: voltar atrás numa troca não desenha de novo.
+GUARDADOS = 4
+
+
+def _sem_os_antigos(pasta, em_uso):
+    antigos = sorted((p for p in Path(pasta).glob('cena_*.mp4') if p not in em_uso), key=lambda p: p.stat().st_mtime, reverse=True)
+    for arquivo in antigos[GUARDADOS:]:
+        arquivo.unlink(missing_ok=True)
+
+
+def _quadro_do_video(video, q, taxa, executar):
+    return Image.frombytes('RGB', (LARGURA, ALTURA), executar(
+        ['ffmpeg', '-v', 'error', *_entrar(q, taxa), '-i', str(video), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']).stdout)
+
+
+def _palavra(cena, taxa, a, b):
+    """O quadro da palavra principal da cena, entre ``a`` e ``b``."""
+    return min(max(a, round((cena['passos'][0]['em'] if 'passos' in cena else cena['inicio']) * taxa)), b - 1)
+
+
+def amostra(video, cena, duracao, pasta, config, emendas=()):
+    """Um quadro do ``video`` com a cena já pousada, para a pessoa ver antes de trocar. Usa o recorte feito na montagem."""
+    executar = lambda comando: executar_comando(comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)  # noqa: E731
+    fonte = fonte_do_video(video, duracao, pasta, config)
+    taxa, cena = fonte.taxa, dict(cena)
+    a, b = math.ceil(cena['inicio'] * taxa), min(math.ceil(duracao * taxa), math.ceil(cena['fim'] * taxa))
+    q = min(max(a, round(max(cena['falou'] - .05, min(cena['falou'] + .3, cena['fim'] - .5)) * taxa)), b - 1)
+    quadro = _quadro_do_video(video, q, taxa, executar)
+    if cena.get('forma') == 'nenhuma':
+        return quadro
+    dela = visto = None
+    if all(pessoa.pronto(fonte, n) for n in pessoa.blocos_do_trecho(fonte, cena['inicio'], cena['fim'])):
+        dela = Pessoa(fonte, taxa, emendas)
+        visto = dela.medir(a, b)
+    cena.update(escolher(cena, dela, visto, _palavra(cena, taxa, a, b)))
+    cena['fim'] = max(cena['fim'], float(q / taxa) + 1)   # a amostra não pega a cena indo embora
+    dela = dela if visto else None
+    capa = _capa_guardada(video, duracao, pasta, executar) if cena['forma'] == 'video' else None
+    return Desenho([cena], visto, dela, taxa, a, quadro, capa, duracao).desenhar(float(q / taxa), q, quadro, dela.mascara(q) if dela else None)
+
+
+def colocar(video, destino, cenas, duracao, pasta, config, execucao, emendas=(), avisar=lambda feitas, parte: None):
+    """Grava em ``destino`` o ``video`` (1080 x 1920) com as cenas e devolve a lista delas, com a forma, o jeito e o lugar da legenda de cada uma.
+
+    Na ``pasta`` ficam o recorte da pessoa e cada trecho redesenhado: com ela guardada, trocar uma cena só desenha a que mudou.
     ``avisar``: chamada com quantas cenas já estão prontas e quanto (0 a 1) do trabalho todo já foi."""
     executar = lambda comando: executar_comando(comando, execucao=execucao, stdout=subprocess.PIPE, stderr=subprocess.PIPE)  # noqa: E731
-    fonte = pessoa.fonte_do_corte(pasta, video, {'largura': LARGURA, 'altura': ALTURA, 'config': config}, config, None, [(0., duracao, 1.)])
+    fonte = fonte_do_video(video, duracao, pasta, config)
     taxa, total = fonte.taxa, math.ceil(duracao * fonte.taxa)
     cenas = [dict(cena) for cena in cenas]
     blocos = sorted({n for c in cenas for n in pessoa.blocos_do_trecho(fonte, c['inicio'], min(duracao, c['fim'] + MESMO_PALCO))})
@@ -658,9 +871,9 @@ def colocar(video, destino, cenas, duracao, pasta, config, execucao, emendas=(),
     cameras = {}
     for cena in cenas:
         a, b = quadros(cena['inicio'], min(duracao, cena['fim']))
-        palavra = min(max(a, round((cena['passos'][0]['em'] if 'passos' in cena else cena['inicio']) * taxa)), b - 1)
+        palavra = _palavra(cena, taxa, a, b)
         visto = dela.medir(a, b) if dela else None
-        if cena['tipo'] == 'medida':
+        if forma(cena) == 'regua':
             # A régua só existe enquanto a gravação está no mesmo lugar: quem aparece depois não conta para ela.
             camera = Camera(video, taxa, a, b, palavra, dela, executar, juntos)
             da_para_ler = not camera.corte or float(camera.corte / taxa) >= cena['passos'][0]['em'] + TEMPO_DE_LER
@@ -673,25 +886,30 @@ def colocar(video, destino, cenas, duracao, pasta, config, execucao, emendas=(),
                 cena.update(escolha)
                 continue
         cena.update(escolher(cena, dela, visto, palavra, com_regua=False))
-    capa = _capa_do_video(video, duracao, executar) if any(c['tipo'] == 'like' for c in cenas) else None
+    capa = _capa_guardada(video, duracao, pasta, executar) if any(c['forma'] == 'video' for c in cenas) else None
     grupos, pedacos, prontas = _juntar_palcos(cenas, duracao), [], 0
-    for n, grupo in enumerate(grupos):
+    for grupo in grupos:
         execucao.verificar()
         a, b = quadros(grupo[0]['inicio'], grupo[-1]['fim'])
-        visto = dela.medir(a, b) if dela else None
-        primeiro = Image.frombytes('RGB', (LARGURA, ALTURA), executar(
-            ['ffmpeg', '-v', 'error', *_entrar(a, taxa), '-i', str(video), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']).stdout)
-        desenho = Desenho(grupo, visto, dela if visto else None, taxa, a, primeiro, capa, duracao, cameras.get(grupo[0]['inicio']))
-        arquivo = Path(pasta) / f'cena_{n}.mp4'
+        marca = hashlib.sha1(json.dumps([VERSAO, grupo, a, b, str(taxa), duracao, dela is None], sort_keys=True, default=str).encode()).hexdigest()[:16]
+        arquivo = Path(pasta) / f'cena_{marca}.mp4'
 
         def do_grupo(parte, antes=prontas, quantas=len(grupo)):   # noqa: B008
             feito = antes + parte * quantas
             avisar(int(feito), PARTE_DA_PESSOA + (.95 - PARTE_DA_PESSOA) * feito / len(cenas))
-        _gravar_janela(video, desenho, a, b, taxa, arquivo, execucao, do_grupo, juntos)
+        if arquivo.is_file():
+            os.utime(arquivo)
+            do_grupo(1.)
+        else:
+            visto = dela.medir(a, b) if dela else None
+            desenho = Desenho(grupo, visto, dela if visto else None, taxa, a, _quadro_do_video(video, a, taxa, executar), capa, duracao,
+                              cameras.get(grupo[0]['inicio']))
+            parcial = Path(pasta) / 'parcial.mp4'
+            _gravar_janela(video, desenho, a, b, taxa, parcial, execucao, do_grupo, juntos)
+            os.replace(parcial, arquivo)
         pedacos.append((a, arquivo))
         prontas += len(grupo)
     _encaixar_no_video(video, pedacos, taxa, destino, execucao)
-    for _, arquivo in pedacos:
-        arquivo.unlink(missing_ok=True)
+    _sem_os_antigos(pasta, {arquivo for _, arquivo in pedacos})
     avisar(len(cenas), 1.)
     return cenas

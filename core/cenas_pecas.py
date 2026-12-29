@@ -321,6 +321,51 @@ def titulo_da_folha(imagem, cena, t, y):
         desenho.text((58, y + 74 + 10 * (1 - disse)), texto, font=letra(50), fill=ESCURO, anchor='lm')
 
 
+# -------------------------------------------------------------------------------------- objetos em volta e a foto da pessoa
+
+def objetos(cena):
+    """O que fica dos dois lados da cabeça, cada um na palavra dele: [{'icone' ou 'ficha' (o número dela), 'em', 'parte' (do tamanho)}]."""
+    if cena['tipo'] == 'links':
+        return [{'ficha': n, 'em': item['em'], 'parte': 1.} for n, item in enumerate(cena['itens'])]
+    if cena['tipo'] == 'like':
+        inscricao = [cena[c] for c in ('sino', 'inscrever') if cena[c] is not None][:1]
+        pedidos = [('gostei', em) for em in [cena['gostei']] if em is not None] + [('sino', em) for em in inscricao]
+    else:
+        pedidos = [('moedas', cena['passos'][-1]['em'])]
+    if len(pedidos) == 1:   # um pedido só: outro igual, menor, responde do outro lado
+        nome, em = pedidos[0]
+        return [{'icone': nome, 'em': em, 'parte': 1.}, {'icone': nome, 'em': em + .16, 'parte': .74}]
+    return [{'icone': nome, 'em': em, 'parte': 1.} for nome, em in pedidos]
+
+
+def desenho_do_objeto(objeto, cena, largura):
+    """(o objeto com a sombra dele, a escala em que ele fica com a ``largura``)."""
+    if 'ficha' in objeto:
+        n = objeto['ficha']
+        return ficha(cena['itens'][n]['texto'], n), largura / FICHA[0]
+    return _solto(objeto['icone'], largura), 1.
+
+
+@lru_cache(8)
+def _solto(nome, lado):
+    return com_sombra(icone(nome, lado), 60, 20, 20, .5)
+
+
+def tamanho_da_foto(medidas, largura, altura):
+    """(largura, altura) da foto sem cortar nada, no maior tamanho que cabe."""
+    escala = min(largura / medidas[0], altura / medidas[1])
+    return max(80, round(medidas[0] * escala)), max(80, round(medidas[1] * escala))
+
+
+@lru_cache(4)
+def cartao_da_foto(arquivo, largura, altura):
+    """A foto que a pessoa escolheu, num cartão branco."""
+    imagem = folha(largura + 36, altura + 36, 50).copy()
+    with Image.open(arquivo) as foto:
+        imagem.paste(foto.convert('RGB').resize((largura, altura), Image.LANCZOS), (SOBRA + 18, SOBRA + 18), redondo(largura, altura, 34))
+    return imagem
+
+
 # --------------------------------------------------------------------------------------------------- os números
 
 def passo_do_numero(cena, t):

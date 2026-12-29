@@ -305,6 +305,7 @@ def _fala_na_cena(idx, corte, frases, pasta, opcoes, config, marca, segmentos, l
                                      cenas=cenas_fala.janelas(corte.get('cenas'), partes), avisar=lambda parte: execucao.verificar())
     plano = planejar()
     com_zoom = partial(fala_na_cena.com_zoom, config, taxa=fonte.taxa)
+    corte['recorte_da_pessoa'] = fonte
     recorte = pessoa.usar_no_corte(pasta, pasta, [], corte['trecho_path'], {**dados, 'nome': f'corte {idx + 1}'}, com_zoom(plano), segmentos,
                                    partes, 0.0, '', 2 if marca else 1, fala_na_cena.janelas(plano), avisar, fonte)[1]
     atualizar_estado(antes, 3, progresso)

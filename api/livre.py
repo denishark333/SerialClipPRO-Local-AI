@@ -5,11 +5,12 @@ from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from starlette.requests import ClientDisconnect
 
 from api.video_local import EXTENSOES_VIDEO
+from core.cenas_troca import MAXIMO_DA_FOTO
 from core.execution import finalizar_execucao, reservar_execucao
 from core.livre import ErroLivre, livre
 from core.textos import tr
@@ -21,6 +22,14 @@ BLOCO = 4 * 1024 * 1024
 
 class Ordem(BaseModel):
     ids: list[str] = Field(max_length=100)
+
+
+class Cena(BaseModel):
+    """Como a pessoa quer uma cena do vídeo pronto."""
+    forma: Literal['video', 'fichas', 'numero', 'regua', 'objetos', 'foto', 'nenhuma']
+    #: O que ela escreveu em cada campo da cena (core/cenas_fala.campos).
+    textos: dict[str, str] | None = Field(default=None, max_length=12)
+    foto: str | None = Field(default=None, pattern=r'^foto_[0-9a-f]{32}\.jpg$')
 
 
 class Montagem(BaseModel):
@@ -89,6 +98,30 @@ def miniatura_da_cena(numero: int):
         raise HTTPException(404, tr('livre.ausente'))
     # O número se repete no vídeo seguinte: a tela pergunta de novo sempre.
     return FileResponse(arquivo, media_type='image/jpeg', headers={'Cache-Control': 'no-cache'})
+
+
+@router.post('/cenas/{numero}')
+def trocar_cena(numero: int, pedido: Cena, background_tasks: BackgroundTasks):
+    """Troca, corrige ou tira uma cena; o vídeo é refeito em segundo plano e o estado conta quanto falta."""
+    if _fazer(livre.trocar, numero, pedido.forma, pedido.textos, pedido.foto):
+        background_tasks.add_task(livre.refazer)
+    return livre.estado()
+
+
+@router.post('/cenas/{numero}/amostra')
+def amostra_da_cena(numero: int, pedido: Cena):
+    """Um quadro do vídeo com a cena do jeito pedido, sem mudar nada."""
+    return Response(_fazer(livre.amostra, numero, pedido.forma, pedido.textos, pedido.foto), media_type='image/jpeg', headers={'Cache-Control': 'no-store'})
+
+
+@router.post('/fotos')
+async def enviar_foto(request: Request):
+    """Recebe a foto que a pessoa escolheu para uma cena (o arquivo vem cru no corpo do pedido)."""
+    conteudo = bytearray()
+    async for pedaco in request.stream():
+        if len(conteudo) <= MAXIMO_DA_FOTO:   # passou disso: lê o resto sem guardar, e a frase chega à tela
+            conteudo += pedaco
+    return {'foto': await run_in_threadpool(_fazer, livre.guardar_foto, bytes(conteudo))}
 
 
 @router.delete('/takes/{identificador}')

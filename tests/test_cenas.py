@@ -156,7 +156,18 @@ class VideoTests(TestCase):
         som = [subprocess.run(['ffmpeg', '-v', 'error', '-i', str(v), '-map', '0:a', '-c', 'copy', '-f', 'md5', '-'], check=True, capture_output=True,
                               timeout=60).stdout for v in (self.video, self.destino)]
         self.assertEqual(*som)
-        self.assertEqual([p.name for p in self.pasta.glob('cena_*.mp4')], [])
+        # O trecho redesenhado fica guardado: o mesmo pedido não desenha nada, e o vídeo sai igual.
+        trecho = [p.read_bytes() for p in self.pasta.glob('cena_*.mp4')]
+        self.assertEqual(len(trecho), 1)
+        self.assertFalse((self.pasta / 'parcial.mp4').exists())
+        with patch('core.cenas._gravar_janela', side_effect=AssertionError('desenhou de novo')):
+            self.assertEqual(self.colocar(achadas), prontas)
+        self.assertEqual(self.cinzas(self.destino).tolist(), depois.tolist())
+        # Outro número é outro desenho; os trechos de antes ficam por perto, só os últimos.
+        for n in range(cenas.GUARDADOS + 2):
+            with patch('core.cenas._gravar_janela', lambda video, desenho, a, b, taxa, saida, *_: Path(saida).write_bytes(trecho[0])):
+                self.colocar([{**achadas[0], 'passos': [{**achadas[0]['passos'][0], 'valor': 60 + n}]}])
+        self.assertEqual(len(list(self.pasta.glob('cena_*.mp4'))), cenas.GUARDADOS + 1)
 
     def test_a_cena_aparece_so_na_hora_dela(self):
         achadas = cenas_fala.achar(fala('deixa o like no vídeo', .8), 'pt', self.QUADROS / self.TAXA)
@@ -188,7 +199,8 @@ class VideoTests(TestCase):
         achadas = cenas_fala.achar(fala('uma espada de 2 metros e pouquinho', 1.), 'pt', self.QUADROS / self.TAXA)
         for corte, jeito, fim in ((40, 'regua', 4.), (24, None, None)):
             with self.subTest(corte=corte), patch('core.cenas.pessoa.preparar'), patch('core.cenas.Pessoa', lambda *_: Dela(760, 200)), \
-                    patch('core.cenas.Camera', lambda *_: SimpleNamespace(corte=corte)), patch('core.cenas.Desenho'), patch('core.cenas._gravar_janela'), \
+                    patch('core.cenas.Camera', lambda *_: SimpleNamespace(corte=corte)), patch('core.cenas.Desenho'), \
+                    patch('core.cenas._gravar_janela', lambda video, desenho, a, b, taxa, saida, *_: Path(saida).write_bytes(b'')), \
                     patch('core.cenas._encaixar_no_video'):
                 cena, = cenas.colocar(self.video, self.destino, achadas, self.QUADROS / self.TAXA, self.pasta, CONFIG, Execucao())
             if jeito:

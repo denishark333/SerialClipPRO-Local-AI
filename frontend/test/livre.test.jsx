@@ -13,7 +13,8 @@ const PARADO = { situacao: 'parado', takes: [], andamento: null, pronto: null, e
 const botao = nome => screen.getByRole('button', { name: nome });
 
 function abrir({ estado = {}, envios = [], tela = {}, ...opcoes } = {}) {
-  const livre = { estado: { ...PARADO, ...estado }, envios, enviar: vi.fn(), tirarEnvio: vi.fn(), ordenar: vi.fn(async () => {}), pedir: vi.fn(async () => {}) };
+  const livre = { estado: { ...PARADO, ...estado }, envios, enviar: vi.fn(), tirarEnvio: vi.fn(), ordenar: vi.fn(async () => {}), pedir: vi.fn(async () => {}),
+    amostra: vi.fn(async (numero, { forma }) => forma), enviarFoto: vi.fn(async () => 'foto_1.jpg') };
   const setIdioma = vi.fn();
   renderizar(<LivreTab livre={livre} idioma="pt" setIdioma={setIdioma} {...tela} />, opcoes);
   return { ...livre, setIdioma };
@@ -117,7 +118,7 @@ describe('Aba Modo Livre', () => {
     abrir({ estado: { situacao: 'pronto', takes: TAKES, pronto: { ...pronto, cenas } } });
     expect(screen.getByText(/2 cenas/)).toBeTruthy();
     expect(screen.getAllByTestId('cena').map(item => item.textContent)).toEqual(['Like e inscrição0:00“deixa o like no vídeo”', 'Medida1:05“tem 2 metros”']);
-    expect(document.querySelectorAll('[data-testid=cena] img')[1].getAttribute('src')).toBe('/api/livre/cenas/1/miniatura?corte_1.mp4');
+    expect(document.querySelectorAll('[data-testid=cena] img')[1].getAttribute('src')).toBe('/api/livre/cenas/1/miniatura?corte_1.mp4-0');
     const video = document.querySelector('video');
     const tocar = vi.spyOn(video, 'play').mockResolvedValue();
     fireEvent.click(screen.getAllByTestId('cena')[1]);
@@ -147,6 +148,90 @@ describe('Aba Modo Livre', () => {
     expect(abertos).toEqual([{ pagina: 'revisao', nome: 'corte_1.mp4' }, { pagina: 'edicao', nome: 'corte_1.mp4' }]);
     expect(botao('Montar de novo').disabled).toBe(false);
     window.removeEventListener('clippro:abrir-corte', ouvir);
+  });
+
+  describe('trocar e tirar uma cena', () => {
+    const LIKE = { tipo: 'like', inicio: .4, fim: 3.2, falou: 2.1, frase: 'deixa o like', forma: 'video', formas: ['video', 'objetos', 'foto'], volta: null, campos: [], foto: null };
+    const VALOR = { tipo: 'valor', inicio: 8, fim: 11, falou: 9.5, frase: 'paguei 15 reais', forma: 'numero', formas: ['numero', 'foto'], volta: null, foto: null,
+      campos: [{ id: 'numero0', tipo: 'numero', antes: 'R$', texto: '15', depois: '' }] };
+    const com = (cenas, mais = {}) => ({ estado: { situacao: 'pronto', takes: TAKES,
+      pronto: { corte: 'corte_1.mp4', duracao: 20, silencio: 0, takes: 1, versao: 2, trocavel: true, erro: '', mudando: null, cenas, ...mais } } });
+    const opcoes = () => screen.getAllByRole('radio').map(item => [item.textContent, item.getAttribute('aria-checked')]);
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(forma => `blob:${forma}`);
+      URL.revokeObjectURL = vi.fn();
+    });
+    afterEach(() => { delete URL.createObjectURL; delete URL.revokeObjectURL; });
+
+    it('tira com um clique, e a cena tirada pode voltar', async () => {
+      const { pedir } = abrir(com([LIKE, { ...VALOR, forma: 'nenhuma', volta: 'numero' }]));
+      expect(document.querySelector('video').getAttribute('src')).toContain('/videos/corte_1.mp4?v=2');
+      expect(screen.getByText(/1 cena(?!s)/)).toBeTruthy();   // a tirada não conta
+      expect(screen.getByText('sem cena')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Trocar a cena Número' })).toBeNull();
+      fireEvent.click(botao('Tirar a cena Like e inscrição'));
+      fireEvent.click(botao('Pôr de volta a cena Número'));
+      await waitFor(() => expect(pedir.mock.calls).toEqual([['/cenas/0', 'POST', { forma: 'nenhuma' }], ['/cenas/1', 'POST', { forma: 'numero' }]]));
+    });
+
+    it('mostra cada opção no vídeo da pessoa e usa a escolhida', async () => {
+      const { amostra, pedir } = abrir(com([LIKE, VALOR]));
+      fireEvent.click(botao('Trocar a cena Like e inscrição'));
+      expect(opcoes()).toEqual([['Cartão do vídeo', 'true'], ['Objetos em volta', 'false'], ['Uma foto minha', 'false'], ['Sem cena aqui', 'false']]);
+      await waitFor(() => expect([...document.querySelectorAll('[role=radio] img')].map(img => img.getAttribute('src'))).toEqual(['blob:video', 'blob:objetos', 'blob:nenhuma']));
+      expect(amostra.mock.calls.every(([numero]) => numero === 0)).toBe(true);
+      expect(screen.queryByRole('group')).toBeNull();   // nada escrito nesta cena
+      fireEvent.click(screen.getByRole('radio', { name: 'Objetos em volta' }));
+      fireEvent.click(botao('Usar esta'));
+      await waitFor(() => expect(pedir).toHaveBeenCalledWith('/cenas/0', 'POST', { forma: 'objetos', textos: {} }));
+      await waitFor(() => expect(screen.queryByRole('radiogroup')).toBeNull());
+      expect(document.querySelector('video').getAttribute('src')).toContain('#t=2.50');   // o vídeo novo abre com a cena já na tela
+    });
+
+    it('corrige o número ouvido errado, com a amostra nova, e diz por que um não serve', async () => {
+      const { amostra, pedir } = abrir(com([LIKE, VALOR]));
+      fireEvent.click(botao('Trocar a cena Número'));
+      await waitFor(() => expect(amostra).toHaveBeenCalledTimes(2));
+      fireEvent.change(screen.getByLabelText('Número'), { target: { value: '50' } });
+      await waitFor(() => expect(amostra).toHaveBeenLastCalledWith(1, { forma: 'numero', textos: { numero0: '50' } }));
+      pedir.mockRejectedValueOnce(new Error('Escreva só o número.'));
+      fireEvent.click(botao('Usar esta'));
+      expect((await screen.findByRole('alert')).textContent).toBe('Escreva só o número.');
+      fireEvent.click(botao('Usar esta'));
+      await waitFor(() => expect(screen.queryByRole('radiogroup')).toBeNull());
+      expect(pedir).toHaveBeenLastCalledWith('/cenas/1', 'POST', { forma: 'numero', textos: { numero0: '50' } });
+    });
+
+    it('põe uma foto da pessoa no lugar da cena', async () => {
+      const { amostra, enviarFoto, pedir } = abrir(com([LIKE]));
+      fireEvent.click(botao('Trocar a cena Like e inscrição'));
+      const arquivo = new File(['x'], 'eu.jpg', { type: 'image/jpeg' });
+      fireEvent.change(document.querySelector('dialog input[type=file]'), { target: { files: [arquivo] } });
+      await waitFor(() => expect(amostra).toHaveBeenLastCalledWith(0, { forma: 'foto', textos: {}, foto: 'foto_1.jpg' }));
+      expect(enviarFoto).toHaveBeenCalledWith(arquivo);
+      expect(opcoes()[2]).toEqual(['Uma foto minha', 'true']);
+      fireEvent.click(botao('Usar esta'));
+      await waitFor(() => expect(pedir).toHaveBeenCalledWith('/cenas/0', 'POST', { forma: 'foto', textos: {}, foto: 'foto_1.jpg' }));
+    });
+
+    it('refazendo, avisa que o vídeo ainda é o de antes e só deixa mexer nas cenas', () => {
+      abrir(com([LIKE, VALOR], { mudando: { cena: 1, salvando: false, pct: 42 } }));
+      expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('42');
+      expect(screen.getByText('Refazendo: este ainda é o vídeo de antes')).toBeTruthy();
+      expect(['Salvar no PC', 'Corrigir a legenda', 'Abrir na Edição', 'Montar de novo', 'Tirar a cena Número'].map(nome => botao(nome).disabled)).toEqual([true, true, true, true, false]);
+      cleanup();
+      abrir(com([LIKE], { erro: 'Não foi possível refazer o vídeo.' }));
+      expect(screen.getByRole('alert').textContent).toBe('Não foi possível refazer o vídeo.');
+    });
+
+    it('uma cena cortada na Edição não oferece troca; um vídeo sem a base, nenhuma', () => {
+      abrir(com([{ ...LIKE, fora: true }]));
+      expect(screen.getByText('cortada na Edição')).toBeTruthy();
+      expect([screen.getByTestId('cena').disabled, screen.queryByRole('button', { name: /^Tirar a cena/ })]).toEqual([true, null]);
+      cleanup();
+      abrir(com([LIKE], { trocavel: false }));
+      expect(screen.queryByRole('button', { name: /^(Trocar|Tirar) a cena/ })).toBeNull();
+    });
   });
 
   it('na Galeria, os vídeos daqui ficam juntos com o nome da aba', () => {

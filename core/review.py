@@ -61,6 +61,15 @@ def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None, 
             **({'emendas': corte['emendas']} if corte.get('emendas') else {}),
             # As cenas do Modo Livre, que já estão na imagem: onde a legenda fica durante cada uma.
             **({'cenas': corte['cenas']} if corte.get('cenas') else {})))
+        if corte.get('pasta_cenas'):
+            try:
+                shutil.move(corte['pasta_cenas'], base / 'cenas')   # o que trocar uma delas precisa (core/cenas_troca.py)
+                if corte.get('recorte_da_pessoa'):   # já recortada para a legenda: a primeira troca não recorta tudo de novo
+                    pessoa.aproveitar(pessoa.fonte_do_original(base, dict(duracao=corte['duracao'], config=config, largura=largura, altura=altura)),
+                                      [(corte['recorte_da_pessoa'], [])])
+            except OSError as erro:   # um arquivo preso por outro programa: o vídeo sai igual, só não aceita trocas
+                registro.aviso('arquivos', f'[Modo Livre] {nome} fica sem a troca de cenas: {erro}')
+                shutil.rmtree(base / 'cenas', ignore_errors=True)
         if corte.get('reserva_origem'):
             from core.review_margin import preparar
             from core.config import atualizar_estado, estado_pipeline, estado_lock
@@ -368,7 +377,7 @@ def leve(identificador):
 
 
 def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, fim=None, titulo=None,
-            altura_legenda=..., efeitos=..., destaque_titulo=...):
+            altura_legenda=..., efeitos=..., destaque_titulo=..., com_cenas=None):
     """Refaz o corte com as legendas revisadas.
 
     ``enquadramento`` (mesmo formato do studio-config) vale só para este corte:
@@ -379,6 +388,8 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
     ``efeitos``: a lista da aba ③ (core/efeitos.py), com os tempos do original; ausente mantém a salva.
     ``destaque_titulo``: a palavra do título em destaque na tarja preta (índice); None deixa o app
     escolher (a mais longa) e ausente mantém a salva.
+    ``com_cenas``: (vídeo, cenas) quando a pessoa troca uma cena do Modo Livre; com o corte pronto, esse vídeo
+    vira o original da base.
     """
     from core.pipeline import validar_video
     dados = carregar(identificador)
@@ -407,21 +418,24 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
     posicao, altura = (('manual', altura_legenda) if altura_legenda is not None
                        else (opcoes_legenda['posicao_legenda'], opcoes_legenda.get('altura_legenda', 50)))
     base = pasta(identificador)
+    original = Path(com_cenas[0]) if com_cenas else base/'original.mp4'
+    if com_cenas:
+        dados['cenas'] = com_cenas[1]
     with tempfile.TemporaryDirectory(prefix='render_', dir=base) as temporario:
         tmp = Path(temporario)
         # Frases sem alteração mantêm o tempo real de cada palavra; as editadas são estimadas.
         legendas = [{**g, 'palavras': palavras_da_frase(g, dados['legendas'])} for g in legendas]
         legenda = tmp / 'legenda.ass'
-        fonte = base/'original.mp4'
+        fonte = original
         if efeitos_corte.tem_tempo(lista):
             fonte = tmp/'selecao.mp4'
-            efeitos_corte.recortar(base/'original.mp4', fonte, partes, executar_comando)
+            efeitos_corte.recortar(original, fonte, partes, executar_comando)
             # To Be Continued com um áudio escolhido: a música entra misturada, com o ápice no congelamento.
             if efeitos_corte.misturar_musica(fonte, tmp/'com_musica.mp4', lista, partes, executar_comando):
                 fonte = tmp/'com_musica.mp4'
         elif inicio > 0 or fim < dados['duracao']:
             fonte = tmp/'selecao.mp4'
-            recorte = executar_comando(['ffmpeg', '-y', '-ss', str(inicio), '-i', str(base/'original.mp4'),
+            recorte = executar_comando(['ffmpeg', '-y', '-ss', str(inicio), '-i', str(original),
                                          '-t', str(fim-inicio), '-c:v', 'libx264', '-preset', 'ultrafast',
                                          '-crf', '18', '-c:a', 'aac', '-b:a', '192k', str(fonte)],
                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=300)
@@ -455,14 +469,14 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
         # Texto por trás da pessoa (Texto animado e Fala na cena): o recorte dela, com a mesma montagem e a mesma câmera da imagem.
         plano, montagem = [], config
         if cena:
-            de_onde, desvio = pessoa.fonte_do_aplicar(base, fonte, dados, config, segmentos, partes, inicio, lista)
+            de_onde, desvio = pessoa.fonte_do_aplicar(base, fonte, dados, config, segmentos, partes, inicio, lista, original)
             planejar = fala_na_cena.do_corte(de_onde, desvio, palavras, {**opcoes_legenda, 'posicao_legenda': posicao, 'altura_legenda': altura},
                                              config, dados, segmentos, duracao, efeitos_corte.inseridos(partes),
                                              [(a, b) for _, a, b in efeitos_corte.no_corte(lista, partes, ('zoom',))], cenas)
             plano = planejar()
             montagem = fala_na_cena.com_zoom(config, plano, de_onde.taxa)
         lista, recorte = pessoa.usar_no_corte(base, tmp, lista, fonte, dados, montagem, segmentos, partes, inicio, camera,
-                                              2 if dados['marca'] else 1, fala_na_cena.janelas(plano))
+                                              2 if dados['marca'] else 1, fala_na_cena.janelas(plano), original=original)
         if plano and not recorte:
             plano = planejar(atras=False)
             montagem = fala_na_cena.com_zoom(config, plano, de_onde.taxa)
@@ -504,6 +518,8 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
         except PermissionError as erro:
             # Um player ou editor com o corte aberto: o Windows não deixa trocar o arquivo.
             raise ErroEsperado(tr('revisao.video_aberto', nome=dados['nome']), 'arquivos') from erro
+        if com_cenas:
+            substituir(original, base/'original.mp4')
         dados.update(legendas=legendas, config=config, revisao=revisao+1,
                      inicio_corte=inicio, fim_corte=fim, titulo=titulo, altura_legenda=altura_legenda, efeitos=salvos,
                      destaque_titulo=destaque_titulo)
