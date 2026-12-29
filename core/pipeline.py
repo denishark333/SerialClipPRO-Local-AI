@@ -447,9 +447,11 @@ def executar_pipeline_background(*args, **kwargs):
         return _executar_pipeline(*args, **kwargs)
 
 
-def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco="", trechos=None, juntar=False, enquadramento=None, marca_de=None):
+def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco="", trechos=None, juntar=False, enquadramento=None, marca_de=None, preparar=None):
     # enquadramento: a config do Estúdio deste vídeo; sem ela, vale a que estiver salva ao começar.
     # marca_de: a pasta com a cópia da Marca do Canal (a fila usa a mesma em todos); sem ela, a salva.
+    # preparar(pasta_temp, execucao): faz o vídeo de entrada aqui dentro (o Modo Livre junta os takes) e devolve
+    # (vídeo, trechos, emendas); ``entrada`` fica só como o nome da origem, para a Galeria.
     copia_da_marca = {'origem': marca_de} if marca_de else {}
     execucao = execucao or reservar_execucao()
     if execucao is None:
@@ -480,7 +482,9 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         if transcricao_nuvem.servico():
             atualizar_estado(tr('status.verificando_transcricao', nome=transcricao_nuvem.servico()), 1, 1)
             transcricao_nuvem.conferir(execucao)
-        if modo_curadoria == 'manual':
+        if preparar:
+            registro.atividade('pipeline', '[Modo Livre] Montagem dos takes; curadoria da IA desligada.')
+        elif modo_curadoria == 'manual':
             # Trechos marcados à mão: a IA não escolhe nada, então o Ollama nem precisa estar aberto.
             registro.atividade('pipeline', f'[Manual] {len(trechos or [])} trecho(s) marcado(s); curadoria da IA desligada.')
         else:
@@ -498,7 +502,9 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
         # PASSO 1: Obtenção inteligente (Áudio leve para YT / CDN / Local)
         # -------------------------------------------------------------
         emendas = None
-        if juntar and modo_curadoria == 'manual' and trechos:
+        if preparar:
+            entrada, trechos, emendas = preparar(pasta_temp, execucao)
+        elif juntar and modo_curadoria == 'manual' and trechos:
             # Juntar os trechos: a montagem vira a entrada, com um trecho só do começo ao fim; daqui em
             # diante tudo segue como no Meus trechos de sempre.
             from core import montagem

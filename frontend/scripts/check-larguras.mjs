@@ -28,7 +28,7 @@ const LARGURAS = process.env.CLIPPRO_LARGURAS
   ? process.env.CLIPPRO_LARGURAS.split(',').map(Number)
   : [minimo - BORDAS_DA_JANELA, 1100, 1280, 1366];
 const IDIOMAS = { 'pt-BR': pt, en };
-const ABAS = ['pipeline', 'fila', 'revisao', 'marca', 'social', 'copyright', 'celular', 'passos', 'comoUsar', 'novidades'];
+const ABAS = ['pipeline', 'livre', 'fila', 'revisao', 'marca', 'social', 'copyright', 'celular', 'passos', 'comoUsar', 'novidades'];
 
 // Roda dentro da página: lista o que está visível mas cortado na horizontal por um pai que esconde o
 // que passa (overflow hidden/clip) ou pela própria janela. Pais com rolagem horizontal são legítimos

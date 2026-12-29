@@ -1,6 +1,8 @@
 import { useI18n } from '../../i18n/useI18n';
 import { nomeDoVideo } from '../../fila';
 import { nomeCurto } from '../../galeria';
+import { ORIGEM_LIVRE } from '../../livre';
+import { NavIcon } from '../icons/Icons';
 import { IconeOrigem } from '../fila/IconeOrigem';
 
 /** Um botão por vídeo, com o ícone da origem e quantos cortes ele deu, e o Todos. ``escolhido`` null: todos. */
@@ -19,9 +21,12 @@ export function SeparacaoPorVideo({ grupos, escolhido, escolher }) {
   return (
     <div role="group" aria-label={t('pipeline.porVideo.rotulo')} className="flex max-h-32 flex-wrap items-center gap-2 overflow-y-auto">
       {botao(null, t('pipeline.porVideo.todos'), total)}
-      {grupos.map(({ origem, videos }) => botao(origem, origem
-        ? <><IconeOrigem entrada={origem} /><span className="min-w-0 truncate">{nomeCurto(origem)}</span></>
-        : t('pipeline.porVideo.semOrigem'), videos.length, origem ? nomeDoVideo(origem) : t('pipeline.porVideo.semOrigemDica')))}
+      {grupos.map(({ origem, videos }) => {
+        if (origem === ORIGEM_LIVRE) return botao(origem, <><NavIcon nome="livre" className="h-4 w-4 shrink-0" />{t('compacto.itens.livre')}</>, videos.length, t('livre.daGaleria'));
+        return botao(origem, origem
+          ? <><IconeOrigem entrada={origem} /><span className="min-w-0 truncate">{nomeCurto(origem)}</span></>
+          : t('pipeline.porVideo.semOrigem'), videos.length, origem ? nomeDoVideo(origem) : t('pipeline.porVideo.semOrigemDica'));
+      })}
     </div>
   );
 }

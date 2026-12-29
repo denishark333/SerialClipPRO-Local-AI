@@ -3,8 +3,8 @@ import { NO_CELULAR } from '../../noCelular';
 import { clipIdentity } from '../../clipIdentity';
 import { notaDoCorte, rotuloDaAvaliacao } from '../../notaCorte';
 import { CirculoNota } from '../layout/CirculoNota';
-import { useDialog } from '../layout/useDialog';
 import { useI18n } from '../../i18n/useI18n';
+import { BaixarCorte } from './BaixarCorte';
 import { EnviarCapCut } from './EnviarCapCut';
 import { TextoPublicacao } from './TextoPublicacao';
 import { NavIcon } from '../icons/Icons';
@@ -14,7 +14,6 @@ const QUADRO_INICIAL = NO_CELULAR ? '#t=0.1' : '';
 
 // Um corte da galeria: selo e nota da IA, o vídeo, a seleção e os botões. A avaliação completa fica na prévia.
 export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte, semSelecionarTexto, marcarCorte, abrirPrevia, entrarNoVideo, sairDoVideo }) {
-  const { notify } = useDialog();
   const { t } = useI18n();
   const curadoria = detalhesClips[vidUrl];
   return (
@@ -54,23 +53,12 @@ export function CartaoCorte({ vidUrl, detalhesClips, selecionados, cliqueNoCorte
 
       <div className="flex justify-between items-center mt-0.5">
         <span title={vidUrl.split('/').pop()} className="text-xs font-mono font-bold text-slate-300 truncate max-w-[110px]">{clipIdentity(vidUrl, t).titulo}</span>
-        <a 
-          href={`${MEDIA_BASE_URL}${vidUrl}`} 
-          onClick={async event => {
-            if (!window.pywebview?.api?.salvar_corte) return;
-            event.preventDefault();
-            try {
-              const result = await window.pywebview.api.salvar_corte(vidUrl.split('/').pop());
-              if (!result.cancelado) notify(t('pipeline.videoSalvo', { caminho: result.caminho }), t('pipeline.downloadConcluido'));
-            } catch (error) { notify(error.message, t('pipeline.erroSalvarVideo')); }
-          }}
-          download
-          target="_blank"
-          rel="noreferrer"
+        <BaixarCorte
+          url={vidUrl}
           className="text-[11px] bg-chip hover:bg-[#9333ea] text-slate-200 hover:text-white px-2.5 py-1 rounded-md transition-all font-mono shadow"
         >
            {t('pipeline.baixar')}
-        </a>
+        </BaixarCorte>
       </div>
       <p className="text-[10px] text-slate-400">{clipIdentity(vidUrl, t).quando}</p>
       {/* Atalhos para a Revisão e a Edição, já com este corte aberto. */}

@@ -85,6 +85,25 @@ def outra_orientacao(dimensoes, largura, altura):
     return abs(math.log((w / h) / (largura / altura))) > math.log(DIFERENCA_PROPORCAO)
 
 
+def imagem(n, pedaco, largura, altura, fps):
+    """Os filtros que levam a imagem do ``pedaco`` ao tamanho e ao fps do vídeo final, até o rótulo ``[v{n}]``.
+
+    ``recorte`` (opcional) é o x, em pixels do vídeo já ampliado, de onde sai o quadro; sem ele, sai do meio.
+    """
+    entrada = f"[{pedaco['video']}:v]{pedaco.get('cor', cores.OITO_BITS)}"
+    final = f'setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{n}]'
+    if not pedaco.get('inteiro'):
+        onde = '' if pedaco.get('recorte') is None else f":{pedaco['recorte']}:0"
+        return [f'{entrada},scale={largura}:{altura}:force_original_aspect_ratio=increase,'
+                f'crop={largura}:{altura}{onde},{final}']
+    fundo_w, fundo_h = max(2, largura // 4 // 2 * 2), max(2, altura // 4 // 2 * 2)
+    return [f'{entrada},split=2[f{n}][c{n}]',
+            f'[f{n}]scale={fundo_w}:{fundo_h}:force_original_aspect_ratio=increase,crop={fundo_w}:{fundo_h},'
+            f'boxblur=10:2,eq=brightness=-0.08,scale={largura}:{altura},setsar=1[fd{n}]',
+            f'[c{n}]scale={largura}:{altura}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[fr{n}]',
+            f'[fd{n}][fr{n}]overlay=(W-w)/2:(H-h)/2,{final}']
+
+
 def filtro(pedacos, largura, altura, fps):
     """Filtro do FFmpeg que normaliza e emenda os ``pedacos``.
 
@@ -93,20 +112,8 @@ def filtro(pedacos, largura, altura, fps):
     orientação: o vídeo todo no meio, com o próprio vídeo desfocado atrás, como no Vídeo inteiro do Estúdio).
     """
     partes, rotulos = [], []
-    fundo_w, fundo_h = max(2, largura // 4 // 2 * 2), max(2, altura // 4 // 2 * 2)
     for n, pedaco in enumerate(pedacos):
-        entrada = f"[{pedaco['video']}:v]{pedaco.get('cor', cores.OITO_BITS)}"
-        final = f'setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{n}]'
-        if pedaco.get('inteiro'):
-            partes.append(f'{entrada},split=2[f{n}][c{n}]')
-            partes.append(f'[f{n}]scale={fundo_w}:{fundo_h}:force_original_aspect_ratio=increase,crop={fundo_w}:{fundo_h},'
-                          f'boxblur=10:2,eq=brightness=-0.08,scale={largura}:{altura},setsar=1[fd{n}]')
-            partes.append(f'[c{n}]scale={largura}:{altura}:force_original_aspect_ratio=decrease:force_divisible_by=2,'
-                          f'setsar=1[fr{n}]')
-            partes.append(f'[fd{n}][fr{n}]overlay=(W-w)/2:(H-h)/2,{final}')
-        else:
-            partes.append(f'{entrada},scale={largura}:{altura}:force_original_aspect_ratio=increase,'
-                          f'crop={largura}:{altura},{final}')
+        partes += imagem(n, pedaco, largura, altura, fps)
         partes.append(f"[{pedaco['audio']}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
                       f'asetpts=PTS-STARTPTS[a{n}]')
         rotulos.append(f'[v{n}][a{n}]')

@@ -15,8 +15,10 @@ import { DURACAO_MONTAGEM, IDIOMAS_LIVE, LIMITE_AMOSTRAS, LIMITE_CORTES, MODOS_C
 import { useEstadoOllama } from './useEstadoOllama';
 import { PipelineTab } from './components/tabs/PipelineTab';
 import { FilaTab } from './components/tabs/FilaTab';
+import { LivreTab } from './components/tabs/LivreTab';
 import { campoAtual, rascunhosIniciais, useFila } from './fila';
 import { separarPorVideo } from './galeria';
+import { useLivre } from './livre';
 import { tomDaPagina } from './components/pipeline/coresModo';
 import { StepsTab } from './components/tabs/StepsTab';
 import { SocialTab } from './components/tabs/SocialTab';
@@ -130,6 +132,7 @@ function App() {
     if (novo.trim()) setModoInput(ehArquivo(novo) ? 'arquivo' : 'url');
   }, aceita.video);
   const [abaAtiva, setAbaAtiva] = useState('pipeline');
+  const livre = useLivre(abaAtiva === 'livre');
   const [menuAberto, setMenuAberto] = useState(false);
   const modoDaPagina = { pipeline: modoCuradoria, fila: campoAtual(rascunhos).escolhas.modoCuradoria ?? modoCuradoria }[abaAtiva];
   // Espaço que Limpar cache liberaria; medido a cada troca de aba, só para mostrar no botão.
@@ -391,6 +394,7 @@ function App() {
           mostrarGaleria={mostrarGaleria} aoMostrarGaleria={() => setMostrarGaleria(false)}
         />
       )}
+      {abaAtiva === 'livre' && <LivreTab livre={livre} idioma={idioma} setIdioma={setIdioma} ocupado={carregando || fila.rodando} estadoOllama={estadoOllama} />}
       {abaAtiva === 'fila' && <FilaTab rascunhos={rascunhos} setRascunhos={setRascunhos} padrao={escolhasPadrao}
         fila={fila} pedir={pedirFila} statusInfo={statusInfo} carregando={carregando} estadoOllama={estadoOllama} irPara={setAbaAtiva} verCortes={verCortes} />}
       {abaAtiva === 'passos' && <StepsTab statusInfo={statusInfo} estadoOllama={estadoOllama} />}

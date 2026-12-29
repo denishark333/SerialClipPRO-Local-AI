@@ -1,0 +1,157 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
+import { LivreTab } from '../src/components/tabs/LivreTab';
+import { SeparacaoPorVideo } from '../src/components/pipeline/SeparacaoPorVideo';
+import { mover, tempoCurto, useLivre } from '../src/livre';
+import { fetchFalso, renderizar, simularNavegador } from './telas';
+
+// Modo Livre: subir os takes, pôr na ordem, montar e ver o vídeo pronto.
+
+const TAKES = [{ id: 'a', nome: 'IMG_1.MOV', duracao: 9.4 }, { id: 'b', nome: 'IMG_2.MOV', duracao: 61 }, { id: 'c', nome: 'IMG_3.MOV', duracao: 5 }];
+const PARADO = { situacao: 'parado', takes: [], andamento: null, pronto: null, erro: '', maximo: 30 };
+const botao = nome => screen.getByRole('button', { name: nome });
+
+function abrir({ estado = {}, envios = [], tela = {}, ...opcoes } = {}) {
+  const livre = { estado: { ...PARADO, ...estado }, envios, enviar: vi.fn(), tirarEnvio: vi.fn(), ordenar: vi.fn(async () => {}), pedir: vi.fn(async () => {}) };
+  const setIdioma = vi.fn();
+  renderizar(<LivreTab livre={livre} idioma="pt" setIdioma={setIdioma} {...tela} />, opcoes);
+  return { ...livre, setIdioma };
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  simularNavegador();
+  vi.stubGlobal('fetch', fetchFalso({ '/transcricao/estado': {} }));
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+describe('Contas do Modo Livre', () => {
+  it('move um take sem perder nenhum', () => {
+    expect(mover(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
+    expect(mover(['a', 'b', 'c'], 0, 9)).toEqual(['b', 'c', 'a']);
+  });
+  it('escreve tempos curtos', () => expect([.4, 21.4, 60, 75].map(tempoCurto)).toEqual(['0 s', '21 s', '1 min', '1 min 15 s']));
+});
+
+describe('Aba Modo Livre', () => {
+  it('sem takes, diz o que o app faz sozinho e não deixa montar', () => {
+    const { enviar } = abrir();
+    expect(botao('Montar meu vídeo').disabled).toBe(true);
+    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Tirar os silêncios'), expect.stringContaining('Fazer a legenda')]));
+    const arquivos = [new File(['x'], 'a.mov'), new File(['y'], 'b.mov')];
+    const zona = screen.getByText('Escolher vídeos ou arrastar aqui').closest('label');
+    fireEvent.change(zona.querySelector('input'), { target: { files: arquivos } });
+    fireEvent.drop(zona, { dataTransfer: { files: arquivos } });
+    expect(enviar.mock.calls.map(([lista]) => [...lista].map(f => f.name))).toEqual([['a.mov', 'b.mov'], ['a.mov', 'b.mov']]);
+  });
+
+  it('mostra os takes na ordem do vídeo; as setas e a alça trocam', async () => {
+    const { ordenar, pedir } = abrir({ estado: { takes: TAKES } });
+    expect(screen.getAllByTestId('take').map(item => item.textContent)).toEqual(['Take 10:09 · pronto×', 'Take 21:01 · pronto×', 'Take 30:05 · pronto×']);
+    expect(screen.getByText('3 takes · 1 min 15 s')).toBeTruthy();
+    const alcas = screen.getAllByRole('button', { name: /^Mover Take/ });
+    fireEvent.keyDown(alcas[0], { key: 'ArrowDown' });
+    fireEvent.keyDown(alcas[0], { key: 'ArrowUp' });   // já é o primeiro
+    expect(ordenar.mock.calls.map(([lista]) => lista.map(({ id }) => id).join(''))).toEqual(['bac']);
+    // As linhas ficam a 88 px uma da outra: arrastar 170 px para cima leva o terceiro ao começo.
+    screen.getAllByTestId('take').forEach((linha, i) => { linha.getBoundingClientRect = () => ({ top: i * 88 }); });
+    fireEvent.pointerDown(alcas[2], { clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(alcas[2], { clientY: 30 });
+    fireEvent.pointerUp(alcas[2]);
+    expect(ordenar.mock.calls.at(-1)[0].map(({ id }) => id)).toEqual(['c', 'a', 'b']);
+    fireEvent.click(botao('Tirar Take 2'));
+    await waitFor(() => expect(pedir).toHaveBeenCalledWith('/takes/b', 'DELETE'));
+    fireEvent.click(botao('Tirar todos'));
+    await waitFor(() => expect(pedir).toHaveBeenCalledWith('/takes', 'DELETE'));
+  });
+
+  it('mostra o envio andando e o motivo do que não entrou; só monta quando todos chegaram', () => {
+    const envios = [{ chave: '1', nome: 'IMG_4.MOV', pct: 64, erro: '' }, { chave: '2', nome: 'foto.jpg', pct: 0, erro: 'Este arquivo não é um vídeo.' }];
+    const { tirarEnvio } = abrir({ estado: { takes: TAKES }, envios });
+    expect(screen.getByText('Enviando · 64%')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Este arquivo não é um vídeo.');
+    expect(botao('Montar meu vídeo').disabled).toBe(true);
+    fireEvent.click(botao('Tirar foto.jpg'));
+    expect(tirarEnvio).toHaveBeenCalledWith('2');
+  });
+
+  it('monta no idioma escolhido e espera quando o app está ocupado', async () => {
+    const { pedir, setIdioma } = abrir({ estado: { takes: TAKES, erro: 'Tire um take e monte de novo.' } });
+    expect(screen.getByRole('alert').textContent).toBe('Tire um take e monte de novo.');
+    fireEvent.change(screen.getByLabelText('Idioma da fala'), { target: { value: 'en' } });
+    expect(setIdioma).toHaveBeenCalledWith('en');
+    fireEvent.click(botao('Montar meu vídeo'));
+    await waitFor(() => expect(pedir).toHaveBeenCalledWith('/montar', 'POST', { idioma: 'pt' }));
+    cleanup();
+    abrir({ estado: { takes: TAKES }, tela: { ocupado: true } });
+    expect(botao('Montar meu vídeo').disabled).toBe(true);
+    expect(screen.getByText(/está trabalhando em outro vídeo/)).toBeTruthy();
+  });
+
+  it('montando, marca os passos e trava a lista; dá para cancelar', async () => {
+    const andamento = { passo: 'juntar', parte: .5, silencio: 8.2, takes: 3, pct: 30, cancelando: false };
+    const { pedir } = abrir({ estado: { situacao: 'montando', takes: TAKES, andamento }, tela: { ocupado: true } });
+    const passos = [...document.querySelectorAll('[data-situacao]')].map(item => [item.dataset.situacao, item.textContent]);
+    expect(passos).toEqual([['feito', '✓Silêncios tirados8 s a menos'], ['agora', '•Juntar os takes na ordem'], ['depois', '•Fazer a legenda'], ['depois', '•Salvar o vídeo pronto']]);
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('30');
+    expect([botao('Tirar Take 1').disabled, document.querySelector('input[type=file]').disabled]).toEqual([true, true]);
+    fireEvent.click(botao('Cancelar'));
+    await waitFor(() => expect(pedir).toHaveBeenCalledWith('/cancelar'));
+  });
+
+  it('pronto, mostra o vídeo, salva e abre na Revisão e na Edição', () => {
+    const abertos = [];
+    const ouvir = ({ detail }) => abertos.push(detail);
+    window.addEventListener('clippro:abrir-corte', ouvir);
+    abrir({ estado: { situacao: 'pronto', takes: TAKES, pronto: { corte: 'corte_1.mp4', duracao: 34, silencio: 13.7, takes: 3 } } });
+    expect(document.querySelector('video').getAttribute('src')).toContain('/videos/corte_1.mp4');
+    expect(screen.getByText(/14 s de silêncio a menos/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Salvar no PC' }).getAttribute('href')).toBe('/videos/corte_1.mp4');
+    fireEvent.click(botao('Corrigir a legenda'));
+    fireEvent.click(botao('Abrir na Edição'));
+    expect(abertos).toEqual([{ pagina: 'revisao', nome: 'corte_1.mp4' }, { pagina: 'edicao', nome: 'corte_1.mp4' }]);
+    expect(botao('Montar de novo').disabled).toBe(false);
+    window.removeEventListener('clippro:abrir-corte', ouvir);
+  });
+
+  it('na Galeria, os vídeos daqui ficam juntos com o nome da aba', () => {
+    const escolher = vi.fn();
+    renderizar(<SeparacaoPorVideo escolhido={null} escolher={escolher} grupos={[{ origem: 'modo-livre', videos: ['1', '2'] }, { origem: 'C:\\a.mp4', videos: ['3'] }]} />);
+    fireEvent.click(botao(/Modo Livre\s*2/));
+    expect(escolher).toHaveBeenCalledWith('modo-livre');
+  });
+});
+
+describe('Envio dos takes', () => {
+  // Um XMLHttpRequest que só responde quando o teste manda.
+  function falsoXhr() {
+    const pedidos = [];
+    vi.stubGlobal('XMLHttpRequest', class {
+      upload = {};
+      open(metodo, url) { this.url = url; pedidos.push(this); }
+      setRequestHeader() {}
+      send(corpo) { this.corpo = corpo; }
+      abort() { this.onabort(); }
+      responder(status, dados) { Object.assign(this, { status, responseText: JSON.stringify(dados) }); this.onload(); }
+    });
+    return pedidos;
+  }
+
+  it('manda um de cada vez, na ordem, e uma recusa não para os outros', async () => {
+    const pedidos = falsoXhr();
+    const { result } = renderHook(() => useLivre(false));
+    await act(async () => { result.current.enviar([new File(['1'], 'a b.mov'), new File(['2'], 'b.mov'), new File(['3'], 'c.mov'), new File(['4'], 'd.mov')]); });
+    expect(pedidos.map(({ url }) => url)).toEqual(['/api/livre/takes?nome=a%20b.mov']);
+    act(() => pedidos[0].upload.onprogress({ loaded: 64, total: 100 }));
+    expect(result.current.envios.map(({ pct }) => pct)).toEqual([64, 0, 0, 0]);
+    await act(async () => pedidos[0].responder(200, { ...PARADO, takes: TAKES.slice(0, 1) }));
+    expect(result.current.estado.takes).toHaveLength(1);
+    await act(async () => pedidos[1].responder(422, { detail: 'Não é um vídeo.' }));
+    expect(pedidos).toHaveLength(3);
+    act(() => result.current.tirarEnvio(result.current.envios.at(-1).chave));   // o d.mov, ainda na espera
+    await act(async () => { result.current.tirarEnvio(result.current.envios.at(-1).chave); });   // o c.mov, no meio do envio
+    expect(result.current.envios.map(({ nome, erro }) => [nome, erro])).toEqual([['b.mov', 'Não é um vídeo.']]);
+    expect(pedidos).toHaveLength(3);
+  });
+});

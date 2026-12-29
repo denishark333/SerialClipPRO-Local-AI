@@ -11,7 +11,8 @@ import { useDoacoes, useRelatar } from './useCabecalho';
 // Barra lateral. Lugares fixos: trabalho em cima, ajuda no meio, manutenção embaixo.
 // Recolhida, mostra só os ícones e eles navegam direto; o botão do topo abre e recolhe (sem hover).
 // Na tela pequena ela sai do caminho: o botão da barra de cima a abre por cima da página, com os nomes.
-const TRABALHO = ['pipeline', 'fila', 'revisao', 'edicao', 'marca', 'social', 'copyright', ...(NO_CELULAR ? [] : ['celular'])];
+// Modo Livre: por enquanto, só no PC. O envio pelo celular ainda não existe.
+const TRABALHO = ['pipeline', ...(NO_CELULAR ? [] : ['livre']), 'fila', 'revisao', 'edicao', 'marca', 'social', 'copyright', ...(NO_CELULAR ? [] : ['celular'])];
 const AJUDA = ['passos', 'comoUsar', 'novidades'];
 
 export function BarraLateral({ abaAtiva, setAbaAtiva, limparCache, descartavel = 0, disco = null, fila = null, menuAberto = false, fecharMenu }) {
