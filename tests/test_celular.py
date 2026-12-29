@@ -245,7 +245,7 @@ class PortaTests(ComPasta):
     def test_rota_nova_do_app_nao_aparece_sozinha_no_celular(self):
         """As rotas liberadas são estas. Uma rota que mude de situação precisa ser decidida, não descoberta."""
         mudancas = {(m, r.path) for r in _rotas(app) for m in r.methods - {'GET', 'HEAD', 'OPTIONS'}
-                    if permitido(m, r.path.replace('{identificador}', 'a' * 32))}
+                    if permitido(m, r.path.replace('{identificador}', 'a' * 32).replace('{numero}', '0'))}
         self.assertEqual(mudancas, {
             ('POST', '/api/iniciar-pipeline'), ('POST', '/api/stop-pipeline'), ('POST', '/api/gerar-preview'), ('POST', '/api/estimativa'),
             ('POST', '/api/studio-config'), ('POST', '/api/studio/planos-preview'), ('POST', '/api/publicacao/sugerir'),
@@ -255,7 +255,10 @@ class PortaTests(ComPasta):
             ('PUT', '/api/fila/itens/{identificador}'), ('DELETE', '/api/fila/itens/{identificador}'),
             ('POST', '/api/revisao/clips/{identificador}'), ('POST', '/api/revisao/clips/{identificador}/pessoa'),
             ('POST', '/api/revisao/clips/{identificador}/fala'), ('POST', '/api/revisao/audios'),
-            ('PUT', '/api/marca'), ('PUT', '/api/marca/imagem')})
+            ('PUT', '/api/marca'), ('PUT', '/api/marca/imagem'),
+            ('POST', '/api/livre/takes'), ('DELETE', '/api/livre/takes'), ('DELETE', '/api/livre/takes/{identificador}'), ('PUT', '/api/livre/ordem'),
+            ('POST', '/api/livre/montar'), ('POST', '/api/livre/cancelar'), ('POST', '/api/livre/voltar'), ('POST', '/api/livre/fotos'),
+            ('POST', '/api/livre/cenas/{numero}'), ('POST', '/api/livre/cenas/{numero}/amostra')})
 
     def test_arquivo_escolhido_no_pc_pode_ser_usado_pelo_celular(self):
         self.conectar()
@@ -307,6 +310,71 @@ class PortaTests(ComPasta):
         # 404: o pedido chegou ao app, que não tem este corte.
         self.assertEqual(self.cliente.post(f"/api/revisao/clips/{'a' * 32}", json=corpo, headers=ORIGEM).status_code, 404)
         self.assertEqual(self.cliente.post('/api/iniciar-pipeline', json={'entrada': 'descendo'}, headers=ORIGEM).status_code, 403)
+
+    def test_o_modo_livre_inteiro_funciona_pelo_celular(self):
+        from core.livre import Livre
+        livre = Livre(self.arquivo.parent / 'livre')
+        self.conectar()
+        medidas = {'duracao': 10., 'largura': 1080, 'altura': 1920, 'fps': 30.}
+        pedir = lambda metodo, rota, **mais: self.cliente.request(metodo, f'/api/livre{rota}', headers=ORIGEM, **mais)  # noqa: E731
+        with patch('api.livre.livre', livre), patch('core.livre._medir', return_value=medidas), \
+                patch('core.livre._fotografar', lambda caminho, duracao, destino, **_: Path(destino).write_bytes(b'jpg')):
+            self.assertEqual(pedir('GET', '/cabe', params={'nome': 'IMG_1.MOV', 'tamanho': 5, 'envio': 'a' * 32}).json(), {'recebido': False})
+            for letra in 'ab':   # um vídeo passa do que vale para os outros envios
+                with patch.object(porta_celular, 'MAXIMO_ENVIO', 10):
+                    resposta = pedir('POST', '/takes', params={'nome': 'IMG_1.MOV', 'envio': letra * 32}, content=b'video' * 1000)
+                self.assertEqual(resposta.status_code, 200, resposta.text)
+            self.assertEqual(pedir('PUT', '/ordem', json={'ids': ['b' * 32, 'a' * 32]}).json()['takes'][0]['id'], 'b' * 32)
+            self.assertEqual(pedir('GET', f"/takes/{'a' * 32}/miniatura").content, b'jpg')
+            # 404 e 409: chegaram ao app, que ainda não tem um vídeo pronto.
+            self.assertEqual([pedir('GET', '/cenas/0/miniatura').status_code, pedir('POST', '/cenas/0', json={'forma': 'nenhuma'}).status_code,
+                              pedir('POST', '/cenas/0/amostra', json={'forma': 'foto'}).status_code, pedir('POST', '/fotos', content=b'x').status_code],
+                             [404, 409, 409, 409])
+            self.assertEqual(len(pedir('DELETE', f"/takes/{'b' * 32}").json()['takes']), 1)
+            self.assertEqual(pedir('DELETE', '/takes').json()['takes'], [])
+            self.assertEqual(pedir('POST', '/montar', json={'idioma': 'pt'}).status_code, 409)
+            with patch.object(porta_celular, 'TAMANHO_TAKE', 10):
+                self.assertEqual(pedir('POST', '/takes', params={'nome': 'a.mov'}, content=b'x' * 11).status_code, 413)
+
+    def _enviar_um_take(self, chegadas, **mais):
+        """Um envio pela porta, com o que ``chegadas`` devolve a cada vez que o app pede mais. Devolve o que o app recebeu."""
+        recebidos = []
+
+        async def aplicativo(scope, receive, send):
+            while True:
+                mensagem = await receive()
+                recebidos.append(mensagem.get('body', mensagem['type']))
+                if not mensagem.get('more_body'):
+                    return
+        chave = self.celular.conectar(self.celular.novo_codigo())
+        scope = {'type': 'http', 'method': 'POST', 'path': '/api/livre/takes', 'query_string': b'', 'client': ('192.168.0.20', 1),
+                 'headers': [(b'host', HOST.encode()), (b'origin', f'http://{HOST}'.encode()), (b'content-length', b'99'),
+                             (b'cookie', f'{self.celular.cookie}={chave}'.encode())]}
+        porta = PortaDoCelular(aplicativo, self.celular, HOST)
+        asyncio.run(porta(scope, lambda: chegadas(porta), None))
+        return recebidos
+
+    def test_desconectar_ou_desligar_para_o_envio_no_meio(self):
+        def tirar(porta):
+            self.celular.desconectar(self.celular.aparelhos()[0]['id'])
+
+        def fechar(porta):
+            porta.aberta = False
+        for acao in (tirar, fechar):
+            with self.subTest(acao=acao.__name__):
+                vezes = itertools.count()
+
+                async def chegar(porta, acao=acao, vezes=vezes):
+                    if next(vezes) == 1:
+                        acao(porta)
+                    return {'type': 'http.request', 'body': b'1', 'more_body': True}
+                self.assertEqual(self._enviar_um_take(chegar), [b'1', 'http.disconnect'])
+
+    def test_celular_que_sumiu_no_meio_do_envio_nao_prende_o_app(self):
+        async def nunca(porta):
+            await asyncio.sleep(3600)
+        with patch.object(porta_celular, 'ENVIO_PARADO', 1):
+            self.assertEqual(self._enviar_um_take(nunca), ['http.disconnect'])
 
     def test_envios_grandes_sao_recusados(self):
         self.conectar()

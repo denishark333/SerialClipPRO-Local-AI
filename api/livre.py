@@ -18,6 +18,8 @@ from core.textos import tr
 router = APIRouter(prefix='/livre')
 #: O take vai para o disco em blocos deste tamanho, sem passar inteiro pela memória.
 BLOCO = 4 * 1024 * 1024
+#: O nome que a tela dá a cada envio, o mesmo se ele precisar ser repetido.
+_ENVIO = Query(default=None, pattern=r'^[0-9a-f]{32}$')
 
 
 class Ordem(BaseModel):
@@ -62,19 +64,36 @@ async def _receber(request, provisorio):
     return recebido
 
 
-@router.post('/takes')
-async def enviar(request: Request, nome: str = Query(min_length=1, max_length=255)):
-    """Recebe um take (o arquivo vem cru no corpo do pedido) e o põe no fim da lista."""
-    nome = re.split(r'[\\/]', nome)[-1]
+def _extensao(nome):
     extensao = os.path.splitext(nome)[1].lower()
     if extensao not in EXTENSOES_VIDEO:
         raise HTTPException(422, tr('livre.nao_e_video'))
+    return extensao
+
+
+@router.get('/cabe')
+def cabe(nome: str = Query(min_length=1, max_length=255), tamanho: int = Query(default=0, ge=0), envio: str | None = _ENVIO):
+    """A tela pergunta antes de mandar um take: recusado no meio do envio, o navegador só diria que a conexão caiu.
+
+    ``recebido``: este envio já chegou inteiro, e só a resposta se perdeu."""
+    if envio and livre.recebido(envio):
+        return {'recebido': True}
+    _extensao(nome)
+    _fazer(livre.conferir_envio, tamanho)
+    return {'recebido': False}
+
+
+@router.post('/takes')
+async def enviar(request: Request, nome: str = Query(min_length=1, max_length=255), envio: str | None = _ENVIO):
+    """Recebe um take (o arquivo vem cru no corpo do pedido) e o põe no fim da lista."""
+    nome = re.split(r'[\\/]', nome)[-1]
+    extensao = _extensao(nome)
     tamanho = request.headers.get('content-length', '')
     provisorio = await run_in_threadpool(_fazer, livre.abrir_envio, extensao, int(tamanho) if tamanho.isdigit() else 0)
     try:
         if not await _receber(request, provisorio):
             raise HTTPException(422, tr('livre.nao_e_video'))
-        return await run_in_threadpool(livre.guardar, provisorio, nome)
+        return await run_in_threadpool(livre.guardar, provisorio, nome, envio)
     except ErroLivre as erro:
         raise HTTPException(422, str(erro)) from erro
     except ClientDisconnect as erro:

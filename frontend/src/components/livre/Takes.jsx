@@ -2,12 +2,13 @@ import { useRef, useState } from 'react';
 import { API_BASE_URL } from '../../api';
 import { useI18n } from '../../i18n/useI18n';
 import { ACEITA_VIDEO, mover, tempoCurto } from '../../livre';
+import { NO_CELULAR, NO_IPHONE } from '../../noCelular';
 import { formatarTempo } from '../../opcoesPipeline';
 import { useTelaPequena } from '../../telaPequena';
 import { NavIcon } from '../icons/Icons';
 
 const LINHA = 'flex items-center gap-3 rounded-lg border bg-painel p-2';
-const tirar = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-chip hover:text-rose-200 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-30';
+const tirar = 'flex h-9 w-9 max-md:h-11 max-md:w-11 shrink-0 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-chip hover:text-rose-200 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-30';
 
 /** Onde os vídeos entram: clicar (ou tocar) abre a escolha de arquivos; no PC, também dá para arrastar para cá. */
 function Escolher({ enviar, travado }) {
@@ -23,7 +24,7 @@ function Escolher({ enviar, travado }) {
       onChange={evento => { receber([...evento.target.files]); evento.target.value = ''; }} />
     <NavIcon nome={pequena ? 'celular' : 'livre'} className="h-7 w-7" />
     <span className="text-[15px] font-bold text-cyan-100">{t(pequena ? 'livre.escolherCelular' : 'livre.escolherPc')}</span>
-    <span className="text-xs text-slate-400">{t('livre.varios')}</span>
+    <span className="text-xs text-slate-400">{t(NO_IPHONE ? 'livre.variosIphone' : 'livre.varios')}</span>
   </label>;
 }
 
@@ -85,9 +86,10 @@ function Lista({ takes, ordenar, tirarTake, travado }) {
 }
 
 /** Os envios em curso (e os que não deram certo, com o motivo), depois dos takes que já chegaram. */
-function Envios({ envios, tirarEnvio }) {
+function Envios({ envios, tirarEnvio, enviarDeNovo }) {
   const { t } = useI18n();
-  return <ul className="flex flex-col gap-2">{envios.map(({ chave, nome, pct, erro }) =>
+  const chegando = envios.some(({ erro }) => !erro);
+  return <><ul className="flex flex-col gap-2">{envios.map(({ chave, nome, pct, erro }) =>
     <li key={chave} data-testid="envio" className={`${LINHA} ${erro ? 'border-amber-500/50' : 'border-contorno-roxo/50'}`}>
       <span className="min-w-0 flex-1 px-1 py-1.5">
         <span className="block truncate text-sm font-bold text-forte">{nome}</span>
@@ -97,11 +99,14 @@ function Envios({ envios, tirarEnvio }) {
               <span className="block h-full rounded-full bg-gradient-to-r from-[#9333ea] to-[#00ffff] transition-all" style={{ width: `${pct}%` }} /></span></>}
       </span>
       <button type="button" onClick={() => tirarEnvio(chave)} aria-label={t('livre.tirar', { nome })} title={t('livre.tirar', { nome })} className={tirar}>×</button>
-    </li>)}</ul>;
+    </li>)}</ul>
+    {NO_CELULAR && chegando && <p className="rounded-lg bg-painel px-3 py-2.5 text-xs leading-relaxed text-slate-300">{t('livre.telaAcesa')}</p>}
+    {!chegando && envios.some(({ deNovo }) => deNovo) && <button type="button" onClick={enviarDeNovo}
+      className="rounded-lg border border-cyan-400/60 bg-cyan-950 px-4 py-2 text-xs font-bold text-cyan-100 hover:bg-cyan-900 focus-visible:outline-2 focus-visible:outline-cyan-400 max-md:min-h-11">{t('livre.enviarDeNovo')}</button>}</>;
 }
 
 /** Primeiro passo do Modo Livre: subir os takes e pôr na ordem. ``travado``: o vídeo está sendo montado com eles. */
-export function Takes({ takes, envios, enviar, tirarEnvio, ordenar, tirarTake, tirarTodos, travado, children }) {
+export function Takes({ takes, envios, enviar, enviarDeNovo, tirarEnvio, ordenar, tirarTake, tirarTodos, travado, children }) {
   const { t } = useI18n();
   const total = takes.reduce((soma, { duracao }) => soma + duracao, 0);
   return <section aria-labelledby="titulo-takes" className="flex min-w-0 flex-col gap-3 rounded-xl border border-linha bg-card p-4 max-md:p-3">
@@ -112,7 +117,7 @@ export function Takes({ takes, envios, enviar, tirarEnvio, ordenar, tirarTake, t
         {takes.length > 1 && !travado && <button type="button" onClick={tirarTodos} className="text-slate-400 underline underline-offset-2 hover:text-rose-200 focus-visible:outline-2 focus-visible:outline-cyan-400">{t('livre.tirarTodos')}</button>}</span>
     </div>}
     {takes.length > 0 && <Lista takes={takes} ordenar={ordenar} tirarTake={tirarTake} travado={travado} />}
-    {envios.length > 0 && <Envios envios={envios} tirarEnvio={tirarEnvio} />}
+    {envios.length > 0 && <Envios envios={envios} tirarEnvio={tirarEnvio} enviarDeNovo={enviarDeNovo} />}
     {takes.length > 1 && <p className="text-xs text-slate-400">{t('livre.ordem')}</p>}
     <p className="rounded-lg border border-amber-300/40 bg-amber-950/20 px-3 py-2.5 text-xs leading-relaxed text-slate-300">
       <b className="text-amber-100">{t('livre.comoGravar')}</b> {t('livre.comoGravarDica')}</p>

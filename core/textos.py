@@ -347,6 +347,7 @@ TEXTOS = {
     'livre.nao_e_video': ('Este arquivo não é um vídeo que o app consegue abrir.', 'This file is not a video the app can open.'),
     'livre.cheio': ('Cabem no máximo {maximo} takes. Tire alguns para subir outros.', 'You can have at most {maximo} takes. Remove some to upload others.'),
     'livre.take_longo': ('{nome} tem {duracao}. Cada take pode ter até {maximo} minutos.', '{nome} is {duracao} long. Each take can be up to {maximo} minutes.'),
+    'livre.take_grande': ('Este arquivo é grande demais. Cada take pode ter até {maximo} GB.', 'This file is too big. Each take can be up to {maximo} GB.'),
     'livre.ausente': ('Este take não está mais na lista.', 'This take is no longer in the list.'),
     'livre.envio_parou': ('O envio parou no meio. Suba este take de novo.', 'The upload stopped halfway. Upload this take again.'),
     'livre.montando': ('O vídeo está sendo montado. Espere terminar ou cancele antes de mexer nos takes.', 'The video is being put together. Wait for it to finish or cancel before changing the takes.'),

@@ -4,6 +4,7 @@ A regra é negar: passa quem tem a chave de um aparelho conectado, e só o que e
 (chaves de IA, contas, exclusões, atualização, janelas do Windows) responde que é feito no PC. Uma rota nova do
 app não aparece para o celular até entrar aqui.
 """
+import asyncio
 import json
 import re
 import secrets
@@ -15,6 +16,7 @@ from starlette.responses import HTMLResponse, JSONResponse, Response
 
 from core.celular import CodigoRecusado
 from core.fila import fila
+from core.livre import TAMANHO_TAKE
 from core.painel import painel, videos_citados
 from core.plataformas import eh_link
 from core.textos import tr
@@ -29,6 +31,7 @@ _LEITURA = re.compile('|'.join((
     r'/api/revisao/clips/' + _ID + r'(?:/onda|/original|/pessoa/[0-9a-f]{16}/\d{1,5})?',
     r'/api/revisao/audios/[\w-]+',
     r'/api/video-local/[\w-]+(?:/copia)?',
+    r'/api/livre(?:/cabe)?', r'/api/livre/(?:takes/' + _ID + r'|cenas/\d{1,3})/miniatura',
 )))
 _MUDANCAS = {
     'POST': re.compile('|'.join((
@@ -36,15 +39,20 @@ _MUDANCAS = {
         r'/api/(?:publicacao/sugerir|publicacao/salvar|exportar-selecionados|interface/erro|painel)',
         r'/api/fila/(?:itens|limpar|iniciar|pausar|parar)', r'/api/fila/itens/[\w-]+/(?:mover|repetir)',
         r'/api/revisao/clips/' + _ID + r'(?:/pessoa|/fala)?', r'/api/revisao/audios',
+        r'/api/livre/(?:takes|fotos|montar|cancelar|voltar)', r'/api/livre/cenas/\d{1,3}(?:/amostra)?',
     ))),
-    'PUT': re.compile(r'/api/marca|/api/marca/imagem|/api/fila/itens/[\w-]+'),
-    'DELETE': re.compile(r'/api/fila/itens/[\w-]+'),
+    'PUT': re.compile(r'/api/marca|/api/marca/imagem|/api/fila/itens/[\w-]+|/api/livre/ordem'),
+    # Os takes são cópias que a própria pessoa mandou; o vídeo dela continua no celular.
+    'DELETE': re.compile(r'/api/fila/itens/[\w-]+|/api/livre/takes(?:/' + _ID + r')?'),
 }
 #: O corpo não diz qual vídeo usar: na revisão de um corte, "entrada" é como o título temporário aparece na tela.
 _SEM_VIDEO = re.compile(r'/api/revisao/clips/' + _ID)
 #: Recebem o arquivo cru, não JSON.
-_ENVIOS = {('PUT', '/api/marca/imagem'), ('POST', '/api/revisao/audios')}
+_TAKE = ('POST', '/api/livre/takes')
+_ENVIOS = {('PUT', '/api/marca/imagem'), ('POST', '/api/revisao/audios'), ('POST', '/api/livre/fotos'), _TAKE}
 MAXIMO_ENVIO = 50 * 1024 * 1024
+#: Um envio sem nada chegando por este tempo (s) acabou: o celular saiu da rede ou o navegador dele foi fechado.
+ENVIO_PARADO = 60
 MAXIMO_JSON = 2 * 1024 * 1024
 _CABECALHOS = ((b'x-content-type-options', b'nosniff'), (b'x-frame-options', b'DENY'), (b'referrer-policy', b'no-referrer'))
 
@@ -105,14 +113,33 @@ class PortaDoCelular:
         if not permitido(metodo, caminho):
             return await self._recusar(403, 'celular.so_no_pc')(scope, receive, enviar)
         if metodo in ('POST', 'PUT'):
-            recusa, receive = await self._conferir_corpo(pedido, (metodo, caminho) in _ENVIOS, receive)
+            envio = (metodo, caminho) in _ENVIOS
+            recusa, receive = await self._conferir_corpo(pedido, envio, receive)
             if recusa:
                 return await recusa(scope, receive, enviar)
+            if envio:
+                receive = self._enquanto_conectado(receive, aparelho)
         # Para o app, o pedido chega como os da própria janela; o endereço de quem pediu (client) continua o do
         # celular, então as ações exclusivas do PC seguem recusadas também lá dentro.
         fora = {b'host', b'origin', b'referer', b'cookie'}
         cabecalhos = [(n, v) for n, v in scope['headers'] if n.lower() not in fora] + [(b'host', b'127.0.0.1')]
         await self.app({**scope, 'headers': cabecalhos}, receive, enviar)
+
+    def _enquanto_conectado(self, receive, aparelho):
+        """O ``receive`` de um arquivo chegando: acaba se alguém desconectar o celular, ou se ele parar de mandar."""
+        async def receber():
+            chegada = asyncio.ensure_future(receive())
+            try:
+                for _ in range(ENVIO_PARADO):
+                    pronto, _ = await asyncio.wait({chegada}, timeout=1)
+                    if not self.aberta or not self.celular.conectado(aparelho):
+                        break
+                    if pronto:
+                        return chegada.result()
+                return {'type': 'http.disconnect'}
+            finally:
+                chegada.cancel()
+        return receber
 
     @staticmethod
     def _recusar(status, frase):
@@ -139,7 +166,7 @@ class PortaDoCelular:
         """(recusa ou None, receive para o app). O corpo JSON é lido aqui e entregue de novo, igual."""
         if envio:
             tamanho = pedido.headers.get('content-length', '')
-            if not tamanho.isdigit() or int(tamanho) > MAXIMO_ENVIO:
+            if not tamanho.isdigit() or int(tamanho) > (TAMANHO_TAKE if (pedido.method, pedido.url.path) == _TAKE else MAXIMO_ENVIO):
                 return self._recusar(413, 'celular.grande'), receive
             return None, receive
         corpo = await _ler(pedido, MAXIMO_JSON)

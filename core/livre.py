@@ -27,6 +27,8 @@ ORIGEM = 'modo-livre'
 MAXIMO_TAKES = 30
 #: Um take passa disto (s) quando o arquivo errado é escolhido, como a gravação de uma live.
 DURACAO_TAKE = 600.
+#: O maior arquivo de um take: dez minutos de um celular gravando em 4K a 60 fps passam de 4 GB.
+TAMANHO_TAKE = 8 * 1024 ** 3
 #: O vídeo pronto: o mesmo limite dos outros cortes do app, que cabe no Shorts, no Reels e no TikTok.
 DURACAO_MAXIMA = 180.
 #: Quanto da barra cada passo ocupa, na ordem.
@@ -144,23 +146,36 @@ class Livre:
             self._takes = antes
             raise
 
-    def abrir_envio(self, extensao, tamanho=0):
-        """O arquivo provisório que vai receber um take. Confere antes se cabe na lista e no disco."""
+    def conferir_envio(self, tamanho=0):
+        """ErroLivre se um take de ``tamanho`` bytes não couber na lista ou no disco."""
         with self._lock:
             self._conferir_livre()
             if len(self._carregar()) >= MAXIMO_TAKES:
                 raise ErroLivre(tr('livre.cheio', maximo=MAXIMO_TAKES))
+        if tamanho > TAMANHO_TAKE:
+            raise ErroLivre(tr('livre.take_grande', maximo=TAMANHO_TAKE // 1024 ** 3))
         self.pasta.mkdir(parents=True, exist_ok=True)
         try:
             conferir_espaco(self.pasta, 2 * 1024 ** 3 + tamanho)
         except ErroEsperado as erro:
             raise ErroLivre(str(erro)) from erro
+
+    def abrir_envio(self, extensao, tamanho=0):
+        """O arquivo provisório que vai receber um take. Confere antes se ele cabe."""
+        self.conferir_envio(tamanho)
         return self.pasta / f'{uuid.uuid4().hex}{extensao}.parcial'
 
-    def guardar(self, provisorio, nome):
-        """O take recebido entra no fim da lista. ErroLivre se o arquivo não for um vídeo que sirva."""
+    def recebido(self, identificador):
+        """O take deste envio já está na lista? A resposta se perde se o celular apagar a tela bem no fim, e ele manda de novo."""
+        with self._lock:
+            return any(t['id'] == identificador for t in self._carregar())
+
+    def guardar(self, provisorio, nome, identificador=None):
+        """O take recebido entra no fim da lista. ErroLivre se o arquivo não for um vídeo que sirva.
+
+        ``identificador``: o que a tela deu a este envio; o mesmo envio, repetido, não vira outro take."""
         provisorio = Path(provisorio)
-        identificador = provisorio.name.split('.')[0]
+        identificador = identificador or provisorio.name.split('.')[0]
         try:
             medidas = _medir(provisorio)
             if medidas['duracao'] > DURACAO_TAKE:
@@ -169,6 +184,9 @@ class Livre:
             _fotografar(provisorio, medidas['duracao'], self.pasta / f'{identificador}.jpg')
             destino = provisorio.with_suffix('')
             with self._lock:
+                if self.recebido(identificador):
+                    self._apagar(provisorio)
+                    return self.estado()
                 self._conferir_livre()
                 if len(self._carregar()) >= MAXIMO_TAKES:
                     raise ErroLivre(tr('livre.cheio', maximo=MAXIMO_TAKES))
@@ -178,7 +196,8 @@ class Livre:
         except Exception:
             self._apagar(provisorio)
             self._apagar(provisorio.with_suffix(''))
-            self._apagar(self.pasta / f'{identificador}.jpg')
+            if not self.recebido(identificador):
+                self._apagar(self.pasta / f'{identificador}.jpg')
             raise
         return self.estado()
 

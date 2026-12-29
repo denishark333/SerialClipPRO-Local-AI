@@ -338,10 +338,25 @@ class RotasTests(Base):
         self.assertEqual(self.client.post('/livre/voltar').json()['situacao'], 'parado')
         self.assertEqual(self.client.post('/livre/montar', json={'idioma': 'xx'}).status_code, 422)
 
-    def test_o_celular_ainda_nao_alcanca(self):
-        from api.porta_celular import permitido
-        for metodo, caminho in (('GET', '/api/livre'), ('POST', '/api/livre/takes'), ('POST', '/api/livre/montar')):
-            self.assertFalse(permitido(metodo, caminho))
+    def test_a_tela_pergunta_antes_de_mandar(self):
+        cabe = lambda **dados: self.client.get('/livre/cabe', params={'nome': 'IMG 1.MOV', **dados})  # noqa: E731
+        self.assertEqual(cabe(tamanho=1000).json(), {'recebido': False})
+        self.assertEqual((cabe(nome='foto.jpg').status_code, cabe(envio='../x').status_code), (422, 422))
+        grande = cabe(tamanho=modulo.TAMANHO_TAKE + 1)
+        self.assertEqual((grande.status_code, grande.json()['detail']), (409, tr('livre.take_grande', maximo=8)))
+        with patch('core.livre.MAXIMO_TAKES', 0):
+            self.assertEqual(cabe().json()['detail'], tr('livre.cheio', maximo=0))
+
+    def test_o_mesmo_envio_repetido_nao_vira_outro_take(self):
+        # A resposta se perdeu com a tela do celular apagada, e ele mandou de novo.
+        mandar = lambda: self.client.post('/livre/takes', params={'nome': 'IMG 1.MOV', 'envio': 'a' * 32}, content=b'video')  # noqa: E731
+        self.assertEqual(mandar().json()['takes'][0]['id'], 'a' * 32)
+        self.assertEqual(self.client.get('/livre/cabe', params={'nome': 'IMG 1.MOV', 'envio': 'a' * 32}).json(), {'recebido': True})
+        arquivos = sorted(p.name for p in self.pasta.iterdir())
+        self.assertEqual(len(mandar().json()['takes']), 1)
+        with patch('core.livre._medir', side_effect=ErroLivre('quebrou')):
+            self.assertEqual(mandar().status_code, 422)
+        self.assertEqual(sorted(p.name for p in self.pasta.iterdir()), arquivos)   # nem sobra, nem falta a miniatura
 
 
 @skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg/ffprobe ausentes')

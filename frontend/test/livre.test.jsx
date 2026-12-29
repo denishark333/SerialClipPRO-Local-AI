@@ -259,9 +259,11 @@ describe('Envio dos takes', () => {
 
   it('manda um de cada vez, na ordem, e uma recusa não para os outros', async () => {
     const pedidos = falsoXhr();
+    vi.stubGlobal('fetch', fetchFalso({ '/livre/cabe': { recebido: false } }));
     const { result } = renderHook(() => useLivre(false));
     await act(async () => { result.current.enviar([new File(['1'], 'a b.mov'), new File(['2'], 'b.mov'), new File(['3'], 'c.mov'), new File(['4'], 'd.mov')]); });
-    expect(pedidos.map(({ url }) => url)).toEqual(['/api/livre/takes?nome=a%20b.mov']);
+    expect(fetch.mock.calls.map(([url]) => String(url).split('&')[0])).toEqual(['/api/livre/cabe?nome=a%20b.mov']);   // pergunta antes de mandar
+    expect(pedidos.map(({ url }) => url)).toEqual([expect.stringMatching(/^\/api\/livre\/takes\?nome=a%20b\.mov&envio=[0-9a-f]{32}$/)]);
     act(() => pedidos[0].upload.onprogress({ loaded: 64, total: 100 }));
     expect(result.current.envios.map(({ pct }) => pct)).toEqual([64, 0, 0, 0]);
     await act(async () => pedidos[0].responder(200, { ...PARADO, takes: TAKES.slice(0, 1) }));

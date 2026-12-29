@@ -49,7 +49,7 @@ function Opcao({ forma, nome, escolhida, amostra, escolher, desligada = false })
   return <button type="button" role="radio" aria-checked={escolhida} disabled={desligada} onClick={escolher}
     className={`flex min-w-0 flex-col gap-1.5 rounded-xl border p-1.5 text-center text-xs font-bold focus-visible:outline-2 focus-visible:outline-cyan-400 ${escolhida
       ? 'border-cyan-300 bg-cyan-950/60 text-cyan-100' : 'border-contorno-roxo/60 bg-painel text-slate-200 hover:border-cyan-400/60'}`}>
-    <span className="sempre-escuro relative flex aspect-[9/16] w-full items-center justify-center overflow-hidden rounded-lg bg-black max-md:aspect-auto max-md:h-44">
+    <span className="sempre-escuro relative flex aspect-[9/16] w-full items-center justify-center overflow-hidden rounded-lg bg-black max-md:aspect-auto max-md:h-36">
       {amostra?.url ? <img src={amostra.url} alt="" className="h-full w-full object-contain" />
         : forma === 'foto' ? <NavIcon nome="imagem" metallic={false} className="h-8 w-8 text-cyan-200" />
           : !amostra && <span className="h-6 w-6 animate-spin rounded-full border-2 border-cyan-300/30 border-t-cyan-300" />}</span>
@@ -118,7 +118,7 @@ export function TrocarCena({ cena, numero, amostra, enviarFoto, usar, fechar }) 
   });
 
   return <dialog ref={janela} onCancel={evento => { evento.preventDefault(); fechar(); }} aria-labelledby={`${id}-titulo`}
-    className="m-auto max-h-[94vh] w-[94vw] max-w-2xl overflow-y-auto rounded-2xl border border-cyan-500/70 bg-card p-5 text-forte shadow-2xl shadow-sombra-roxa/60 backdrop:bg-black/80 max-md:mb-0 max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:p-4">
+    className="m-auto max-h-[94vh] max-md:max-h-[94dvh] w-[94vw] max-w-2xl overflow-y-auto rounded-2xl border border-cyan-500/70 bg-card p-5 text-forte shadow-2xl shadow-sombra-roxa/60 backdrop:bg-black/80 max-md:mb-0 max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:p-4">
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0"><h2 id={`${id}-titulo`} className="text-base font-bold text-forte">{t('livre.cenas.trocarTitulo')}</h2>

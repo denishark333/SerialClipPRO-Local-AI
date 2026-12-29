@@ -14,7 +14,7 @@ import { TrocarCena } from '../livre/TrocarCena';
  * um passo de cada vez. ``ocupado``: o Pipeline ou a Fila estão usando o app.
  */
 export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOllama = null }) {
-  const { estado, envios, enviar, tirarEnvio, ordenar, pedir, amostra, enviarFoto } = livre;
+  const { estado, envios, enviar, enviarDeNovo, tirarEnvio, ordenar, pedir, amostra, enviarFoto } = livre;
   const { situacao, takes, andamento, pronto, erro } = estado;
   const { t } = useI18n();
   const { notify, ask } = useDialog();
@@ -42,7 +42,7 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
   });
   const chegando = envios.some(envio => !envio.erro);
   const esperar = !montando && (ocupado || Boolean(pronto?.mudando));
-  const cartaoTakes = <Takes takes={takes} envios={envios} enviar={enviar} tirarEnvio={tirarEnvio} ordenar={fazer(ordenar)}
+  const cartaoTakes = <Takes takes={takes} envios={envios} enviar={enviar} enviarDeNovo={enviarDeNovo} tirarEnvio={tirarEnvio} ordenar={fazer(ordenar)}
     tirarTake={fazer(take => pedir(`/takes/${take.id}`, 'DELETE'))} tirarTodos={tirarTodos} travado={Boolean(montando)}>
     {erro && !montando && <p role="alert" className="rounded-lg border border-rose-400/50 bg-rose-950/40 px-3 py-2.5 text-xs leading-relaxed text-rose-100">{erro}</p>}
     <label className="flex items-center justify-between gap-3 text-xs text-slate-400">{t('livre.idioma')}
