@@ -439,6 +439,23 @@ class ReviewTests(TestCase):
         # O render falhou: a altura salva continua a de antes.
         self.assertEqual(review.carregar(identificador)['altura_legenda'], 40)
 
+    def test_numa_cena_do_modo_livre_a_legenda_vai_para_o_lugar_dela(self):
+        self.corte['cenas'] = [{'tipo': 'valor', 'inicio': 0., 'fim': .6, 'legenda': .5}]
+        identificador = self.guardar()
+        self.assertEqual(review.carregar(identificador)['cenas'], self.corte['cenas'])
+        opcoes = dict(estilo_legenda='destaque', posicao_legenda='manual', altura_legenda=70, mostrar_legenda=True)
+        for pedida, esperado in ((None, [.5, .7]), (62.5, [.625, .625])):
+            with self.subTest(pedida=pedida):
+                lugares = []
+                with patch.object(review, 'config_legenda', return_value=opcoes), \
+                        patch.object(review, 'escrever_ass', side_effect=lambda c, g, e, centro=False, titulo='': lugares.append(
+                            [centro(t) if callable(centro) else centro for t in (.1, .8)])), \
+                        patch.object(review, 'filtro_legenda', return_value=',legenda'), \
+                        patch.object(review, 'executar_comando', return_value=subprocess.CompletedProcess([], 1, '', 'falha')):
+                    with self.assertRaises(RuntimeError):
+                        review.aplicar(identificador, [dict(start=0, end=.8, text='Teste')], 0, altura_legenda=pedida)
+                self.assertEqual(lugares, [esperado])
+
     def test_api_altura_da_legenda_ausente_nula_ou_numero(self):
         identificador = self.guardar()
         for corpo, esperado in (({}, ...), ({'altura_legenda': None}, None), ({'altura_legenda': 33}, 33)):

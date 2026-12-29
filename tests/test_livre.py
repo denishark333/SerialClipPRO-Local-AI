@@ -27,7 +27,7 @@ class Base(TestCase):
         self.prontos = Path(pasta.name) / 'prontos'
         self.prontos.mkdir()
         self.medidas = dict(MEDIDAS)
-        self.executar = lambda execucao, preparar, idioma: Resultado(CONCLUIDO, ['corte_1.mp4'])
+        self.executar = lambda execucao, preparar, completar, idioma: Resultado(CONCLUIDO, ['corte_1.mp4'])
         for troca in (patch('core.interface.idioma', return_value='pt-BR'), patch('core.livre._medir', lambda caminho: dict(self.medidas)),
                       patch('core.livre._fotografar', lambda caminho, duracao, destino: Path(destino).write_bytes(b'jpg')),
                       patch('core.livre.PASTA_DESTINO', str(self.prontos))):
@@ -111,7 +111,7 @@ class MontagemTests(Base):
         return self.livre.estado()
 
     def test_pronto_aponta_o_corte_da_galeria(self):
-        def executar(execucao, preparar, idioma):
+        def executar(execucao, preparar, completar, idioma):
             self.assertEqual((self.livre.estado()['situacao'], idioma), ('montando', 'pt'))
             for acao in (self.livre.tirar, lambda: self.livre.ordenar([]), lambda: self.livre.abrir_envio('.mp4'), self.livre.voltar,
                          lambda: self.livre.comecar(execucao)):
@@ -152,10 +152,10 @@ class MontagemTests(Base):
         """Roda só o que o Pipeline chama, com o som e a junção trocados; devolve (o que ele recebe, o que foi anotado)."""
         self.medidas['duracao'] = duracao
         self.subir('a.mp4', 'b.mp4')
-        execucao, feito = execution.Execucao(), {}
+        execucao, feito, self.cortes = execution.Execucao(), {}, []
         with patch('core.livre.takes.ouvir', side_effect=ficam), patch('core.livre.atualizar_estado'), \
                 patch('core.livre.takes.juntar', return_value={'duracao': 9., 'emendas': [4.]}) as juntar:
-            volta = self.livre._preparar(self.livre.comecar(execucao), str(self.pasta), execucao, feito)
+            volta = self.livre._preparar(self.livre.comecar(execucao), str(self.pasta), execucao, feito, self.cortes)
         return volta, feito, juntar
 
     def test_o_pipeline_recebe_um_video_so(self):
@@ -164,6 +164,8 @@ class MontagemTests(Base):
         self.assertEqual(feito, {'duracao': 9., 'silencio': 11., 'takes': 2})
         ouvidos, fps = juntar.call_args.args[:2]
         self.assertEqual((fps, [quadros for _, quadros, _ in ouvidos]), (30, [[(30, 90), (150, 210)], [(60, 210)]]))
+        # Onde a imagem salta: o silêncio tirado do primeiro take, a emenda e o fim.
+        self.assertEqual(self.cortes, [2., 4., 9.])
 
     def test_passou_de_3_minutos_avisa_antes_de_juntar(self):
         with self.assertRaises(ErroEsperado) as erro:
@@ -175,13 +177,71 @@ class MontagemTests(Base):
         self.assertEqual(valores, sorted(valores))
         self.assertEqual((valores[0], valores[-1]), (0, 100))
 
-    def test_os_passos_do_pipeline_viram_os_da_tela(self):
+    def por_cenas(self, texto, colocar=None, idioma='pt'):
+        """Roda o que o Pipeline chama com o corte já transcrito; devolve (o corte, o que foi anotado, os passos que a tela viu)."""
         self.subir('a.mp4')
-        self.livre.comecar(execution.Execucao())
-        self.livre._marcar('legenda', 0.)
-        for etapa, passo in ((1, 'legenda'), (2, 'legenda'), (3, 'salvar')):
-            with patch.dict('core.config.estado_pipeline', etapa=etapa):
-                self.assertEqual(self.livre.estado()['andamento']['passo'], passo)
+        execucao, feito, passos = execution.Execucao(), {'duracao': 9.}, []
+        self.livre.comecar(execucao)
+        corte = {'trecho_path': 'takes.mp4', 'duracao': 9., 'reserva_origem': {'a': 0.},
+                 'palavras': [{'word': p, 'start': 1 + n * .3, 'end': 1.25 + n * .3} for n, p in enumerate(texto.split())]}
+
+        def de_mentira(video, destino, achadas, duracao, pasta, config, em_curso, emendas, avisar):
+            for quantas in range(len(achadas) + 1):
+                avisar(quantas, quantas / len(achadas))
+                passos.append({c: self.livre.estado()['andamento'][c] for c in ('passo', 'cenas', 'colocadas', 'pct')})
+            self.assertEqual((video, duracao, emendas), ('takes.mp4', 9., [4.]))
+            return [{**cena, 'jeito': 'palco', 'legenda': .6} for cena in achadas]
+        with patch('core.livre.cenas.colocar', colocar or de_mentira), patch('core.livre.atualizar_estado'), patch('core.livre.registro.erro'):
+            self.livre._por_cenas(corte, str(self.pasta), execucao, feito, [4.], idioma)
+        return corte, feito, passos
+
+    def test_as_cenas_entram_na_imagem_do_corte(self):
+        corte, feito, passos = self.por_cenas('deixa o like e se inscreva no canal . O link do Discord tá na descrição')
+        self.assertEqual((Path(corte['trecho_path']).name, [c['legenda'] for c in corte['cenas']]), ('com_cenas.mp4', [.6, .6]))
+        self.assertNotIn('reserva_origem', corte)   # a base da Revisão é o vídeo com as cenas
+        self.assertEqual([(c['tipo'], sorted(c)) for c in feito['cenas']],
+                         [(tipo, ['falou', 'fim', 'frase', 'inicio', 'tipo']) for tipo in ('like', 'links')])
+        self.assertEqual([(p['passo'], p['cenas'], p['colocadas']) for p in passos], [('cenas', 2, 0), ('cenas', 2, 1), ('cenas', 2, 2)])
+        self.assertEqual([p['pct'] for p in passos], sorted(p['pct'] for p in passos))
+        self.assertEqual(self.livre.estado()['andamento']['passo'], 'salvar')
+
+    def test_sem_nada_para_mostrar_o_video_segue_como_estava(self):
+        for texto, idioma in (('hoje eu vou contar uma história', 'pt'), ('deja tu like y suscríbete', 'es'),
+                               ('que el video es para los que no están aquí y la verdad es que con el link lo ves, deja el like', 'auto')):
+            corte, feito, passos = self.por_cenas(texto, idioma=idioma)
+            self.assertEqual((corte['trecho_path'], 'cenas' in corte, feito['cenas'], passos), ('takes.mp4', False, [], []), texto)
+            self.assertIn('reserva_origem', corte)
+            self.livre._andamento = None
+        self.assertEqual(self.por_cenas('deixa o like', idioma='auto')[1]['cenas'][0]['tipo'], 'like')   # fala pouca: vale o idioma do app
+
+    def test_cena_que_nao_da_certo_nao_perde_o_video_e_cancelar_para(self):
+        def colocar(*_, **__):
+            raise OSError('disco')
+        corte, feito, _ = self.por_cenas('deixa o like', colocar)
+        self.assertEqual((corte['trecho_path'], feito['cenas'], feito['cenas_falharam']), ('takes.mp4', [], True))
+        self.livre._andamento = None
+
+        def cancelar(*_, **__):
+            raise execution.PipelineCancelado
+        with self.assertRaises(execution.PipelineCancelado):
+            self.por_cenas('deixa o like', cancelar)
+
+    def test_a_lista_de_cenas_do_video_pronto_tem_miniatura(self):
+        cenas = [{'tipo': 'valor', 'inicio': 1., 'fim': 4., 'falou': 2., 'frase': 'paguei 50 reais'}]
+
+        def executar(execucao, preparar, completar, idioma):
+            with patch.object(self.livre, '_por_cenas', lambda corte, pasta, em_curso, feito, cortes, idioma: feito.update(duracao=9., cenas=cenas)):
+                completar({}, '', execucao)
+            (self.prontos / 'corte_1.mp4').write_bytes(b'v')
+            return Resultado(CONCLUIDO, ['corte_1.mp4'])
+        self.executar = executar
+        self.subir('a.mp4')
+        with patch('core.livre._fotografar', side_effect=lambda caminho, duracao, destino, instante=1.: Path(destino).write_text(str(instante))):
+            self.assertEqual(self.montar()['pronto']['cenas'], cenas)
+        self.assertEqual(self.livre.miniatura_da_cena(0).read_text(), '2.1')   # com a palavra já dita
+        self.assertEqual((self.livre.miniatura_da_cena(1), self.livre.miniatura_da_cena(-1)), (None, None))
+        self.livre.voltar()
+        self.assertIsNone(self.livre.miniatura_da_cena(0))
 
 
 class PipelineTests(TestCase):
@@ -195,6 +255,7 @@ class PipelineTests(TestCase):
             return [{'inicio': 0, 'trecho_path': entrada}]
 
         def renderizar(idx, corte, *, video_origem, config_estudio, **resto):
+            self.assertEqual(corte['trecho_path'], 'com_cenas.mp4')
             recebido.update(emendas=corte['emendas'], origem=video_origem, config=config_estudio)
             return '/videos/corte_x.mp4'
         preparado = ('C:/tmp/takes.mp4', [{'inicio': 0., 'fim': 9.}], [4.])
@@ -202,7 +263,7 @@ class PipelineTests(TestCase):
                 patch.object(pipeline, '_preparar_fontes', lambda entrada, *_: (entrada, entrada)), \
                 patch.object(pipeline, 'obter_dimensoes_video', return_value=(1080, 1920)), patch.object(pipeline, 'conferir_espaco'), \
                 patch.object(pipeline.transcricao_nuvem, 'servico', return_value=None), patch.object(pipeline, '_fechar_relatorio'):
-            resultado = modulo._executar(execucao, lambda pasta, em_curso: preparado, 'pt')
+            resultado = modulo._executar(execucao, lambda pasta, em_curso: preparado, lambda corte, pasta, em_curso: corte.update(trecho_path='com_cenas.mp4'), 'pt')
         self.assertEqual((resultado.situacao, resultado.cortes), (CONCLUIDO, ['corte_x.mp4']), resultado.mensagem)
         self.assertEqual((recebido['entrada'], recebido['trechos'], recebido['modo'], recebido['emendas']), (*preparado[:2], 'manual', [4.]))
         # A Galeria separa por aqui, e o enquadramento salvo no Modo Estúdio não entra no vídeo.
@@ -256,13 +317,17 @@ class RotasTests(Base):
         self.assertEqual(self.client.post('/livre/montar', json={}).json()['detail'], tr('pipeline.ja_em_execucao'))
         execution.finalizar_execucao(execucao)
 
-        def executar(execucao, preparar, idioma):
+        def executar(execucao, preparar, completar, idioma):
             execution.finalizar_execucao(execucao)
             (self.prontos / 'corte_1.mp4').write_bytes(b'v')
             return Resultado(CONCLUIDO, ['corte_1.mp4'], mensagem=idioma)
         self.executar = executar
         self.assertEqual(self.client.post('/livre/montar', json={'idioma': 'en'}).json()['situacao'], 'montando')
         self.assertEqual(self.client.get('/livre').json()['situacao'], 'pronto')
+        self.assertEqual(self.client.get('/livre/cenas/0/miniatura').status_code, 404)
+        self.livre._pronto['cenas'] = [{'tipo': 'like'}]
+        (self.pasta / 'cena_0.jpg').write_bytes(b'jpg')
+        self.assertEqual(self.client.get('/livre/cenas/0/miniatura').content, b'jpg')
         self.assertEqual(self.client.post('/livre/voltar').json()['situacao'], 'parado')
         self.assertEqual(self.client.post('/livre/montar', json={'idioma': 'xx'}).status_code, 422)
 

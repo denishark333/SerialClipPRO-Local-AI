@@ -18,7 +18,7 @@ from core.sobreposicoes import titulo_nos_trechos
 from core.subtitles import FONTES, PADRAO, _tempo as _tempo_ass, filtro_desenhado, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
-from core import efeitos as efeitos_corte, fala_na_cena, legenda_forte, pessoa, texto_animado
+from core import cenas_fala, efeitos as efeitos_corte, fala_na_cena, legenda_forte, pessoa, texto_animado
 from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando, PipelineCancelado
 from core.encoders import renderizar, medir_volume, args_audio
@@ -58,7 +58,9 @@ def guardar(corte, nome, config, marca, largura, altura, sessao, execucao=None, 
             altura=altura, legendas=grupos, revisao=0,
             titulo=texto_titulo((corte.get('curadoria') or {}).get('titulo')),
             # Montagem (Juntar os trechos): onde um pedaço encontra o outro, para a aba ③ marcar.
-            **({'emendas': corte['emendas']} if corte.get('emendas') else {})))
+            **({'emendas': corte['emendas']} if corte.get('emendas') else {}),
+            # As cenas do Modo Livre, que já estão na imagem: onde a legenda fica durante cada uma.
+            **({'cenas': corte['cenas']} if corte.get('cenas') else {})))
         if corte.get('reserva_origem'):
             from core.review_margin import preparar
             from core.config import atualizar_estado, estado_pipeline, estado_lock
@@ -299,7 +301,8 @@ def plano_da_fala(identificador, legendas, inicio=None, fim=None, altura_legenda
     palavras = palavras_no_intervalo([{**g, 'palavras': fala_na_cena.marcar(g)} for g in frases], inicio, fim)
     fonte = pessoa.fonte_do_original(pasta(identificador), dados, config)
     camera = [(e['inicio'] - inicio, e['fim'] - inicio) for e in dados.get('efeitos', []) if e['tipo'] == 'zoom']
-    return fala_na_cena.na_previa(fonte, inicio, palavras, opcoes, config, dados, fim - inicio, camera)
+    cenas = cenas_fala.janelas(dados.get('cenas'), [(inicio, fim, 1.)], altura_legenda is None)
+    return fala_na_cena.na_previa(fonte, inicio, palavras, opcoes, config, dados, fim - inicio, camera, cenas)
 
 
 def config_da_edicao(dados, enquadramento=None):
@@ -440,7 +443,8 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
         frases = [{**g, 'palavras': fala_na_cena.marcar(g)} for g in legendas] if forte or cena else legendas
         palavras = (efeitos_corte.remapear_palavras(frases, partes) if efeitos_corte.tem_tempo(lista)
                     else palavras_no_intervalo(frases, inicio, fim))
-        lugar = posicao_da_legenda(config, segmentos, posicao, altura)
+        cenas = cenas_fala.janelas(dados.get('cenas'), partes, altura_legenda is None)
+        lugar = cenas_fala.lugar_da_legenda(posicao_da_legenda(config, segmentos, posicao, altura), cenas)
         da_legenda = (legenda_forte.filtro(tmp, palavras, opcoes_legenda, lugar, duracao, efeitos_corte.inseridos(partes))
                       if forte else '')
         com_legenda = com_legenda and not forte and not cena
@@ -454,7 +458,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
             de_onde, desvio = pessoa.fonte_do_aplicar(base, fonte, dados, config, segmentos, partes, inicio, lista)
             planejar = fala_na_cena.do_corte(de_onde, desvio, palavras, {**opcoes_legenda, 'posicao_legenda': posicao, 'altura_legenda': altura},
                                              config, dados, segmentos, duracao, efeitos_corte.inseridos(partes),
-                                             [(a, b) for _, a, b in efeitos_corte.no_corte(lista, partes, ('zoom',))])
+                                             [(a, b) for _, a, b in efeitos_corte.no_corte(lista, partes, ('zoom',))], cenas)
             plano = planejar()
             montagem = fala_na_cena.com_zoom(config, plano, de_onde.taxa)
         lista, recorte = pessoa.usar_no_corte(base, tmp, lista, fonte, dados, montagem, segmentos, partes, inicio, camera,

@@ -24,6 +24,13 @@ export function posicaoLegendaCss(config) {
   return { bottom: '3.4722%' };
 }
 
+// Numa cena do Modo Livre, a legenda que começa em ``inicio`` vai para o lugar da cena (core/cenas_fala.py, lugar_da_legenda): a altura
+// em %, ou null quando não há cena ou ela não tem lugar próprio.
+export function alturaNaCena(cenas, inicio) {
+  const cena = cenas?.find(({ legenda, inicio: de, fim }) => legenda != null && inicio >= de - .5 && inicio < fim - .1);
+  return cena ? cena.legenda * 100 : null;
+}
+
 // Altura arrastada da legenda ou do título, em % da tela: entre 5% e 95%, com uma casa decimal.
 export const limitarAltura = valor => Math.round(Math.max(5, Math.min(95, valor)) * 10) / 10;
 

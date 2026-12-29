@@ -25,6 +25,7 @@ import math
 import numpy as np
 
 from core.branding import caixa_da_marca
+from core.cenas_fala import janelas, lugar_da_legenda
 from core.composition import (ALTURA_PODCAST, ALTURA_WEBCAM, LIMITES_LADO, TOLERANCIA_16_9, foco_horizontal,
                               medidas_do_template, modo_podcast, modo_template, opcoes_no_template, posicao_da_legenda,
                               quadros_do_plano, retangulo, template_do_config, trechos_sem_divisao)
@@ -442,7 +443,8 @@ def montar(dados, opcoes, grupos, partes, taxa=30.0, segmentos=None, efeitos=(),
         altura_legenda = dados.get('altura_legenda')
         lugar = (('manual', altura_legenda) if altura_legenda is not None
                  else (opcoes.get('posicao_legenda', 'automatica'), opcoes.get('altura_legenda', 50)))
-        frases = legendas(grupos, opcoes, posicao_da_legenda(config, planos if segmentos else None, *lugar))
+        frases = legendas(grupos, opcoes, lugar_da_legenda(posicao_da_legenda(config, planos if segmentos else None, *lugar),
+                                                           janelas(dados.get('cenas'), partes, altura_legenda is None)))
         if frases:
             textos.append({'nome': 'legendas', 'textos': frases})
             if opcoes.get('estilo_legenda') in ('destaque', 'forte', 'cena'):

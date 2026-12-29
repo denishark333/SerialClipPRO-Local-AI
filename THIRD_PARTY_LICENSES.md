@@ -79,3 +79,9 @@ SOFTWARE.
 - Arquivo: `assets/modelos/pphumanseg/human_segmentation_pphumanseg_2023mar.onnx`, a conversão para ONNX publicada em https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg. Arquivo distribuído sem alterações, com SHA-256 `552d8a984054e59b5d773d24b9b12022b22046ceb2bbc4c9aaeaceb36a9ddf24`.
 - Uso no app: refaz de perto o recorte da cabeça, para a cadeira não ir junto com a pessoa. Roda no computador do usuário.
 - Licença: Apache License 2.0, em [assets/modelos/pphumanseg/LICENSE](assets/modelos/pphumanseg/LICENSE).
+
+## With Icons (os ícones das cenas do Modo Livre)
+
+- Projeto: https://www.npmjs.com/package/@withicons/soft3d, versão 0.7.3.
+- Arquivos: `assets/cenas/gostei.png`, `sino.png`, `moedas.png` e `regua.png`, quatro ícones do conjunto Soft 3D convertidos de SVG para PNG. O desenho é o original.
+- Licença: MIT, em [assets/cenas/LICENSE.txt](assets/cenas/LICENSE.txt).

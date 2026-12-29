@@ -240,6 +240,21 @@ class PlanoTests(unittest.TestCase):
         self.assertEqual(lugar(silhueta(10)), ('frente', 'espaco', 'frente'))
         self.assertEqual(lugar(None), ('frente', 'pessoa', 'frente'))
 
+    def test_numa_cena_do_modo_livre_a_fala_fica_na_frente_no_lugar_da_cena(self):
+        frases = ('de streaming', 'as assinaturas', 'o cinema')
+        fora = planejar(*frases)
+        self.assertEqual(lugares(fora)[0], 'atras')
+        com = planejar(*frases, cenas=[(0., fora[1]['inicio'] + .2, .59)])
+        self.assertEqual(lugares(com)[0], 'frente')
+        self.assertAlmostEqual(com[0]['meio'], .59 * 1920, delta=2)
+        self.assertEqual((com[0]['sem_atras'], com[0]['zoom']), ('espaco', None))
+        # Sem lugar próprio na cena, a altura é a de sempre, mas nada passa por trás da pessoa.
+        self.assertEqual(lugares(planejar(*frases, cenas=[(0., 99., None)])), ['frente'] * 3)
+
+    def test_o_que_foi_dito_antes_sai_quando_a_cena_comeca(self):
+        inicio = planejar('de streaming', 'as assinaturas', pausa=2.)[0]['ate'] - .1
+        self.assertAlmostEqual(planejar('de streaming', 'as assinaturas', pausa=2., cenas=[(inicio, 9., .5)])[0]['ate'], inicio)
+
     def test_janelas_do_recorte(self):
         def item(lugar, a, b):
             return {'lugar': lugar, 'inicio': a, 'ate': b}

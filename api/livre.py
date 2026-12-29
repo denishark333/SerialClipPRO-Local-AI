@@ -82,6 +82,15 @@ def miniatura(identificador: str):
     return FileResponse(arquivo, media_type='image/jpeg', headers={'Cache-Control': 'private, max-age=86400'})
 
 
+@router.get('/cenas/{numero}/miniatura')
+def miniatura_da_cena(numero: int):
+    arquivo = livre.miniatura_da_cena(numero)
+    if arquivo is None:
+        raise HTTPException(404, tr('livre.ausente'))
+    # O número se repete no vídeo seguinte: a tela pergunta de novo sempre.
+    return FileResponse(arquivo, media_type='image/jpeg', headers={'Cache-Control': 'no-cache'})
+
+
 @router.delete('/takes/{identificador}')
 def tirar(identificador: str):
     return _fazer(livre.tirar, identificador)

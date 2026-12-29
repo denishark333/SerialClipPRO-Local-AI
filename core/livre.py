@@ -1,8 +1,9 @@
 """Modo Livre: a pessoa sobe os takes gravados no celular e o app monta o vídeo sozinho.
 
 Aqui ficam a lista de takes (na ordem do vídeo, guardada na pasta "livre" dos dados do app) e a montagem. A montagem
-usa a mesma execução do Pipeline: os takes viram um vídeo só, sem silêncios (core/takes.py), e daí em diante a
-legenda, a Marca do Canal, a Galeria e a base da Revisão são as de qualquer corte.
+usa a mesma execução do Pipeline: os takes viram um vídeo só, sem silêncios (core/takes.py), as cenas que a fala pede
+entram na imagem (core/cenas.py), e daí em diante a legenda, a Marca do Canal, a Galeria e a base da Revisão são as de
+qualquer corte.
 """
 import copy
 import os
@@ -11,11 +12,11 @@ import threading
 import uuid
 from pathlib import Path
 
-from core import estudio, registro, takes
+from core import cenas, cenas_fala, estudio, idiomas, interface, registro, takes
 from core.config import DATA_DIR, PASTA_DESTINO, estado_lock, estado_pipeline, atualizar_estado, formatar_tempo
 from core.disco import conferir_espaco
 from core.erros import ErroEsperado, ErroFFmpeg, com_motivo
-from core.execution import executar_comando, solicitar_cancelamento
+from core.execution import PipelineCancelado, executar_comando, solicitar_cancelamento
 from core.resultado import CANCELADO
 from core.textos import tr
 from core.transcription import ler_json, salvar_json, substituir
@@ -29,9 +30,7 @@ DURACAO_TAKE = 600.
 #: O vídeo pronto: o mesmo limite dos outros cortes do app, que cabe no Shorts, no Reels e no TikTok.
 DURACAO_MAXIMA = 180.
 #: Quanto da barra cada passo ocupa, na ordem.
-PASSOS = (('silencios', 8), ('juntar', 47), ('legenda', 20), ('salvar', 25))
-#: A etapa do Pipeline (core/pipeline.py) que corresponde a cada passo depois dos takes juntados.
-_ETAPAS = {2: 'legenda', 3: 'salvar'}
+PASSOS = (('silencios', 6), ('juntar', 30), ('legenda', 13), ('achar', 1), ('cenas', 32), ('salvar', 18))
 PARADO, MONTANDO, PRONTO = 'parado', 'montando', 'pronto'
 
 
@@ -39,11 +38,14 @@ class ErroLivre(ValueError):
     """Pedido que não vale agora; a mensagem é a frase para a tela."""
 
 
-def _executar(execucao, preparar, idioma):
+def _enquadramento():
+    return {**estudio.padrao(), 'modo_estudio_ativo': False, 'enquadramento_vertical': 'preencher'}
+
+
+def _executar(execucao, preparar, completar, idioma):
     from core.pipeline import executar_pipeline_background
-    enquadramento = {**estudio.padrao(), 'modo_estudio_ativo': False, 'enquadramento_vertical': 'preencher'}
     return executar_pipeline_background(ORIGEM, 1, execucao, 0, modo_curadoria='manual', idioma=idioma,
-                                        enquadramento=enquadramento, preparar=preparar)
+                                        enquadramento=_enquadramento(), preparar=preparar, completar=completar)
 
 
 def _valido(take):
@@ -57,9 +59,9 @@ class Livre:
         self._executar = executar
         self._lock = threading.RLock()
         self._takes = None
-        self._pronto = None        # {'corte', 'duracao', 'silencio', 'takes'} do último vídeo montado
+        self._pronto = None        # {'corte', 'duracao', 'silencio', 'takes', 'cenas'} do último vídeo montado
         self._execucao = None
-        self._andamento = None     # {'passo', 'parte', 'silencio', 'takes'} enquanto monta
+        self._andamento = None     # {'passo', 'parte', 'silencio', 'takes', 'cenas', 'colocadas'} enquanto monta
         self._erro = ''
 
     # ------------------------------------------------------------------ arquivo
@@ -98,6 +100,14 @@ class Livre:
             take = next((t for t in self._carregar() if t['id'] == identificador), None)
         arquivo = self.pasta / f'{identificador}.jpg'
         return arquivo if take and arquivo.is_file() else None
+
+    def miniatura_da_cena(self, numero):
+        """O caminho da miniatura da cena ``numero`` do vídeo pronto, ou None."""
+        with self._lock:
+            self._carregar()
+            existe = 0 <= numero < len((self._pronto or {}).get('cenas') or [])
+        arquivo = self.pasta / f'cena_{numero}.jpg'
+        return arquivo if existe and arquivo.is_file() else None
 
     # ------------------------------------------------------------------ takes
     def fechar_envio(self, provisorio):
@@ -185,15 +195,18 @@ class Livre:
             if not self._carregar():
                 raise ErroLivre(tr('livre.sem_takes'))
             self._execucao, self._erro = execucao, ''
-            self._andamento = {'passo': 'silencios', 'parte': 0., 'silencio': None, 'takes': len(self._takes)}
+            self._andamento = {'passo': 'silencios', 'parte': 0., 'silencio': None, 'takes': len(self._takes), 'cenas': None, 'colocadas': 0}
             return copy.deepcopy(self._takes)
 
     def montar(self, lista, execucao, idioma='pt'):
         """Roda a montagem até o fim (na thread de quem chama). ``lista``: o que ``comecar`` devolveu."""
-        feito = {}
+        feito, cortes = {}, []
         try:
-            resultado = self._executar(execucao, lambda pasta, em_curso: self._preparar(lista, pasta, em_curso, feito), idioma)
+            resultado = self._executar(execucao, lambda pasta, em_curso: self._preparar(lista, pasta, em_curso, feito, cortes),
+                                       lambda corte, pasta, em_curso: self._por_cenas(corte, pasta, em_curso, feito, cortes, idioma), idioma)
             erro = resultado.mensagem
+            if resultado.cortes:
+                self._fotografar_cenas(resultado.cortes[0], feito)
         except Exception as falha:  # noqa: BLE001 - o pipeline já trata as dele; aqui, nada pode deixar a tela presa
             registro.erro('pipeline', f'[Modo Livre] Montagem interrompida: {falha}', falha)
             resultado, erro = None, tr('api.erro_inesperado')
@@ -230,8 +243,9 @@ class Livre:
             if self._andamento is not None:
                 self._andamento.update(passo=passo, parte=parte, **mais)
 
-    def _preparar(self, lista, pasta, execucao, feito):
-        """O que o Pipeline recebe: (o vídeo dos takes juntados, o trecho único dele, as emendas)."""
+    def _preparar(self, lista, pasta, execucao, feito, cortes):
+        """O que o Pipeline recebe: (o vídeo dos takes juntados, o trecho único dele, as emendas). ``cortes`` recebe os instantes em que
+        a imagem salta: as emendas e cada silêncio tirado."""
         fps = takes.fps_do_video([take['fps'] for take in lista])
         ouvidos, tirado = [], 0.
         for numero, take in enumerate(lista):
@@ -259,9 +273,49 @@ class Livre:
         junto = takes.juntar(ouvidos, fps, pasta, destino, execucao, avisar)
         registro.atividade('pipeline', f"[Modo Livre] {len(lista)} take(s) juntados: {junto['duracao']:.1f}s a {fps} fps, "
                            f'{tirado:.1f}s de silêncio tirados.')
+        quadro = 0
+        for a, b in (trecho for _, quadros, _ in ouvidos for trecho in quadros):
+            quadro += b - a
+            cortes.append(quadro / fps)
         self._marcar('legenda', 0.)
         feito.update(duracao=junto['duracao'], silencio=tirado, takes=len(lista))
         return destino, [{'inicio': 0., 'fim': junto['duracao']}], junto['emendas']
+
+    def _por_cenas(self, corte, pasta, execucao, feito, cortes, idioma):
+        """Acha na fala as cenas que o app conhece e as põe na imagem do ``corte``. Se elas não derem certo, o vídeo sai sem elas."""
+        if idioma == 'auto':
+            # Fala pouca demais para reconhecer: vale o idioma em que a pessoa usa o app.
+            idioma = idiomas.reconhecer(' '.join(p['word'] for p in corte['palavras'])) or interface.idioma()[:2]
+        achadas = cenas_fala.achar(corte['palavras'], idioma, corte['duracao'])
+        self._marcar('achar', 0., cenas=len(achadas))
+        registro.atividade('pipeline', f'[Modo Livre] {len(achadas)} cena(s) na fala' + ''.join(
+            f"; {c['tipo']} em {c['inicio']:.1f}s" for c in achadas) + '.')
+        feito['cenas'] = []
+        if achadas:
+            def avisar(quantas, parte):
+                atualizar_estado(tr('livre.status_cenas', atual=min(quantas + 1, len(achadas)), total=len(achadas)), 3, 50)
+                self._marcar('cenas', parte, colocadas=quantas)
+            avisar(0, 0.)
+            destino = os.path.join(pasta, 'com_cenas.mp4')
+            try:
+                prontas = cenas.colocar(corte['trecho_path'], destino, achadas, corte['duracao'], pasta, _enquadramento(), execucao, cortes, avisar)
+            except PipelineCancelado:
+                raise
+            except Exception as erro:  # noqa: BLE001 - as cenas são um acréscimo: sem elas, o vídeo ainda serve
+                execucao.verificar()
+                registro.erro('pipeline', f'[Modo Livre] O vídeo sai sem as cenas: {erro}', erro)
+                feito['cenas_falharam'] = True
+            else:
+                corte.update(trecho_path=destino, cenas=prontas)
+                # A Revisão guarda este vídeo, com as cenas, e não o trecho tirado de novo dos takes.
+                corte.pop('reserva_origem', None)
+                feito['cenas'] = [{campo: cena[campo] for campo in ('tipo', 'inicio', 'fim', 'falou', 'frase')} for cena in prontas]
+        self._marcar('salvar', 0.)
+
+    def _fotografar_cenas(self, corte, feito):
+        video = os.path.join(PASTA_DESTINO, corte)
+        for numero, cena in enumerate(feito.get('cenas') or []):
+            _fotografar(video, feito['duracao'], self.pasta / f'cena_{numero}.jpg', max(cena['inicio'], min(cena['falou'] + .1, cena['fim'] - .55)))
 
     # ------------------------------------------------------------------ tela
     def estado(self):
@@ -271,9 +325,7 @@ class Livre:
             andamento, pronto, erro = copy.deepcopy(self._andamento), copy.deepcopy(self._pronto), self._erro
         if andamento is not None:
             with estado_lock:
-                etapa, cancelando = estado_pipeline['etapa'], bool(estado_pipeline['cancelando'])
-            if andamento['passo'] == 'legenda' and etapa in _ETAPAS:
-                andamento['passo'] = _ETAPAS[etapa]
+                cancelando = bool(estado_pipeline['cancelando'])
             andamento.update(pct=_porcentagem(andamento), cancelando=cancelando)
             situacao = MONTANDO
         else:
@@ -313,12 +365,12 @@ def _medir(caminho):
             'fps': round(float(numerador) / float(denominador or 1), 3)}
 
 
-def _fotografar(caminho, duracao, destino):
-    """A miniatura do take. Sem ela, a lista mostra um quadro liso: não impede nada."""
+def _fotografar(caminho, duracao, destino, instante=1.):
+    """A miniatura do take, ou de uma cena. Sem ela, a lista mostra um quadro liso: não impede nada."""
     from core import cores
     try:
         resultado = executar_comando(
-            ['ffmpeg', '-v', 'error', '-y', '-ss', f'{min(1., duracao / 2):.3f}', '-i', str(caminho), '-frames:v', '1', '-vf',
+            ['ffmpeg', '-v', 'error', '-y', '-ss', f'{instante if instante < duracao else duracao / 2:.3f}', '-i', str(caminho), '-frames:v', '1', '-vf',
              f'{cores.filtro_do_arquivo(caminho)},scale=180:320:force_original_aspect_ratio=increase,crop=180:320', '-q:v', '4',
              str(destino)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60)
         if resultado.returncode:

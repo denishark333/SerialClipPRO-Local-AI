@@ -1,10 +1,11 @@
+import { useRef, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { IDIOMAS_LIVE } from '../../opcoesPipeline';
 import { useTelaPequena } from '../../telaPequena';
 import { useDialog } from '../layout/useDialog';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { AvisoForaDoPc } from '../pipeline/AvisoForaDoPc';
-import { Montando, OQueOAppFaz, PRINCIPAL, Salvar, VideoPronto } from '../livre/Montagem';
+import { CenasDoVideo, Montando, OQueOAppFaz, PRINCIPAL, Salvar, VideoPronto } from '../livre/Montagem';
 import { Takes } from '../livre/Takes';
 
 /**
@@ -18,6 +19,15 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
   const { notify, ask } = useDialog();
   const pequena = useTelaPequena();
   const montando = situacao === 'montando' && andamento;
+  const video = useRef(null);
+  const [agora, setAgora] = useState(0);
+  const mostrarCena = inicio => {
+    const player = video.current;
+    if (!player) return;
+    player.currentTime = inicio;
+    player.play()?.catch(() => {});   // sem conseguir tocar, ele fica parado no começo da cena
+    if (pequena) player.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
   const fazer = acao => async (...dados) => { try { await acao(...dados); } catch (falha) { notify(falha.message); } };
   const tirarTodos = fazer(async () => {
     if (await ask(t('livre.tirarTodosPergunta', { total: takes.length }), t('livre.tirarTodos'))) await pedir('/takes', 'DELETE');
@@ -39,18 +49,21 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
   </Takes>;
   const subtitulo = t(montando ? 'livre.subtituloMontando' : pequena && pronto ? 'livre.subtituloPronto' : 'livre.subtitulo');
   const titulo = <TituloCompacto titulo={t('compacto.itens.livre')} subtitulo={subtitulo} />;
+  const doVideo = pronto && <VideoPronto pronto={pronto} video={video} aoAndar={setAgora} />;
+  const asCenas = pronto && <CenasDoVideo pronto={pronto} agora={agora} mostrar={mostrarCena} />;
   const emMontagem = montando && <Montando andamento={andamento} primeiro={takes[0]} cancelar={fazer(() => pedir('/cancelar'))} />;
 
   if (pequena) {
     return <div>{titulo}{emMontagem || (pronto
-      ? <div className="flex flex-col gap-3"><VideoPronto pronto={pronto} /><Salvar pronto={pronto} voltar={fazer(() => pedir('/voltar'))} /></div>
+      ? <div className="flex flex-col gap-3">{doVideo}{asCenas}<Salvar pronto={pronto} voltar={fazer(() => pedir('/voltar'))} /></div>
       : cartaoTakes)}</div>;
   }
   // Janela estreita: o que fazer com o vídeo vai para baixo dele, em vez de espremer três colunas.
   return <div>{titulo}<div className={`grid items-start gap-4 ${pronto && !montando
     ? 'grid-cols-2 min-[1240px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'}`}>
     {cartaoTakes}
-    {emMontagem || (pronto ? <div className="flex min-w-0 flex-col gap-4 min-[1240px]:contents"><VideoPronto pronto={pronto} /><Salvar pronto={pronto} /></div>
+    {emMontagem || (pronto ? <div className="flex min-w-0 flex-col gap-4 min-[1240px]:contents">{doVideo}
+      <div className="flex min-w-0 flex-col gap-4">{asCenas}<Salvar pronto={pronto} /></div></div>
       : <OQueOAppFaz />)}
   </div></div>;
 }

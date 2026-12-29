@@ -93,11 +93,45 @@ describe('Aba Modo Livre', () => {
     const andamento = { passo: 'juntar', parte: .5, silencio: 8.2, takes: 3, pct: 30, cancelando: false };
     const { pedir } = abrir({ estado: { situacao: 'montando', takes: TAKES, andamento }, tela: { ocupado: true } });
     const passos = [...document.querySelectorAll('[data-situacao]')].map(item => [item.dataset.situacao, item.textContent]);
-    expect(passos).toEqual([['feito', '✓Silêncios tirados8 s a menos'], ['agora', '•Juntar os takes na ordem'], ['depois', '•Fazer a legenda'], ['depois', '•Salvar o vídeo pronto']]);
+    expect(passos).toEqual([['feito', '✓Silêncios tirados8 s a menos'], ['agora', '•Juntar os takes na ordem'], ['depois', '•Fazer a legenda'], ['depois', '•Procurar cenas na fala'],
+      ['depois', '•Colocar as cenas'], ['depois', '•Salvar o vídeo pronto']]);
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('30');
     expect([botao('Tirar Take 1').disabled, document.querySelector('input[type=file]').disabled]).toEqual([true, true]);
     fireEvent.click(botao('Cancelar'));
     await waitFor(() => expect(pedir).toHaveBeenCalledWith('/cancelar'));
+  });
+
+  it('colocando as cenas, diz em qual está; sem nenhuma, o passo sai da lista', () => {
+    const passos = () => [...document.querySelectorAll('[data-situacao]')].slice(3).map(item => [item.dataset.situacao, item.textContent]);
+    const montando = andamento => ({ estado: { situacao: 'montando', takes: TAKES, andamento: { silencio: 8.2, takes: 3, pct: 60, cancelando: false, ...andamento } } });
+    abrir(montando({ passo: 'cenas', cenas: 3, colocadas: 1 }));
+    expect(passos()).toEqual([['feito', '✓Cenas encontradas na fala3 cenas'], ['agora', '•Colocar as cenas2 de 3'], ['depois', '•Salvar o vídeo pronto']]);
+    cleanup();
+    abrir(montando({ passo: 'salvar', cenas: 0, colocadas: 0 }));
+    expect(passos()).toEqual([['feito', '✓Cenas encontradas na falanenhuma'], ['agora', '•Salvar o vídeo pronto']]);
+  });
+
+  it('pronto, a lista de cenas leva o vídeo até cada uma', () => {
+    const cenas = [{ tipo: 'like', inicio: .4, fim: 3.2, falou: 2.1, frase: 'deixa o like no vídeo' }, { tipo: 'medida', inicio: 65.6, fim: 69, falou: 67, frase: 'tem 2 metros' }];
+    const pronto = { corte: 'corte_1.mp4', duracao: 75, silencio: 0, takes: 1 };
+    abrir({ estado: { situacao: 'pronto', takes: TAKES, pronto: { ...pronto, cenas } } });
+    expect(screen.getByText(/2 cenas/)).toBeTruthy();
+    expect(screen.getAllByTestId('cena').map(item => item.textContent)).toEqual(['Like e inscrição0:00“deixa o like no vídeo”', 'Medida1:05“tem 2 metros”']);
+    expect(document.querySelectorAll('[data-testid=cena] img')[1].getAttribute('src')).toBe('/api/livre/cenas/1/miniatura?corte_1.mp4');
+    const video = document.querySelector('video');
+    const tocar = vi.spyOn(video, 'play').mockResolvedValue();
+    fireEvent.click(screen.getAllByTestId('cena')[1]);
+    expect([video.currentTime, tocar.mock.calls.length]).toEqual([65.6, 1]);
+    fireEvent.timeUpdate(video);
+    expect(screen.getAllByTestId('cena').map(item => item.getAttribute('aria-current'))).toEqual([null, 'true']);
+    for (const [mais, texto] of [[{ cenas: [] }, /^Nenhuma desta vez/], [{ cenas: [], cenas_falharam: true }, /^Não deu para colocar as cenas/]]) {
+      cleanup();
+      abrir({ estado: { situacao: 'pronto', takes: TAKES, pronto: { ...pronto, ...mais } } });
+      expect(screen.getByText(texto)).toBeTruthy();
+    }
+    cleanup();   // montado antes de o app ter cenas
+    abrir({ estado: { situacao: 'pronto', takes: TAKES, pronto } });
+    expect(screen.queryByText('Cenas que o app colocou')).toBeNull();
   });
 
   it('pronto, mostra o vídeo, salva e abre na Revisão e na Edição', () => {

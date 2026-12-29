@@ -723,6 +723,24 @@ describe('Revisão de Cortes: título no vídeo', () => {
     expect(aplicados[0].titulo).toBe('');
   });
 
+  it('numa cena do Modo Livre, a legenda da prévia vai para o lugar que a cena deixou', async () => {
+    backend({ corte: { ...CORTE, cenas: [{ tipo: 'valor', inicio: 14.8, fim: 17.5, legenda: .59 }, { tipo: 'medida', inicio: 30, fim: 32, legenda: null }] } });
+    const janela = await abrirCorte1();
+    const legenda = () => within(janela).getByRole('slider', { name: 'Altura da legenda neste corte' });
+    await waitFor(() => expect(legenda().style.top).toBe('59%'));
+    const video = janela.querySelector('video');
+    video.currentTime = 18;
+    fireEvent.timeUpdate(video);
+    expect([legenda().textContent, legenda().style.top]).toEqual(['que jogada', '']);   // fora da cena, a posição da Marca
+    video.currentTime = 15.5;
+    fireEvent.timeUpdate(video);
+    fireEvent.keyDown(legenda(), { key: 'ArrowUp', shiftKey: true });
+    expect(legenda().style.top).toBe('54%');   // mexeu: a altura escolhida vale no corte todo, com ou sem cena
+    video.currentTime = 18;
+    fireEvent.timeUpdate(video);
+    expect(legenda().style.top).toBe('54%');
+  });
+
   it('a legenda muda de altura só neste corte, na prévia, e volta ao padrão da Marca', async () => {
     const { aplicados } = backend();
     const janela = await abrirCorte1({ ask: vi.fn(async () => true) });

@@ -441,18 +441,19 @@ def marcar(grupo):
     return [{**p, **escolhas} for p in legenda_forte.marcar(grupo)]
 
 
-def planejar(frases, opcoes, olho, duracao=math.inf, pausas=(), marca=None, camera=(), atras=True):
+def planejar(frases, opcoes, olho, duracao=math.inf, pausas=(), marca=None, camera=(), cenas=(), atras=True):
     """O plano da fala: [{'lugar': 'atras' | 'frente', 'inicio', 'ate', 'meio', 'pecas', 'zoom', 'do_app', 'sem_atras', 'sem_zoom'}], uma
     entrada por frase.
 
     ``frases``: as palavras de cada uma ([{'start', 'end', 'word'}], com as escolhas de ``marcar``); ``pausas``: replays e congelados,
     em que a legenda some; ``marca``: (largura, altura, x, y) da marca do canal, ou uma função do instante; ``camera``: trechos que já
-    têm um zoom da pessoa; ``atras``: falso deixa tudo na frente.
+    têm um zoom da pessoa; ``cenas``: as do Modo Livre (cenas_fala.janelas), em que a fala fica na frente, no lugar que a cena deixou para
+    ela; ``atras``: falso deixa tudo na frente.
     Cada peça: o texto, a fonte, o meio (x, y) e a altura das maiúsculas, o giro, e de quando a quando ela aparece. ``zoom``: o de
     ``_zoom``, ou None. ``do_app``: o lugar e o zoom que o app escolheria. ``sem_atras`` e ``sem_zoom``: por que não dá ('pessoa': ninguém
     à vista; 'fim': há palavras depois da grande; 'espaco'), ou None se dá."""
     frases = [f for f in frases if f]
-    montar = partial(_montar, frases, opcoes, olho, duracao, pausas, marca)
+    montar = partial(_montar, frases, opcoes, olho, duracao, pausas, marca, cenas)
     pedidos = [escolha(f, 'lugar') for f in frases]
     plano = montar([None if atras else 'frente'] * len(frases))
     _escolher_zooms(plano, duracao, camera)
@@ -479,7 +480,7 @@ def planejar(frases, opcoes, olho, duracao=math.inf, pausas=(), marca=None, came
     return plano
 
 
-def _montar(frases, opcoes, olho, duracao, pausas, marca, lugares, pedidos=None):
+def _montar(frases, opcoes, olho, duracao, pausas, marca, cenas, lugares, pedidos=None):
     """As frases nos lugares dados (None: o app escolhe), ainda sem os zooms. ``pedidos``: os que a pessoa escolheu."""
     escala = opcoes.get('tamanho_legenda', 100) / 100
     posicao, altura = opcoes.get('posicao_legenda', 'automatica'), opcoes.get('altura_legenda', 50)
@@ -488,12 +489,15 @@ def _montar(frases, opcoes, olho, duracao, pausas, marca, lugares, pedidos=None)
     for n, palavras in enumerate(frases):
         inicio, fala = palavras[0]['start'], max(p['end'] for p in palavras)
         proxima = frases[n + 1][0]['start'] if n + 1 < len(frases) else math.inf
-        limites = [duracao, *(a for a, _ in pausas if a >= fala - .05)]
+        da_cena = next((c for c in cenas if inicio < c[1] - .1 and fala > c[0] + .1), None)
+        # Uma cena vai começar: o que foi dito antes dela sai junto com a imagem de antes.
+        limites = [duracao, *(a for a, _ in pausas if a >= fala - .05), *(c[0] for c in cenas if not da_cena and c[0] > inicio)]
         cena, frase = olho.cena(inicio), _Frase(palavras, pincel, grande, escala)
         silhueta = olho.silhueta(inicio, max(fala, inicio + .1)) if cena.tipo in POR_TRAS else None
         da_marca = marca(inicio) if callable(marca) else marca
         tipo = 'fundo' if cena.tipo == 'cheia' and not silhueta else cena.tipo
-        ancora = _ancora(tipo, posicao, altura, silhueta, da_marca, bool(frase.antes), NA_FRENTE[tipo][1] * escala)
+        ancora = (('meio', ALTURA * da_cena[2]) if da_cena and da_cena[2] is not None
+                  else _ancora(tipo, posicao, altura, silhueta, da_marca, bool(frase.antes), NA_FRENTE[tipo][1] * escala))
         pecas, meio, topo = frase.na_frente(tipo, ancora, V['giro'] + (tipo == 'cheia'))
         anterior, lugar, fundo = plano[-1] if plano else None, 'frente', None
         # Uma atrás e a seguinte na frente: em cima fica sempre o que foi dito antes.
@@ -503,7 +507,7 @@ def _montar(frases, opcoes, olho, duracao, pausas, marca, lugares, pedidos=None)
         if ocupado and silhueta and da_marca[3] > silhueta.topo:
             ocupado = None   # a marca está mais embaixo: não disputa o lugar
         por_tras = partial(frase.por_tras, cena.tipo, silhueta, BORDA / 2 if cena.tipo == 'webcam' else BORDA, ocupado) if silhueta else None
-        sem_atras = 'pessoa' if not silhueta else 'fim' if frase.depois else None
+        sem_atras = 'pessoa' if not silhueta else 'espaco' if da_cena else 'fim' if frase.depois else None
         pedida = None
         if not sem_atras:
             pedida = por_tras(pedido=True)
@@ -527,11 +531,12 @@ def _montar(frases, opcoes, olho, duracao, pausas, marca, lugares, pedidos=None)
         plano.append({'lugar': lugar, 'inicio': inicio, 'fala': fala, 'ate': ate, 'meio': meio, 'plano': cena.plano, 'fundo': fundo,
                       'limite': min([cena.fim, *limites]), 'indice': n, 'pecas': pecas, 'do_app': {'lugar': lugar}, 'sem_atras': sem_atras,
                       'silhueta': silhueta, 'tipo': cena.tipo, 'forca': frase.forca, 'dita': frase.dita, 'em': frase.forte[0]['em'],
-                      'de_tras': frase.lugar_da_grande(pecas) if achada else None})
+                      'de_tras': frase.lugar_da_grande(pecas) if achada else None, 'da_cena': da_cena})
     for item in plano:
         em, limite, silhueta, tipo = (item.pop(k) for k in ('em', 'limite', 'silhueta', 'tipo'))
         item['silhueta'] = silhueta
-        item['cabe_zoom'] = _zoom(tipo, silhueta, em, item['ate'], limite) if silhueta and em < item['ate'] else None
+        item['cabe_zoom'] = _zoom(tipo, silhueta, em, item['ate'], limite) if silhueta and em < item['ate'] and not item.pop('da_cena') else None
+        item.pop('da_cena', None)
         item['sem_zoom'] = None if item['cabe_zoom'] else 'espaco' if silhueta else 'pessoa'
         for peca in item['pecas']:
             peca.update(inicio=max(item['inicio'], peca.pop('em')), ate=item['ate'])
@@ -617,7 +622,8 @@ def escrever(pasta, plano, opcoes):
     return filtros
 
 
-def do_corte(fonte, desvio, frases, opcoes, config, dados, segmentos=None, duracao=math.inf, pausas=(), camera=(), avisar=lambda parte: None):
+def do_corte(fonte, desvio, frases, opcoes, config, dados, segmentos=None, duracao=math.inf, pausas=(), camera=(), cenas=(),
+             avisar=lambda parte: None):
     """Olha onde a pessoa está no vídeo e devolve ``planejar`` pronta para este corte: chamada sem nada, dá o plano; com
     ``atras=False``, o plano com tudo na frente. Sem conseguir olhar, as palavras ficam só na frente.
 
@@ -632,10 +638,10 @@ def do_corte(fonte, desvio, frases, opcoes, config, dados, segmentos=None, durac
             raise
         except Exception as erro:  # noqa: BLE001 - sem saber onde a pessoa está, a legenda sai na frente
             registro.erro('rostos', f'Não deu para ver onde a pessoa está; a fala fica na frente: {erro}', erro)
-    return partial(planejar, frases, opcoes, olho, duracao, pausas, lugar_da_marca(dados.get('marca'), config, segmentos), camera)
+    return partial(planejar, frases, opcoes, olho, duracao, pausas, lugar_da_marca(dados.get('marca'), config, segmentos), camera, cenas)
 
 
-def na_previa(fonte, desvio, frases, opcoes, config, dados, duracao=math.inf, camera=()):
+def na_previa(fonte, desvio, frases, opcoes, config, dados, duracao=math.inf, camera=(), cenas=()):
     """O plano para a prévia da tela, no tempo da ``fonte``: {'pronto', 'progresso', 'falhou', 'frases', 'janelas'}. Enquanto o app
     ainda olha onde a pessoa está, vem tudo na frente e ``pronto`` falso; a tela pergunta de novo."""
     olho = Olho(config, dados['largura'], dados['altura'], None, fonte, desvio)
@@ -644,7 +650,7 @@ def na_previa(fonte, desvio, frases, opcoes, config, dados, duracao=math.inf, ca
     vistas, parte, falhou = pessoa.vistas_adiantadas(fonte, trechos) if trechos else ({}, 1.0, False)
     if trechos and parte == 1:
         olho.lembrar(vistas, frases)
-    plano = planejar(frases, opcoes, olho, duracao, marca=lugar_da_marca(dados.get('marca'), config), camera=camera)
+    plano = planejar(frases, opcoes, olho, duracao, marca=lugar_da_marca(dados.get('marca'), config), camera=camera, cenas=cenas)
     trechos_de_tras, letras = janelas(plano), {}
     for item in plano:
         item.update(indice=indices[item['indice']], inicio=item['inicio'] + desvio, ate=item['ate'] + desvio)

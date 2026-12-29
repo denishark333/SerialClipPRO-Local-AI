@@ -10,7 +10,7 @@ export const ORIGEM_LIVRE = 'modo-livre';
 /** O que a janela de escolher arquivos mostra: vídeos, e as extensões que o Windows não reconhece como um. */
 export const ACEITA_VIDEO = 'video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi,.ts,.flv';
 /** Os passos da montagem, na ordem em que acontecem. */
-export const PASSOS_LIVRE = ['silencios', 'juntar', 'legenda', 'salvar'];
+export const PASSOS_LIVRE = ['silencios', 'juntar', 'legenda', 'achar', 'cenas', 'salvar'];
 
 const VAZIO = { situacao: 'parado', takes: [], andamento: null, pronto: null, erro: '', maximo: 30 };
 const t = (chave, variaveis) => traduzir(idiomaAtual(), chave, variaveis);

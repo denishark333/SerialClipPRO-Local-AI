@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { FonteDoVideo, useFonteDoVideo } from '../studio/fonteDoVideo';
 import { acompanharPonteiro } from '../studio/gestos';
 import { MontagemCorte } from '../studio/MontagemCorte';
-import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
+import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA, alturaNaCena, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
 import { centroDaLegenda } from '../../zonasPlataformas';
 import { CamadaDaFala, PegadorDaFala } from './FalaNaCena';
 import { LegendaForte, LegendaForteNaPrevia } from './LegendaForte';
@@ -101,14 +101,18 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
   const duration = corte.duracao;
   const left = 100 * start / duration;
   const right = 100 * end / duration;
-  const subtitle = corte.legendas.find(g => position >= g.start && position < g.end)?.text;
+  const naHora = corte.legendas.find(g => position >= g.start && position < g.end);
+  const subtitle = naHora?.text;
+  // Numa cena do Modo Livre a legenda vai para o lugar que a cena deixou, como no vídeo final.
+  const daCena = corte.altura_legenda == null ? alturaNaCena(corte.cenas, naHora?.start ?? position) : null;
 
   // Altura da legenda só neste corte (arrastada na prévia); sem ela vale a posição da Marca do Canal.
   const [arrastandoLegenda, setArrastandoLegenda] = useState(false);
   // Num template do corte vertical, o título e a legenda automática vão para as faixas, como no render.
   const aparenciaBase = aparenciaNoTemplate(aparencia, enquadramento, aspecto);
-  const aparenciaDoCorte = corte.altura_legenda == null ? aparenciaBase
-    : { ...aparenciaBase, posicao_legenda: 'manual', altura_legenda: corte.altura_legenda };
+  const alturaPropria = corte.altura_legenda ?? daCena;
+  const aparenciaDoCorte = alturaPropria == null ? aparenciaBase
+    : { ...aparenciaBase, posicao_legenda: 'manual', altura_legenda: alturaPropria };
   // Fala na cena: o app manda onde cada palavra fica, e o recorte da pessoa nos trechos com palavras atrás dela.
   const naCena = aparencia?.estilo_legenda === 'cena' && aparencia.mostrar_legenda !== false;
   const doApp = useFalaNaCena({ corte, enquadramento: enquadramentoMudado, aparencia, ativo: naCena });
@@ -120,7 +124,7 @@ export function ReviewCutRange({ corte, mediaUrl, onPlayer, onTime, onChange, on
   const pessoa = usePessoa({ corte, visivel: naCena, enquadramento: enquadramentoMudado, pedidos: (plano?.janelas ?? [])
     .map(([de, ate], n) => [n, de, ate]).sort(([, a, b], [, c, d]) => Math.abs(a + b - 2 * perto) - Math.abs(c + d - 2 * perto)) });
   const daFrente = plano?.frases && frasesNaTela(plano.frases, position).findLast(frase => frase.lugar === 'frente');
-  const centroLegenda = corte.altura_legenda ?? (daFrente ? daFrente.meio / 19.2 : centroDaLegenda(aparenciaBase));
+  const centroLegenda = corte.altura_legenda ?? (daFrente ? daFrente.meio / 19.2 : daCena ?? centroDaLegenda(aparenciaBase));
   function arrastarLegenda(evento) {
     const caixa = tela.current?.getBoundingClientRect();
     if (!caixa?.height || evento.isPrimary === false) return;

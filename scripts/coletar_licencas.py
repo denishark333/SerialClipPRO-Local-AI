@@ -63,7 +63,7 @@ def coletar(destino, raiz=ROOT):
 
     for nome in ['LICENSE', 'THIRD_PARTY_LICENSES.md', 'THIRD_PARTY_COMPONENTS.md']:
         registrar(raiz / nome, destino, nome, arquivos)
-    for pasta in [raiz / 'assets/fonts', raiz / 'assets/modelos']:
+    for pasta in [raiz / 'assets/fonts', raiz / 'assets/modelos', raiz / 'assets/cenas']:
         for path in sorted(pasta.rglob('*')):
             if path.is_file() and (NOTICE.match(path.name) or path.name == 'OFL.txt'):
                 registrar(path, destino, Path('assets') / path.relative_to(raiz / 'assets'), arquivos)

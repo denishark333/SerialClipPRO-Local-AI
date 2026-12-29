@@ -145,6 +145,16 @@ class LinhaDoTempoTests(TestCase):
         self.assertLess(bases[0], 700)
         self.assertGreater(bases[1], 1700)
 
+    def test_numa_cena_do_modo_livre_a_legenda_vai_para_o_lugar_dela(self):
+        cenas = [{'inicio': 12., 'fim': 15., 'legenda': .5}]
+        frases = [frase('antes dela', 0, 1), frase('na cena', 2.5, 3.5), frase('depois', 6, 7)]
+        bases = lambda **dados: [t['base'] for t in montar(corte(**dados), None, frases)['textos'][-1]['textos']]   # noqa: E731
+        normal, com = bases(), bases(cenas=cenas)
+        self.assertEqual((com[0], com[2]), (normal[0], normal[2]))
+        self.assertAlmostEqual(com[1], 960, delta=60)
+        # A altura que a pessoa escolheu para o corte vale também na cena.
+        self.assertEqual(len(set(bases(cenas=cenas, altura_legenda=70))), 1)
+
     def test_react_centra_o_conteudo_no_rosto(self):
         planos = [(0, 20.0, 'webcam', {**WEBCAM['crop_webcam'], 'foco_conteudo': .4})]
         w, _, x, _ = por_nome(montar(corte(WEBCAM), segmentos=planos))['video'][0]['recorte']

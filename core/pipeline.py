@@ -35,7 +35,7 @@ from core.janela_hls import abrir_em
 from core.estudio import normalizar as normalizar_enquadramento
 from core.resultado import (CANCELADO, CONCLUIDO, FALHOU, PARCIAL, SEM_CORTES, Resultado, detalhe_tecnico, frase_parcial,
                             motivo_da_falha, previsto, pular_corte)
-from core import cores, fala_na_cena, legenda_forte, pessoa, registro, transcricao_nuvem
+from core import cenas_fala, cores, fala_na_cena, legenda_forte, pessoa, registro, transcricao_nuvem
 from core.audio import medir_duracao
 from core.disco import conferir_espaco, eh_disco_cheio
 from core.energia import manter_acordado
@@ -302,7 +302,7 @@ def _fala_na_cena(idx, corte, frases, pasta, opcoes, config, marca, segmentos, l
         atualizar_estado(tr('status.recorte_pessoa', atual=idx + 1, pct=round(parte * 100)), 3, progresso)
     fonte = pessoa.fonte_do_corte(pasta, corte['trecho_path'], dados, config, segmentos, partes)
     planejar = fala_na_cena.do_corte(fonte, 0.0, frases, opcoes, config, dados, segmentos, corte['duracao'],
-                                     avisar=lambda parte: execucao.verificar())
+                                     cenas=cenas_fala.janelas(corte.get('cenas'), partes), avisar=lambda parte: execucao.verificar())
     plano = planejar()
     com_zoom = partial(fala_na_cena.com_zoom, config, taxa=fonte.taxa)
     recorte = pessoa.usar_no_corte(pasta, pasta, [], corte['trecho_path'], {**dados, 'nome': f'corte {idx + 1}'}, com_zoom(plano), segmentos,
@@ -348,6 +348,7 @@ def _renderizar_corte(idx, corte, *, pasta_temp, timestamp_sessao, config_estudi
         try:
             lugar = posicao_da_legenda(config_estudio, segmentos, opcoes_legenda.get('posicao_legenda', 'automatica'),
                                        opcoes_legenda.get('altura_legenda', 50))
+            lugar = cenas_fala.lugar_da_legenda(lugar, cenas_fala.janelas(corte.get('cenas'), [(0.0, corte['duracao'], 1.0)]))
             # Os estilos Palavra forte e Fala na cena têm arquivos só deles, embaixo do título.
             proprio = com_legenda and estilo in ('forte', 'cena')
             da_legenda = ''
@@ -447,11 +448,12 @@ def executar_pipeline_background(*args, **kwargs):
         return _executar_pipeline(*args, **kwargs)
 
 
-def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco="", trechos=None, juntar=False, enquadramento=None, marca_de=None, preparar=None):
+def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_inicio_segundos=600, modo_curadoria="picos", termos_jogo="", limite_amostras=40, idioma="pt", foco="", trechos=None, juntar=False, enquadramento=None, marca_de=None, preparar=None, completar=None):
     # enquadramento: a config do Estúdio deste vídeo; sem ela, vale a que estiver salva ao começar.
     # marca_de: a pasta com a cópia da Marca do Canal (a fila usa a mesma em todos); sem ela, a salva.
     # preparar(pasta_temp, execucao): faz o vídeo de entrada aqui dentro (o Modo Livre junta os takes) e devolve
     # (vídeo, trechos, emendas); ``entrada`` fica só como o nome da origem, para a Galeria.
+    # completar(corte, pasta_temp, execucao): muda a imagem do corte antes da legenda (as cenas do Modo Livre).
     copia_da_marca = {'origem': marca_de} if marca_de else {}
     execucao = execucao or reservar_execucao()
     if execucao is None:
@@ -568,6 +570,8 @@ def _executar_pipeline(entrada: str, max_cortes: int, execucao=None, ignorar_ini
             try:
                 medida = medida or obter_dimensoes_video(corte['trecho_path'], execucao)
                 orig_w, orig_h = medida
+                if completar:
+                    completar(corte, pasta_temp, execucao)
                 videos_gerados.append(_renderizar_corte(
                     idx, corte, pasta_temp=pasta_temp, timestamp_sessao=timestamp_sessao,
                     config_estudio=config_estudio, marca=marca, estilo=estilo, opcoes_legenda=opcoes_legenda, orig_w=orig_w, orig_h=orig_h,
