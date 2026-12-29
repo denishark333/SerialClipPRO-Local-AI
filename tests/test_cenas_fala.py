@@ -40,8 +40,37 @@ class LikeTests(TestCase):
         self.assertTrue(achar('follow me for more', 'en')[0]['seguir'])
         self.assertEqual([c['tipo'] for c in achar('smash the like button and subscribe', 'en')], ['like'])
 
+    def test_a_lista_de_pedidos_com_ou_sem_o_e(self):
+        texto = 'Curte, comenta, compartilha com os amigos. Lembra de se inscrever'
+        cena, = achar(texto)
+        self.assertAlmostEqual(cena['gostei'], em(texto, 'Curte'), delta=.35)
+        self.assertAlmostEqual(cena['inscrever'], em(texto, 'inscrever'), delta=.35)
+        for idioma, texto in (('pt', 'não esquece de curtir, comentar e compartilhar'), ('pt', 'curta e compartilhe'), ('pt', 'curte, se inscreve no canal'),
+                              ('en', 'like, comment, share with your friends'), ('en', 'so like, subscribe')):
+            with self.subTest(texto=texto):
+                self.assertEqual([(c['tipo'], c['gostei'] is not None) for c in achar(texto, idioma)], [('like', True)])
+
+    def test_comentar_e_compartilhar_entram_junto_de_outro_pedido(self):
+        texto = 'Curte, comenta, compartilha com os amigos. Lembra de se inscrever'
+        cena, = achar(texto)
+        for parte, palavra in (('comentar', 'comenta'), ('compartilhar', 'compartilha')):
+            self.assertAlmostEqual(cena[parte], em(texto, palavra), delta=.05, msg=parte)
+        for idioma, texto, partes in (('pt', 'comenta aí, deixa o like', ['gostei', 'comentar']), ('pt', 'deixa um comentário e se inscreve', ['comentar', 'inscrever']),
+                                      ('pt', 'se inscreve e manda pra um amigo', ['compartilhar', 'inscrever']), ('pt', 'deixa o like', ['gostei']),
+                                      ('en', 'like, comment, share and subscribe', ['gostei', 'comentar', 'compartilhar', 'inscrever'])):
+            with self.subTest(texto=texto):
+                cena, = achar(texto, idioma)
+                self.assertEqual([p for p in ('gostei', 'comentar', 'compartilhar', 'inscrever') if cena[p] is not None], partes)
+        # Sozinhos, ou longe do pedido, são só conversa.
+        for idioma, texto in (('pt', 'ele comenta que o jogo compartilha itens'), ('en', 'they share the same comment'), ('pt', 'comenta aí, ativa as notificações')):
+            self.assertEqual(achar(texto, idioma), [], texto)
+        longe = 'ela comenta isso a live inteira e a gente fica só olhando sem entender nada . deixa o like'
+        cena, = achar(longe)
+        self.assertEqual((cena['comentar'], round(cena['gostei'], 2)), (None, round(em(longe, 'like'), 2)))
+
     def test_like_que_nao_e_pedido(self):
         for idioma, texto in (('pt', 'quem curte jogos assim vai gostar'), ('pt', 'notificações do celular'), ('en', 'it hit me like a truck'),
+                              ('pt', 'quem curte comenta sempre'), ('pt', 'a gente curte comentar os jogos'), ('en', 'I like comment sections'),
                               ('en', 'it was like a dream'), ('en', 'people like this video game'), ('en', 'I like this')):
             self.assertEqual(achar(texto, idioma), [], texto)
 

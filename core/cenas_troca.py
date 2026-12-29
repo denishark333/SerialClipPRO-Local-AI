@@ -52,6 +52,9 @@ def ler(identificador):
         dados = json.loads((_pasta(identificador) / ARQUIVO).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return None
+    for cena in dados.get('cenas') or ():
+        if cena['tipo'] == 'like':
+            cena['formas'] = cenas.formas(cena)   # um vídeo montado antes também aceita os modelos novos
     return dados if dados.get('versao') == VERSAO and (_pasta(identificador) / LIMPO).is_file() else None
 
 
@@ -177,12 +180,15 @@ def _aproveitar_o_recorte(identificador, dados, novo, prontas, guardado):
 # --------------------------------------------------------------------------------------------- o vídeo depois da Revisão
 
 def como_esta(identificador):
-    """{'versao', 'duracao', 'partes', 'trocavel'} do vídeo como ele está agora: a Revisão e a Edição também mudam a duração dele e o lugar das cenas."""
+    """{'versao', 'duracao', 'partes', 'trocavel', 'formas'} do vídeo como ele está agora: a Revisão e a Edição também mudam a duração dele e o
+    lugar das cenas. ``formas``: as que cada cena aceita."""
     dados = review.carregar(identificador)
     inicio, fim = review.limites(dados)
     partes = efeitos.pedacos(efeitos.validar(efeitos.ajustar(efeitos.normalizar(dados.get('efeitos', []), dados['duracao']), inicio, fim), inicio, fim),
                              inicio, fim)
-    return {'versao': dados['revisao'], 'duracao': efeitos.duracao_final(partes), 'partes': partes, 'trocavel': ler(identificador) is not None}
+    guardado = ler(identificador)
+    return {'versao': dados['revisao'], 'duracao': efeitos.duracao_final(partes), 'partes': partes, 'trocavel': guardado is not None,
+            'formas': [cena['formas'] for cena in guardado['cenas']] if guardado else []}
 
 
 def no_video(cena, partes):

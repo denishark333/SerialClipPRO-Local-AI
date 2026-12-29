@@ -83,5 +83,5 @@ SOFTWARE.
 ## With Icons (os ícones das cenas do Modo Livre)
 
 - Projeto: https://www.npmjs.com/package/@withicons/soft3d, versão 0.7.3.
-- Arquivos: `assets/cenas/gostei.png`, `sino.png`, `moedas.png` e `regua.png`, quatro ícones do conjunto Soft 3D convertidos de SVG para PNG. O desenho é o original.
+- Arquivos: `assets/cenas/gostei.png`, `comentar.png`, `compartilhar.png`, `sino.png`, `moedas.png` e `regua.png`, seis ícones do conjunto Soft 3D convertidos de SVG para PNG. O desenho é o original.
 - Licença: MIT, em [assets/cenas/LICENSE.txt](assets/cenas/LICENSE.txt).

@@ -544,7 +544,7 @@ export default {
       fora: 'cortada na Edição',
       trocarTitulo: 'Trocar a cena',
       usar: 'Usar esta',
-      formas: { video: 'Cartão do vídeo', fichas: 'Links na descrição', numero: 'Cartão do número', regua: 'Régua', objetos: 'Objetos em volta', foto: 'Uma foto minha', nenhuma: 'Sem cena aqui' },
+      formas: { video: 'Cartão do vídeo', coluna: 'Coluna', avisos: 'Avisos', barra: 'Barra', botao: 'Botão', reacoes: 'Reações', fichas: 'Links na descrição', numero: 'Cartão do número', regua: 'Régua', objetos: 'Objetos em volta', foto: 'Uma foto minha', nenhuma: 'Sem cena aqui' },
       escrito: 'O que está escrito na cena',
       link: 'Nome do link {numero}',
       numero: 'Número',

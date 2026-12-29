@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from core import cenas, cenas_fala, cenas_pecas
+from core import cenas, cenas_fala, cenas_like, cenas_pecas
 from core.execution import Execucao, PipelineCancelado
 
 CONFIG = {'modo_estudio_ativo': False, 'enquadramento_vertical': 'preencher', 'crop_jogo': {'x': 0, 'y': 0, 'w': 100, 'h': 100}, 'foco_conteudo': 50}
@@ -75,6 +75,44 @@ class EscolherTests(TestCase):
             self.assertEqual(escolha['jeito'], 'palco')
             self.assertTrue(.5 < escolha['legenda'] < .9)
 
+    def test_os_modelos_de_like_nao_cobrem_o_rosto(self):
+        cena = cena_de('curte , comenta , compartilha e se inscreve no canal')
+        for modelo in cenas_like.BLOCOS:
+            altura = cenas_like.altura_do_bloco(cena, modelo)
+            onde = lambda *v, m=modelo: cenas.escolher({**cena, 'forma': m}, ElaDeMentira(), visto(*v), 10)   # noqa: E731
+            peito = onde(150, 900)
+            self.assertEqual((peito['forma'], peito['jeito']), (modelo, 'peito'))
+            self.assertGreaterEqual(peito['y'] - altura / 2, 900)
+            self.assertGreater(peito['legenda'] * 1920, peito['y'] + altura / 2 + 80)
+            acima = onde(900, 1500)
+            self.assertEqual(acima['jeito'], 'acima')
+            self.assertLess(acima['y'] + altura / 2, 900)
+            palco = onde(80, 1450)
+            self.assertEqual(palco['jeito'], 'palco')
+            self.assertGreater(cenas.PALCOS[modelo]['alto'] - cenas.SAI - altura, 60)   # cabe em cima da cabeça no palco
+            self.assertEqual(cenas.escolher({**cena, 'forma': modelo}, None, None, 10)['jeito'], 'peito')
+        # A coluna fica na esquerda e só troca se o rosto estiver lá.
+        for x, lado in ((540., -1), (800., -1), (250., 1)):
+            coluna = cenas.escolher({**cena, 'forma': 'coluna'}, ElaDeMentira(), visto(300, 900, x), 10)
+            self.assertEqual((coluna['jeito'], coluna['lugar']['lado']), ('por_cima', lado))
+            self.assertLess(coluna['lugar']['y'] + cenas_like.altura_da_coluna(cena), coluna['legenda'] * 1920 - 20)
+        self.assertEqual(cenas.escolher({**cena, 'forma': 'reacoes'}, ElaDeMentira(), visto(300, 900, 250.), 10)['lados'], [False, True])
+
+    def test_o_app_reveza_os_modelos_de_like(self):
+        pedido = 'deixa o like e se inscreva no canal'
+        def video(sobra, texto=pedido, quantas=8):   # noqa: E306
+            achadas = [{**cena_de(texto), 'inicio': sobra + 20. * n} for n in range(quantas)] + [cena_de('paguei cinquenta reais nisso')]
+            cenas.variar(achadas)
+            return [c.get('forma') for c in achadas]
+        formas = video(1.)
+        self.assertIsNone(formas.pop())   # as outras cenas não mudam
+        self.assertEqual((set(formas[:6]), formas[6:]), (set(cenas.REVEZA), formas[:2]))
+        self.assertEqual(video(1.), video(1.))
+        self.assertGreater(len({video(n / 7)[0] for n in range(30)}), 3)   # cada vídeo começa num
+        # O cartão do vídeo não tem onde mostrar comentar e compartilhar.
+        self.assertNotIn('video', {f for n in range(12) for f in video(n / 7, 'curte , comenta e compartilha', 3)})
+        self.assertLessEqual(set(cenas.REVEZA), set(cenas.FORMAS['like']))
+
     def test_palcos_vizinhos_viram_um_so(self):
         palco = lambda a, b: {'jeito': 'palco', 'inicio': a, 'fim': b}   # noqa: E731
         grupos = cenas._juntar_palcos([palco(1., 3.), palco(3.5, 5.), palco(7., 8.), {'jeito': 'acima', 'inicio': 8.2, 'fim': 9.8}], 10.)
@@ -106,6 +144,59 @@ class PecasTests(TestCase):
         passo = cena['passos'][0]
         antes = cenas_pecas.cartao_do_numero(cena, passo['em'] - .05).tobytes()
         self.assertNotEqual(antes, cenas_pecas.cartao_do_numero(cena, passo['em'] + .4).tobytes())
+
+
+class ModelosDeLikeTests(TestCase):
+    """Os modelos que ficam por cima do vídeo, desenhados numa imagem lisa."""
+    LUGAR = {'x': 132, 'y': 600., 'lado': -1}
+
+    def desenhar(self, modelo, cena, t, sai=0.):
+        imagem = cenas_pecas.Image.new('RGB', (1080, 1920), (70, 80, 90))
+        rosto = cenas._rosto_redondo(cenas_pecas.Image.new('RGB', (904, 508), 'red'))
+        if modelo == 'coluna':
+            cenas_like.coluna(imagem, cena, t, self.LUGAR, rosto, sai)
+        elif modelo == 'reacoes':
+            for na_frente in (False, True):
+                cenas_like.reacoes(imagem, cena, t, na_frente, sai)
+        elif modelo == 'barra':
+            cenas_like.barra(imagem, cena, t, 1370, rosto, sai)
+        else:
+            getattr(cenas_like, modelo)(imagem, cena, t, 1200, sai)
+        return np.asarray(imagem).astype(int)
+
+    MODELOS = ('coluna', 'avisos', 'barra', 'botao', 'reacoes')
+    TUDO = 'curte , comenta , compartilha , se inscreve no canal e ativa o sininho'
+
+    def test_nada_aparece_antes_da_palavra(self):
+        """Um pouco antes de cada palavra, a tela é a mesma de quando aquele pedido só vem muito depois."""
+        for modelo in self.MODELOS:
+            cena = cena_de(self.TUDO)
+            self.assertEqual([nome for _, nome in cenas_like.pedidos(cena)], ['gostei', 'comentar', 'compartilhar', 'inscrever', 'sino'])
+            for n, (em, nome) in enumerate(cenas_like.pedidos(cena)):
+                with self.subTest(modelo=modelo, pedido=nome):
+                    depois = {**cena, **{outro: cena[outro] + 100 for _, outro in cenas_like.pedidos(cena)[n:]}}
+                    antes = self.desenhar(modelo, cena, em - .13)
+                    self.assertEqual(np.abs(antes - self.desenhar(modelo, depois, em - .13)).max(), 0)
+                    if n == 0:
+                        self.assertEqual(antes.std(axis=(0, 1)).max(), 0)   # a imagem lisa, sem nada
+                    self.assertGreater(np.abs(self.desenhar(modelo, cena, em + .4) - self.desenhar(modelo, depois, em + .4)).max(), 60)
+            self.assertEqual(self.desenhar(modelo, cena, cena['fim'], sai=1.).std(axis=(0, 1)).max(), 0)   # e no fim não sobra nada
+
+    def test_so_o_que_foi_pedido_nos_dois_idiomas(self):
+        for idioma, textos in (('pt', ('deixa o like', 'me segue', 'se inscreve')), ('en', ('smash the like button', 'follow me for more', 'like, comment, share, subscribe'))):
+            for texto in textos:
+                cena = cena_de(texto, idioma)
+                for modelo in self.MODELOS:
+                    self.assertGreater(self.desenhar(modelo, cena, cena['falou'] + .3).std(), 1, (modelo, texto))
+                self.assertGreater(len(cenas_pecas.objetos(cena)), 1)
+
+    def test_no_maximo_tres_avisos_na_tela(self):
+        cena = cena_de(self.TUDO)
+        base = 1200 + cenas_like.altura_do_bloco(cena, 'avisos') / 2
+        for t in np.arange(cena['gostei'], cena['fim'], .1):
+            # Embaixo do terceiro só pode haver a sombra dele, ou o que está indo embora.
+            self.assertLess(np.abs(self.desenhar('avisos', cena, t)[round(base) + 60:] - (70, 80, 90)).max(), 75, t)
+        self.assertEqual(cenas_like.altura_do_bloco(cena_de('curte , comenta , compartilha'), 'avisos'), cenas_like.altura_do_bloco(cena, 'avisos'))
 
 
 @skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg/ffprobe ausentes')

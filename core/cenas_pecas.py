@@ -1,6 +1,6 @@
 """As peças das cenas do Modo Livre (core/cenas.py): o cartão do vídeo, os botões, a folha da descrição, o cartão do número e a régua.
 
-Tudo é desenhado aqui, com a fonte Space Grotesk e quatro ícones do With Icons (``assets/cenas``, licença MIT). Nenhuma marca de
+Tudo é desenhado aqui, com a fonte Space Grotesk e seis ícones do With Icons (``assets/cenas``, licença MIT). Nenhuma marca de
 plataforma aparece: os botões são só "Gostei" e "Inscrever-se". Cada peça recebe o tempo dela e devolve uma imagem RGBA com a
 sombra já dentro, para ser posta pelo meio.
 """
@@ -329,7 +329,7 @@ def objetos(cena):
         return [{'ficha': n, 'em': item['em'], 'parte': 1.} for n, item in enumerate(cena['itens'])]
     if cena['tipo'] == 'like':
         inscricao = [cena[c] for c in ('sino', 'inscrever') if cena[c] is not None][:1]
-        pedidos = [('gostei', em) for em in [cena['gostei']] if em is not None] + [('sino', em) for em in inscricao]
+        pedidos = [(nome, cena[nome]) for nome in ('gostei', 'comentar', 'compartilhar') if cena.get(nome) is not None] + [('sino', em) for em in inscricao]
     else:
         pedidos = [('moedas', cena['passos'][-1]['em'])]
     if len(pedidos) == 1:   # um pedido só: outro igual, menor, responde do outro lado

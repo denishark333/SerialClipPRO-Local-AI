@@ -188,6 +188,18 @@ describe('Aba Modo Livre', () => {
       expect(document.querySelector('video').getAttribute('src')).toContain('#t=2.50');   // o vídeo novo abre com a cena já na tela
     });
 
+    it('mostra todos os modelos de like, com o nome de cada um', async () => {
+      const formas = ['video', 'coluna', 'avisos', 'barra', 'botao', 'reacoes', 'objetos', 'foto'];
+      const { amostra, pedir } = abrir(com([{ ...LIKE, forma: 'barra', formas }]));
+      fireEvent.click(botao('Trocar a cena Like e inscrição'));
+      expect(opcoes()).toEqual(['Cartão do vídeo', 'Coluna', 'Avisos', 'Barra', 'Botão', 'Reações', 'Objetos em volta', 'Uma foto minha', 'Sem cena aqui']
+        .map(nome => [nome, String(nome === 'Barra')]));
+      await waitFor(() => expect(amostra).toHaveBeenCalledTimes(8));   // menos a foto, que ainda não foi escolhida
+      fireEvent.click(screen.getByRole('radio', { name: 'Avisos' }));
+      fireEvent.click(botao('Usar esta'));
+      await waitFor(() => expect(pedir).toHaveBeenCalledWith('/cenas/0', 'POST', { forma: 'avisos', textos: {} }));
+    });
+
     it('corrige o número ouvido errado, com a amostra nova, e diz por que um não serve', async () => {
       const { amostra, pedir } = abrir(com([LIKE, VALOR]));
       fireEvent.click(botao('Trocar a cena Número'));

@@ -4,11 +4,12 @@ A cena entra na imagem antes da legenda, da Marca do Canal e da Revisão: daí e
 motor só recebe o vídeo, os instantes das palavras e onde a pessoa está; ele não sabe nada de template nem de enquadramento.
 
 Cada cena tem uma forma (o cartão do vídeo, as fichas dos links, o número, a régua...), que a pessoa pode trocar por outra das
-``formas`` dela, e há quatro jeitos de ela ocupar a tela, que o app escolhe olhando a pessoa:
+``formas`` dela, e há cinco jeitos de ela ocupar a tela, que o app escolhe olhando a pessoa:
 
 * ``palco``: a imagem vira um quadro menor, com a cabeça saindo dele, e a cena fica em volta. Serve em qualquer enquadramento.
 * ``acima`` e ``peito``: a imagem continua inteira, e o cartão vai atrás da cabeça, no espaço de cima, ou na frente do peito.
 * ``em_volta``: a imagem continua inteira, com os objetos dos dois lados da cabeça.
+* ``por_cima``: a imagem continua inteira, com a coluna de botões ou as reações passando dos lados.
 * ``regua``: a régua fica presa no lugar filmado, atrás da pessoa, e acompanha a câmera.
 
 O rosto nunca é coberto, e só os trechos com cena são redesenhados.
@@ -23,11 +24,12 @@ import os
 from pathlib import Path
 import subprocess
 import threading
+import zlib
 
 import numpy as np
 from PIL import Image, ImageFilter
 
-from core import pessoa, registro
+from core import cenas_like, pessoa, registro
 from core.cenas_fala import informa
 from core.cenas_pecas import (ALTURA, CARTAO, FICHA, LARGURA, SOBRA, cartao_da_foto, cartao_do_numero, cartao_do_video, chega, cliques, desenho_do_objeto,
                               entre, ficha, folha_dos_links, largura_da_etiqueta, lugares_dos_links, objetos, ponteiro, por, preso, pulo, redondo, regua,
@@ -38,15 +40,24 @@ from core.textos import tr
 
 #: Muda quando o desenho muda: os trechos guardados antes deixam de valer.
 VERSAO = 1
-#: As formas que cada cena aceita; a primeira é a que o app usa sozinho. Moedas em volta só fazem sentido para dinheiro.
-FORMAS = {'like': ('video', 'objetos', 'foto'), 'links': ('fichas', 'objetos', 'foto'), 'valor': ('numero', 'objetos', 'foto'),
+#: As formas que cada cena aceita; a primeira é a que o app usa sozinho (no like, ele reveza: ``REVEZA``). Moedas em volta só fazem sentido para dinheiro.
+FORMAS = {'like': ('video', 'coluna', 'avisos', 'barra', 'botao', 'reacoes', 'objetos', 'foto'), 'links': ('fichas', 'objetos', 'foto'), 'valor': ('numero', 'objetos', 'foto'),
           'medida': ('regua', 'numero', 'foto')}
+#: As que mostram uma imagem tirada do próprio vídeo.
+COM_CAPA = ('video', *cenas_like.COM_ROSTO)
+#: Os modelos de like que o app reveza sozinho, para um vídeo não repetir sempre o mesmo.
+REVEZA = ('barra', 'video', 'reacoes', 'botao', 'coluna', 'avisos')
 #: O quadro da pessoa em cada cena de palco: onde ele começa e termina (px), a altura da cabeça nele e o meio da legenda (0 a 1).
 PALCOS = {'video': {'alto': 955, 'baixo': 1745, 'cabeca': 480, 'legenda': 1640 / ALTURA},
           'fichas': {'alto': 560, 'baixo': 1230, 'cabeca': 420, 'legenda': 1135 / ALTURA},
           'numero': {'alto': 520, 'baixo': 1745, 'cabeca': 660, 'legenda': 1610 / ALTURA},
           'foto': {'alto': 830, 'baixo': 1745, 'cabeca': 520, 'legenda': 1620 / ALTURA},
-          'objetos': {'alto': 500, 'baixo': 1745, 'cabeca': 620, 'legenda': 1610 / ALTURA}}
+          'objetos': {'alto': 500, 'baixo': 1745, 'cabeca': 620, 'legenda': 1610 / ALTURA},
+          'avisos': {'alto': 730, 'baixo': 1745, 'cabeca': 560, 'legenda': 1620 / ALTURA},
+          'barra': {'alto': 470, 'baixo': 1745, 'cabeca': 680, 'legenda': 1610 / ALTURA},
+          'botao': {'alto': 620, 'baixo': 1745, 'cabeca': 600, 'legenda': 1610 / ALTURA}}
+#: O meio da legenda com um modelo de like por cima do vídeo, e até onde ele pode descer (px).
+LEGENDA_DO_LIKE, CHAO_DO_LIKE = 1650 / ALTURA, 1545
 #: O maior tamanho da foto da pessoa (px), e quanto dele o espaço livre precisa dar para a imagem não ter que abrir lugar.
 FOTO, FOTO_BOA = (840, 600), .7
 #: O mínimo livre de cada lado da cabeça (px) para os objetos em volta dela aparecerem sem a imagem abrir espaço.
@@ -277,6 +288,19 @@ def formas(cena):
     return [f for f in FORMAS[cena['tipo']] if not (cena['tipo'] == 'valor' and f == 'objetos' and not cena['passos'][0]['antes'])]
 
 
+def variar(achadas):
+    """Escolhe um modelo para cada cena de like. Cada vídeo começa num diferente, e dentro dele nenhum se repete antes de todos aparecerem;
+    o mesmo vídeo montado de novo sai igual."""
+    vez = zlib.crc32(json.dumps([[c['tipo'], c['inicio'], c['fim']] for c in achadas]).encode())
+    for cena in achadas:
+        if cena['tipo'] == 'like':
+            # O cartão do vídeo só tem os botões de like e de inscrição.
+            if REVEZA[vez % len(REVEZA)] == 'video' and (cena['comentar'] is not None or cena['compartilhar'] is not None):
+                vez += 1
+            cena['forma'] = REVEZA[vez % len(REVEZA)]
+            vez += 1
+
+
 def _palco_da(cena):
     return PALCOS[forma(cena)]
 
@@ -312,6 +336,12 @@ def escolher(cena, dela, visto, q, com_regua=True):
     qual = forma(cena)
     if qual in ('video', 'fichas'):
         return {'forma': qual, 'jeito': 'palco', 'legenda': _palco_da(cena)['legenda']}
+    if qual in cenas_like.BLOCOS:
+        return {'forma': qual, **_lugar_do_bloco(qual, cenas_like.altura_do_bloco(cena, qual), visto)}
+    if qual == 'coluna':
+        return {'forma': qual, 'jeito': 'por_cima', 'legenda': LEGENDA_DO_LIKE, 'lugar': _lugar_da_coluna(cenas_like.altura_da_coluna(cena), visto)}
+    if qual == 'reacoes':
+        return {'forma': qual, 'jeito': 'por_cima', 'legenda': LEGENDA_DO_LIKE, 'lados': _lados_livres(visto, 180)}
     if qual == 'objetos':
         return {'forma': qual, **_lugar_dos_objetos(cena, dela, visto, q)}
     if qual == 'foto':
@@ -339,6 +369,38 @@ def _cabeca(visto):
 def _no_peito(queixo, altura):
     y = queixo + 60 + altura / 2
     return {'jeito': 'peito', 'legenda': min(.88, (y + altura / 2 + 150) / ALTURA), 'y': y}
+
+
+def _lugar_do_bloco(qual, altura, visto):
+    """Onde os avisos, a barra ou o botão ficam sem cobrir o rosto: no peito, acima da cabeça ou, de perto demais, com a imagem abrindo espaço."""
+    baixo = min(1370, CHAO_DO_LIKE - altura / 2)
+    if visto is None:
+        return {'jeito': 'peito', 'legenda': LEGENDA_DO_LIKE, 'y': baixo}
+    topo, queixo = _cabeca(visto)
+    if queixo + 30 + altura <= CHAO_DO_LIKE:
+        return {'jeito': 'peito', 'legenda': LEGENDA_DO_LIKE, 'y': max(queixo + 30 + altura / 2, baixo)}
+    if topo - altura >= 170:
+        return {'jeito': 'acima', 'legenda': None, 'y': topo - 30 - altura / 2}
+    return {'jeito': 'palco', 'legenda': PALCOS[qual]['legenda']}
+
+
+def _lados_livres(visto, largura):
+    """(esquerda, direita): o rosto não passa pelos ``largura`` px da beirada de cada lado durante a cena?"""
+    if visto is None:
+        return [True, True]
+    topo, queixo = _cabeca(visto)
+    meia = .65 * MEIA_CABECA * (queixo - topo)   # o rosto, sem o cabelo dos lados
+    return [bool(np.percentile(visto['x'], 5) - meia > largura), bool(np.percentile(visto['x'], 95) + meia < LARGURA - largura)]
+
+
+def _lugar_da_coluna(altura, visto):
+    """A coluna fica na esquerda, porque na direita os aplicativos põem os botões deles; com o rosto lá, ela troca de lado."""
+    esquerda, direita = _lados_livres(visto, 180)
+    lado, y = 1 if direita and not esquerda else -1, 760.
+    if not esquerda and not direita:   # de perto demais: ela desce para baixo dos olhos
+        topo, queixo = _cabeca(visto)
+        y = max(y, topo + .75 * (queixo - topo))
+    return {'x': 132 if lado < 0 else LARGURA - 132, 'y': max(200., min(y, CHAO_DO_LIKE + 50 - altura)), 'lado': lado}
 
 
 def _lugar_da_foto(cena, visto):
@@ -458,6 +520,21 @@ def _capa(quadro, rosto):
     return fundo
 
 
+def _rosto_redondo(capa):
+    """O rosto da pessoa numa bolinha, tirado da capa; sem achar o rosto, o meio dela."""
+    from core import rostos
+    try:
+        rosto = max(rostos.detectar(np.ascontiguousarray(np.asarray(capa)[:, :, ::-1])), key=lambda r: r['h'], default=None)
+    except Exception:  # noqa: BLE001 - sem o detector, vale o meio da capa
+        rosto = None
+    x, y, alto = (rosto['cx'], rosto['y'] + rosto['h'] * .46, rosto['h'] * 1.5) if rosto else (.5, .5, .62)
+    lado = round(min(alto, .98) * capa.height)
+    x0, y0 = (round(min(max(0, meio * total - lado / 2), total - lado)) for meio, total in ((x, capa.width), (y, capa.height)))
+    imagem = capa.crop((x0, y0, x0 + lado, y0 + lado)).resize((160, 160), Image.LANCZOS).convert('RGBA')
+    imagem.putalpha(redondo(160, 160, 80, maior=4))
+    return imagem
+
+
 class Desenho:
     """Um grupo de cenas pronto para ser desenhado: cada quadro da janela vira a imagem com a cena."""
 
@@ -466,6 +543,7 @@ class Desenho:
         self.capa, self.duracao, self.camera = capa, duracao, camera
         self.palco = grupo[0]['jeito'] == 'palco'
         self.fica = grupo[-1]['fim'] >= duracao - .01
+        self.rosto = _rosto_redondo(capa) if capa and any(c['forma'] in cenas_like.COM_ROSTO for c in grupo) else None
         if self.palco:
             self.fundo, self._sombras = _fundo(primeiro_quadro), {}
             self.lugares = [self._encaixar(_palco_da(cena)) for cena in grupo]
@@ -605,7 +683,23 @@ class Desenho:
             por(imagem, peca, x, y, escala * entre(.45, 1, chegou) * (1 + .1 * salta) * (1 - .35 * sai),
                 -lado * (5 if 'ficha' in objeto else 9) + 3 * math.sin(passou * 1.7 + n) + toca, min(1., chegou * 2) * (1 - sai))
 
+    def _modelo(self, imagem, cena, t, y=None, na_frente=True):
+        """Um modelo de like por cima do vídeo (core/cenas_like.py)."""
+        sai, qual = self._sai_de_cena(cena, t, .36), cena['forma']
+        if qual == 'coluna':
+            if na_frente:
+                cenas_like.coluna(imagem, cena, t, cena['lugar'], self.rosto, sai)
+        elif qual == 'reacoes':
+            cenas_like.reacoes(imagem, cena, t, na_frente, sai, cena['lados'])
+        elif qual == 'barra':
+            cenas_like.barra(imagem, cena, t, y, self.rosto, sai)
+        else:
+            {'avisos': cenas_like.avisos, 'botao': cenas_like.botao}[qual](imagem, cena, t, y, sai)
+
     def _cartao(self, imagem, cena, t, y):
+        if cena['forma'] in cenas_like.BLOCOS:
+            self._modelo(imagem, cena, t, y)
+            return
         if cena['forma'] == 'foto':
             self._foto(imagem, cena, t, y)
             return
@@ -629,12 +723,17 @@ class Desenho:
             imagem = Image.blend(com_regua, imagem, some) if some else com_regua
         elif cena['jeito'] == 'em_volta':
             self._objetos(imagem, cena, t, na_frente=False)
+        elif cena['jeito'] == 'por_cima':
+            if mascara:
+                self._modelo(imagem, cena, t, na_frente=False)
         else:
             self._cartao(imagem, cena, t, cena['y'])
         if mascara and cena['jeito'] != 'peito':
             imagem.paste(camera, (0, 0), mascara.resize((LARGURA, ALTURA), Image.BICUBIC))
         if cena['jeito'] == 'em_volta':
             self._objetos(imagem, cena, t, na_frente=True)
+        elif cena['jeito'] == 'por_cima':
+            self._modelo(imagem, cena, t)
         if etiqueta:
             peca, x, y, escala, opaca = etiqueta
             por(imagem, peca, x, y, escala, opaca=opaca * (1 - some))
@@ -658,6 +757,8 @@ class Desenho:
                 continue
             elif cena['forma'] == 'foto':
                 self._foto(imagem, cena, t, PALCOS['foto']['alto'] - SAI + ENCOSTA - cena['tamanho'][1] / 2 - 18)
+            elif cena['forma'] in cenas_like.BLOCOS:
+                self._modelo(imagem, cena, t, PALCOS[cena['forma']]['alto'] - SAI - 26 - cenas_like.altura_do_bloco(cena, cena['forma']) / 2)
             else:
                 altura = tamanho_do_cartao(cena)[1]
                 self._cartao(imagem, cena, t, max(90 + altura / 2, PALCOS['numero']['alto'] - SAI + _encosta(cena) - altura / 2))
@@ -685,6 +786,8 @@ class Desenho:
             if cena['forma'] == 'objetos' and any(passa(o['em'] - .06, .3) for o in objetos(cena)):
                 return 1
             if cena['forma'] == 'foto' and passa(informa(cena) - .1, .34):
+                return 1
+            if cena['forma'] in (*cenas_like.BLOCOS, 'coluna') and any(passa(em - .05, .34) for em, _ in cenas_like.pedidos(cena)):
                 return 1
         return 0
 
@@ -837,7 +940,7 @@ def amostra(video, cena, duracao, pasta, config, emendas=()):
     cena.update(escolher(cena, dela, visto, _palavra(cena, taxa, a, b)))
     cena['fim'] = max(cena['fim'], float(q / taxa) + 1)   # a amostra não pega a cena indo embora
     dela = dela if visto else None
-    capa = _capa_guardada(video, duracao, pasta, executar) if cena['forma'] == 'video' else None
+    capa = _capa_guardada(video, duracao, pasta, executar) if cena['forma'] in COM_CAPA else None
     return Desenho([cena], visto, dela, taxa, a, quadro, capa, duracao).desenhar(float(q / taxa), q, quadro, dela.mascara(q) if dela else None)
 
 
@@ -886,7 +989,7 @@ def colocar(video, destino, cenas, duracao, pasta, config, execucao, emendas=(),
                 cena.update(escolha)
                 continue
         cena.update(escolher(cena, dela, visto, palavra, com_regua=False))
-    capa = _capa_guardada(video, duracao, pasta, executar) if any(c['forma'] == 'video' for c in cenas) else None
+    capa = _capa_guardada(video, duracao, pasta, executar) if any(c['forma'] in COM_CAPA for c in cenas) else None
     grupos, pedacos, prontas = _juntar_palcos(cenas, duracao), [], 0
     for grupo in grupos:
         execucao.verificar()

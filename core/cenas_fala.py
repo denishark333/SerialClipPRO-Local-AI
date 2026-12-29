@@ -24,6 +24,8 @@ FICA, CHEGA = .35, .3
 ORDEM = ('like', 'links', 'medida', 'valor')
 #: Pedidos de like e de inscrição a menos disto um do outro (s) são a mesma cena.
 JUNTOS = 5.0
+#: Comentar e compartilhar só contam perto de um pedido desses: antes dele, a menos disto (s).
+LOGO_ANTES = 2.5
 #: Até onde o "link" procura o lugar dele ("na descrição"), em segundos.
 ALCANCE_DO_LUGAR = 8.0
 #: Um valor logo depois do outro ("de 100 por 50 reais") é a mesma cena, com o número mudando.
@@ -80,24 +82,39 @@ class _Fala:
 #: ali ele só conta como botão.
 _LIKE = {
     'pt': (('gostei', r'\blikes?\b', 0),
-           ('gostei', r'\bcurt(?:e|a|am|ir)(?= (?:ai|aqui|o video|esse video|este video|o corte|e (?:compartilh|comenta|segue|se inscrev)))', 0),
+           ('gostei', r'\bcurt(?:e|a|am|ir)(?= (?:ai|aqui|o video|esse video|este video|o corte)\b)', 0),
+           # "Curte, comenta, compartilha": a lista dos pedidos, com ou sem o "e". "Quem curte comenta" é uma conversa.
+           ('gostei', r'(?<!\bquem )(?<!\bgente )(?<!\bvoce )\bcurt(?:e|a|am|ir)(?= (?:e |ja )?'
+                      r'(?:coment(?:a|e|am|em|ar)|compartilh(?:a|e|am|em|ar)|segu(?:e|ir)|sig(?:a|am)|(?:se )?inscrev\w+)\b)', 0),
            ('gostei', r'\b(?:clica|aperta|botao|deixa) (?:no |do |o |um )?(gostei)\b', 1),
            ('inscrever', r'\binscrev(?:e|a|am|er|e-se|a-se|am-se|er-se)\b', 0),
            ('inscrever', r'\b(?:seja|fica|ficar|fique) (?:um )?(inscrit[oa])\b', 1),
            ('seguir', r'\bme (segu(?:e|ir)|siga)\b', 1),
            ('seguir', r'\b(?:segue|siga|sigam|seguir)(?= (?:ai|aqui|o canal|o perfil|a pagina|a gente|la no))', 0),
+           ('comentar', r'\bcoment(?:a|e|am|em|ar)\b', 0),
+           ('comentar', r'\bdeix(?:a|e|em|ar) (?:\w+ ){0,2}(comentarios?)\b', 1),
+           ('compartilhar', r'\bcompartilh(?:a|e|am|em|ar)\b', 0),
+           ('compartilhar', r'\bmand(?:a|e|em|ar)(?= (?:ess[ea] video )?(?:pra|para) (?:\w+ ){0,2}amig)', 0),
            ('sino', r'\b(?:sininho|notificacoes)\b', 0)),
     'en': (('gostei', r'\b(?:leave|drop|give|smash|hit|press|tap|click)(?: \w+){0,3} (?:a|the|that|your) (likes?)\b', 1),
            ('gostei', r'\blike(?= (?:button|and (?:subscribe|share|comment|follow)))', 0),
+           ('gostei', r'\blike(?= (?:subscribe|(?:share|comment|follow) (?:and )?(?:subscribe|share|comment|follow))\b)', 0),
            ('gostei', r'\b(?:please|and|to|also|then|so) (like)(?= (?:this|the) video)', 1),
            ('inscrever', r'\bsubscribe\b', 0),
            ('seguir', r'\bfollow(?= (?:me|us|the channel|the page|for more|along))', 0),
+           ('comentar', r'\bcomment\b', 0),
+           ('compartilhar', r'\bshare\b', 0),
            ('sino', r'\b(?:bell|notifications)\b', 0)),
 }
+#: Os que sozinhos não são um pedido: "ele comenta que...", "as notificações do celular".
+_JUNTO_DE_OUTRO = {'comentar', 'compartilhar', 'sino'}
 
 
 def _likes(fala, idioma):
     pedidos = sorted({(n, acao) for acao, regra, grupo in _LIKE[idioma] for n in fala.achar(regra, grupo)})
+    principais = [fala.de(n) for n, acao in pedidos if acao not in _JUNTO_DE_OUTRO]
+    pedidos = [(n, acao) for n, acao in pedidos if acao not in ('comentar', 'compartilhar')
+               or any(-LOGO_ANTES <= fala.de(n) - em <= JUNTOS for em in principais)]
     grupos = []
     for n, acao in pedidos:
         if grupos and fala.de(n) - fala.de(grupos[-1][-1][0]) <= JUNTOS:
@@ -108,12 +125,13 @@ def _likes(fala, idioma):
         quando = {}
         for n, acao in grupo:
             quando.setdefault(acao, n)
-        if set(quando) == {'sino'}:
-            continue   # "as notificações do celular": sem like nem inscrição, não é um pedido
+        if set(quando) <= _JUNTO_DE_OUTRO:
+            continue
         ultimo = max(quando.values())
         # O sininho só existe depois da inscrição.
         inscricao = quando.get('inscrever', quando.get('seguir', quando.get('sino')))
-        yield _cena(fala, 'like', min(quando.values()), ultimo, gostei=fala.de(quando['gostei']) if 'gostei' in quando else None,
+        yield _cena(fala, 'like', min(quando.values()), ultimo,
+                    **{acao: fala.de(quando[acao]) if acao in quando else None for acao in ('gostei', 'comentar', 'compartilhar')},
                     inscrever=fala.de(inscricao) if inscricao is not None else None,
                     sino=fala.de(quando['sino']) if 'sino' in quando else None, seguir='seguir' in quando and 'inscrever' not in quando)
 
@@ -451,7 +469,7 @@ def _esticar(cena, fala, ultima):
 def informa(cena):
     """O instante em que a cena mostra a primeira coisa: antes dele, só há movimento."""
     if cena['tipo'] == 'like':
-        return min(cena[c] for c in ('gostei', 'inscrever', 'sino') if cena[c] is not None)
+        return min(cena[c] for c in ('gostei', 'comentar', 'compartilhar', 'inscrever', 'sino') if cena.get(c) is not None)
     return min(i['em'] for i in cena['itens']) if cena['tipo'] == 'links' else cena['passos'][0]['de']
 
 

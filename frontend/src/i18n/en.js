@@ -544,7 +544,7 @@ export default {
       fora: 'cut out in Editing',
       trocarTitulo: 'Swap the scene',
       usar: 'Use this one',
-      formas: { video: 'Video card', fichas: 'Links in the description', numero: 'Number card', regua: 'Ruler', objetos: 'Objects around you', foto: 'A photo of mine', nenhuma: 'No scene here' },
+      formas: { video: 'Video card', coluna: 'Column', avisos: 'Notifications', barra: 'Bar', botao: 'Button', reacoes: 'Reactions', fichas: 'Links in the description', numero: 'Number card', regua: 'Ruler', objetos: 'Objects around you', foto: 'A photo of mine', nenhuma: 'No scene here' },
       escrito: 'What the scene says',
       link: 'Name of link {numero}',
       numero: 'Number',

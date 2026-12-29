@@ -7,6 +7,8 @@ import { PRINCIPAL } from './Montagem';
 const NENHUMA = 'nenhuma';
 /** As formas que mostram o que está escrito na cena. */
 const COM_TEXTO = ['fichas', 'numero', 'regua'];
+/** Com tantas opções, elas ficam menores para caberem na janela. */
+const MUITAS = opcoes => opcoes.length > 5;
 /** Quanto a pessoa para de digitar (ms) antes de a amostra ser refeita. */
 const ESPERA = 450;
 
@@ -125,7 +127,7 @@ export function TrocarCena({ cena, numero, amostra, enviarFoto, usar, fechar }) 
           <p className="text-xs text-slate-400 [overflow-wrap:anywhere]">{formatarTempo(Math.floor(cena.inicio))} · “{cena.frase}”</p></div>
         <button type="button" onClick={fechar} aria-label={t('comum.fechar')}
           className="shrink-0 rounded-lg px-2.5 py-1 text-lg leading-none text-slate-400 hover:text-forte focus-visible:outline-2 focus-visible:outline-cyan-400 max-md:min-h-11">×</button></div>
-      <div role="radiogroup" aria-label={t('livre.cenas.trocarTitulo')} className={`grid gap-2.5 max-md:grid-cols-2 ${opcoes.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`}>
+      <div role="radiogroup" aria-label={t('livre.cenas.trocarTitulo')} className={`grid gap-2.5 ${MUITAS(opcoes) ? 'grid-cols-5 max-md:grid-cols-3 max-md:gap-2' : opcoes.length > 3 ? 'grid-cols-4 max-md:grid-cols-2' : 'grid-cols-3 max-md:grid-cols-2'}`}>
         {opcoes.map(qual => <Opcao key={qual} forma={qual} nome={t(`livre.cenas.formas.${qual}`)} escolhida={forma === qual} amostra={amostras[qual]}
           escolher={() => escolher(qual)} desligada={ocupado} />)}</div>
       <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp" onChange={receber} aria-label={t('livre.cenas.escolherFoto')} className="hidden" />

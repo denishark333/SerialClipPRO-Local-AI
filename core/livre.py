@@ -327,6 +327,7 @@ class Livre:
             # Fala pouca demais para reconhecer: vale o idioma em que a pessoa usa o app.
             idioma = idiomas.reconhecer(' '.join(p['word'] for p in corte['palavras'])) or interface.idioma()[:2]
         achadas = cenas_fala.achar(corte['palavras'], idioma, corte['duracao'])
+        cenas.variar(achadas)
         self._marcar('achar', 0., cenas=len(achadas))
         registro.atividade('pipeline', f'[Modo Livre] {len(achadas)} cena(s) na fala' + ''.join(
             f"; {c['tipo']} em {c['inicio']:.1f}s" for c in achadas) + '.')
@@ -444,8 +445,9 @@ class Livre:
         except (OSError, ValueError, KeyError):
             return pronto   # sem a base, o vídeo continua aqui, sem trocas
         agora = self._visto[1]
+        formas = agora['formas'] if len(agora['formas']) == len(pronto['cenas']) else [cena['formas'] for cena in pronto['cenas']]
         return {**pronto, 'versao': agora['versao'], 'duracao': agora['duracao'], 'trocavel': agora['trocavel'],
-                'cenas': [cenas_troca.no_video(cena, agora['partes']) for cena in pronto['cenas']]}
+                'cenas': [cenas_troca.no_video({**cena, 'formas': aceita}, agora['partes']) for cena, aceita in zip(pronto['cenas'], formas, strict=True)]}
 
     def amostra(self, numero, forma, textos=None, foto=None):
         """Como a cena ``numero`` ficaria, num quadro do vídeo (JPEG)."""

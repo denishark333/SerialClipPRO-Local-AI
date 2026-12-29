@@ -202,7 +202,8 @@ class MontagemTests(Base):
         self.assertEqual((Path(corte['trecho_path']).name, [c['legenda'] for c in corte['cenas']]), ('com_cenas.mp4', [.6, .6]))
         self.assertNotIn('reserva_origem', corte)   # a base da Revisão é o vídeo com as cenas
         self.assertEqual([(c['tipo'], c['forma'], c['volta'], [campo['texto'] for campo in c['campos']]) for c in feito['cenas']],
-                         [('like', 'video', None, []), ('links', 'fichas', None, ['Discord'])])
+                         [('like', corte['cenas'][0]['forma'], None, []), ('links', 'fichas', None, ['Discord'])])
+        self.assertIn(feito['cenas'][0]['forma'], cenas.REVEZA)
         # Para trocar uma cena depois: o vídeo sem nenhuma e o que foi achado na fala.
         guardada = Path(corte['pasta_cenas'])
         self.assertEqual((guardada / cenas_troca.LIMPO).read_bytes(), b'sem cenas')

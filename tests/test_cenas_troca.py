@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from core import cenas_fala, cenas_troca, execution, review
+from core import cenas, cenas_fala, cenas_like, cenas_troca, execution, review
 from core.erros import ErroEsperado
 from core.livre import ErroLivre, Livre
 from core.textos import tr
@@ -100,6 +100,19 @@ class TrocarTests(Base):
         self.trocar(1, pronto['cenas'][1]['volta'])
         self.assertEqual(self.formas(), ['video', 'numero', 'fichas'])
         self.assertEqual(Livre(self.raiz / 'livre').estado()['pronto']['versao'], 2)   # o app abre de novo com a lista de agora
+
+    def test_um_video_de_antes_aceita_os_modelos_novos_de_like(self):
+        arquivo = review.pasta(self.base) / 'cenas' / cenas_troca.ARQUIVO
+        guardado = json.loads(arquivo.read_text(encoding='utf-8'))
+        guardado['cenas'][0].update(formas=['video', 'objetos', 'foto'])
+        for campo in ('comentar', 'compartilhar'):
+            guardado['cenas'][0].pop(campo)
+        arquivo.write_text(json.dumps(guardado), encoding='utf-8')
+        self.livre._pronto['cenas'][0]['formas'] = ['video', 'objetos', 'foto']
+        self.assertEqual(self.livre.estado()['pronto']['cenas'][0]['formas'], list(cenas.FORMAS['like']))
+        self.trocar(0, 'barra')
+        self.assertEqual(self.formas(), ['barra', 'numero', 'fichas'])
+        self.assertEqual([nome for _, nome in cenas_like.pedidos(self.colocadas[-1][0])], ['gostei'])
 
     def test_sem_nenhuma_cena_volta_o_video_limpo(self):
         for numero in range(3):
@@ -224,6 +237,10 @@ class RotasTests(Base):
         app = FastAPI()
         app.include_router(rotas.router)
         self.client = TestClient(app)
+
+    def test_a_api_conhece_todas_as_formas(self):
+        from api.livre import Cena
+        self.assertEqual({f for deles in cenas.FORMAS.values() for f in deles} | {cenas_troca.NENHUMA}, set(Cena.model_fields['forma'].annotation.__args__))
 
     def test_troca_mostra_e_recebe_a_foto(self):
         resposta = self.client.post('/livre/cenas/0', json={'forma': 'nenhuma'})
