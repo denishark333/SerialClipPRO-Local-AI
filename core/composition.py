@@ -57,12 +57,13 @@ def cadeia_webcam(w, h, x, y, entrada, saida, prefixo='', so_a_pessoa=False):
             f'[{prefixo}cam_fundo][{prefixo}cam_frente]overlay=(W-w)/2:(H-h)/2[{saida}]')
 
 
-def zoom_da_fala(config, area, altura, inicio=0.0):
+def zoom_da_fala(config, area, altura, inicio=0.0, fim=math.inf):
     """Sufixo de filtros que aproxima a imagem da pessoa nas palavras fortes da legenda Fala na cena; vazio sem zooms nesta ``area``.
 
-    ``config['zoom_da_fala']``: {'taxa', 'desde', 'zooms'}, com os zooms de fala_na_cena.planejar no tempo do corte. ``inicio``: onde
-    a cena começa nele, e ``desde``: onde o vídeo do filtro começa (o recorte da pessoa entra no meio do corte). O ``perspective``
-    amplia sem tremer num zoom lento, porque não arredonda para pontos inteiros; ele conta quadros (``in``), e não segundos."""
+    ``config['zoom_da_fala']``: {'taxa', 'desde', 'zooms'}, com os zooms de fala_na_cena.planejar no tempo do corte. ``inicio`` e
+    ``fim``: a cena nele (só entram os zooms que chegam nela), e ``desde``: onde o vídeo do filtro começa (o recorte da pessoa entra
+    no meio do corte). O ``perspective`` amplia sem tremer num zoom lento, porque não arredonda para pontos inteiros; ele conta
+    quadros (``in``), e não segundos."""
     dados = config.get('zoom_da_fala')
     if not dados:
         return ''
@@ -71,6 +72,10 @@ def zoom_da_fala(config, area, altura, inicio=0.0):
     primeiro = math.ceil((max(0.0, inicio - .002) + desde) * taxa - Fraction(1, 100))
     for zoom in dados['zooms']:
         if zoom['area'] != area:
+            continue
+        # O tempo de um quadro é o do começo dele: um centésimo de quadro de folga para o arredondamento.
+        de, ate = (math.ceil(Fraction(zoom[k]) * taxa - Fraction(1, 100)) - primeiro for k in ('inicio', 'acaba'))
+        if ate <= 0 or zoom['inicio'] > desde + fim + 1:
             continue
         # O ``in`` do perspective começa em 1; o ``n`` do enable, em 0.
         agora = f'({primeiro - 1}+in)*{float(1 / taxa):.8f}'
@@ -81,8 +86,6 @@ def zoom_da_fala(config, area, altura, inicio=0.0):
         x, y = zoom['x'], zoom['y']
         esquerda, direita = f"'{fator};{x:.2f}-{x:.2f}/ld(2)'", f"'{fator};{x:.2f}+{1080 - x:.2f}/ld(2)'"
         cima, baixo = f"'{fator};{y:.2f}-{y:.2f}/ld(2)'", f"'{fator};{y:.2f}+{altura - y:.2f}/ld(2)'"
-        # O tempo de um quadro é o do começo dele: um centésimo de quadro de folga para o arredondamento.
-        de, ate = (math.ceil(Fraction(zoom[k]) * taxa - Fraction(1, 100)) - primeiro for k in ('inicio', 'acaba'))
         filtros.append(f",perspective=x0={esquerda}:y0={cima}:x1={direita}:y1={cima}:x2={esquerda}:y2={baixo}:x3={direita}:y3={baixo}"
                        f":interpolation=cubic:sense=source:eval=frame:enable='between(n,{de},{ate - 1})'")
     return ''.join(filtros)
@@ -252,14 +255,14 @@ def _cadeia_dividida(config, largura, altura, entrada, saida, prefixo='', enquad
     return ';'.join(partes)
 
 
-def _cadeia_vertical(config, entrada, saida, enquadramento=None, inicio=0.0):
+def _cadeia_vertical(config, entrada, saida, enquadramento=None, inicio=0.0, fim=math.inf):
     """Perfil 2 (e modo normal): um corte vertical único, centrado no rosto ou na posição escolhida."""
     rosto = (enquadramento or {}).get('rosto')
     caminho = (enquadramento or {}).get('caminho')
     x = (f"max(0\\,min(iw-ow\\,iw*({expressao_do_caminho(caminho)})-ow/2))" if rosto and caminho
          else f"max(0\\,min(iw-ow\\,iw*{rosto['cx']:.4f}-ow/2))" if rosto else posicao_x(config))
     return (f'[{entrada}]scale=1080:1920:force_original_aspect_ratio=increase,'
-            f"crop=1080:1920:{x}:(ih-oh)/2,setsar=1{zoom_da_fala(config, 'cheia', 1920, inicio)}[{saida}]")
+            f"crop=1080:1920:{x}:(ih-oh)/2,setsar=1{zoom_da_fala(config, 'cheia', 1920, inicio, fim)}[{saida}]")
 
 
 def compor_podcast(config, largura, altura, legenda=''):
@@ -406,7 +409,7 @@ def compor_planos(config, largura, altura, legenda, segmentos):
         limite = f':end={instante_da_troca(fim)}' if i < total - 1 else ''
         partes.append(f'[s{i}]trim=start={instante_da_troca(inicio)}{limite},setpts=PTS-STARTPTS[t{i}]')
         partes.append(_cadeia_dividida(config, largura, altura, f't{i}', f'r{i}', f'g{i}', enquadramento)
-                      if perfil == 'dividido' else _cadeia_vertical(config, f't{i}', f'r{i}', enquadramento, inicio))
+                      if perfil == 'dividido' else _cadeia_vertical(config, f't{i}', f'r{i}', enquadramento, inicio, fim if limite else math.inf))
     partes.append(''.join(f'[r{i}]' for i in range(total)) + f'concat=n={total}:v=1:a=0{legenda}[v_final]')
     # Com perfis misturados não existe uma divisão fixa para a marca d'água.
     return ';'.join(partes), 0
@@ -445,7 +448,7 @@ def _compor(config, largura, altura, legenda, segmentos):
     return _cadeia_webcam_conteudo(config, largura, altura, '0:v', 'v_mont') + f';[v_mont]null{legenda}[v_final]', ALTURA_WEBCAM
 
 
-def _cadeia_webcam_conteudo(config, largura, altura, entrada, saida, prefixo='', caixa=None, inicio=0.0):
+def _cadeia_webcam_conteudo(config, largura, altura, entrada, saida, prefixo='', caixa=None, inicio=0.0, fim=math.inf):
     """Webcam no espaço 16:9 em cima e conteúdo embaixo. ``caixa``: quadro da webcam nesta cena (em %),
     com ``foco_conteudo`` (centro do rosto do conteúdo, em fração da tela) quando a cena tiver um."""
     w, h, x, y = retangulo(caixa or config.get('crop_webcam') or {}, largura, altura)
@@ -458,7 +461,7 @@ def _cadeia_webcam_conteudo(config, largura, altura, entrada, saida, prefixo='',
         x_conteudo = f'max(0\\,min(iw-ow\\,iw*{relativo:.4f}-ow/2))'
     else:
         x_conteudo = posicao_x(config)
-    zoom = zoom_da_fala(config, 'webcam', ALTURA_WEBCAM, inicio)
+    zoom = zoom_da_fala(config, 'webcam', ALTURA_WEBCAM, inicio, fim)
     return (
         f'[{entrada}]split=2[{prefixo}orig_cam][{prefixo}orig_jogo];'
         + cadeia_webcam(w, h, x, y, f'{prefixo}orig_cam', f'{prefixo}cam', prefixo, bool(config.get('so_a_pessoa'))) + ';'
@@ -477,10 +480,11 @@ def compor_webcam_planos(config, largura, altura, legenda, segmentos):
     for i, (inicio, fim, perfil, dados) in enumerate(segmentos):
         limite = f':end={instante_da_troca(fim)}' if i < total - 1 else ''
         partes.append(f'[s{i}]trim=start={instante_da_troca(inicio)}{limite},setpts=PTS-STARTPTS[t{i}]')
+        ate = fim if limite else math.inf
         if perfil == 'webcam':
-            partes.append(_cadeia_webcam_conteudo(config, largura, altura, f't{i}', f'r{i}', f'w{i}', dados, inicio))
+            partes.append(_cadeia_webcam_conteudo(config, largura, altura, f't{i}', f'r{i}', f'w{i}', dados, inicio, ate))
         else:
             # Close no rosto do streamer; só conteúdo no rosto do conteúdo, se a cena tiver um.
-            partes.append(_cadeia_vertical(config, f't{i}', f'r{i}', dados if perfil in ('close', 'conteudo') else None, inicio))
+            partes.append(_cadeia_vertical(config, f't{i}', f'r{i}', dados if perfil in ('close', 'conteudo') else None, inicio, ate))
     partes.append(''.join(f'[r{i}]' for i in range(total)) + f'concat=n={total}:v=1:a=0{legenda}[v_final]')
     return ';'.join(partes)

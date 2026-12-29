@@ -1,9 +1,12 @@
 """Controle de uma execução local, compartilhado por todas as interfaces."""
 import os
+import re
 import subprocess
+import tempfile
 import threading
 import time
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 from core.textos import tr
 
@@ -115,6 +118,32 @@ def encerrar_arvore(processo):
         processo.kill()
 
 
+#: O Windows não abre um programa com mais de 32.767 letras de comando. Muitos zooms, efeitos e trechos por trás da pessoa passam disso.
+COMANDO_MAXIMO = 30_000
+
+
+@lru_cache(maxsize=4)
+def _filtro_em_arquivo(ffmpeg):
+    """A opção que lê o filtro de um arquivo: a de hoje existe desde o FFmpeg 7, e a antiga vai sair das versões novas."""
+    versao = subprocess.run([ffmpeg, '-version'], capture_output=True, text=True, errors='replace', timeout=30,
+                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).stdout
+    numero = re.match(r'ffmpeg version n?(\d+)\.', versao)
+    return '-filter_complex_script' if numero and int(numero[1]) < 7 else '-/filter_complex'
+
+
+@contextmanager
+def _que_cabe(comando):
+    """O ``comando`` num tamanho que o Windows aceita: o filtro comprido demais vai num arquivo, apagado no fim."""
+    if '-filter_complex' not in comando or len(subprocess.list2cmdline(map(str, comando))) < COMANDO_MAXIMO:
+        yield comando
+        return
+    onde = comando.index('-filter_complex')
+    with tempfile.TemporaryDirectory(prefix='clippro_filtro_', ignore_cleanup_errors=True) as pasta:
+        arquivo = Path(pasta) / 'filtro.txt'
+        arquivo.write_text(comando[onde + 1], encoding='utf-8', newline='\n')
+        yield [*comando[:onde], _filtro_em_arquivo(comando[0]), str(arquivo), *comando[onde + 2:]]
+
+
 def executar_comando(comando, execucao=None, timeout=None, check=False, monitor=None, intervalo_monitor=15, **kwargs):
     """Drena pipes enquanto aguarda e encerra somente o subprocesso desta operação."""
     if execucao:
@@ -125,7 +154,7 @@ def executar_comando(comando, execucao=None, timeout=None, check=False, monitor=
         kwargs.setdefault("errors", "replace")
     inicio = time.monotonic()
     proximo_monitor = inicio + intervalo_monitor
-    with subprocess.Popen(comando, **kwargs) as processo:
+    with _que_cabe(comando) as cabe, subprocess.Popen(cabe, **kwargs) as processo:
         try:
             while True:
                 if execucao:

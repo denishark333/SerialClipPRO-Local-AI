@@ -9,6 +9,7 @@ import time
 from contextlib import ExitStack
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
@@ -406,6 +407,18 @@ class RecorteTests(TestCase):
             com = self.aplicar('sem_modelo.mp4', CONFIG, [texto])
         erro.assert_called_once()
         self.assertGreater(len(com), 80)
+
+    def test_cada_trecho_da_pessoa_leva_so_os_zooms_dele(self):
+        # Um corte de 3 minutos, com um zoom a cada 6 s e uma frase atrás da pessoa a cada 9 s.
+        zooms = [{'area': 'cheia', 'inicio': float(a), 'ate': a + 1.2, 'acaba': a + 1.5, 'x': 540.0, 'y': 300.0, 'quanto': .12} for a in range(3, 180, 6)]
+        config = {**CONFIG, 'modo_estudio_ativo': False, 'zoom_da_fala': {'taxa': Fraction(30), 'zooms': zooms}}
+        janelas = [(float(a), a + 3.0) for a in range(0, 180, 9)]
+        with patch.object(pessoa, '_gravar_trilha', side_effect=lambda arquivo, fonte, inicio, fim, *_: (inicio, (640, 360, 0, 0))):
+            entradas, filtro, _ = pessoa.no_video('.', janelas, SimpleNamespace(taxa=Fraction(30)), config, {'largura': 640, 'altura': 360},
+                                                  None, '', 0.0, 1)
+        por_trecho = [filtro.split(f'[pes{n}_entra];')[1].split(f'[pes{n}_v_final]format')[0].count('perspective=') for n in range(len(janelas))]
+        self.assertEqual(len(entradas), 20)
+        self.assertEqual((min(por_trecho), max(por_trecho)), (1, 1))
 
     def test_sem_ninguem_no_trecho_o_corte_sai_igual_e_nada_e_gravado(self):
         with patch.object(pessoa, 'Modelo', lambda: lambda imagem: np.zeros(imagem.shape[:2], np.float32)), patch.object(pessoa, '_gravar_trilha') as gravar:

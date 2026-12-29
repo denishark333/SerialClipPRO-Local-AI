@@ -670,7 +670,9 @@ def no_video(pasta, janelas, fonte, config, dados, segmentos, camera, deslocamen
         entra = round(float(Fraction(primeiro + deslocamento) * fonte.taxa)) / float(fonte.taxa)
         da_pessoa = {**config, 'so_a_pessoa': True}
         if config.get('zoom_da_fala'):
-            da_pessoa['zoom_da_fala'] = {**config['zoom_da_fala'], 'desde': entra}
+            # Só os zooms que chegam nesta janela: com todos em todas, o filtro crescia com o quadrado do tamanho do vídeo.
+            zooms = [z for z in config['zoom_da_fala']['zooms'] if z['inicio'] < fim + deslocamento + 1]
+            da_pessoa['zoom_da_fala'] = {**config['zoom_da_fala'], 'zooms': zooms, 'desde': entra}
         montagem, _ = compor_video(da_pessoa, largura, altura, '', _so_na_janela(segmentos, entra, fim + deslocamento + 1))
         # Os nomes dos passos da montagem já existem no filtro da imagem: aqui eles ganham outro começo.
         montagem = re.sub(r'\[([^\[\]]+)\]', lambda nome: f'[pes{n}_{"entra" if nome[1] == "0:v" else nome[1]}]', montagem)  # noqa: B023

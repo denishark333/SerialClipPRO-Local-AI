@@ -53,6 +53,15 @@ class CompositionTests(TestCase):
                         self.assertAlmostEqual(x1, zoom['x'] + (x - zoom['x']) * vezes, delta=.8)
                         self.assertAlmostEqual(y1, zoom['y'] + (y - zoom['y']) * vezes, delta=.8)
 
+    def test_cada_cena_leva_so_os_zooms_que_chegam_nela(self):
+        zooms = [{'area': 'cheia', 'inicio': a, 'ate': a + .8, 'acaba': a + 1.0, 'x': 400.0, 'y': 100.0, 'quanto': .3} for a in (1.5, 9.5, 30.0)]
+        config = {'modo_estudio_ativo': True, 'crop_webcam': {'w': 50, 'h': 50, 'x': 50, 'y': 0}, 'crop_jogo': {'x': 0, 'y': 0, 'w': 100, 'h': 100},
+                  'zoom_da_fala': {'taxa': Fraction(30), 'zooms': zooms}}
+        filtro, _ = compor_video(config, 640, 360, '', [(0, 5, 'close', None), (5, 10, 'close', None), (10, 20, 'close', None), (20, 25, 'close', None)])
+        # Por cena: o primeiro; o segundo; o fim do segundo, que passa da troca; e o terceiro, na última, que vai até o fim do vídeo.
+        self.assertEqual([cadeia.count('perspective=') for cadeia in filtro.split(';[s')[1:]], [1, 1, 1, 1])
+        self.assertEqual(compor_video({**config, 'modo_estudio_ativo': False}, 640, 360)[0].count('perspective='), 3)
+
     @staticmethod
     def meio(imagem):
         """O centro do ponto branco."""
