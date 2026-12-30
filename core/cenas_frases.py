@@ -210,23 +210,90 @@ _ANTES_DO_ITEM = {'pt': {'lugar', 'coisa', 'dica', 'passo', 'ponto', 'motivo', '
                          'item', 'razao', 'segredo', 'truque', 'macete', 'opcao', 'exercicio', 'licao'},
                   'en': {'of', 'all', 'thing', 'tip', 'step', 'rule', 'reason', 'is', 'you', 'the', 'a', 'to', 'need', 'have', 'should', 'then', 'so', 'number', 'was', 'are',
                          'one', 'point', 'item', 'secret', 'trick', 'hack', 'option', 'lesson'}}
+#: "O primeiro passo que eu vou dar é ...": o que se conta, o que começa uma explicação dele, e o verbo depois do qual vem o item.
+_CONTAVEIS = {'pt': {'coisa', 'dica', 'passo', 'ponto', 'motivo', 'regra', 'erro', 'etapa', 'item', 'razao', 'segredo', 'truque', 'macete', 'opcao', 'exercicio', 'licao', 'sinal'},
+              'en': {'thing', 'tip', 'step', 'rule', 'reason', 'mistake', 'point', 'item', 'secret', 'trick', 'hack', 'option', 'lesson', 'sign'}}
+_EXPLICA = {'pt': {'que'}, 'en': {'that', 'you', 'i', 'we', 'they', 'people', 'everyone', 'to'}}
+_SER = {'pt': {'e', 'eh', 'foi', 'era', 'seria', 'sao', 'sera'}, 'en': {'is', 'was', 'are'}}
+#: "O segundo, que é o mais importante, ...": ainda não é o item.
+_APOSTO = {'pt': re.compile(r'(?:o|a) (?:mais|melhor|pior|principal|meu|minha)\b'), 'en': re.compile(r'(?:the|my) (?:most|best|worst|main|biggest|favorite)\b')}
+#: O que se diz enquanto pensa, antes do item. O primeiro grupo vale sempre; o segundo, só com uma vírgula ou uma pausa depois ("bom, ...").
+_ENROLA = {
+    'pt': (re.compile(r'(?:pelo que (?:parece|eu vi|eu sei)(?: aqui)?|pelo visto|(?:eu )?acho que|(?:eu )?diria que|(?:vamos|podemos|posso|da pra) dizer(?: assim)?(?: que)?|'
+                      r'digamos(?: assim)?(?: que)?|deixa eu (?:ver|pensar)(?: aqui)?|se (?:eu )?nao me engano|como eu (?:falei|disse|ja falei|ja disse)|tipo assim|sei la) '),
+           re.compile(r'(?:(?:e |eh )?(?:claro|obvio|logico)|obviamente|bom|bem|ne|ta|certo|ok|olha(?: so)?|veja(?: bem)?|cara|mano|galera|pessoal|tipo|assim|entao|ai|ah|eh|hum|uh|enfim|'
+                      r'basicamente|aqui|no caso|na (?:verdade|real|minha opiniao)|por exemplo|vamos la|sim|nossa|poxa|com certeza|sem duvidas?|de fato|esse aqui) ')),
+    'en': (re.compile(r'(?:it (?:looks|seems) like|(?:i )?(?:think|guess|believe|would say)(?: that)?|let me (?:see|think)|let[’\']s say|if i[’\']m not mistaken|as i said|i don[’\']t know) '),
+           re.compile(r'(?:of course|obviously|well|you know|like|basically|actually|apparently|um+|uh+|okay|ok|so|right|look|listen|yeah|yes|guys|man|honestly|for example|in my opinion|'
+                      r'this one) '))}
+#: E o que só fala da própria lista: "esse é o último, né?".
+_SO_DA_LISTA = {'pt': re.compile(r'(?:e )?(?:(?:esse|este|essa|esta|isso|isto)(?: (?:aqui|ai))?(?: (?:e|eh|seria|foi|vai ser) (?:o |a )?(?:ultim|primeir|segund|terceir|quart|quint)\w*)?|(?:o |a )?ultim[oa]) $'),
+                'en': re.compile(r'(?:and )?(?:that[’\']s (?:it|all)|(?:this|that|it)(?: one)?(?:[’\']s| is)?(?: (?:the )?(?:last|first|second|third|fourth|fifth|final)(?: one)?)?|(?:the )?last one) $')}
+#: O item precisa vir a menos disto da palavra que o anuncia (s).
+_ATE_O_ITEM = 7.
 #: O que liga um item ao próximo quando eles são ditos sem pausa.
 _LIGA_OS_ITENS = {'e', 'em', 'o', 'a', 'and', 'in', 'the'}
 
 
+def _para(fala, k):
+    """Depois da palavra ``k`` há uma pontuação ou uma pausa?"""
+    return fala.fim_da_frase(k) or k + 1 < len(fala) and fala.de(k + 1) - fala.ate(k) >= .4
+
+
+def _depois_da_explicacao(fala, n, idioma, ate):
+    """Em "o primeiro passo que eu vou dar é comprar pão" e "o segundo passo que eu dei, comprei pão", o item vem depois do verbo ou da vírgula.
+    ``n``: a palavra depois do "primeiro"; ela mesma, se não há explicação."""
+    que = n + (fala.simples[n] in _CONTAVEIS[idioma]) if n < ate else n
+    if que + 1 >= ate or fala.simples[que] not in _EXPLICA[idioma]:
+        return n
+    aposto = _APOSTO[idioma].match(' '.join(fala.simples[que + 2:que + 4])) and fala.simples[que + 1] in _SER[idioma]
+    if que == n and not aposto:   # "primeiro que você não tem tempo": o item já é isso
+        return n
+    for k in range(que + 1, min(ate, que + 10)):
+        if fala.simples[k] in _SER[idioma] and _e_de_ser(fala, k, k) and not aposto:
+            return k + 1
+        if _para(fala, k):
+            return k + 1 if fala.simples[que] != 'to' else n
+    return n
+
+
+def _depois_da_enrolacao(fala, n, idioma, ate):
+    """A palavra depois do "é claro," ou do "acho que" que começa em ``n``; ela mesma, se não há nada disso."""
+    adiante = ' '.join(fala.simples[n:min(ate, n + 7)]) + ' '
+    for sempre, regra in zip((True, False), _ENROLA[idioma], strict=True):
+        achado = regra.match(adiante)
+        depois = n + len(achado[0].split()) if achado else n
+        if achado and (sempre or _para(fala, depois - 1)):
+            return depois
+    return n
+
+
 def _item(fala, n, idioma, ate):
-    """O que a pessoa diz do item, a partir da palavra ``n``: até a pontuação ou uma pausa; None se for comprido demais para um cartão."""
+    """O que a pessoa diz do item, a partir da palavra ``n``: até a pontuação ou uma pausa. None se for comprido demais para um cartão, e {} se ela
+    só enrolou, sem dizer nada dele."""
     while ate < len(fala) and ate > n and fala.simples[ate - 1] in _LIGA_OS_ITENS:   # "... em pé e | terceiro": a ligação não é do item
         ate -= 1
-    comeco = n
-    while comeco < ate and comeco - n < 6 and fala.simples[comeco] in _ANTES_DO_ITEM[idioma]:
-        comeco += 1
+    comeco = _depois_da_explicacao(fala, n, idioma, ate)
+    enrolou = comeco > n
+    while True:
+        limite, depois = min(ate, comeco + 6), _depois_da_enrolacao(fala, comeco, idioma, ate)
+        while depois == comeco < limite and fala.simples[comeco] in _ANTES_DO_ITEM[idioma]:
+            comeco += 1
+            depois = _depois_da_enrolacao(fala, comeco, idioma, ate)
+        if depois == comeco:
+            break
+        enrolou, comeco = True, depois
+    ate_a_pausa = next((k for k in range(comeco, ate) if _para(fala, k)), ate - 1)
+    if enrolou and comeco >= ate or comeco < ate and _SO_DA_LISTA[idioma].match(' '.join(fala.simples[comeco:ate_a_pausa + 1]) + ' '):
+        return {}
+    if enrolou and fala.de(comeco) - fala.ate(n - 1) > _ATE_O_ITEM:
+        return {}
     fim, letras = comeco, 0
     while fim < ate:
         letras += len(fala.crua(fim)) + 1
         if letras - 1 > LETRAS_DO_ITEM + 1:
             return None
-        if fala.fim_da_frase(fim) or fim + 1 < len(fala) and fala.de(fim + 1) - fala.ate(fim) >= .4:
+        if _para(fala, fim):
             break
         fim += 1
     if comeco >= ate or fala.fim_da_frase(comeco) and len(fala.simples[comeco]) < 3:
@@ -298,8 +365,12 @@ def _lista(fala, idioma, cena, marcas):
         if len(seguidas) < 2:   # "primeiro, bom dia": sem o segundo, não é uma lista
             continue
         usada, itens, desde = seguidas[-1], [], 0
-        for k, m in enumerate(seguidas):
-            achado = _item(fala, m + 1, idioma, comecam[seguidas[k + 1]] if k + 1 < len(seguidas) else len(fala))
+        achados = [_item(fala, m + 1, idioma, comecam[seguidas[k + 1]] if k + 1 < len(seguidas) else len(fala)) for k, m in enumerate(seguidas)]
+        if {} in achados:   # "e o terceiro, bom, pelo que parece esse é o último": a lista acaba no item em que há o que dizer
+            seguidas = seguidas[:achados.index({})]
+            if len(seguidas) < 2:
+                continue
+        for m, achado in zip(seguidas, achados, strict=False):
             itens.append({'texto': achado['texto'] if achado else '', 'em': fala.de(m), 'quando': achado['quando'] if achado else []})
             ultima = achado['ultima'] if achado else m
             yield cena(fala, 'lista', m, ultima, em=fala.de(m), itens=[dict(i) for i in itens], total=len(seguidas), desde=desde)

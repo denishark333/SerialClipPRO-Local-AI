@@ -82,6 +82,21 @@ class PedidosTests(TestCase):
         self.assertEqual([ditas(c) for c in achar('Me segue nas redes.' + meio + 'Me segue lá na Twitch.')], ['todas'])
         self.assertEqual([ditas(c) for c in achar('Me segue nas redes.' + meio * 4 + 'Me segue lá na Twitch.')], ['todas', ['twitch']])
 
+    def test_com_outra_cena_logo_atras_da_tempo_de_ler(self):
+        # A lista espera, e mostra junto o que já foi dito.
+        cenas_dela = achar('Primeiro, luz de frente. Segundo, celular em pé. Me segue nas redes e o terceiro passo, uma boa ideia na cabeça.')
+        n = [c['tipo'] for c in cenas_dela].index('redes')
+        das_redes, terceiro = cenas_dela[n:n + 2]
+        self.assertEqual((terceiro['tipo'], len(terceiro['itens'])), ('lista', 3))
+        self.assertGreaterEqual(das_redes['fim'] - das_redes['falou'], 1.2)
+        self.assertEqual(das_redes['fim'], terceiro['inicio'])
+        self.assertLess(terceiro['em'], terceiro['inicio'])
+        self.assertLess(terceiro['inicio'], terceiro['falou'])
+        # As outras contam na palavra delas: as redes saem só em cima da hora.
+        das_redes, tempo = achar('Me segue nas redes que o vídeo dura uns cinco minutos.')
+        self.assertEqual((das_redes['tipo'], tempo['tipo'], das_redes['fim']), ('redes', 'tempo', tempo['inicio']))
+        self.assertAlmostEqual(cenas_fala.informa(tempo) - tempo['inicio'], cenas_fala.CHEGA, delta=.01)
+
     def test_so_as_ligadas_com_o_nome_de_cada_uma(self):
         self.assertEqual(DELE['itens'], [('twitch', 'serialhealer_'), ('youtube', '@serialhealer'), ('kick', 'SerialHealer'), ('instagram', 'serialhealer_'), ('tiktok', 'serialhealer_')])
         self.assertEqual(DELE['apelido'], 'Serial Healer')   # o mesmo nome do canal, escrito como se fala

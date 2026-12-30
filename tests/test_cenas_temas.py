@@ -96,6 +96,10 @@ class DesenhosTests(TestCase):
         lista = achar(fala)
         self.assertEqual([len(c['itens']) for c in lista], [1, 2, 3, 4, 5])
         self.assertEqual({cenas_temas.altura_do_bloco(c, 'itens') for c in lista}, {492})   # o bloco não muda de lugar
+        # O item chega na palavra dele, ou com a cena que esperou outra sair.
+        self.assertEqual([cenas_temas.momentos(c, 'itens')[0][0] for c in lista], [c['em'] - .05 for c in lista])
+        esperou = mudar(lista[2], inicio=lista[2]['em'] + .5)
+        self.assertGreater(cenas_temas.momentos(esperou, 'itens')[0][0], esperou['inicio'])
         ultima = mudar(lista[-1], itens=[{**i, 'texto': ''} for i in lista[-1]['itens']])
         for cena in (lista[-1], ultima):
             tela = self.desenhar(cena, cena['falou'] + .5)

@@ -17,6 +17,7 @@ from core import cores, nomes, registro
 from core.plataformas import plataforma
 from core.resultado import REDE, motivo_da_falha, pular_corte
 from core.review_margin import MARGEM as MARGEM_REVISAO
+from core.subtitles import juntar_partidas
 from core.whisper import identificador
 
 REPORT_DIR = DATA_DIR / "relatorios_curadoria"
@@ -237,7 +238,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 for p in transcricao["palavras"] if p["end"] > inicio and p["start"] < fim
                 and (modo not in AMOSTRADOS + ("manual",) or p.get("amostra") == candidato.get("amostra"))
             ]
-            palavras = nomes.corrigir(palavras, idioma)
+            palavras = nomes.corrigir(juntar_partidas(palavras), idioma)
             return {"inicio": inicio, "duracao": fim-inicio, "palavras": palavras,
                     "trecho_path": trecho, "curadoria": {**candidato, "relatorio": report_id},
                     "reserva_origem": dict(inicio=inicio, fim=fim, a=a, b=b, ampliado=ampliado,

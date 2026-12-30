@@ -15,6 +15,8 @@ LETRAS = branding.LETRAS_DA_REDE
 ANTES, DEPOIS, DESCANSO = .4, 2., 6.
 #: O tempo a mais para ler cada rede além da primeira (s).
 MAIS_UMA = .35
+#: Com outra cena logo atrás: o mínimo depois da última palavra para dar tempo de ler uma rede, e cada uma das outras (s).
+_LER, _LER_MAIS_UMA = 1.2, .12
 
 _REDE = {'twitch': r'twitch\w*|twich\w*|tuitch\w*|tuite', 'youtube': r'you ?tube|iutube|yt', 'kick': r'kick|kik|kique|quique|quick', 'instagram': r'instagram|insta|ig',
          'tiktok': r'ti[kc][ -]?to[kc]\w*|tiquetoque', 'facebook': r'facebook|feice(?:buque)?|face|fb'}
@@ -135,6 +137,10 @@ def pedidos(fala, idioma, da_pessoa, cena):
                      pedidos=[k for k, _, _ in achados if n <= k <= ultima])
         feita['fim'] += MAIS_UMA * (len(itens) - 1 + todas)
         yield feita
+
+
+def tempo_de_ler(cena):
+    return _LER + _LER_MAIS_UMA * (len(cena['itens']) - 1)
 
 
 def mostra_outra(cena, vista):

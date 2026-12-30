@@ -75,6 +75,23 @@ class ListaTests(TestCase):
         lista = achar('Primeiro, luz de frente. | | | | | | Segundo, celular em pé.')
         self.assertLess(lista[0]['fim'], lista[1]['inicio'])
 
+    def test_o_recheio_da_frase_nao_e_o_item(self):
+        for texto, idioma, itens in (
+                ('O primeiro passo que eu vou dar é comprar pão. O segundo passo que eu dei, fazer café.', 'pt', ['Comprar pão', 'Fazer café']),
+                ('Primeiro, é claro, uma luz boa. Segundo, eu acho que um microfone. Terceiro, bom, paciência.', 'pt', ['Uma luz boa', 'Um microfone', 'Paciência']),
+                ('O primeiro erro que todo mundo comete é não alongar. O segundo, que é o mais importante, é correr demais.', 'pt', ['Não alongar', 'Correr demais']),
+                ('The first thing you need to do is drink water. The second, of course, sleep early.', 'en', ['Drink water', 'Sleep early']),
+                # O mesmo começo, dizendo alguma coisa.
+                ('Primeiro, bom sono. Segundo, bem comer. Terceiro que é caro.', 'pt', ['Bom sono', 'Bem comer', 'Caro'])):
+            with self.subTest(texto=texto):
+                self.assertEqual([i['texto'] for i in achar(texto, idioma)[-1]['itens']], itens)
+
+    def test_a_lista_acaba_no_item_em_que_ha_o_que_dizer(self):
+        lista = achar('Primeiro, luz de frente. Segundo, celular em pé. E o terceiro, pelo que parece aqui, bom, esse é o último, né?')
+        self.assertEqual([[i['texto'] for i in c['itens']] for c in lista], [['Luz de frente'], ['Luz de frente', 'Celular em pé']])
+        self.assertEqual({c['total'] for c in lista}, {2})
+        self.assertEqual(achar('Primeiro, luz de frente. O segundo, bom, sei lá, é esse aqui.'), [])
+
     def test_o_item_comprido_fica_so_com_o_numero(self):
         lista = achar('A primeira coisa é ligar o PC. | A segunda, você precisa gravar um vídeo com a câmera virada pra cima e sem tremer nada mesmo.')
         self.assertEqual([i['texto'] for i in lista[-1]['itens']], ['Ligar o PC', ''])

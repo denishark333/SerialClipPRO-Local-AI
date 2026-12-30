@@ -40,6 +40,8 @@ DO_MESMO_TIPO = {'redes': redes.DESCANSO, **cenas_frases.DESCANSO}
 RESPIRO = 1.5
 #: Com o próximo item da lista a menos disto (s), ela fica na tela até ele, em vez de sair e voltar.
 LISTA_ESPERA = 3.0
+#: Quanto o item pode aparecer depois de anunciado ("o terceiro ..."), para a cena anterior ser lida (s).
+ESPERA_DA_LISTA = 1.
 MAXIMO_DE_LINKS, LETRAS_DO_LINK = 3, 22
 
 
@@ -526,7 +528,22 @@ def _cabem(antes, depois):
     """A cena ``depois`` ainda pode começar com a ``antes`` já dita?"""
     if _emenda(antes, depois):
         return informa(antes) + FICA + CHEGA <= informa(depois) and antes['falou'] <= informa(depois) + .01
-    return antes['falou'] + FICA + CHEGA <= informa(depois)
+    return antes['falou'] + FICA <= _mais_tarde(antes, depois)
+
+
+def _mais_tarde(antes, depois):
+    """Até quando a cena ``depois`` pode começar: um pouco antes de contar alguma coisa. Atrás das redes, a lista espera mais, porque o que já foi
+    dito aparece junto com ela."""
+    ate = informa(depois) - CHEGA
+    if antes['tipo'] == 'redes' and depois['tipo'] == 'lista' and depois['em'] >= antes['falou']:
+        ate = max(ate, min(depois['em'] + ESPERA_DA_LISTA, depois['falou'] - CHEGA))
+    return ate
+
+
+def _da_a_vez(antes, depois):
+    """Quando a cena ``antes`` sai para a ``depois`` começar: as redes ficam até dar tempo de ler, se a outra puder esperar."""
+    logo = antes['falou'] + FICA
+    return max(logo, min(antes['falou'] + redes.tempo_de_ler(antes), _mais_tarde(antes, depois))) if antes['tipo'] == 'redes' else logo
 
 
 def _cansa(cena, ficam):
@@ -590,7 +607,7 @@ def achar(palavras, idioma, duracao, da_pessoa=None):
             if antes['tipo'] == 'lista':
                 antes['fim'] = depois['inicio']
         else:
-            depois['inicio'] = max(depois['inicio'], antes['falou'] + FICA)
+            depois['inicio'] = max(depois['inicio'], _da_a_vez(antes, depois))
     for n, cena in enumerate(ficam):
         limite = min(duracao, ficam[n + 1]['inicio']) if n + 1 < len(ficam) else duracao
         cena.update(inicio=round(max(0., cena['inicio']), 3), idioma=idioma, frase=_frase(fala, cena.pop('primeira'), cena.pop('ultima'), cena.pop('desde', 0)),

@@ -156,10 +156,16 @@ ITENS = 3
 _ITEM, _PASSO_ITEM, _TEXTO_DO_ITEM = (860, 152), 170, 650
 
 
+def _entra(cena):
+    """Quando o item novo chega: na palavra dele, ou com a cena, se ela esperou outra sair."""
+    return cena['em'] if cena['em'] >= cena['inicio'] else cena['inicio'] + .07 * (len(cena['itens']) - 1)
+
+
 def itens(imagem, cena, t, y, sai):
     """Os itens que já foram, marcados, e o que está sendo dito, em amarelo. ``y``: o meio do bloco."""
     lista, ultimo = cena['itens'], len(cena['itens']) - 1
-    novo = chega((t - cena['em'] + .05) / .45)
+    em = _entra(cena)
+    novo = chega((t - em + .05) / .45)
     topo = y - altura_do_bloco(cena, 'itens') / 2 + _ITEM[1] / 2
     sobe = max(0, ultimo - ITENS) + (novo if ultimo >= ITENS else 0.)
     for n, item in enumerate(lista):
@@ -171,10 +177,10 @@ def itens(imagem, cena, t, y, sai):
             continue
         foco = novo if n == ultimo else 0.
         if n == ultimo - 1 and cena.get('continua'):
-            foco = 1 - chega((t - cena['em'] + .05) / .35)
+            foco = 1 - chega((t - em + .05) / .35)
         ditas = sum(t >= quando - .05 for quando in item['quando']) / max(1, len(item['quando'])) if n == ultimo else 1.
         por(imagem, _cartao_do_item(item['texto'], n + 1, ditas, round(foco * 8) / 8), LARGURA / 2, topo + lugar * _PASSO_ITEM + 190 * (1 - chegou) + 200 * suave(sai),
-            entre(.94, 1.04, foco) * (1 + .04 * (pulo((t - cena['em']) / .3) if n == ultimo else 0.)), opaca=opaca)
+            entre(.94, 1.04, foco) * (1 + .04 * (pulo((t - em) / .3) if n == ultimo else 0.)), opaca=opaca)
 
 
 @lru_cache(96)
@@ -577,7 +583,7 @@ def momentos(cena, forma):
     if forma == 'placa':
         return [(cena['em'] - .05, .34), (cena['nome_em'] - .1, .42)]
     if forma == 'itens':
-        return [(cena['em'] - .05, .34)]
+        return [(_entra(cena) - .05, .34)]
     if forma == 'grafico':
         return [(cena['em'] - .03, .5), *((p['de'] - .05, .3) for p in cena['passos'])]
     if forma in ('relogio', 'calendario'):

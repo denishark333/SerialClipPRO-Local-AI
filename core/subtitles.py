@@ -12,6 +12,7 @@ from core.textos import tr
 import filecmp
 import math
 import os
+import re
 import shutil
 import threading
 import uuid
@@ -89,6 +90,33 @@ def agrupar_palavras(palavras, estilo=PADRAO):
     if grupo:
         fechar()
     return grupos
+
+
+#: O pedaço que continua a palavra anterior ("-vindos", "'s", ".c."), e o que continua um número (",30", ".000", "%"). "'cause" e "'em" são
+#: palavras inteiras, e uma fala que começa com travessão vem depois de uma pontuação.
+_PEDACO, _DO_NUMERO = re.compile(r"-\w|['’](?:s|t|re|ve|ll|d|m|all)\b|\.\w\."), re.compile(r'[.,]\d|%')
+#: Entre os pedaços de uma palavra não há pausa (s).
+_SEM_PAUSA = .25
+
+
+def _continua(antes, palavra):
+    """A ``palavra`` é um pedaço da de ``antes``?"""
+    anterior, texto = str(antes['word']).rstrip(), str(palavra['word']).strip()
+    if not anterior[-1:].isalnum() or palavra['start'] - antes['end'] > _SEM_PAUSA:
+        return False
+    return bool(_PEDACO.match(texto) or anterior[-1].isdigit() and _DO_NUMERO.match(texto))
+
+
+def juntar_partidas(palavras):
+    """As palavras que a transcrição entrega em pedaços, inteiras de novo: "Bem" e "-vindos" viram "Bem-vindos", e "6" e ".000", "6.000"."""
+    inteiras = []
+    for palavra in palavras:
+        if inteiras and _continua(inteiras[-1], palavra):
+            antes = inteiras[-1]
+            inteiras[-1] = {**antes, 'word': str(antes['word']).rstrip() + str(palavra['word']).strip(), 'end': max(antes['end'], palavra['end'])}
+        else:
+            inteiras.append(palavra)
+    return inteiras
 
 
 def _validas(palavras):

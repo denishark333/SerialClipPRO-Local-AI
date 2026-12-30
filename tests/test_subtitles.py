@@ -44,6 +44,24 @@ class EstiloTests(TestCase):
             self.assertIn('fscx122', arquivo.read_text(encoding='utf-8'))
 
 
+class PalavraPartidaTests(TestCase):
+    def juntas(self, *pedacos, pausa=0.0):
+        soltas = [{'word': p, 'start': n * (.3 + pausa), 'end': n * (.3 + pausa) + .3} for n, p in enumerate(pedacos)]
+        return subtitles.juntar_partidas(soltas)
+
+    def test_a_palavra_com_hifen_e_o_numero_voltam_inteiros(self):
+        for pedacos, certo in ((('Bem', '-vindos', 'ao', 'canal'), ['Bem-vindos', 'ao', 'canal']), (('sexta', '-feira.'), ['sexta-feira.']), (('pay', '-and', '-spray.'), ['pay-and-spray.']),
+                               (('são', '6', '.000,'), ['são', '6.000,']), (('11', ',30'), ['11,30']), (('caiu', '40', '%'), ['caiu', '40%']), (('y', "'all."), ["y'all."])):
+            self.assertEqual([p['word'] for p in self.juntas(*pedacos)], certo)
+        inteira, = self.juntas('Bem', '-vindos')
+        self.assertEqual((inteira['start'], inteira['end']), (0.0, .6))
+
+    def test_o_que_nao_e_um_pedaco_fica_separado(self):
+        for pedacos in (('Tudo', 'bem?', '-Tudo.'), ('gente...', '...dos'), ('go', "'cause"), ('a', '-', 'b'), ('casa', '.5')):
+            self.assertEqual([p['word'] for p in self.juntas(*pedacos)], list(pedacos))
+        self.assertEqual(len(self.juntas('Bem', '-vindos', pausa=.5)), 2)
+
+
 class RevisaoTests(TestCase):
     def test_frase_igual_mantem_os_tempos_reais(self):
         grupo = subtitles.grupos_para_revisao(frase('Mano eu vou morrer.'))[0]
