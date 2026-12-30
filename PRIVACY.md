@@ -2,7 +2,7 @@
 
 **English** | [Português](#política-de-privacidade-do-serial-clippro)
 
-This policy describes the desktop application and its installer as of version 3.7.0. The project's public website and third-party websites opened by the application have separate network behavior and policies.
+This policy describes the desktop application and its installer as of version 3.8.0. The project's public website and third-party websites opened by the application have separate network behavior and policies.
 
 ## Local processing and storage
 
@@ -42,7 +42,7 @@ Clips, review sources, Free Mode takes, the channel profile (names, platforms an
 
 ## Network requests
 
-- **At startup and while open:** the interface loads its logo from a Twitch CDN. It checks GitHub for a newer Release about five seconds after opening and every six hours. These requests expose ordinary connection information, such as IP address and request headers, to the provider. They do not include the user's videos or transcripts. Version 3.7.0 has no in-app switch to disable these automatic requests; failed requests do not prevent local processing.
+- **At startup and while open:** the interface loads its logo from a Twitch CDN. It checks GitHub for a newer Release about five seconds after opening and every six hours. These requests expose ordinary connection information, such as IP address and request headers, to the provider. They do not include the user's videos or transcripts. Version 3.8.0 has no in-app switch to disable these automatic requests; failed requests do not prevent local processing.
 - **Installation and repair:** setup downloads missing components, chosen Ollama models and the Whisper model. Providers include Microsoft, Ollama and its model registry, Hugging Face, the FFmpeg distribution provider, nodejs.org, and Python package infrastructure. Optional NVIDIA acceleration downloads the NVIDIA cuBLAS package from Python package hosting. Downloads can occur again if a component is absent or incomplete.
 - **Optional AI and transcription:** when the user has chosen a service outside the computer, requests go to it as described above.
 - **Phone access:** when turned on, the app also answers on the computer's local network address, on a port from 8770 to 8779. The phone's browser loads the interface logo from the same Twitch CDN.
@@ -64,7 +64,7 @@ Privacy questions: contato.serialhealer@gmail.com. For a vulnerability or suspec
 
 ## Política de privacidade do Serial ClipPRO
 
-Esta política descreve o aplicativo desktop e o instalador na versão 3.7.0. O site do projeto e os serviços de terceiros abertos pelo app têm comportamento de rede e políticas próprios.
+Esta política descreve o aplicativo desktop e o instalador na versão 3.8.0. O site do projeto e os serviços de terceiros abertos pelo app têm comportamento de rede e políticas próprios.
 
 ### Processamento e armazenamento locais
 
@@ -104,7 +104,7 @@ Cortes, bases de revisão, takes do Modo Livre, o perfil do canal (nomes, redes 
 
 ### Conexões de rede
 
-- **Ao abrir e durante o uso:** a interface carrega sua logo de uma CDN da Twitch. Consulta novas versões no GitHub cerca de cinco segundos após abrir e a cada seis horas. Os provedores recebem dados comuns da conexão, como IP e cabeçalhos, sem os vídeos e transcrições. A versão 3.7.0 não oferece um controle no app para desligar essas consultas automáticas; falhas nessas conexões não impedem o processamento local.
+- **Ao abrir e durante o uso:** a interface carrega sua logo de uma CDN da Twitch. Consulta novas versões no GitHub cerca de cinco segundos após abrir e a cada seis horas. Os provedores recebem dados comuns da conexão, como IP e cabeçalhos, sem os vídeos e transcrições. A versão 3.8.0 não oferece um controle no app para desligar essas consultas automáticas; falhas nessas conexões não impedem o processamento local.
 - **Instalação e reparo:** são baixados componentes ausentes, modelos escolhidos do Ollama e o Whisper. Participam Microsoft, Ollama e seu registro de modelos, Hugging Face, o distribuidor do FFmpeg, o nodejs.org e a infraestrutura de pacotes Python. A aceleração NVIDIA opcional baixa o pacote cuBLAS. Componentes ausentes ou incompletos podem exigir novos downloads.
 - **IA e transcrição opcionais:** quando o usuário escolhe um serviço fora do computador, os pedidos vão para ele, como descrito acima.
 - **Acesso pelo celular:** quando ligado, o app também responde no endereço do computador na rede local, numa porta de 8770 a 8779. O navegador do celular carrega a logo da interface da mesma CDN da Twitch.

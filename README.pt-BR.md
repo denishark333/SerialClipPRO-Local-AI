@@ -33,7 +33,7 @@ Lives longas, pouco tempo para editar? O Serial ClipPRO analisa suas VODs e prep
 
 ## Download
 
-Baixe o instalador `Serial-ClipPRO-3.7.0-Setup-x64.exe` na [última Release](https://github.com/denishark333/SerialClipPRO-Local-AI/releases/latest) ou em [serialclip.pro](https://www.serialclip.pro/). Depois da primeira instalação, as versões novas podem ser instaladas pelo próprio app.
+Baixe o instalador `Serial-ClipPRO-3.8.0-Setup-x64.exe` na [última Release](https://github.com/denishark333/SerialClipPRO-Local-AI/releases/latest) ou em [serialclip.pro](https://www.serialclip.pro/). Depois da primeira instalação, as versões novas podem ser instaladas pelo próprio app.
 
 > Baixe o instalador **Serial ClipPRO**. Os arquivos “Source code (zip)” e “Source code (tar.gz)” são o código-fonte, não o aplicativo pronto.
 
@@ -214,15 +214,7 @@ Veja as novidades de cada versão no [histórico de versões](CHANGELOG.pt-BR.md
 
 ## Roadmap
 
-O que está marcado já funciona; o que não está ainda é ideia ou espera um teste.
-
-**Pronto no código, chega ao instalador na próxima versão**
-
-- [x] **Texto animado:** oito movimentos na Edição de Cortes, cinco deles por trás da pessoa.
-- [x] **Palavra forte:** estilo de legenda com uma palavra grande na cor escolhida.
-- [x] **Fala na cena:** estilo de legenda em que a fala passa atrás da pessoa e cai na frente dela, com zoom em algumas palavras.
-- [x] **Modo Livre:** os takes do celular viram um vídeo pronto, com legenda e com cenas que nascem da fala.
-- [x] **Perfil do canal:** o nome do canal escrito certo na legenda, as suas redes e a foto de perfil.
+Tudo o que este README mostra já chegou ao instalador, na 3.8.0. O que está aqui embaixo ainda é ideia ou espera um teste.
 
 **Em estudo**
 
@@ -308,7 +300,7 @@ Como funcionam o pipeline, a curadoria, o estúdio, o atualizador, as pastas e a
 
 ## Code signing policy
 
-Os downloads oficiais são publicados nas Releases deste repositório e indicados em [serialclip.pro](https://www.serialclip.pro/). A versão 3.7.0 usa assinatura Ed25519 nas atualizações pelo app; não possui assinatura Authenticode do Windows. A assinatura pela SignPath Foundation está em preparação e ainda não foi aprovada. Consulte a [política de assinatura](.github/CODE_SIGNING.md#política-de-assinatura) e a [política de privacidade do aplicativo](PRIVACY.md#política-de-privacidade-do-serial-clippro).
+Os downloads oficiais são publicados nas Releases deste repositório e indicados em [serialclip.pro](https://www.serialclip.pro/). A versão 3.8.0 usa assinatura Ed25519 nas atualizações pelo app; não possui assinatura Authenticode do Windows. A assinatura pela SignPath Foundation está em preparação e ainda não foi aprovada. Consulte a [política de assinatura](.github/CODE_SIGNING.md#política-de-assinatura) e a [política de privacidade do aplicativo](PRIVACY.md#política-de-privacidade-do-serial-clippro).
 
 O [workflow manual de validação do instalador](.github/workflows/build-installer.yml) gera um instalador de teste sem assinatura e evidências do build a partir de um commit da `main`. Ele não publica Releases nem utiliza a chave privada do mantenedor.
 

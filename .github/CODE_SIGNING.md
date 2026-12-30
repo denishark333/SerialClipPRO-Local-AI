@@ -6,7 +6,7 @@ Serial ClipPRO's official downloads are published in [GitHub Releases](https://g
 
 ## Current signatures
 
-Release 3.7.0 uses a detached Ed25519 signature (`.exe.sig`) checked by the installed application's updater against embedded public keys: the main key and an offline backup key, so updates keep working if the main key is ever lost. This is separate from Windows Authenticode. The 3.7.0 installer does not have an Authenticode signature, and this project is not yet approved for signing by SignPath Foundation.
+Release 3.8.0 uses a detached Ed25519 signature (`.exe.sig`) checked by the installed application's updater against embedded public keys: the main key and an offline backup key, so updates keep working if the main key is ever lost. This is separate from Windows Authenticode. The 3.8.0 installer does not have an Authenticode signature, and this project is not yet approved for signing by SignPath Foundation.
 
 The private Ed25519 key remains outside this repository and is not supplied to the validation workflow. A SHA-256 file identifies the download but does not replace a signature.
 
@@ -21,7 +21,7 @@ The private Ed25519 key remains outside this repository and is not supplied to t
 
 The manually dispatched [Installer validation workflow](workflows/build-installer.yml) builds on a GitHub-hosted Windows runner from the selected `main` commit. It installs locked Python dependencies, uses `npm ci`, checks tests and translations, compiles the desktop application and installer, and runs the packaged self-test. Actions are pinned to commit hashes; the Inno Setup download is versioned and hash-checked.
 
-Its artifacts include an **unsigned validation installer** and evidence identifying the source commit, run, dependencies, package files and hashes. The workflow publishes nothing. An artifact becomes an official download only when the maintainer installs and tests it, signs it with the project's Ed25519 key on their own PC and publishes it in a Release. The 3.7.0 installer is published this way. Artifact retention is 14 days; the workflow must be run again if evidence expires before review.
+Its artifacts include an **unsigned validation installer** and evidence identifying the source commit, run, dependencies, package files and hashes. The workflow publishes nothing. An artifact becomes an official download only when the maintainer installs and tests it, signs it with the project's Ed25519 key on their own PC and publishes it in a Release. The 3.8.0 installer is published this way. Artifact retention is 14 days; the workflow must be run again if evidence expires before review.
 
 The [first successful installer validation run](https://github.com/denishark333/SerialClipPRO-Local-AI/actions/runs/47082778669) built commit `133a857576243220f5c23e462df404be84ff9a44`. Compilation, tests, packaged self-test and evidence upload completed successfully. This does not constitute SignPath approval or manual functional validation of that installer.
 
@@ -37,11 +37,11 @@ See the [application privacy policy](../PRIVACY.md), including automatic update 
 
 Os downloads oficiais são publicados nas [Releases do GitHub](https://github.com/denishark333/SerialClipPRO-Local-AI/releases) e indicados em [serialclip.pro](https://www.serialclip.pro/).
 
-A versão 3.7.0 usa assinatura Ed25519 separada (`.exe.sig`), conferida pelo atualizador com as chaves públicas do app: a principal e uma reserva guardada fora do PC, para as atualizações continuarem se a principal se perder. Isso não é Authenticode: o instalador 3.7.0 não possui essa assinatura do Windows. O projeto ainda não foi aprovado pela SignPath Foundation. A chave privada permanece fora do repositório e do workflow de validação.
+A versão 3.8.0 usa assinatura Ed25519 separada (`.exe.sig`), conferida pelo atualizador com as chaves públicas do app: a principal e uma reserva guardada fora do PC, para as atualizações continuarem se a principal se perder. Isso não é Authenticode: o instalador 3.8.0 não possui essa assinatura do Windows. O projeto ainda não foi aprovado pela SignPath Foundation. A chave privada permanece fora do repositório e do workflow de validação.
 
 Denis Carvalho / SerialHealer ([`denishark333`](https://github.com/denishark333)) é autor, committer, revisor e aprovador das releases e assinaturas. Contribuições externas passam por revisão. Cada assinatura oficial exige aprovação manual do mantenedor, que utiliza MFA no GitHub. Novos integrantes com acesso de escrita ou assinatura devem utilizar MFA; o acesso à SignPath também deverá utilizá-lo quando configurado.
 
-O workflow manual de validação gera o pacote a partir de um commit da `main`, em runner Windows hospedado pelo GitHub, com dependências controladas, testes e self-test. Os artefatos são de validação, **sem Authenticode e sem assinatura Ed25519 oficial**, e expiram em 14 dias. O workflow não publica nada: um artefato só vira download oficial quando o mantenedor o instala e testa, assina com a chave Ed25519 do projeto no próprio PC e o publica numa Release. O instalador 3.7.0 é publicado assim.
+O workflow manual de validação gera o pacote a partir de um commit da `main`, em runner Windows hospedado pelo GitHub, com dependências controladas, testes e self-test. Os artefatos são de validação, **sem Authenticode e sem assinatura Ed25519 oficial**, e expiram em 14 dias. O workflow não publica nada: um artefato só vira download oficial quando o mantenedor o instala e testa, assina com a chave Ed25519 do projeto no próprio PC e o publica numa Release. O instalador 3.8.0 é publicado assim.
 
 A [primeira execução aprovada](https://github.com/denishark333/SerialClipPRO-Local-AI/actions/runs/47082778669) compilou o commit `133a857576243220f5c23e462df404be84ff9a44`, com testes, self-test e upload das evidências concluídos. Isso não equivale à aprovação da SignPath nem ao teste funcional manual desse instalador.
 
