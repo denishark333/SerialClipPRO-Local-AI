@@ -25,15 +25,22 @@ _OUTRA = r'\b(?:twitter|x|threads|discord|telegram|whatsapp|zap|kwai|linkedin|pi
 #: O que vem antes de "me segue" quando é uma história, e não um pedido: "quem me segue sabe", "não para de me seguir".
 CONTANDO = ''.join(rf'(?<!\b{antes} )' for antes in ('quem', 'ele', 'ela', 'eles', 'elas', 'que', 'ja', 'ninguem', 'alguem', 'para de', 'parar de', 'parou de', 'param de', 'deixou de',
                                                     'comecou a', 'comecar a', 'comecaram a'))
+#: O que se segue sem dizer a rede: "siga o canal", "segue a minha página".
+O_CANAL = {'pt': r'(?:a gente|(?:o (?:meu |nosso )?|meu |nosso )(?:canal|perfil)|(?:a (?:minha |nossa )?|minha |nossa )pagina)\b', 'en': r'(?:the|my|our) (?:channel|page|profile)\b'}
+#: Antes de "segue o canal": "quem segue o canal sabe" conta uma história. "Siga" e "já segue o canal" são sempre pedidos.
+PEDINDO = '(?:' + ''.join(rf'(?<!\b{antes} )' for antes in ('quem', 'quem ja', 'ele', 'ela', 'eles', 'elas', 'que', 'que ja', 'ninguem', 'alguem')) + \
+    r'(?=(?:segue|acompanha)\b)|(?=sig|seguir|acompanh(?:e|ar)))'
+#: "Follow my advice" não é sobre o canal.
+_NAO_E_O_CANAL = r'(?! (?:advice|lead|steps?|instructions?|example|tips?|guide|tutorial|recipe|rules?|logic|method)\b)'
 #: O pedido: (a regra, com o verbo no grupo 1; se ele vale sem dizer onde).
 _PEDE = {
     'pt': ((CONTANDO + r'\bme (segu(?:e|ir|em)|siga|sigam)\b', True),
            (CONTANDO + r'\bme (acompanh(?:a|e|em|ar)|ach(?:a|e|em|ar)|encontr(?:a|e|em|ar)|procur(?:a|e|em|ar)|adicion(?:a|e|em|ar)|add)\b', False),
-           (r'\b(segue|siga|sigam|seguir|acompanh(?:a|e|em|ar))(?= (?:ai |aqui |la )?(?:a gente|o (?:meu |nosso )?(?:canal|perfil)|(?:meu|nosso) (?:canal|perfil)|a (?:minha |nossa )?pagina))', True),
+           (PEDINDO + rf"\b(segue|siga|sigam|seguir|acompanh(?:a|e|em|ar))(?= (?:ai |aqui |la )?{O_CANAL['pt']})", True),
            (r'\b(segue|siga|sigam|seguir|acompanh(?:a|e|em|ar)|confer(?:e|ir)|confiram?|conhec(?:e|er)|conhecam?|visit(?:a|e|em|ar)|(?:da|de|deem) uma olhada n)\w* '
             r'(?:(?:todos|todas|tambem|ai|la) )*(?:[oa]s )?(?:meus|minhas|nossos|nossas) (?:outr[oa]s )?(?:canais|redes|perfis|paginas)\b', True),
            (r'\b(col(?:a|e|em)|pass(?:a|e|em)|corr(?:e|am)|corram|aparec(?:e|am)|vem|venham|entra|entrem) (?:la |aqui |ai |tambem )*(?=n[oa] )', False)),
-    'en': ((r'(?<!\bwho )(?<!\bpeople )(?<!\bto )(?<!\bthey )\b(follow)(?= (?:me|us|my|our|the channel|the page)\b)', True),
+    'en': ((r'(?<!\bwho )(?<!\bpeople )(?<!\bto )(?<!\bthey )\b(follow)(?= (?:me\b|us\b|(?:my|our)\b' + _NAO_E_O_CANAL + rf"|{O_CANAL['en']}))", True),
            (r'\b(find|add|catch|join)(?= (?:me|us)\b)', False),
            (r'\b(check)(?: out)? (?:all )?(?:my|our) (?:other )?(?:channels|socials|pages|profiles|social media)\b', True),
            (r'\b(come)(?: \w+){0,2} (?=(?:on|to) my )', False))}

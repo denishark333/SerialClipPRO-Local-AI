@@ -57,6 +57,18 @@ class PedidosTests(TestCase):
             self.assertEqual([(c['tipo'], c.get('seguir')) for c in achar(frase)], [('like', True)], frase)
         self.assertEqual([c['tipo'] for c in achar('Me segue na Twitch.', dele=None)], ['like'])   # sem nenhuma rede ligada
 
+    def test_siga_o_meu_canal_vira_cena_com_ou_sem_redes(self):
+        for idioma, frases in {'pt': ('Siga o canal.', 'Siga o meu canal.', 'Segue meu canal.', 'Sigam o nosso canal.', 'Segue a minha página.', 'Acompanhe o meu perfil.', 'Já segue o canal aí.',
+                                      'Peço que siga o meu canal.'),
+                               'en': ('Follow the channel.', 'Follow my channel.', 'Please follow our page.')}.items():
+            for frase in frases:
+                self.assertEqual([(c['tipo'], ditas(c)) for c in achar(frase, idioma)], [('redes', 'todas')], frase)
+                self.assertEqual([(c['tipo'], c['seguir']) for c in achar(frase, idioma, dele=None)], [('like', True)], frase)
+        for idioma, frases in {'pt': ('Quem segue o canal já sabe.', 'Quem já segue o meu canal sabe.', 'Ele segue o meu canal desde ontem.', 'A galera que segue o meu canal é demais.', 'Siga o meu conselho.'),
+                               'en': ('People who follow my channel know.', 'Follow my advice.', 'Follow my lead.')}.items():
+            for frase in frases:
+                self.assertEqual([achar(frase, idioma), achar(frase, idioma, dele=None)], [[], []], frase)
+
     def test_cada_rede_so_aparece_na_palavra_dela(self):
         cena, = achar('Me segue no Insta e no TikTok.')
         tempos = {p['word'].strip(' .'): p['start'] for p in palavras('Me segue no Insta e no TikTok.')}
