@@ -1,4 +1,5 @@
 from itertools import pairwise
+import os
 import shutil
 import subprocess
 import tempfile
@@ -293,6 +294,18 @@ class FonteTests(TestCase):
             antes = copia.stat().st_mtime_ns
             subtitles.pasta_fontes()
             self.assertEqual(copia.stat().st_mtime_ns, antes, 'inteira, não é copiada de novo')
+
+    def test_copia_refeita_no_mesmo_instante_da_estragada_nao_e_copiada_outra_vez(self):
+        # As duas com o mesmo tamanho e a mesma hora: só o conteúdo diz que a segunda está inteira.
+        with tempfile.TemporaryDirectory() as pasta, patch.object(subtitles, 'PASTA_FONTES', Path(pasta) / 'fontes'):
+            copia = subtitles.pasta_fontes() / 'Anton-Regular.ttf'
+            hora = copia.stat().st_mtime_ns
+            copia.write_bytes(bytes(copia.stat().st_size))
+            os.utime(copia, ns=(hora, hora))
+            subtitles.pasta_fontes()
+            os.utime(copia, ns=(hora, hora))
+            subtitles.pasta_fontes()
+            self.assertEqual(copia.stat().st_mtime_ns, hora)
 
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')
     def test_legenda_e_titulo_saem_cada_um_na_sua_fonte(self):

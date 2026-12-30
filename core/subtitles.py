@@ -9,7 +9,6 @@ próprias contas e os próprios arquivos ASS (``core/legenda_forte.py`` e ``core
 from core.config import BASE_DIR, DATA_DIR
 from core.efeitos_valores import VALORES
 from core.textos import tr
-import filecmp
 from itertools import pairwise
 import math
 import os
@@ -345,8 +344,9 @@ def pasta_fontes(usadas=()):
         PASTA_FONTES.mkdir(parents=True, exist_ok=True)
         for _, arquivo in FONTES.values():
             original, copia = origem / arquivo, PASTA_FONTES / Path(arquivo).name
-            # Pelo conteúdo: numa queda de energia a cópia pode ficar só com zeros, no tamanho certo.
-            if not original.is_file() or (copia.is_file() and filecmp.cmp(original, copia, shallow=False)):
+            # Pelo conteúdo: numa queda de energia a cópia pode ficar só com zeros, no tamanho certo. Sem o filecmp, que
+            # guarda a resposta pelo tamanho e pela hora: a cópia refeita no mesmo instante ainda contava como estragada.
+            if not original.is_file() or (copia.is_file() and copia.read_bytes() == original.read_bytes()):
                 continue
             temporario = copia.with_name(f'{copia.name}.{uuid.uuid4().hex}.tmp')
             try:
