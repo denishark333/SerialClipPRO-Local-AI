@@ -6,6 +6,21 @@ Release notes, newest first. Entries describe each release; for current features
 
 ## Serial ClipPRO 3.8.0
 
+**Free Mode**
+
+- **From the phone to a finished video:** on the new **Free Mode** page, upload the videos you recorded talking to the camera, on the PC or from your phone. The app cuts the silences, joins everything into a vertical video, makes the subtitles and saves it to the Gallery.
+- **Scenes that come from your speech:** "follow me on Twitch", "the link is in the description", "it costs 50 dollars", "in 5 minutes", "first… second…", "that's a myth", "dropped 30%": the animation shows up right when the word is spoken. There are twelve kinds of scenes, in Portuguese and English.
+- **You have the last word:** each scene is in a list next to the video. **Swap** shows other designs and lets you fix the text; **Remove** leaves the video without it.
+- **Without the curation AI:** the scenes use the app's own rules, on your PC. It recognizes the words, not the meaning, and when in doubt it adds nothing.
+- **How to Use:** new **Free Mode** section, with the steps and the most common questions.
+
+**Channel Branding**
+
+- **Two tabs:** **Channel** has the logo, your profile and the title on the video; **Subtitles** has the font, the style and the color.
+- **Your channel name spelled right:** tell the app how it is written. When the transcription gets it wrong, the subtitle comes out fixed, in every mode. Someone else's channel stays as it was heard.
+- **Your platforms and the profile photo:** they show up in the Free Mode scenes about your channel.
+- **Two new fonts:** Sora and Edu QLD Hand, for the subtitles and the title.
+
 **Speech in the scene subtitles**
 
 - **Your speech becomes part of the picture:** one sentence passes behind your head and the next one lands in front, with one big word in the color you chose and the others in brush lettering.
@@ -32,6 +47,7 @@ Release notes, newest first. Entries describe each release; for current features
 
 **Fixes**
 
+- **Whole words and numbers in the subtitles:** words with a hyphen, “6,000” and “31%” no longer come out split in two.
 - **One failed clip does not stop the others:** the app skips the one that failed and moves on. At the end, **Monitoring** says how many came out and what happened to the missing one.
 - **Antivirus holding the file:** the app tries again for a few seconds, instead of losing a finished clip.
 - **Damaged Channel Branding:** a broken image or setting goes back to the default, instead of blocking the generation and the Review.

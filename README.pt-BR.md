@@ -91,6 +91,7 @@ Prefere ir passo a passo? **Ver em etapas**, no topo do Pipeline, abre um caminh
 - Galeria com a nota da IA e o **Texto para publicar** (título, descrição e hashtags sugeridos).
 - Revisão de cada corte (texto e enquadramento) e **Edição** com efeitos, como o **Texto animado**, que passa por trás da pessoa.
 - **Enviar para o CapCut** (experimental): cria lá um projeto novo com o corte separado em faixas, com título e legendas como texto editável.
+- **Modo Livre:** suba os takes gravados no celular e o app monta um vídeo em pé sozinho, sem os silêncios, com legenda e com cenas que nascem do que você fala.
 - **Fila de Vídeos:** coloque vários vídeos, cada um com as suas escolhas, e deixe o PC processar um por vez.
 - **Pelo celular** (opcional): leia um QR Code e use o mesmo app no navegador do telefone, com o PC fazendo o trabalho.
 - Interface em português ou inglês, com tema claro, escuro ou igual ao do Windows.
@@ -112,6 +113,18 @@ A IA ajuda na seleção. Revise os cortes e as legendas antes de publicar.
 
 Nos modos com IA, os cortes são escolhidos pela nota em toda a VOD, não pela ordem em que aparecem. Nenhum modo garante encontrar todos os momentos interessantes. O tempo varia conforme a duração da VOD, a conexão, o hardware e as configurações escolhidas.
 
+## Modo Livre: do celular ao vídeo pronto
+
+Para quem grava falando para a câmera, sem live e sem VOD:
+
+1. Grave em **takes**, uma ideia por vez. Errou? Grave outro e suba só o que ficou bom.
+2. No **Modo Livre**, no PC ou [pelo celular](#pelo-celular), escolha os vídeos e clique em **Montar meu vídeo**.
+3. Assista. O app já tirou os silêncios, juntou os takes, fez a legenda e colocou as cenas.
+
+**As cenas nascem da sua fala.** “Deixa o like e se inscreve”, “me segue na Twitch”, “o link está na descrição”, “custa 50 reais”, “em 5 minutos”, “primeiro… segundo…”, “isso é mito”, “antes e depois”, “caiu 30%”: cada frase traz uma animação na hora em que a palavra é dita, com o seu nome, as suas redes e a sua foto da **Marca do Canal**. Não gostou de uma? **Troque** o modelo, corrija o texto ou **tire**.
+
+O app reconhece as palavras, não o sentido da frase, e na dúvida prefere não colocar nada. Por enquanto, as cenas funcionam em português e inglês. Cada take pode ter até 10 minutos, e o vídeo pronto, até 3. O Modo Livre não usa a IA da curadoria.
+
 ## Vários vídeos de uma vez
 
 Na **Fila de Vídeos**, coloque links ou arquivos e escolha o modo, a quantidade de cortes e o enquadramento de cada um. Eles rodam um por vez, na ordem da lista. O app não deixa o Windows suspender enquanto isso, e um problema num vídeo não para os outros. Os cortes vão para a Galeria, com um botão para cada vídeo.
@@ -123,7 +136,7 @@ Na **Fila de Vídeos**, coloque links ou arquivos e escolha o modo, a quantidade
 
 ## Pelo celular
 
-Na página **Celular**, ligue o acesso e aponte a câmera do telefone para o QR Code: o mesmo app abre no navegador, sem instalar nada. Dá para iniciar uma geração, acompanhar, revisar e editar os cortes com o dedo. O PC faz todo o trabalho e precisa ficar com o app aberto.
+Na página **Celular**, ligue o acesso e aponte a câmera do telefone para o QR Code: o mesmo app abre no navegador, sem instalar nada. Dá para iniciar uma geração, acompanhar, revisar e editar os cortes com o dedo, e mandar os vídeos do celular para o **Modo Livre**. O PC faz todo o trabalho e precisa ficar com o app aberto.
 
 O acesso vem desligado e funciona dentro da sua rede, não pela internet. Escolher arquivos do computador, excluir cortes, enviar para o CapCut e as chaves e contas continuam só no PC. Testado no iPhone, com o Safari; no Android, ainda falta testar num aparelho de verdade.
 
@@ -160,10 +173,11 @@ A montagem acompanha cada cena: webcam + conteúdo, close no rosto ou só o cont
 
 ## Sua marca e suas legendas
 
-Na aba **Marca do Canal**:
+Na página **Marca do Canal**, que tem as abas **Canal** e **Legendas**:
 
 - **Marca d'água:** sua logo, assinatura ou endereço do canal em PNG, no tamanho e na posição que você quiser. Quem encontrar o corte em outro lugar sabe onde assistir à live.
-- **Legendas:** nove fontes, quatro estilos (a frase inteira, a palavra falada em destaque, a **Palavra forte**, em que uma palavra chega grande, ou a **Fala na cena**, em que a fala passa atrás de você e cai na frente), dez cores, tamanho de 50% a 130% e altura arrastável.
+- **Perfil do canal:** seu nome, o nome do canal, as redes que você usa e a foto de perfil. Quando a transcrição erra o nome do seu canal, o app o escreve certo na legenda. As redes e a foto entram nas cenas do [Modo Livre](#modo-livre-do-celular-ao-vídeo-pronto).
+- **Legendas:** onze fontes, quatro estilos (a frase inteira, a palavra falada em destaque, a **Palavra forte**, em que uma palavra chega grande, ou a **Fala na cena**, em que a fala passa atrás de você e cai na frente), dez cores, tamanho de 50% a 130% e altura arrastável.
 - **Guia das plataformas:** os botões **Shorts**, **Reels** e **TikTok** mostram onde cada app coloca seus botões, para a legenda não ficar escondida.
 - **Título no vídeo:** uma frase fixa durante o corte, sugerida pela IA, com fonte própria e cinco estilos: Simples, Adesivo, Caixa, Faixa rasgada e Tarja preta.
 
@@ -207,6 +221,8 @@ O que está marcado já funciona; o que não está ainda é ideia ou espera um t
 - [x] **Texto animado:** oito movimentos na Edição de Cortes, cinco deles por trás da pessoa.
 - [x] **Palavra forte:** estilo de legenda com uma palavra grande na cor escolhida.
 - [x] **Fala na cena:** estilo de legenda em que a fala passa atrás da pessoa e cai na frente dela, com zoom em algumas palavras.
+- [x] **Modo Livre:** os takes do celular viram um vídeo pronto, com legenda e com cenas que nascem da fala.
+- [x] **Perfil do canal:** o nome do canal escrito certo na legenda, as suas redes e a foto de perfil.
 
 **Em estudo**
 

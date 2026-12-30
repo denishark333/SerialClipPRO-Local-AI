@@ -6,6 +6,21 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 
 ## Serial ClipPRO 3.8.0
 
+**Modo Livre**
+
+- **Do celular ao vídeo pronto:** na página nova **Modo Livre**, suba os vídeos que você gravou falando para a câmera, no PC ou pelo celular. O app tira os silêncios, junta tudo num vídeo em pé, faz a legenda e salva na Galeria.
+- **Cenas que nascem da fala:** “me segue na Twitch”, “o link está na descrição”, “custa 50 reais”, “em 5 minutos”, “primeiro… segundo…”, “isso é mito”, “caiu 30%”: a animação aparece na hora em que a palavra é dita. São doze tipos de cena, em português e inglês.
+- **Você tem a última palavra:** cada cena fica numa lista ao lado do vídeo. **Trocar** mostra outros modelos e deixa corrigir o texto; **Tirar** deixa o vídeo sem ela.
+- **Sem a IA da curadoria:** as cenas usam regras do próprio app, no seu PC. Ele reconhece as palavras, não o sentido, e na dúvida não coloca nada.
+- **Como Usar:** seção nova **Modo Livre**, com o passo a passo e as dúvidas mais comuns.
+
+**Marca do Canal**
+
+- **Duas abas:** **Canal** reúne a logo, o seu perfil e o título no vídeo; **Legendas**, a fonte, o estilo e a cor.
+- **Nome do canal escrito certo:** diga ao app como ele se escreve. Quando a transcrição errar, a legenda sai corrigida, em todos os modos. O canal de outra pessoa fica como foi ouvido.
+- **Suas redes e a foto de perfil:** aparecem nas cenas do Modo Livre que falam do seu canal.
+- **Duas fontes novas:** Sora e Edu QLD Hand, para a legenda e o título.
+
 **Legenda Fala na cena**
 
 - **A fala vira parte da imagem:** uma frase passa atrás da sua cabeça e a seguinte cai na frente, com uma palavra grande na cor que você escolheu e as outras em letra de pincel.
@@ -32,6 +47,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 
 **Correções**
 
+- **Palavras e números inteiros na legenda:** “bem-vindos”, “6.000” e “31%” não saem mais partidos em dois.
 - **Um corte com problema não derruba os outros:** o app pula o que falhou e segue. No fim, o **Monitoramento** diz quantos saíram e o que houve com o que faltou.
 - **Antivírus segurando o arquivo:** o app tenta de novo por alguns segundos, em vez de perder um corte pronto.
 - **Marca do Canal danificada:** uma imagem ou configuração estragada volta ao padrão, em vez de travar a geração e a Revisão.

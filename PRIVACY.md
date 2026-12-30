@@ -35,9 +35,10 @@ The **Phone** page opens the app in a phone's browser over the local network. It
 
 - **The connection is direct** between the phone and the computer, inside the local network. Videos, clips and settings shown on the phone do not pass through the maintainer or any other server. The connection is not encrypted (HTTP): use it only on networks you trust.
 - **Who can connect:** only those who scan the QR Code on the computer's screen. Each code is valid for 2 minutes and for one phone. Changing API keys, signing in to accounts, deleting clips and updating the app are refused from the phone.
+- **Videos sent from the phone** in **Free Mode** go straight to the computer, over the same local connection, and are kept there until the user removes them in the app. The originals stay on the phone.
 - **What is stored:** on the computer, the phone's type and browser (for example, "iPhone · Safari"), the dates of connection and last use, and a hash of its access key. In the phone's browser, the access key, in a cookie, and an identifier, so it does not appear twice in the list. **Disconnect** ends a phone's access and removes it from the computer.
 
-Clips, review sources, transcripts, configuration, diagnostic logs and website profiles are stored on the computer. Installed builds normally use `%LOCALAPPDATA%/Serial ClipPRO`; development uses the project folder unless `CLIPPRO_DATA_DIR` is set. Social website sessions are saved in the local WebView2 profile. The app checks cookie names to indicate saved sessions; it does not send cookie values to the maintainer. Publishing through a social website is a manual user action.
+Clips, review sources, Free Mode takes, the channel profile (names, platforms and photo), transcripts, configuration, diagnostic logs and website profiles are stored on the computer. Installed builds normally use `%LOCALAPPDATA%/Serial ClipPRO`; development uses the project folder unless `CLIPPRO_DATA_DIR` is set. Social website sessions are saved in the local WebView2 profile. The app checks cookie names to indicate saved sessions; it does not send cookie values to the maintainer. Publishing through a social website is a manual user action.
 
 ## Network requests
 
@@ -96,9 +97,10 @@ A página **Celular** abre o app no navegador do telefone, pela rede local. Ela 
 
 - **A conexão é direta** entre o celular e o computador, dentro da rede local. Vídeos, cortes e configurações mostrados no celular não passam pelo mantenedor nem por outro servidor. A conexão não é criptografada (HTTP): use só em redes de confiança.
 - **Quem pode conectar:** só quem ler o QR Code na tela do computador. Cada código vale por 2 minutos e para um celular. Mexer nas chaves de API, entrar em contas, excluir cortes e atualizar o app são recusados pelo celular.
+- **Vídeos enviados pelo celular** no **Modo Livre** vão direto para o computador, pela mesma conexão local, e ficam nele até o usuário tirá-los no app. Os originais continuam no celular.
 - **O que fica guardado:** no computador, o tipo do aparelho e o navegador (por exemplo, "iPhone · Safari"), as datas da conexão e do último uso e um hash da chave de acesso. No navegador do celular, a chave de acesso, num cookie, e um identificador, para ele não aparecer duas vezes na lista. **Desconectar** encerra o acesso do aparelho e o remove do computador.
 
-Cortes, bases de revisão, transcrições, configurações, logs e perfis dos sites ficam no computador. A instalação normalmente usa `%LOCALAPPDATA%/Serial ClipPRO`; o desenvolvimento usa a pasta do projeto, salvo configuração de `CLIPPRO_DATA_DIR`. As sessões dos sites ficam no perfil local do WebView2. O indicador de sessão consulta nomes de cookies, sem enviar seus valores ao mantenedor. Publicar nos sites exige ação manual do usuário.
+Cortes, bases de revisão, takes do Modo Livre, o perfil do canal (nomes, redes e foto), transcrições, configurações, logs e perfis dos sites ficam no computador. A instalação normalmente usa `%LOCALAPPDATA%/Serial ClipPRO`; o desenvolvimento usa a pasta do projeto, salvo configuração de `CLIPPRO_DATA_DIR`. As sessões dos sites ficam no perfil local do WebView2. O indicador de sessão consulta nomes de cookies, sem enviar seus valores ao mantenedor. Publicar nos sites exige ação manual do usuário.
 
 ### Conexões de rede
 

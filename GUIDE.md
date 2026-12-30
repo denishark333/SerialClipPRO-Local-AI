@@ -11,17 +11,27 @@ The [README](README.md) introduces the app. This guide holds the details: every 
 Every clip can carry your channel's identity. When a clip is shared or reposted, your name goes with it, so people who find it elsewhere know where to watch the full stream.
 
 - **Your image, not the app's:** use your logo, a signature or your channel address as a PNG. With a transparent background, it sits over the video without a box around it. Serial ClipPRO adds no mark of its own.
-- **Set it up once:** in the **Channel Branding** tab, upload the PNG (up to 5 MB and 4096 × 4096 pixels). Uploading turns the watermark on.
+- **Set it up once:** in **Channel Branding**, under **Channel**, upload the PNG (up to 5 MB and 4096 × 4096 pixels). Uploading turns the watermark on.
 - **Size and position:** adjust the width on the simulation. In the **Between** position, the watermark follows the split between webcam and content; in **Manual**, you choose the horizontal and vertical position; **Top** keeps it fixed at the top. With the **Podcast** framing, it always uses **Top**.
 - **Click Save branding:** it applies to every new run. **Clip Review** keeps the watermark saved with that clip. Clips already generated are not changed.
 
 To turn it off, uncheck **Apply branding to clips** and save; the image stays saved for later.
 
+## Channel profile
+
+Still under **Channel**, the app keeps who you are:
+
+- **Your name or nickname** and **Channel name**: when you mention your channel and the transcription gets it wrong, the app writes the name your way in the subtitles and in the scenes, in every mode. Someone else's channel stays as it was heard. It applies to the next videos.
+- **Your channels:** click the logos of the ones you use: Twitch, YouTube, Kick, Instagram, TikTok and Facebook. The field on each one is only for a different name on that platform; empty, the channel name is used.
+- **Profile photo:** an image up to 15 MB, which you drag and zoom to adjust the round crop.
+
+The platforms and the photo show up in the [Free Mode](#free-mode) scenes. Without the photo, those scenes show your face, taken from the video itself.
+
 ## Subtitle customization
 
-In **Channel Branding**, choose the subtitle appearance independently of the watermark:
+In **Channel Branding**, under **Subtitles**, choose the subtitle appearance independently of the watermark:
 
-- **Nine fonts:** Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide, Freckle Face, Permanent Marker and Schoolbell. The examples show the chosen subtitle style.
+- **Eleven fonts:** Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide, Freckle Face, Permanent Marker, Schoolbell, Sora and Edu QLD Hand. The examples show the chosen subtitle style.
 - **Four styles:** Classic shows the whole phrase at once; Highlight makes the word being spoken 22% larger; Power word shows the sentence small and white, word by word with the speech, and one big word in the chosen color; Speech in the scene puts the speech inside the picture, with sentences behind the person and sentences in front. All of them keep the outline and shadow for readability.
 - **Power word:** the app picks the longest word in the sentence, leaving out the very common ones, and a proper name of two or three words counts as one. You can change the word in Clip Review. The **Glow** switch, next to the colors, shows only in this style and lights up the big word.
 - **Speech in the scene:** each sentence has one big word, in the chosen font and color, and the others smaller, in brush lettering. One sentence passes behind the head and the next one lands in front. The app decides from the framing and from where the head is: with no space above it, or with nobody in the video, the sentence stays in front. To go behind, it cuts the person out on your PC, with the same models as Animated text, which is why the clip takes longer to be ready.
@@ -35,7 +45,7 @@ In **Channel Branding**, choose the subtitle appearance independently of the wat
 
 Bangers, yellow, 100% and Automatic remain the defaults. Choosing another appearance does not change an existing video until you regenerate it.
 
-**Title on video:** in the card of the same name, the **Title in clips** switch turns on a line that stays on screen for the whole clip. It starts off. The curation AI suggests each clip's title, and the suggestion is kept even with the switch off. Pick the color and size in the card and drag the title in the simulation to change its height. Each clip's title is changed or cleared in **Clip Review**.
+**Title on video:** in the card of the same name, under **Channel**, the **Title in clips** switch turns on a line that stays on screen for the whole clip. It starts off. The curation AI suggests each clip's title, and the suggestion is kept even with the switch off. Pick the color and size in the card and drag the title in the simulation to change its height. Each clip's title is changed or cleared in **Clip Review**.
 
 - **Title font:** by default it is the same as the subtitles; choose another one if you like.
 - **Title style:** **Plain**, **Sticker**, **Box**, **Torn strip** or **Black bar**. The title color becomes the color of the text (Plain and Sticker), the box, the strip or the highlighted word on the bar. On the box and the strip, the text comes out black or white, whichever reads better.
@@ -109,6 +119,40 @@ The videos run one at a time. Meanwhile, you can add others and reorder, adjust 
 
 A video with a problem goes to **Already processed** with the reason, and the queue moves on. If the internet drops, it gets one more try after about 10 minutes. The queue only stops when the problem affects every video, such as the AI being down, a full disk or YouTube refusing the downloads. The list is saved: if the app closes, open it and click **Start queue**.
 
+## Free Mode
+
+For people who record themselves talking to the camera. You upload the takes, and the app gives back a vertical video, ready for Shorts, Reels and TikTok. It does not use the curation AI.
+
+1. In the sidebar, open **Free Mode**, on the PC or [on the phone](#using-it-from-your-phone), and choose the videos. You can select several at once.
+2. Hold and drag to change the order, and check the **Spoken language**.
+3. Click **Make my video**. The app cuts the silences, joins the takes, makes the subtitles, looks for scenes in the speech and saves the video to the Gallery.
+
+**Takes:** up to 30, each up to 10 minutes and 8 GB. The finished video goes up to 3 minutes, without the silences. A take recorded sideways works too: the app follows the person in the vertical frame or, if they do not fit, shows the whole picture on a blurred background. HDR videos, such as the ones from an iPhone, get their colors converted so they do not look washed out.
+
+**The scenes and what brings them:**
+
+| Scene | Examples of what you say |
+|---|---|
+| **Like and subscribe** | "leave a like", "subscribe to the channel" |
+| **Your channels** | "follow me on Twitch" shows only that one; "follow my socials" shows them all |
+| **Links in the description** | "the link is in the description" |
+| **Number** and **Measurement** | "it costs 50 dollars", "it is 6 feet tall" |
+| **Introduction** | "my name is…", "I'm Peter from the channel…" |
+| **Time and date** | "in 5 minutes", "on March 15" |
+| **List** | "first… second… third…" |
+| **Right and wrong** | "that's a myth", "that's true" |
+| **Comparison** | "before and after" |
+| **Up or down** | "dropped 30%" |
+| **Topic objects** | games, travel, movies, music, championships |
+
+These are only examples: there are other ways to say each one. The app recognizes the words, not the meaning of the sentence, and when in doubt it adds nothing. For now, scenes work in Portuguese and English; in other languages, the video comes out with the cuts and the subtitles. Each piece of information shows up only when the word is spoken.
+
+**Once it is ready,** the **Scenes the app added** list shows each one. **Swap** offers other designs and lets you fix what is written, **Remove** leaves the video without it and **Put back** undoes that. The app remakes the video on its own. The result is a clip like any other: it opens in **Clip Review** and in **Clip Editing**, with the subtitles, logo and color from your **Channel Branding**.
+
+**On an iPhone,** the phone itself gets each video ready before handing it to the browser, and with long ones that takes a while. Only then does the upload to the PC start, with a percentage for each take. Keep the screen on until the uploads finish; while the video is being made, you can lock the phone.
+
+The app works with copies of the takes, which stay on your PC until you click **Remove all**. **Clear cache** does not touch them, and the original videos stay where they are.
+
 ## Using it from your phone
 
 The same app opens in your phone's browser, with nothing to install. The PC does the work and needs to stay on, with the app open (it can be minimized). It is optional and comes turned off.
@@ -136,7 +180,8 @@ Paste this path into the File Explorer address bar.
 | `transcricoes` | Cache of transcripts, samples, audio maps and curation. |
 | `relatorios_curadoria` | Analysis reports. |
 | `cache_revisao` | Source files for reviewing and editing clips, with the person cut-out used by Animated text. |
-| `marca` | Channel logo image and its settings. |
+| `marca` | Channel logo, profile photo and branding settings. |
+| `livre` | Copies of the Free Mode takes and the video shown on its page. |
 | `fila` | The Video Queue list and the branding used in it. |
 | `logs` | Diagnostic logs. |
 | `fontes` | Fonts used in the subtitles and the title. |
@@ -330,6 +375,14 @@ The watermark always goes at the top. If you also choose Top for subtitles, chec
 
 Subtitles appear in groups of up to 5 words, breaking on pauses and sentence endings. In the Power word and Speech in the scene styles, the app splits the sentences differently, preferably with the power word at the end. The split is made when the clip is generated: an older clip takes these styles in Review, but keeps the sentences it already had. Choose their font, style, color, size and position in [Subtitle customization](#subtitle-customization). The Podcast subtitle positions described above apply to **Automatic** and **Between**; **Top** and **Bottom** override them. Timings come from the transcript; changing the appearance does not fix recognition or sync errors.
 
+## Free Mode: how it works
+
+The assembly uses the same run as the Pipeline (`core/livre.py`), with a different preparation: `core/silencio.py` finds the pauses in the sound, and `core/takes.py` cuts and joins the takes into a 1080 x 1920 video, always on whole frames, so the mouth and the voice stay together. The frame rate is the one from the fastest take, up to 60.
+
+After the transcription, `core/cenas_fala.py` and `core/cenas_frases.py` look in the speech for the sentences that bring a scene, with rules written for Portuguese and English and no language model. `core/cenas.py` draws the scenes over the picture and, when the design asks for it, behind the person, with the same cut-out as Animated text. The scenes are kept in the video's review source, which is why you can swap one without making everything again.
+
+The channel name is fixed by `core/nomes.py`, in every mode, and only when the sentence is about the person's own channel.
+
 ## Clip review (beta)
 
 ![Clip Review editor with the clip start and end bar and the subtitle for the current line](assets/readme/06_legendas_en.webp)
@@ -349,7 +402,7 @@ In **Clip Editing**, **Edit clip** opens the effects over the range Review left 
 
 Review sources live in `cache_revisao/<unique id>/`: the horizontal original (with the 15 s margin for new clips), the run's logo and a JSON file with the session, final video, framing and subtitles. New pipelines only use their own temporary files and do not remove these sources. Clips created before review sources existed show **Base unavailable** and cannot be reviewed.
 
-The sidebar gathers the pages: under **Work**, Pipeline & Clips, Video Queue, Clip Review, Clip Editing, Channel Branding, Social • Publish, Copyrights & Channels and Phone; under **Help**, First Steps, How to Use and What's New; at the bottom, **Report a problem**, **Support the project**, **Clear cache** and the free disk space. **Collapse** leaves only the icons. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (The interface, Choosing the AI, Speech Transcription, Curation, My segments, Channel Branding, Templates, Video Queue, Phone), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Clip Review, Clip Editing, Send to CapCut, Publish). The **How it Works** button, on the pages and in each layout's editor, opens the section for that feature. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, final clips and exports stay. Cleanup also removes transcript/report JSON files unused for more than 30 days, old activity logs and Social website cache, keeping website logins and errors.log. The pipeline, applying a review and clearing the cache cannot run at the same time.
+The sidebar gathers the pages: under **Work**, Pipeline & Clips, Free Mode, Video Queue, Clip Review, Clip Editing, Channel Branding, Social • Publish, Copyrights & Channels and Phone; under **Help**, First Steps, How to Use and What's New; at the bottom, **Report a problem**, **Support the project**, **Clear cache** and the free disk space. **Collapse** leaves only the icons. **How to Use** explains each feature in more detail, with common questions and an example image in the interface language. Sections sit in a sidebar by category: **Start Here** (The interface, Choosing the AI, Speech Transcription, Curation, My segments, Channel Branding, Templates, Video Queue, Phone, Free Mode), **Studio Mode** (Webcam + Content, React, Podcast) and **After the Clip** (Clip Ratings, Clip Review, Clip Editing, Send to CapCut, Publish). The **How it Works** button, on the pages and in each layout's editor, opens the section for that feature. **First Steps** keeps the setup (dependencies, AI model, checklist) and ends with a shortcut to Curation. **Clear cache** shows on the button how much space can be freed (from 100 MB) and, before you confirm, what goes and what stays. It removes only what no clip uses: review sources of clips no longer in Prontos or Exportados, old studio previews and leftovers from interrupted runs. The sources of the clips in the gallery and in Exportados, the open video's preview, final clips and exports stay. Cleanup also removes transcript/report JSON files unused for more than 30 days, old activity logs and Social website cache, keeping website logins and errors.log. The pipeline, applying a review and clearing the cache cannot run at the same time.
 
 When a review is applied, unedited phrases keep each word's real timing; in edited phrases and older sources, timing is estimated from each word's length.
 
@@ -381,7 +434,7 @@ On desktop, "Open site" in the Social tab opens a separate WebView2 window of th
 
 Interface texts live in `frontend/src/i18n/` (`pt.js`, `en.js`); backend messages shown on screen live in `core/textos.py` and follow the interface language.
 
-Main routes: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (local model; the API Key, ChatGPT account and custom address routes are in `api/ia.py`), `/api/transcricao` (who transcribes and the service's key), `/api/fila` (list, order, start, pause and stop), `/api/celular` (turning it on, QR Code and devices), `GET/POST /api/painel` (the controls shared by the PC and the phone), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
+Main routes: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (local model; the API Key, ChatGPT account and custom address routes are in `api/ia.py`), `/api/transcricao` (who transcribes and the service's key), `/api/fila` (list, order, start, pause and stop), `/api/livre` (Free Mode takes, assembly and scenes), `/api/celular` (turning it on, QR Code and devices), `GET/POST /api/painel` (the controls shared by the PC and the phone), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
 
 The main server only answers on `127.0.0.1`. Phone access is a second server (`core/servidor_celular.py`), on the local network address, on a free port from 8770 to 8779, and it only exists while it is on. It refuses anything not on the list in `api/porta_celular.py`: a new route does not reach the phone until it is added there.
 

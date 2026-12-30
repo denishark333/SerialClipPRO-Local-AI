@@ -11,17 +11,27 @@ O [README](README.pt-BR.md) apresenta o app. Aqui ficam os detalhes: cada opçã
 Cada corte pode levar a identidade do seu canal. Quando um corte é compartilhado ou repostado, seu nome vai junto, e quem encontrar o vídeo em outro lugar sabe onde assistir à live completa.
 
 - **A sua imagem, não a do app:** use sua logo, uma assinatura ou o endereço do canal em PNG. Com fundo transparente, ela fica sobre o vídeo sem um retângulo em volta. O Serial ClipPRO não coloca nenhuma marca própria.
-- **Configure uma vez:** na aba **Marca do Canal**, envie o PNG (até 5 MB e 4096 × 4096 pixels). O envio já ativa a marca d'água.
+- **Configure uma vez:** na **Marca do Canal**, aba **Canal**, envie o PNG (até 5 MB e 4096 × 4096 pixels). O envio já ativa a marca d'água.
 - **Tamanho e posição:** ajuste a largura na simulação. Na posição **Divisão**, a marca acompanha a divisão entre webcam e conteúdo; em **Manual**, você escolhe a posição horizontal e vertical; **Topo** a deixa fixa em cima. No enquadramento **Podcast**, ela usa sempre o **Topo**.
 - **Clique em Salvar marca:** vale para todas as novas execuções. A **Revisão de Cortes** mantém a marca salva com aquele corte. Cortes já gerados não mudam.
 
 Para desligar, desmarque **Aplicar marca aos cortes** e salve; a imagem continua guardada para depois.
 
+## Perfil do canal
+
+Ainda na aba **Canal**, o app guarda quem você é:
+
+- **Seu nome ou apelido** e **Nome do canal**: quando você fala do seu canal e a transcrição erra, o app escreve o nome do seu jeito nas legendas e nas cenas, em todos os modos. O canal de outra pessoa fica como foi ouvido. Vale para os próximos vídeos.
+- **Suas redes:** clique nos logos das que você usa: Twitch, YouTube, Kick, Instagram, TikTok e Facebook. O campo de cada uma é só para um nome diferente naquela rede; vazio, vale o nome do canal.
+- **Foto de perfil:** uma imagem de até 15 MB, que você arrasta e aproxima para ajustar o recorte redondo.
+
+As redes e a foto aparecem nas cenas do [Modo Livre](#modo-livre). Sem a foto, essas cenas mostram o seu rosto, tirado do próprio vídeo.
+
 ## Personalização das legendas
 
-Na aba **Marca do Canal**, escolha a aparência das legendas independentemente da marca d'água:
+Na **Marca do Canal**, aba **Legendas**, escolha a aparência das legendas independentemente da marca d'água:
 
-- **Nove fontes:** Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide, Freckle Face, Permanent Marker e Schoolbell. Os exemplos aparecem no estilo de legenda escolhido.
+- **Onze fontes:** Bangers, Anton, Oswald, Space Grotesk, Orbitron, Audiowide, Freckle Face, Permanent Marker, Schoolbell, Sora e Edu QLD Hand. Os exemplos aparecem no estilo de legenda escolhido.
 - **Quatro estilos:** Clássico mostra a frase inteira de uma vez; Destaque deixa a palavra falada 22% maior; Palavra forte mostra a frase pequena e branca, palavra por palavra junto com a fala, e uma palavra grande na cor escolhida; Fala na cena põe a fala dentro da imagem, com frases atrás da pessoa e frases na frente. Todos mantêm contorno e sombra para facilitar a leitura.
 - **Palavra forte:** o app escolhe a palavra mais longa da frase, sem contar as muito comuns, e um nome próprio de duas ou três palavras conta como uma só. A palavra pode ser trocada na Revisão de Cortes. A chave **Brilho**, ao lado das cores, aparece só neste estilo e ilumina a palavra grande.
 - **Fala na cena:** cada frase tem uma palavra grande, na fonte e na cor escolhidas, e as outras menores, em letra de pincel. Uma frase passa atrás da cabeça e a seguinte cai na frente. O app decide pelo enquadramento e por onde a cabeça está: sem espaço em cima dela, ou sem ninguém no vídeo, a frase fica na frente. Para passar por trás, ele recorta a pessoa no seu PC, com os mesmos modelos do Texto animado, e por isso o corte demora mais para ficar pronto.
@@ -35,7 +45,7 @@ Na aba **Marca do Canal**, escolha a aparência das legendas independentemente d
 
 Bangers, amarelo, 100% e Automática continuam sendo os padrões. Escolher outra aparência só altera um vídeo existente quando ele é gerado novamente.
 
-**Título no vídeo:** no cartão de mesmo nome, a chave **Título nos cortes** liga uma frase fixa durante o corte inteiro. Ela vem desligada. A IA da curadoria sugere o título de cada corte, e a sugestão fica guardada mesmo com a chave desligada. Escolha a cor e o tamanho no cartão e arraste o título na simulação para mudar a altura. O título de cada corte se muda ou apaga na **Revisão de Cortes**.
+**Título no vídeo:** no cartão de mesmo nome, na aba **Canal**, a chave **Título nos cortes** liga uma frase fixa durante o corte inteiro. Ela vem desligada. A IA da curadoria sugere o título de cada corte, e a sugestão fica guardada mesmo com a chave desligada. Escolha a cor e o tamanho no cartão e arraste o título na simulação para mudar a altura. O título de cada corte se muda ou apaga na **Revisão de Cortes**.
 
 - **Fonte do título:** por padrão é igual à da legenda; escolha outra se quiser.
 - **Estilo do título:** **Simples**, **Adesivo**, **Caixa**, **Faixa rasgada** ou **Tarja preta**. A cor do título vira a cor do texto (Simples e Adesivo), da caixa, da faixa ou da palavra em destaque na tarja. Sobre a caixa e a faixa, o texto sai preto ou branco, o que der mais leitura.
@@ -109,6 +119,40 @@ Os vídeos rodam um por vez. Enquanto isso, você pode adicionar outros e mudar 
 
 Um vídeo com problema vai para **Já processados** com o motivo, e a fila segue. Se a internet cair, ele ganha mais uma tentativa depois de uns 10 minutos. A fila só para quando o problema vale para todos, como a IA fora do ar, o disco cheio ou o YouTube recusando os downloads. A lista fica salva: se o app fechar, abra e clique em **Iniciar fila**.
 
+## Modo Livre
+
+Para quem grava falando para a câmera. Você sobe os takes, e o app devolve um vídeo em pé, pronto para o Shorts, o Reels e o TikTok. Não usa a IA da curadoria.
+
+1. Na barra lateral, abra **Modo Livre**, no PC ou [no celular](#usar-pelo-celular), e escolha os vídeos. Dá para marcar vários de uma vez.
+2. Segure e arraste para mudar a ordem, e confira o **Idioma da fala**.
+3. Clique em **Montar meu vídeo**. O app tira os silêncios, junta os takes, faz a legenda, procura as cenas na fala e salva o vídeo na Galeria.
+
+**Takes:** até 30, com até 10 minutos e 8 GB cada um. O vídeo pronto vai até 3 minutos, já sem os silêncios. Um take gravado deitado também serve: o app acompanha a pessoa no quadro em pé ou, se ela não couber, mostra a imagem inteira com o fundo desfocado. Vídeos em HDR, como os do iPhone, têm as cores convertidas para não saírem lavadas.
+
+**As cenas e o que as chama:**
+
+| Cena | Exemplos de fala |
+|---|---|
+| **Like e inscrição** | “deixa o like”, “se inscreve no canal” |
+| **Suas redes** | “me segue na Twitch” mostra só ela; “me segue nas redes” mostra todas |
+| **Links na descrição** | “o link está na descrição” |
+| **Número** e **Medida** | “custa 50 reais”, “tem 1 metro e 80” |
+| **Apresentação** | “eu sou o…”, “bem-vindos ao canal…” |
+| **Tempo e data** | “em 5 minutos”, “no dia 15 de março” |
+| **Lista** | “primeiro… segundo… terceiro…” |
+| **Certo e errado** | “isso é mito”, “isso é verdade” |
+| **Comparação** | “antes e depois” |
+| **Subiu ou caiu** | “caiu 30%” |
+| **Objetos do assunto** | jogo, viagem, filme, música, campeonato |
+
+São só exemplos: há outros jeitos de dizer cada coisa. O app reconhece as palavras, não o sentido da frase, e na dúvida não coloca nada. Por enquanto, as cenas funcionam em português e inglês; em outros idiomas, o vídeo sai com os cortes e a legenda. Cada informação aparece só quando a palavra é dita.
+
+**Depois de pronto,** a lista **Cenas que o app colocou** mostra cada uma. **Trocar** oferece outros modelos e deixa corrigir o que está escrito, **Tirar** deixa o vídeo sem ela e **Pôr de volta** desfaz. O app refaz o vídeo sozinho. O resultado é um corte como os outros: abre na **Revisão de Cortes** e na **Edição de Cortes**, com a legenda, a logo e a cor da sua **Marca do Canal**.
+
+**No iPhone,** o próprio aparelho prepara cada vídeo antes de entregar ao navegador, e nos longos isso leva um tempo. Só depois o envio para o PC começa, com a porcentagem de cada take. Deixe a tela acesa até os envios terminarem; durante a montagem, pode bloquear.
+
+O app trabalha com cópias dos takes, que ficam no seu PC até você clicar em **Tirar todos**. O **Limpar cache** não mexe nelas, e os vídeos originais continuam onde estão.
+
 ## Usar pelo celular
 
 O mesmo app abre no navegador do telefone, sem instalar nada. O PC faz o trabalho e precisa ficar ligado, com o app aberto (pode ser minimizado). É opcional e vem desligado.
@@ -136,7 +180,8 @@ Cole esse caminho na barra de endereços do Explorador de Arquivos.
 | `transcricoes` | Cache de transcrições, amostras, mapas de áudio e curadoria. |
 | `relatorios_curadoria` | Relatórios da análise. |
 | `cache_revisao` | Bases para revisar e editar os cortes, com o recorte da pessoa usado no Texto animado. |
-| `marca` | Imagem e configuração da marca do canal. |
+| `marca` | Logo, foto de perfil e configuração da marca do canal. |
+| `livre` | Cópias dos takes do Modo Livre e o vídeo que está na tela dele. |
 | `fila` | A lista da Fila de Vídeos e a marca usada nela. |
 | `logs` | Registros de diagnóstico. |
 | `fontes` | Fontes usadas na legenda e no título. |
@@ -330,6 +375,14 @@ A marca d'água fica sempre no topo. Se escolher Topo também para a legenda, co
 
 As legendas aparecem em grupos de até 5 palavras, quebrando em pausas e finais de frase. Nos estilos Palavra forte e Fala na cena, o app divide as frases de outro jeito, de preferência com a palavra forte no fim. A divisão é feita quando o corte é gerado: um corte antigo aceita esses estilos na Revisão, mas mantém as frases que já tinha. Escolha fonte, estilo, cor, tamanho e posição em [Personalização das legendas](#personalização-das-legendas). As posições descritas acima para o Podcast valem para **Automática** e **Divisão**; **Topo** e **Embaixo** substituem esse comportamento. Os tempos vêm da transcrição; mudar a aparência não corrige erros de reconhecimento ou sincronização.
 
+## Modo Livre: como funciona
+
+A montagem usa a mesma execução do Pipeline (`core/livre.py`), com outra preparação: `core/silencio.py` acha as pausas pelo som, e `core/takes.py` corta e emenda os takes num vídeo de 1080 x 1920, sempre em quadros inteiros, para a boca e a voz continuarem juntas. O fps é o do take mais rápido, até 60.
+
+Depois da transcrição, `core/cenas_fala.py` e `core/cenas_frases.py` procuram na fala as frases que chamam uma cena, com regras escritas para português e inglês, sem modelo de linguagem. `core/cenas.py` desenha as cenas sobre a imagem e, quando o modelo pede, atrás da pessoa, com o mesmo recorte do Texto animado. As cenas ficam guardadas na base de revisão do vídeo: por isso dá para trocar uma sem montar tudo de novo.
+
+O nome do canal é corrigido por `core/nomes.py`, em todos os modos, e só quando a frase fala do próprio canal.
+
 ## Revisão de cortes (teste)
 
 ![Editor da Revisão de Cortes com a barra de início e fim do corte e a legenda da fala atual](assets/readme/06_legendas_pt.webp)
@@ -349,7 +402,7 @@ Na **Edição de Cortes**, **Editar corte** abre os efeitos sobre o intervalo qu
 
 As bases ficam em `cache_revisao/<id único>/`: original horizontal (nos cortes novos, com a margem de 15 s), marca da execução e JSON com sessão, vídeo final, enquadramento e legendas. Novos pipelines usam apenas seus próprios temporários e não removem essas bases. Cortes gerados antes de existir a base de revisão aparecem como **Base indisponível** e não podem ser revisados.
 
-A barra lateral reúne as páginas: em **Trabalho**, Pipeline & Cortes, Fila de Vídeos, Revisão de Cortes, Edição de Cortes, Marca do Canal, Social • Publicar, Copyrights & Canais e Celular; em **Ajuda**, Primeiros Passos, Como Usar e Novidades; embaixo, **Relatar um problema**, **Apoiar o projeto**, **Limpar cache** e o espaço livre no disco. **Recolher** deixa só os ícones. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (A interface, Escolher a IA, Transcrição das Falas, Curadoria, Meus trechos, Marca do Canal, Templates, Fila de Vídeos, Celular), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Cortes, Edição de Cortes, Enviar para o CapCut, Publicar). O botão **Como Funciona**, nas páginas e no editor de cada layout, abre a seção daquele recurso. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, os finais e as exportações. A limpeza também remove JSONs de transcrições/relatórios sem uso há mais de 30 dias, logs de atividade antigos e cache dos sites da aba Social, preservando os logins e o errors.log. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
+A barra lateral reúne as páginas: em **Trabalho**, Pipeline & Cortes, Modo Livre, Fila de Vídeos, Revisão de Cortes, Edição de Cortes, Marca do Canal, Social • Publicar, Copyrights & Canais e Celular; em **Ajuda**, Primeiros Passos, Como Usar e Novidades; embaixo, **Relatar um problema**, **Apoiar o projeto**, **Limpar cache** e o espaço livre no disco. **Recolher** deixa só os ícones. **Como Usar** explica cada recurso com mais detalhes e dúvidas comuns, com uma imagem de exemplo no idioma da interface. As seções ficam numa barra lateral por categoria: **Começar** (A interface, Escolher a IA, Transcrição das Falas, Curadoria, Meus trechos, Marca do Canal, Templates, Fila de Vídeos, Celular, Modo Livre), **Modo Estúdio** (Webcam + Conteúdo, React, Podcast) e **Depois do Corte** (Avaliação dos Cortes, Revisão de Cortes, Edição de Cortes, Enviar para o CapCut, Publicar). O botão **Como Funciona**, nas páginas e no editor de cada layout, abre a seção daquele recurso. **Primeiros Passos** fica com a preparação (dependências, modelo da IA, checklist) e termina com um atalho para a Curadoria. **Limpar cache** mostra no botão quanto espaço pode ser liberado (a partir de 100 MB) e, antes de confirmar, o que sai e o que fica. Remove só o que nenhum corte usa: bases de revisão de cortes que não estão mais em Prontos nem em Exportados, previews antigos do estúdio e sobras de execuções interrompidas. Ficam as bases dos cortes da galeria e de Exportados, o preview do vídeo aberto, os finais e as exportações. A limpeza também remove JSONs de transcrições/relatórios sem uso há mais de 30 dias, logs de atividade antigos e cache dos sites da aba Social, preservando os logins e o errors.log. Pipeline, aplicação de revisão e limpeza são mutuamente exclusivos.
 
 Ao aplicar uma revisão, frases não editadas mantêm o tempo real de cada palavra; nas editadas e nas bases antigas, o tempo é estimado pelo tamanho de cada palavra.
 
@@ -381,7 +434,7 @@ No desktop, “Abrir site” da aba Social abre uma janela WebView2 separada do 
 
 Os textos da interface ficam em `frontend/src/i18n/` (`pt.js`, `en.js`); as mensagens do backend exibidas na tela ficam em `core/textos.py` e seguem o idioma da interface.
 
-Rotas principais: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (modelo local; as rotas da API Key, da conta do ChatGPT e do endereço próprio ficam em `api/ia.py`), `/api/transcricao` (quem transcreve e a chave do serviço), `/api/fila` (lista, ordem, iniciar, pausar e parar), `/api/celular` (ligar, QR Code e aparelhos), `GET/POST /api/painel` (os controles iguais no PC e no celular), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
+Rotas principais: `POST /api/iniciar-pipeline`, `POST /api/stop-pipeline`, `GET /api/status`, `GET /api/clips`, `POST /api/gerar-preview`, `GET/POST /api/studio-config`, `POST /api/exportar-selecionados`, `POST /api/deletar-selecionados`, `GET /api/relatorios-curadoria/{nome}`, `GET/PUT/DELETE /api/marca`, `GET/PUT /api/marca/imagem`, `GET /api/ambiente`, `GET/PUT /api/social`, `GET/PUT /api/ia` (modelo local; as rotas da API Key, da conta do ChatGPT e do endereço próprio ficam em `api/ia.py`), `/api/transcricao` (quem transcreve e a chave do serviço), `/api/fila` (lista, ordem, iniciar, pausar e parar), `/api/livre` (takes, montagem e cenas do Modo Livre), `/api/celular` (ligar, QR Code e aparelhos), `GET/POST /api/painel` (os controles iguais no PC e no celular), `GET/PUT /api/interface`, `GET /api/atualizacao/verificar`, `GET /api/atualizacao/status`, `POST /api/atualizacao/{baixar,cancelar,instalar}`.
 
 O servidor principal responde só em `127.0.0.1`. O acesso pelo celular é um segundo servidor (`core/servidor_celular.py`), no endereço da rede local, numa porta livre de 8770 a 8779, e existe só enquanto está ligado. Ele nega tudo o que não estiver na lista de `api/porta_celular.py`: uma rota nova não chega ao celular até entrar nela.
 

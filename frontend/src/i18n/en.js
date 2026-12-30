@@ -563,7 +563,7 @@ export default {
       salvando: 'Saving the video…',
       aindaAntigo: 'Remaking: this is still the previous video',
       espere: 'The video is being remade. Wait for it to finish.',
-      semNenhuma: 'None this time. The app adds a scene when the speech, in Portuguese or English, has likes and subscribing, links in the description, a price or a measurement, “my name is…”, “in 5 minutes”, “first… second…”, “that\'s a myth”, “before and after” or “dropped 30%”.',
+      semNenhuma: 'None this time. The app adds a scene when the speech, in Portuguese or English, has likes and subscribing, links in the description, a price or a measurement, “my name is…”, “in 5 minutes”, “first… second…”, “that\'s a myth”, “before and after”, “dropped 30%” or “follow me on Twitch”.',
       falharam: 'The scenes could not be added, so the video came out without them. Make it again to give it another try.',
     },
     podeBloquear: 'You can lock the screen: the PC does the work now.',
@@ -1110,7 +1110,7 @@ export default {
       etapas: {
         barra: {
           titulo: '① The sidebar',
-          texto: 'Work has Pipeline & Clips, Video Queue, Clip Review, Clip Editing, Channel Branding, Social • Publish, Copyrights & Channels and Phone; Help has First Steps, How to Use and What\'s New. At the bottom: Report a problem, Support the project and Clear cache. The Collapse button leaves only the icons, which still navigate directly.',
+          texto: 'Work has Pipeline & Clips, Free Mode, Video Queue, Clip Review, Clip Editing, Channel Branding, Social • Publish, Copyrights & Channels and Phone; Help has First Steps, How to Use and What\'s New. At the bottom: Report a problem, Support the project and Clear cache. The Collapse button leaves only the icons, which still navigate directly.',
         },
         topo: {
           titulo: '② The top bar',
@@ -1379,6 +1379,10 @@ export default {
           pergunta: 'Does the PC have to stay on?',
           resposta: 'Yes, with the app open; it can be minimized. If the PC goes to sleep, the phone loses the connection until it wakes up. During a generation, the app keeps Windows from going to sleep on its own.',
         },
+        enviar: {
+          pergunta: 'Can I send videos from the phone to the PC?',
+          resposta: 'Yes, in Free Mode: choose the videos on the phone, and the app sends them to the PC and makes the video. An iPhone gets each video ready before sending it, so long ones take a little while to start. The Free Mode section explains everything.',
+        },
         soNoPc: {
           pergunta: 'What stays on the PC only?',
           resposta: 'Picking files from the computer, deleting clips, sending to CapCut, AI keys and accounts, Clear cache and app updates. Want to use a file from the PC? Choose it on the PC: it shows up on the phone, and you continue from there.',
@@ -1390,6 +1394,63 @@ export default {
         qual: {
           pergunta: 'Does it work on any phone?',
           resposta: 'It opens in the browser, with nothing to install. We tested it on an iPhone, with Safari. We have not tested it on a real Android phone yet: if something looks off, tell us through Report a problem.',
+        },
+      },
+    },
+    livre: {
+      menu: 'Free Mode',
+      imagem: 'Free Mode in three parts: on the left, an upright phone recording a take; in the middle, the takes in the order of the video and the Make my video button; on the right, the finished video, with the channels scene above the person and the caption below, next to the Scenes the app added list, with Swap and Remove on each one.',
+      resumo: 'For people who record themselves talking to the camera. Upload your takes, which are your recordings, and the app makes a vertical video without the silences, with subtitles and with scenes that come from what you say. You just watch it and swap whatever you want. It does not use the curation AI.',
+      etapas: {
+        gravar: {
+          titulo: '① Record in takes',
+          texto: 'One idea per take, holding the phone upright. Made a mistake? Record another one and upload only the good ones. Talk your own way: there is nothing to memorize for the scenes to show up.',
+        },
+        montar: {
+          titulo: '② Upload and make it',
+          texto: 'In the sidebar, open Free Mode, on the PC or on the phone, and choose the videos. Hold and drag to change the order, check the spoken language and click Make my video.',
+        },
+        trocar: {
+          titulo: '③ Watch and adjust',
+          texto: 'Click a scene in the list to see it. Swap shows other designs and lets you fix what is written; Remove leaves the video without it. The finished video is already in the Gallery.',
+        },
+      },
+      duvidas: {
+        quais: {
+          pergunta: 'What do I say that becomes a scene?',
+          resposta: 'Asking for likes and subscribing, "follow me" on your platforms, links in the description, prices, measurements and percentages, who you are ("my name is…"), time and dates, lists ("first… second…"), "that\'s a myth", "before and after" and a few subjects, such as games, travel and movies. For now, in Portuguese and English. In other languages, the video comes out with the cuts and the subtitles, without scenes.',
+        },
+        nenhuma: {
+          pergunta: 'The video came out with few scenes, or none. Is it a bug?',
+          resposta: 'No. The app only adds a scene when it recognizes the speech, and it leaves some room between one and the next. When in doubt, it would rather not add one. The silences are cut and the subtitles are added just the same.',
+        },
+        errada: {
+          pergunta: 'A scene did not match what I said.',
+          resposta: 'It happens: the app recognizes the words, not the meaning of the sentence. Click Swap to choose another design or fix the text, or Remove. The video is remade on its own, and you can put the scene back later.',
+        },
+        redes: {
+          pergunta: 'How do my channels show up in "follow me"?',
+          resposta: 'In Channel Branding, under Channel, click the logos of the platforms you use and type your channel name. "Follow me on Twitch" shows only that one; "follow my socials" shows them all. If your name is different on one platform, type it in its field. The profile photo is used in these scenes too.',
+        },
+        iphone: {
+          pergunta: 'On the iPhone, I chose the videos and nothing has happened yet.',
+          resposta: 'The iPhone gets each video ready before handing it to the browser, and long ones take a while. Only then does the upload to the PC start, with a percentage for each take. Keep the screen on until the uploads finish; while the video is being made, you can lock the phone.',
+        },
+        deitado: {
+          pergunta: 'I recorded with the phone sideways. Does it work?',
+          resposta: 'It does. The video comes out vertical: the app follows you in the frame or, if you do not fit in it, shows the whole picture on a blurred background. When you record upright, the picture uses the whole screen.',
+        },
+        limites: {
+          pergunta: 'How much recording fits?',
+          resposta: 'Each take can be up to 10 minutes long, and you can have 30. The finished video, without the silences, goes up to 3 minutes, which is what fits on Shorts, Reels and TikTok. If it goes over, the app tells you: remove a take and make it again.',
+        },
+        depois: {
+          pergunta: 'Can I keep working on the finished video?',
+          resposta: 'Yes. It is a clip like any other: Fix the captions opens Clip Review, and Open in Editing adds effects. The scenes stay in place. The subtitles, logo and color follow your Channel Branding.',
+        },
+        arquivos: {
+          pergunta: 'What happens to the videos I recorded?',
+          resposta: 'Nothing: the app works on a copy, kept on your PC. It stays there so you can make the video again whenever you want; Remove all, in the list of takes, deletes the copies. The originals stay where they are.',
         },
       },
     },
@@ -1587,23 +1648,27 @@ export default {
     },
     marca: {
       menu: 'Channel Branding',
-      imagem: 'Three parts of the Channel Branding tab: on the left, the PNG upload, the Apply branding to clips option, the position and the size controls; in the middle, the simulation with the TikTok interface drawn, the clip title near the top, the "@seucanal" logo on the split between webcam and content and the subtitle dragged to the middle, clear of the buttons; on the right, Subtitle style with the positions, colors, size and fonts, and the Title on video card with the switch on, the color and the size.',
-      resumo: 'Your logo or channel handle on every clip, the subtitle style and the title on the video. Set it up before you start generating: everything applies to the next clips. It is optional; without branding, clips come out without a logo.',
+      imagem: 'Three parts of Channel Branding: on the left, the Channel tab, with the Logo, Channel profile, Profile photo and Title on video cards; in the middle, the simulation with the TikTok interface drawn, the clip title near the top, the "@yourchannel" logo on the split between webcam and content and the subtitle in the middle, clear of the buttons; on the right, the Subtitles tab, with the positions, colors, size, the four styles and the eleven fonts.',
+      resumo: 'The page has two tabs: Channel, with your logo, your profile and the title on the video, and Subtitles, with the font, the style and the color. Set it up before you start generating: everything applies to the next clips. It is optional; without branding, clips come out without a logo.',
       etapas: {
         logo: {
-          titulo: '① Upload the logo',
-          texto: 'In the Channel Branding tab, choose a PNG up to 5 MB, ideally with a transparent background. Uploading already saves the image and turns on Apply branding to clips.',
+          titulo: '① Channel: logo and profile',
+          texto: 'In Logo, choose a PNG up to 5 MB, ideally with a transparent background: uploading it already turns the branding on. In Channel profile, type your name and your channel name, turn on the platforms you use and upload the profile photo.',
         },
         posicao: {
-          titulo: '② Position',
-          texto: 'Logo: pick Between, Manual or Top, adjust the width, drag the logo in the simulation and click Save branding. Subtitle and title: drag each one up or down in the simulation; they are saved when you let go. The Shorts, Reels and TikTok buttons show what each app covers.',
+          titulo: '② Position in the simulation',
+          texto: 'Logo: pick Between, Manual or Top, adjust the width, drag the logo and click Save branding. The title, under Channel, and the subtitle, under Subtitles, move up and down the same way and are saved when you let go. The Shorts, Reels and TikTok buttons show what each app covers.',
         },
         estilo: {
-          titulo: '③ Subtitle style and title',
-          texto: 'Pick the subtitle style, Classic, Highlight (the spoken word gets bigger), Power word (the sentence comes in with the speech and one word lands big) or Speech in the scene (your speech passes behind you and lands in front), the font, the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. In Title on video, the Title in clips switch turns on a fixed line for the whole clip; pick its font, style (Plain, Sticker, Box, Torn strip or Black bar), color and size. Everything is saved right away and applies to the next clips and to Clip Review.',
+          titulo: '③ Subtitles and title',
+          texto: 'Under Subtitles, pick the style, Classic, Highlight (the spoken word gets bigger), Power word (the sentence comes in with the speech and one word lands big) or Speech in the scene (your speech passes behind you and lands in front), the font, the color and the size, from 50% to 130%. The Subtitles in clips switch turns subtitles off. Under Channel, in Title on video, the Title in clips switch turns on a fixed line for the whole clip; pick its font, style (Plain, Sticker, Box, Torn strip or Black bar), color and size. Everything is saved right away and applies to the next clips and to Clip Review.',
         },
       },
       duvidas: {
+        nomes: {
+          pergunta: 'What are the channel name and the platforms for?',
+          resposta: 'The name is what the app checks against: when you mention your channel and the transcription gets it wrong, it comes out spelled right in the subtitles, in every mode. Someone else\'s channel stays as it was heard. The platforms and the profile photo show up in Free Mode scenes, such as "follow me on Twitch".',
+        },
         jaGerados: {
           pergunta: 'I changed the branding. Do the clips I already made change?',
           resposta: 'No. Branding applies to the next runs. Clips already generated stay as they are, and Clip Review reapplies the branding that clip already had.',

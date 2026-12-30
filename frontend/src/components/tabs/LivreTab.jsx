@@ -56,7 +56,7 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
     <AvisoForaDoPc estadoOllama={estadoOllama} usaIa={false} />
   </Takes>;
   const subtitulo = t(montando ? 'livre.subtituloMontando' : pequena && pronto ? 'livre.subtituloPronto' : 'livre.subtitulo');
-  const titulo = <TituloCompacto titulo={t('compacto.itens.livre')} subtitulo={subtitulo} />;
+  const titulo = <TituloCompacto titulo={t('compacto.itens.livre')} subtitulo={subtitulo} secao="livre" />;
   // Com a palavra já dita: a cena trocada está inteira no quadro em que o vídeo novo abre.
   const nova = pronto?.cenas?.[mudada];
   const doVideo = pronto && <VideoPronto pronto={pronto} video={video} aoAndar={setAgora}

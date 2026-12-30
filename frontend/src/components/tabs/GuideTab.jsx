@@ -68,7 +68,7 @@ const SECOES = [
       { chave: 'posicao', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'estilo', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['coberta', 'palavraForte', 'soNaFrente', 'zoomDaFala', 'estiloDepois', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar', 'tarja'],
+    duvidas: ['nomes', 'coberta', 'palavraForte', 'soNaFrente', 'zoomDaFala', 'estiloDepois', 'semLegenda', 'titulo', 'tituloDepois', 'jaGerados', 'fundo', 'podcast', 'semWebcam', 'desligar', 'tarja'],
   },
   {
     // O corte vertical sem o Modo Estúdio; por isso fica fora do grupo dele.
@@ -101,7 +101,18 @@ const SECOES = [
       { chave: 'ler', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
       { chave: 'usar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
     ],
-    duvidas: ['naoAbriu', 'foraDeCasa', 'bloqueei', 'aberto', 'soNoPc', 'seguro', 'qual'],
+    duvidas: ['naoAbriu', 'enviar', 'foraDeCasa', 'bloqueei', 'aberto', 'soNoPc', 'seguro', 'qual'],
+  },
+  {
+    // Outro jeito de chegar a um vídeo pronto: sem VOD, com os takes gravados no celular.
+    id: 'livre',
+    grupo: 'comecar',
+    etapas: [
+      { chave: 'gravar', cor: 'text-cyan-300 border-cyan-400/40 bg-caixa-ciano' },
+      { chave: 'montar', cor: 'text-lime-300 border-lime-400/40 bg-caixa-lima' },
+      { chave: 'trocar', cor: 'text-fuchsia-300 border-fuchsia-400/40 bg-caixa-fucsia' },
+    ],
+    duvidas: ['quais', 'nenhuma', 'errada', 'redes', 'iphone', 'deitado', 'limites', 'depois', 'arquivos'],
   },
   {
     id: 'webcam',

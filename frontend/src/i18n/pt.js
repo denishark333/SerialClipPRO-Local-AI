@@ -563,7 +563,7 @@ export default {
       salvando: 'Salvando o vídeo…',
       aindaAntigo: 'Refazendo: este ainda é o vídeo de antes',
       espere: 'O vídeo está sendo refeito. Espere terminar.',
-      semNenhuma: 'Nenhuma desta vez. O app coloca uma cena quando a fala, em português ou inglês, tem like e inscrição, links na descrição, um preço ou uma medida, “eu sou…”, “em 5 minutos”, “primeiro… segundo…”, “isso é mito”, “antes e depois” ou “caiu 30%”.',
+      semNenhuma: 'Nenhuma desta vez. O app coloca uma cena quando a fala, em português ou inglês, tem like e inscrição, links na descrição, um preço ou uma medida, “eu sou…”, “em 5 minutos”, “primeiro… segundo…”, “isso é mito”, “antes e depois”, “caiu 30%” ou “me segue na Twitch”.',
       falharam: 'Não deu para colocar as cenas, e o vídeo saiu sem elas. Monte de novo para tentar outra vez.',
     },
     podeBloquear: 'Pode bloquear a tela: quem trabalha agora é o PC.',
@@ -1110,7 +1110,7 @@ export default {
       etapas: {
         barra: {
           titulo: '① A barra lateral',
-          texto: 'Em Trabalho ficam Pipeline & Cortes, Fila de Vídeos, Revisão de Cortes, Edição de Cortes, Marca do Canal, Social • Publicar, Copyrights & Canais e Celular; em Ajuda, Primeiros Passos, Como Usar e Novidades. Embaixo, Relatar um problema, Apoiar o projeto e Limpar cache. O botão Recolher deixa só os ícones, que continuam navegando direto.',
+          texto: 'Em Trabalho ficam Pipeline & Cortes, Modo Livre, Fila de Vídeos, Revisão de Cortes, Edição de Cortes, Marca do Canal, Social • Publicar, Copyrights & Canais e Celular; em Ajuda, Primeiros Passos, Como Usar e Novidades. Embaixo, Relatar um problema, Apoiar o projeto e Limpar cache. O botão Recolher deixa só os ícones, que continuam navegando direto.',
         },
         topo: {
           titulo: '② O topo',
@@ -1379,6 +1379,10 @@ export default {
           pergunta: 'O PC precisa ficar ligado?',
           resposta: 'Sim, com o app aberto; pode ser minimizado. Se o PC entrar em suspensão, o celular perde a conexão até ele acordar. Durante uma geração, o app não deixa o Windows suspender sozinho.',
         },
+        enviar: {
+          pergunta: 'Dá para mandar os vídeos do celular para o PC?',
+          resposta: 'Sim, no Modo Livre: escolha os vídeos no celular e o app os envia para o PC e monta. No iPhone, ele prepara cada vídeo antes de enviar, então os longos demoram um pouco para começar. A seção Modo Livre explica tudo.',
+        },
         soNoPc: {
           pergunta: 'O que continua só no PC?',
           resposta: 'Escolher arquivos do computador, excluir cortes, enviar para o CapCut, chaves e contas de IA, Limpar cache e atualizar o app. Quer usar um arquivo do PC? Escolha no PC: ele aparece no celular, e você continua por lá.',
@@ -1390,6 +1394,63 @@ export default {
         qual: {
           pergunta: 'Funciona em qualquer celular?',
           resposta: 'Ele abre no navegador, sem instalar nada. Testamos no iPhone, com o Safari. No Android ainda não testamos num aparelho de verdade: se algo ficar estranho, conte para a gente em Relatar um problema.',
+        },
+      },
+    },
+    livre: {
+      menu: 'Modo Livre',
+      imagem: 'O Modo Livre em três partes: à esquerda, um celular em pé gravando um take; no meio, os takes na ordem do vídeo e o botão Montar meu vídeo; à direita, o vídeo pronto, com a cena das redes acima da pessoa e a legenda embaixo, ao lado da lista Cenas que o app colocou, com Trocar e Tirar em cada uma.',
+      resumo: 'Para quem grava falando para a câmera. Suba os takes, que são as suas gravações, e o app monta um vídeo em pé, sem os silêncios, com legenda e com cenas que nascem do que você fala. Você só assiste e troca o que quiser. Não usa a IA da curadoria.',
+      etapas: {
+        gravar: {
+          titulo: '① Grave em takes',
+          texto: 'Uma ideia por take, com o celular em pé. Errou? Grave outro e suba só o que ficou bom. Fale do seu jeito: não precisa decorar nada para as cenas aparecerem.',
+        },
+        montar: {
+          titulo: '② Suba e monte',
+          texto: 'Na barra lateral, abra Modo Livre, no PC ou no celular, e escolha os vídeos. Segure e arraste para trocar a ordem, confira o idioma da fala e clique em Montar meu vídeo.',
+        },
+        trocar: {
+          titulo: '③ Assista e ajuste',
+          texto: 'Clique numa cena da lista para ver. Trocar mostra outros modelos e deixa corrigir o que está escrito; Tirar deixa o vídeo sem ela. O vídeo pronto já está na Galeria.',
+        },
+      },
+      duvidas: {
+        quais: {
+          pergunta: 'O que eu falo que vira cena?',
+          resposta: 'Pedido de like e inscrição, "me segue" nas suas redes, links na descrição, preços, medidas e porcentagens, quem você é ("eu sou…"), tempo e datas, listas ("primeiro… segundo…"), "isso é mito", "antes e depois" e alguns assuntos, como jogo, viagem e filme. Por enquanto, em português e inglês. Em outros idiomas, o vídeo sai com os cortes e a legenda, sem cenas.',
+        },
+        nenhuma: {
+          pergunta: 'O vídeo saiu com poucas cenas, ou sem nenhuma. É erro?',
+          resposta: 'Não. O app só coloca uma cena quando reconhece a fala, e deixa um respiro entre uma e outra. Na dúvida, ele prefere não colocar. Os silêncios saem e a legenda entra do mesmo jeito.',
+        },
+        errada: {
+          pergunta: 'Uma cena não combinou com o que eu disse.',
+          resposta: 'Acontece: o app reconhece as palavras, não o sentido da frase. Clique em Trocar para escolher outro modelo ou corrigir o texto, ou em Tirar. O vídeo é refeito sozinho, e dá para pôr a cena de volta depois.',
+        },
+        redes: {
+          pergunta: 'Como as minhas redes aparecem no "me segue"?',
+          resposta: 'Na Marca do Canal, aba Canal, clique nos logos das redes que você usa e escreva o nome do canal. "Me segue na Twitch" mostra só ela; "me segue nas redes" mostra todas. Se numa rede o seu nome for diferente, escreva no campo dela. A foto de perfil também entra nessas cenas.',
+        },
+        iphone: {
+          pergunta: 'No iPhone, escolhi os vídeos e nada aconteceu ainda.',
+          resposta: 'O iPhone prepara cada vídeo antes de entregar ao navegador, e nos longos isso demora. Só depois começa o envio para o PC, com a porcentagem de cada take. Deixe a tela acesa até os envios terminarem; durante a montagem, pode bloquear.',
+        },
+        deitado: {
+          pergunta: 'Gravei com o celular deitado. Serve?',
+          resposta: 'Serve. O vídeo sai em pé: o app acompanha você no quadro ou, se você não couber nele, mostra a imagem inteira com o fundo desfocado. Gravando em pé, a imagem aproveita a tela toda.',
+        },
+        limites: {
+          pergunta: 'Quanto tempo de gravação cabe?',
+          resposta: 'Cada take pode ter até 10 minutos, e cabem 30. O vídeo pronto, já sem os silêncios, vai até 3 minutos, que é o que cabe no Shorts, no Reels e no TikTok. Se passar, o app avisa: tire um take e monte de novo.',
+        },
+        depois: {
+          pergunta: 'Posso mexer mais no vídeo pronto?',
+          resposta: 'Pode. Ele é um corte como os outros: Corrigir a legenda abre a Revisão de Cortes, e Abrir na Edição coloca efeitos. As cenas continuam no lugar. A legenda, a logo e a cor seguem a sua Marca do Canal.',
+        },
+        arquivos: {
+          pergunta: 'O que acontece com os vídeos que eu gravei?',
+          resposta: 'Nada: o app trabalha numa cópia, que fica no seu PC. Ela continua lá para você montar de novo quando quiser; Tirar todos, na lista de takes, apaga as cópias. Os originais continuam onde estão.',
         },
       },
     },
@@ -1587,23 +1648,27 @@ export default {
     },
     marca: {
       menu: 'Marca do Canal',
-      imagem: 'Três partes da aba Marca do Canal: à esquerda, o envio do PNG, a opção Aplicar marca aos cortes, a posição e os controles de tamanho; no meio, a simulação com a interface do TikTok desenhada, o título do corte no alto, a logo "@seucanal" na divisão entre webcam e conteúdo e a legenda arrastada para o meio, livre dos botões; à direita, o Estilo da legenda com as posições, as cores, o tamanho e as fontes, e o cartão Título no vídeo com a chave ligada, a cor e o tamanho.',
-      resumo: 'Sua logo ou o endereço do canal em todos os cortes, o estilo da legenda e o título no vídeo. Configure antes de iniciar a geração: tudo vale para os próximos cortes. É opcional; sem marca, os cortes saem sem logo.',
+      imagem: 'Três partes da Marca do Canal: à esquerda, a aba Canal, com os cartões Logo, Perfil do canal, Foto de perfil e Título no vídeo; no meio, a simulação com a interface do TikTok desenhada, o título do corte no alto, a logo "@seucanal" na divisão entre webcam e conteúdo e a legenda no meio, livre dos botões; à direita, a aba Legendas, com as posições, as cores, o tamanho, os quatro estilos e as onze fontes.',
+      resumo: 'A página tem duas abas: Canal, com a sua logo, o seu perfil e o título no vídeo, e Legendas, com a fonte, o estilo e a cor. Configure antes de iniciar a geração: tudo vale para os próximos cortes. É opcional; sem marca, os cortes saem sem logo.',
       etapas: {
         logo: {
-          titulo: '① Envie a logo',
-          texto: 'Na aba Marca do Canal, escolha um PNG de até 5 MB, de preferência com fundo transparente. O envio já salva a imagem e liga Aplicar marca aos cortes.',
+          titulo: '① Canal: logo e perfil',
+          texto: 'Em Logo, escolha um PNG de até 5 MB, de preferência com fundo transparente: o envio já liga a marca. Em Perfil do canal, escreva o seu nome e o do canal, ligue as redes que você usa e envie a foto de perfil.',
         },
         posicao: {
-          titulo: '② Posicione',
-          texto: 'Marca: escolha Divisão, Manual ou Topo, ajuste a largura, arraste a logo na simulação e clique em Salvar marca. Legenda e título: arraste cada um para cima ou para baixo na simulação; eles são salvos ao soltar. Os botões Shorts, Reels e TikTok mostram o que cada app cobre.',
+          titulo: '② Posicione na simulação',
+          texto: 'Marca: escolha Divisão, Manual ou Topo, ajuste a largura, arraste a logo e clique em Salvar marca. O título, em Canal, e a legenda, em Legendas, sobem e descem do mesmo jeito e são salvos ao soltar. Os botões Shorts, Reels e TikTok mostram o que cada app cobre.',
         },
         estilo: {
-          titulo: '③ Estilo da legenda e título',
-          texto: 'Escolha o estilo da legenda, Clássico, Destaque (a palavra falada fica maior), Palavra forte (a frase entra com a fala e uma palavra chega grande) ou Fala na cena (a fala passa atrás de você e cai na frente), a fonte, a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Em Título no vídeo, a chave Título nos cortes liga uma frase fixa durante o corte inteiro; escolha a fonte, o estilo (Simples, Adesivo, Caixa, Faixa rasgada ou Tarja preta), a cor e o tamanho. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
+          titulo: '③ Legendas e título',
+          texto: 'Na aba Legendas, escolha o estilo, Clássico, Destaque (a palavra falada fica maior), Palavra forte (a frase entra com a fala e uma palavra chega grande) ou Fala na cena (a fala passa atrás de você e cai na frente), a fonte, a cor e o tamanho, de 50% a 130%. A chave Legenda nos cortes desliga a legenda. Na aba Canal, em Título no vídeo, a chave Título nos cortes liga uma frase fixa durante o corte inteiro; escolha a fonte, o estilo (Simples, Adesivo, Caixa, Faixa rasgada ou Tarja preta), a cor e o tamanho. Tudo é salvo na hora e vale para os próximos cortes e para a Revisão de Cortes.',
         },
       },
       duvidas: {
+        nomes: {
+          pergunta: 'Para que servem o nome do canal e as redes?',
+          resposta: 'O nome é o gabarito do app: quando você fala do seu canal e a transcrição erra, ele sai escrito certo nas legendas, em todos os modos. O canal de outra pessoa fica como foi ouvido. As redes e a foto de perfil aparecem nas cenas do Modo Livre, como "me segue na Twitch".',
+        },
         jaGerados: {
           pergunta: 'Troquei a marca. Os cortes que já fiz mudam?',
           resposta: 'Não. A marca vale para as próximas gerações. Os cortes já gerados ficam como estão, e a Revisão de Cortes reaplica a marca que aquele corte já tinha.',

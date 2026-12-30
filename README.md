@@ -91,6 +91,7 @@ Prefer to go step by step? **View in steps**, at the top of the Pipeline, opens 
 - Gallery with the AI score and **Text to post** (suggested title, description and hashtags).
 - Review of each clip (text and framing) and **Editing** with effects, such as **Animated text**, which goes behind the person.
 - **Send to CapCut** (experimental): creates a new project there with the clip split into tracks, with the title and subtitles as editable text.
+- **Free Mode:** upload the takes you recorded on your phone and the app makes a vertical video on its own, without the silences, with subtitles and with scenes that come from what you say.
 - **Video Queue:** add several videos, each with its own choices, and let the PC process them one at a time.
 - **From your phone** (optional): scan a QR Code and use the same app in your phone's browser, with the PC doing the work.
 - Interface in English or Portuguese, with a light theme, a dark theme or the same as Windows.
@@ -112,6 +113,18 @@ The AI helps with the selection. Review the clips and subtitles before posting.
 
 In the AI modes, clips are picked by score across the whole VOD, not by the order in which they appear. No mode is guaranteed to find every interesting moment. Processing time depends on the VOD length, the connection, the hardware and the chosen settings.
 
+## Free Mode: from the phone to a finished video
+
+For people who record themselves talking to the camera, with no stream and no VOD:
+
+1. Record in **takes**, one idea at a time. Made a mistake? Record another one and upload only the good ones.
+2. In **Free Mode**, on the PC or [from your phone](#from-your-phone), choose the videos and click **Make my video**.
+3. Watch it. The app has already cut the silences, joined the takes, made the subtitles and added the scenes.
+
+**The scenes come from your speech.** "Leave a like and subscribe", "follow me on Twitch", "the link is in the description", "it costs 50 dollars", "in 5 minutes", "first… second…", "that's a myth", "before and after", "dropped 30%": each one brings an animation right when the word is spoken, with your name, your platforms and your photo from **Channel Branding**. Don't like one? **Swap** the design, fix the text or **remove** it.
+
+The app recognizes the words, not the meaning of the sentence, and when in doubt it adds nothing. For now, scenes work in Portuguese and English. Each take can be up to 10 minutes long, and the finished video up to 3. Free Mode does not use the curation AI.
+
 ## Several videos at once
 
 In the **Video Queue**, add links or files and choose the mode, the number of clips and the framing for each one. They run one at a time, in the order of the list. The app keeps Windows from going to sleep meanwhile, and a problem in one video does not stop the others. The clips go to the Gallery, with a button for each video.
@@ -123,7 +136,7 @@ In the **Video Queue**, add links or files and choose the mode, the number of cl
 
 ## From your phone
 
-On the **Phone** page, turn on the access and point your phone's camera at the QR Code: the same app opens in the browser, with nothing to install. You can start a generation, follow it, and review and edit the clips with your finger. The PC does all the work and needs to stay on with the app open.
+On the **Phone** page, turn on the access and point your phone's camera at the QR Code: the same app opens in the browser, with nothing to install. You can start a generation, follow it, review and edit the clips with your finger, and send videos from the phone to **Free Mode**. The PC does all the work and needs to stay on with the app open.
 
 The access comes turned off and works inside your network, not over the internet. Picking files from the computer, deleting clips, sending to CapCut, and the keys and accounts stay on the PC only. Tested on an iPhone, with Safari; we have yet to test it on a real Android phone.
 
@@ -160,10 +173,11 @@ The layout follows each scene: webcam + content, a close-up on the face or conte
 
 ## Your branding and subtitles
 
-In the **Channel Branding** tab:
+On the **Channel Branding** page, which has the **Channel** and **Subtitles** tabs:
 
 - **Watermark:** your logo, signature or channel address as a PNG, at the size and position you want. People who find the clip elsewhere know where to watch the stream.
-- **Subtitles:** nine fonts, four styles (the whole phrase, the spoken word highlighted, **Power word**, where one word lands big, or **Speech in the scene**, where your speech passes behind you and lands in front), ten colors, size from 50% to 130% and a draggable height.
+- **Channel profile:** your name, your channel name, the platforms you use and the profile photo. When the transcription gets your channel name wrong, the app spells it right in the subtitles. The platforms and the photo are used in the [Free Mode](#free-mode-from-the-phone-to-a-finished-video) scenes.
+- **Subtitles:** eleven fonts, four styles (the whole phrase, the spoken word highlighted, **Power word**, where one word lands big, or **Speech in the scene**, where your speech passes behind you and lands in front), ten colors, size from 50% to 130% and a draggable height.
 - **Platform guide:** the **Shorts**, **Reels** and **TikTok** buttons show where each app places its buttons, so the subtitle is not hidden.
 - **Title on video:** a line that stays on screen for the whole clip, suggested by the AI, with its own font and five styles: Plain, Sticker, Box, Torn strip and Black bar.
 
@@ -207,6 +221,8 @@ Checked items already work; the others are still ideas or waiting for a test.
 - [x] **Animated text:** eight movements in Clip Editing, five of them behind the person.
 - [x] **Power word:** a subtitle style with one big word in the chosen color.
 - [x] **Speech in the scene:** a subtitle style where the speech passes behind the person and lands in front of them, with a zoom on some words.
+- [x] **Free Mode:** takes from your phone become a finished video, with subtitles and with scenes that come from the speech.
+- [x] **Channel profile:** the channel name spelled right in the subtitles, your platforms and the profile photo.
 
 **Under consideration**
 
