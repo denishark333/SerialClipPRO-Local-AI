@@ -59,7 +59,7 @@ class Base(TestCase):
         self.livre._pronto = {'corte': 'corte_1.mp4', 'base': self.base, 'duracao': 12., 'silencio': 1., 'takes': 1, 'cenas': [cenas_troca.para_a_tela(c) for c in lista]}
         self.livre.pasta.mkdir()
 
-    def colocar(self, video, destino, cenas, duracao, pasta, config, execucao, cortes, avisar):
+    def colocar(self, video, destino, cenas, duracao, pasta, config, execucao, cortes, avisar, perfil):
         self.assertEqual((Path(video).read_bytes(), duracao, config, cortes), (b'limpo', 12., CONFIG, [4.]))
         self.colocadas.append(cenas)
         avisar(0, .5)
@@ -132,6 +132,15 @@ class TrocarTests(Base):
         with self.assertRaisesRegex(ErroLivre, tr('livre.nome_vazio')[:20]):
             self.livre.trocar(2, 'fichas', {'link0': ' '})
         self.assertFalse(execution.operacao_em_andamento())
+
+    def test_o_item_corrigido_numa_cena_vale_na_lista_toda(self):
+        palavras = [{'word': p, 'start': 1 + n * .4, 'end': 1.35 + n * .4} for n, p in enumerate('Primeiro, luz de frente. Segundo, celular em pé. E terceiro, falas curtas.'.split())]
+        lista = cenas_fala.achar(palavras, 'pt', 12.)
+        self.assertEqual([len(c['itens']) for c in lista], [1, 2, 3])
+        nova = cenas_troca.com_a_nova([self.achadas[0], *lista], 2, cenas_fala.corrigir(lista[1], {'item0': 'Luz no rosto'}))
+        self.assertEqual([[i['texto'] for i in c['itens']] for c in nova[1:]],
+                         [['Luz no rosto'], ['Luz no rosto', 'Celular em pé'], ['Luz no rosto', 'Celular em pé', 'Falas curtas']])
+        self.assertEqual((nova[0], lista[0]['itens'][0]['texto']), (self.achadas[0], 'Luz de frente'))   # as outras cenas e a lista de antes não mudam
 
     def test_so_aceita_o_que_serve_para_a_cena(self):
         for dados, frase in (((0, 'regua'), 'livre.cena_forma'), ((0, 'foto'), 'livre.sem_foto'), ((0, 'foto', None, 'foto_que_sumiu.jpg'), 'livre.sem_foto'),
@@ -251,10 +260,11 @@ class RotasTests(Base):
             self.assertEqual(self.client.post('/livre/cenas/1', json=errado).status_code, 422, errado)
         nome = self.client.post('/livre/fotos', content=imagem()).json()['foto']
         self.assertEqual(self.client.post('/livre/fotos', content=b'nada').status_code, 409)
-        with patch('core.cenas_troca.cenas.amostra', return_value=Image.new('RGB', (1080, 1920), 'blue')) as amostra:
+        with patch('core.cenas_troca.cenas.amostra', return_value=Image.new('RGB', (1080, 1920), 'blue')) as amostra, \
+                patch('core.cenas_troca.perfil.redonda', return_value='a foto do canal'):
             resposta = self.client.post('/livre/cenas/1/amostra', json={'forma': 'foto', 'foto': nome})
         self.assertEqual((resposta.headers['content-type'], Image.open(io.BytesIO(resposta.content)).size), ('image/jpeg', (360, 640)))
-        self.assertEqual(Path(amostra.call_args[0][1]['foto']).name, nome)
+        self.assertEqual((Path(amostra.call_args[0][1]['foto']).name, amostra.call_args[0][-1]), (nome, 'a foto do canal'))
         self.assertEqual(self.formas()[1], 'numero')   # ver não muda nada
 
     def test_o_app_continua_respondendo_enquanto_o_video_e_refeito(self):

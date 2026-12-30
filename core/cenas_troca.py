@@ -14,7 +14,7 @@ import uuid
 
 from PIL import Image, ImageOps
 
-from core import cenas, cenas_fala, efeitos, pessoa, review
+from core import cenas, cenas_fala, efeitos, perfil, pessoa, review
 from core.textos import tr
 from core.transcription import salvar_json
 
@@ -81,6 +81,17 @@ def com_a_escolha(identificador, cena, forma, textos=None, foto=None):
     return nova
 
 
+def com_a_nova(lista, numero, nova):
+    """As cenas do vídeo com a ``nova`` no lugar da cena ``numero``. Um item de lista continua na tela nos itens seguintes: corrigido numa cena, ele fica
+    corrigido em todas."""
+    lista = [*lista[:numero], nova, *lista[numero + 1:]]
+    if nova['tipo'] == 'lista':
+        textos = {item['em']: item['texto'] for item in nova['itens']}
+        lista = [cena if cena['tipo'] != 'lista' else {**cena, 'itens': [{**item, 'texto': textos.get(item['em'], item['texto'])} for item in cena['itens']]}
+                 for cena in lista]
+    return lista
+
+
 def _medidas(identificador, nome):
     if nome and Path(nome).name == nome:
         try:
@@ -131,7 +142,7 @@ def amostra(identificador, cena):
     nova = _para_o_motor(identificador, cena)
     if nova['forma'] == 'regua' and cena.get('regua_ate'):
         nova['fim'] = cena['regua_ate']
-    quadro = cenas.amostra(pasta / LIMPO, nova, guardado['duracao'], pasta, guardado['config'], guardado['cortes'])
+    quadro = cenas.amostra(pasta / LIMPO, nova, guardado['duracao'], pasta, guardado['config'], guardado['cortes'], perfil.redonda())
     quadro.resize((360, 640), Image.LANCZOS).save(saida, format='JPEG', quality=86)
     return saida.getvalue()
 
@@ -147,7 +158,7 @@ def refazer(identificador, lista, execucao, avisar=lambda parte, salvando: None)
     try:
         if ficam:
             prontas = cenas.colocar(pasta / LIMPO, novo, [_para_o_motor(identificador, c) for c in ficam], guardado['duracao'], pasta, guardado['config'],
-                                    execucao, guardado['cortes'], lambda _, parte: avisar(parte, False))
+                                    execucao, guardado['cortes'], lambda _, parte: avisar(parte, False), perfil.redonda())
         else:
             prontas = []
             shutil.copyfile(pasta / LIMPO, novo)

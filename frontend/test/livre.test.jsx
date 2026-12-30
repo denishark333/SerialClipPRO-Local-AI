@@ -214,6 +214,24 @@ describe('Aba Modo Livre', () => {
       expect(pedir).toHaveBeenLastCalledWith('/cenas/1', 'POST', { forma: 'numero', textos: { numero0: '50' } });
     });
 
+    it('nas cenas do assunto, cada campo tem o nome e o tamanho dele', async () => {
+      const cena = (tipo, forma, campos) => ({ ...LIKE, tipo, forma, formas: [forma, 'foto'], campos: campos.map(([id, texto, maximo]) => ({ id, tipo: 'texto', antes: '', texto, depois: '', maximo })) });
+      const { pedir } = abrir(com([
+        cena('apresentacao', 'placa', [['nome', 'Denis', 24], ['canal', '', 24]]), cena('lista', 'itens', [['item0', 'Luz', 44], ['item1', 'Celular', 44]]),
+        cena('comparacao', 'divisao', [['item0', 'ANTES', 20], ['item1', 'DEPOIS', 20]]), cena('veredito', 'carimbo', [['texto', 'MITO', 20]])]));
+      for (const [titulo, nomes] of [['Apresentação', ['Nome', 'Nome do canal']], ['Lista', ['Item 1', 'Item 2']], ['Comparação', ['Lado 1', 'Lado 2']], ['Certo e errado', ['O que o carimbo diz']]]) {
+        fireEvent.click(botao(`Trocar a cena ${titulo}`));
+        expect(screen.getAllByRole('textbox').map(campo => campo.labels[0].textContent)).toEqual(nomes);
+        if (titulo === 'Lista') expect(screen.getByLabelText('Item 1').maxLength).toBe(44);
+        if (titulo === 'Certo e errado') break;
+        fireEvent.click(botao('Fechar'));
+        await waitFor(() => expect(screen.queryByRole('radiogroup')).toBeNull());
+      }
+      fireEvent.change(screen.getByLabelText('O que o carimbo diz'), { target: { value: 'LENDA' } });
+      fireEvent.click(botao('Usar esta'));
+      await waitFor(() => expect(pedir).toHaveBeenCalledWith('/cenas/3', 'POST', { forma: 'carimbo', textos: { texto: 'LENDA' } }));
+    });
+
     it('põe uma foto da pessoa no lugar da cena', async () => {
       const { amostra, enviarFoto, pedir } = abrir(com([LIKE]));
       fireEvent.click(botao('Trocar a cena Like e inscrição'));

@@ -260,6 +260,21 @@ class VideoTests(TestCase):
                 self.colocar([{**achadas[0], 'passos': [{**achadas[0]['passos'][0], 'valor': 60 + n}]}])
         self.assertEqual(len(list(self.pasta.glob('cena_*.mp4'))), cenas.GUARDADOS + 1)
 
+    def test_a_foto_de_perfil_nova_so_refaz_as_cenas_que_mostram_o_canal(self):
+        cor = cenas_pecas.Image.new
+        for frase, refaz in (('eu sou o Denis', 1), ('isso custa 50 reais', 0)):
+            palavras, desenhadas = fala(frase, .6), []
+
+            def gravar(video, desenho, a, b, taxa, saida, *_, desenhadas=desenhadas):
+                desenhadas.append(desenho.rosto.getpixel((160, 160)) if desenho.rosto else None)
+                Path(saida).write_bytes(b'x')
+            with patch('core.cenas._gravar_janela', gravar), patch('core.cenas._encaixar_no_video'):
+                for foto in ('red', 'red', 'blue'):
+                    self.colocar(cenas_fala.achar(palavras, 'pt', self.QUADROS / self.TAXA), perfil=cor('RGBA', (320, 320), foto))
+            self.assertEqual(len(desenhadas), 1 + refaz, frase)
+            if refaz:
+                self.assertEqual(desenhadas, [(255, 0, 0, 255), (0, 0, 255, 255)])
+
     def test_a_cena_aparece_so_na_hora_dela(self):
         achadas = cenas_fala.achar(fala('deixa o like no vídeo', .8), 'pt', self.QUADROS / self.TAXA)
         cena, = self.colocar(achadas)

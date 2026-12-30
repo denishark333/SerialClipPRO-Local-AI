@@ -28,7 +28,8 @@ class Ordem(BaseModel):
 
 class Cena(BaseModel):
     """Como a pessoa quer uma cena do vídeo pronto."""
-    forma: Literal['video', 'coluna', 'avisos', 'barra', 'botao', 'reacoes', 'fichas', 'numero', 'regua', 'objetos', 'foto', 'nenhuma']
+    forma: Literal['video', 'coluna', 'avisos', 'barra', 'botao', 'reacoes', 'fichas', 'numero', 'regua', 'objetos', 'placa', 'relogio', 'calendario',
+                   'itens', 'carimbo', 'divisao', 'grafico', 'foto', 'nenhuma']
     #: O que ela escreveu em cada campo da cena (core/cenas_fala.campos).
     textos: dict[str, str] | None = Field(default=None, max_length=12)
     foto: str | None = Field(default=None, pattern=r'^foto_[0-9a-f]{32}\.jpg$')

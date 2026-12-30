@@ -187,13 +187,15 @@ class MontagemTests(Base):
         corte = {'trecho_path': str(pasta / 'takes.mp4'), 'duracao': 9., 'reserva_origem': {'a': 0.},
                  'palavras': [{'word': p, 'start': 1 + n * .3, 'end': 1.25 + n * .3} for n, p in enumerate(texto.split())]}
 
-        def de_mentira(video, destino, achadas, duracao, pasta, config, em_curso, emendas, avisar):
+        def de_mentira(video, destino, achadas, duracao, pasta, config, em_curso, emendas, avisar, perfil):
+            self.assertEqual(perfil, 'a foto do canal')
             for quantas in range(len(achadas) + 1):
                 avisar(quantas, quantas / len(achadas))
                 passos.append({c: self.livre.estado()['andamento'][c] for c in ('passo', 'cenas', 'colocadas', 'pct')})
             self.assertEqual((Path(video).name, duracao, emendas), ('takes.mp4', 9., [4.]))
             return [{**cena, 'forma': cenas.forma(cena), 'jeito': 'palco', 'legenda': .6} for cena in achadas]
-        with patch('core.livre.cenas.colocar', colocar or de_mentira), patch('core.livre.atualizar_estado'), patch('core.livre.registro.erro'):
+        with patch('core.livre.cenas.colocar', colocar or de_mentira), patch('core.livre.perfil.redonda', return_value='a foto do canal'), \
+                patch('core.livre.atualizar_estado'), patch('core.livre.registro.erro'):
             self.livre._por_cenas(corte, str(pasta), execucao, feito, [4.], idioma)
         return corte, feito, passos
 

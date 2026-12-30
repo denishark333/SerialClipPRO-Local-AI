@@ -12,7 +12,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from core import cenas, cenas_fala, cenas_troca, estudio, idiomas, interface, registro, review, takes
+from core import cenas, cenas_fala, cenas_troca, estudio, idiomas, interface, perfil, registro, review, takes
 from core.config import DATA_DIR, PASTA_DESTINO, estado_lock, estado_pipeline, atualizar_estado, formatar_tempo
 from core.disco import conferir_espaco
 from core.erros import ErroEsperado, ErroFFmpeg, com_motivo
@@ -342,7 +342,7 @@ class Livre:
             limpo, destino = os.path.join(guardada, cenas_troca.LIMPO), os.path.join(pasta, 'com_cenas.mp4')
             os.makedirs(guardada)
             try:
-                prontas = cenas.colocar(corte['trecho_path'], destino, achadas, corte['duracao'], guardada, config, execucao, cortes, avisar)
+                prontas = cenas.colocar(corte['trecho_path'], destino, achadas, corte['duracao'], guardada, config, execucao, cortes, avisar, perfil.redonda())
                 lista = cenas_troca.guardar(guardada, achadas, prontas, cortes, corte['duracao'], config)
                 substituir(corte['trecho_path'], limpo)
             except PipelineCancelado:
@@ -375,7 +375,7 @@ class Livre:
                 nova = cenas_troca.com_a_escolha(base, lista[numero], forma, textos, foto)
             except ValueError as erro:
                 raise ErroLivre(str(erro)) from erro
-            lista = [*lista[:numero], nova, *lista[numero + 1:]]
+            lista = cenas_troca.com_a_nova(lista, numero, nova)
             if self._mudando:
                 self._mudando.update(lista=lista, cena=numero)
                 self._mudando['execucao'].cancelamento.set()

@@ -13,7 +13,8 @@ def fala(texto, inicio=1., passo=PASSO):
 
 def achar(texto, idioma='pt', sobra=3.):
     palavras = fala(texto)
-    return cenas_fala.achar(palavras, idioma, palavras[-1]['end'] + sobra)
+    # Os objetos do assunto (um jogo, uma viagem) têm os testes deles em test_cenas_frases.py.
+    return [cena for cena in cenas_fala.achar(palavras, idioma, palavras[-1]['end'] + sobra) if cena['tipo'] != 'assunto']
 
 
 def em(texto, palavra):

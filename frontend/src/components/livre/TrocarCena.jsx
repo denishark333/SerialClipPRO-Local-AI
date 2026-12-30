@@ -6,7 +6,7 @@ import { PRINCIPAL } from './Montagem';
 
 const NENHUMA = 'nenhuma';
 /** As formas que mostram o que está escrito na cena. */
-const COM_TEXTO = ['fichas', 'numero', 'regua'];
+const COM_TEXTO = ['fichas', 'numero', 'regua', 'placa', 'relogio', 'calendario', 'itens', 'carimbo', 'divisao', 'grafico'];
 /** Com tantas opções, elas ficam menores para caberem na janela. */
 const MUITAS = opcoes => opcoes.length > 5;
 /** Quanto a pessoa para de digitar (ms) antes de a amostra ser refeita. */
@@ -59,13 +59,15 @@ function Opcao({ forma, nome, escolhida, amostra, escolher, desligada = false })
 }
 
 /** O que está escrito na cena, para corrigir um nome ou um número que o app ouviu errado. */
-function Escrito({ campos, textos, mudar }) {
+function Escrito({ tipo: daCena, campos, textos, mudar }) {
   const { t } = useI18n();
   const base = useId();
   const numeros = campos.filter(({ tipo }) => tipo === 'numero').length;
   const nomeDo = ({ id, tipo }) => {
     const n = Number(id.replace(/\D/g, '')) + 1;
     if (id.startsWith('link')) return t('livre.cenas.link', { numero: n });
+    if (id.startsWith('item')) return t(daCena === 'lista' ? 'livre.cenas.item' : 'livre.cenas.lado', { numero: n });
+    if (id === 'nome' || id === 'canal' || id === 'texto') return t({ nome: 'livre.cenas.seuNome', canal: 'livre.cenas.canal', texto: 'livre.cenas.carimbo' }[id]);
     if (tipo === 'texto') return t('livre.cenas.nome');
     return numeros > 1 ? t('livre.cenas.numeroN', { numero: n }) : t('livre.cenas.numero');
   };
@@ -74,7 +76,7 @@ function Escrito({ campos, textos, mudar }) {
     <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">{campos.map(campo => <span key={campo.id} className="flex flex-col gap-1 text-xs text-slate-400">
       <label htmlFor={`${base}-${campo.id}`}>{nomeDo(campo)}</label>
       <span className="flex items-center gap-2 text-sm font-bold text-slate-300">{campo.antes}
-        <input id={`${base}-${campo.id}`} value={textos[campo.id]} maxLength={22} inputMode={campo.tipo === 'numero' ? 'decimal' : 'text'} autoComplete="off"
+        <input id={`${base}-${campo.id}`} value={textos[campo.id]} maxLength={campo.maximo ?? 22} inputMode={campo.tipo === 'numero' ? 'decimal' : 'text'} autoComplete="off"
           onChange={evento => mudar(campo.id, evento.target.value)}
           className="w-full min-w-0 rounded-lg border border-linha-forte bg-campo px-3 py-2 text-sm font-normal text-forte focus:border-cyan-400 focus:outline-none" />{campo.depois}</span>
     </span>)}</div>
@@ -135,7 +137,7 @@ export function TrocarCena({ cena, numero, amostra, enviarFoto, usar, fechar }) 
         <button type="button" disabled={ocupado} onClick={() => arquivo.current.click()}
           className="rounded-lg border border-linha-forte px-3 py-1.5 font-bold text-slate-200 hover:border-cyan-400 hover:text-cyan-200 disabled:opacity-40 max-md:min-h-11">{t('livre.cenas.outraFoto')}</button></div>}
       {cena.campos.length > 0 && (COM_TEXTO.includes(forma) || (forma === 'objetos' && cena.tipo === 'links'))
-        && <Escrito campos={cena.campos} textos={textos} mudar={(campo, valor) => setTextos(atuais => ({ ...atuais, [campo]: valor }))} />}
+        && <Escrito tipo={cena.tipo} campos={cena.campos} textos={textos} mudar={(campo, valor) => setTextos(atuais => ({ ...atuais, [campo]: valor }))} />}
       {erro && <p role="alert" className="rounded-lg border border-rose-400/50 bg-rose-950/40 px-3 py-2.5 text-xs leading-relaxed text-rose-100">{erro}</p>}
       <button type="button" disabled={ocupado} onClick={confirmar} className={PRINCIPAL}>{t('livre.cenas.usar')}</button>
     </div>

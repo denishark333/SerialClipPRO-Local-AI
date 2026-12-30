@@ -1,6 +1,6 @@
 """As peças das cenas do Modo Livre (core/cenas.py): o cartão do vídeo, os botões, a folha da descrição, o cartão do número e a régua.
 
-Tudo é desenhado aqui, com a fonte Space Grotesk e seis ícones do With Icons (``assets/cenas``, licença MIT). Nenhuma marca de
+Tudo é desenhado aqui, com a fonte Space Grotesk e os ícones do With Icons (``assets/cenas``, licença MIT). Nenhuma marca de
 plataforma aparece: os botões são só "Gostei" e "Inscrever-se". Cada peça recebe o tempo dela e devolve uma imagem RGBA com a
 sombra já dentro, para ser posta pelo meio.
 """
@@ -330,6 +330,8 @@ def objetos(cena):
     if cena['tipo'] == 'like':
         inscricao = [cena[c] for c in ('sino', 'inscrever') if cena[c] is not None][:1]
         pedidos = [(nome, cena[nome]) for nome in ('gostei', 'comentar', 'compartilhar') if cena.get(nome) is not None] + [('sino', em) for em in inscricao]
+    elif cena['tipo'] == 'assunto':
+        return [{**objeto, 'parte': 1.} for objeto in cena['objetos']]
     else:
         pedidos = [('moedas', cena['passos'][-1]['em'])]
     if len(pedidos) == 1:   # um pedido só: outro igual, menor, responde do outro lado
@@ -406,7 +408,7 @@ def tamanho_do_cartao(cena):
 def _icone_do_numero(cena):
     if cena['tipo'] == 'medida':
         return 'regua'
-    return 'moedas' if cena['passos'][0]['antes'] else None
+    return 'moedas' if cena['tipo'] == 'valor' and cena['passos'][0]['antes'] else None
 
 
 def _parte(cena):
@@ -454,7 +456,7 @@ def cartao_do_numero(cena, t):
         desenho.rounded_rectangle([x0, y - 10, x1, y + 12], 11, fill=(226, 178, 40) if pronto > .5 else (222, 224, 234))
         desenho.rounded_rectangle([x0, y - 10, x0 + max(22, (x1 - x0) * cheio), y + 12], 11, fill=ESCURO)
         y += 40
-    if passo['rotulo'] and disse:
+    if passo['rotulo'] and disse and t >= (passo.get('rotulo_em') or 0.) - .04:
         desenho.text((meio, y + 14), passo['rotulo'], font=_que_caiba(passo['rotulo'], 54, largura - 90), fill=ESCURO, anchor='mm')
     elif passo['mais'] and t >= passo['mais_em'] - .04:
         desenho.text((meio, y + 14), passo['mais'], font=_que_caiba(passo['mais'], 54, largura - 90), fill=ESCURO, anchor='mm')
