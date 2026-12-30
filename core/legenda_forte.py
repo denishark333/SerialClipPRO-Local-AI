@@ -13,6 +13,7 @@ from pathlib import Path
 import unicodedata
 
 from core.efeitos_valores import VALORES
+from core.palavras_juntas import presas
 from core.subtitles import CORES, FONTES, _limpar, _tempo, filtro_desenhado
 from core.texto_animado import ALTURA, BRANCO, CABECALHO, FPS, LARGURA, _medida
 from core.titulo import cor_ass
@@ -21,6 +22,8 @@ V = VALORES['legenda_forte']
 COMUNS = frozenset(V['comuns'].split())
 #: Tamanho da letra da legenda em 100%, e a margem de cima e de baixo, em pixels do corte (24 e 10 de 288 da altura).
 LETRA, MARGEM = 24 * ALTURA / 288, 10 * ALTURA / 288
+#: Quanto custa separar um número do que ele conta: mais do que qualquer outra coisa na nota da frase.
+SEPARAR = 60
 #: Depois de entrar, a palavra só sobe: um evento a cada tantos quadros, com o \move no meio.
 PASSO = 6
 
@@ -90,22 +93,23 @@ def _nota(bloco, proxima):
 def dividir(palavras, nota_da_frase=_nota, maximo=V['palavras']):
     """As frases deste estilo. Pausa e fim de frase sempre separam; entre eles, a divisão com a melhor soma das notas, com até
     ``maximo`` palavras em cada uma."""
-    trechos, trecho = [], []
+    trechos, trecho, presa = [], [], [*presas([p['word'] for p in palavras]), False]
     for i, palavra in enumerate(palavras):
         trecho.append(palavra)
         proxima = palavras[i + 1] if i + 1 < len(palavras) else None
         if proxima is None or proxima['start'] - palavra['end'] >= V['pausa'] or _termina(palavra['word']):
-            trechos.append((trecho, proxima))
+            trechos.append((trecho, proxima, presa[i + 1 - len(trecho):i + 1]))
             trecho = []
     frases = []
-    for trecho, depois in trechos:
+    for trecho, depois, juntos in trechos:
         # Um nome de duas palavras nunca fica em duas frases.
         juntas = [{'start': trecho[u[0]]['start'], 'end': trecho[u[-1]]['end'], 'word': ' '.join(trecho[i]['word'] for i in u),
-                   'de': trecho[u[0]:u[-1] + 1]} for u in unidades([p['word'] for p in trecho])]
+                   'de': trecho[u[0]:u[-1] + 1], 'presa': juntos[u[-1]]} for u in unidades([p['word'] for p in trecho])]
         melhores = [(0.0, [])]
         for fim in range(1, len(juntas) + 1):
             proxima = juntas[fim] if fim < len(juntas) else depois
-            opcoes = [(melhores[a][0] + nota_da_frase(juntas[a:fim], proxima), a) for a in range(max(0, fim - maximo), fim)]
+            opcoes = [(melhores[a][0] + nota_da_frase(juntas[a:fim], proxima) - (SEPARAR if a and juntas[a - 1]['presa'] else 0), a)
+                      for a in range(max(0, fim - maximo), fim)]
             nota, a = max(opcoes, key=lambda opcao: opcao[0])
             melhores.append((nota, [*melhores[a][1], juntas[a:fim]]))
         frases += [[p for junta in bloco for p in junta['de']] for bloco in melhores[-1][1]]

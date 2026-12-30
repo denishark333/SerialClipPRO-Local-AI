@@ -10,6 +10,7 @@ from core.config import BASE_DIR, DATA_DIR
 from core.efeitos_valores import VALORES
 from core.textos import tr
 import filecmp
+from itertools import pairwise
 import math
 import os
 import re
@@ -61,34 +62,59 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
 
+#: Palavras numa frase. Seis só entram quando são curtas (letras) e isso evita separar um número do que ele conta, ou um nome.
+_PALAVRAS, _LETRAS_DE_SEIS = 5, 28
+
+
+def _em_frases(trecho, juntas):
+    """O trecho em frases de até cinco palavras, de tamanho parecido. ``juntas``: para cada palavra, se a seguinte não pode ser separada
+    dela (core/palavras_juntas.py)."""
+    quantidade = math.ceil(len(trecho) / _PALAVRAS)
+    tamanho, extras = divmod(len(trecho), quantidade)
+    cortes = [0]
+    for indice in range(quantidade):
+        cortes.append(cortes[-1] + tamanho + (indice < extras))
+    if any(juntas[c - 1] for c in cortes[1:-1]):
+        ideal = len(trecho) / quantidade
+        melhores = [(0., [0])]
+        for fim in range(1, len(trecho) + 1):
+            opcoes = []
+            for a in range(max(0, fim - _PALAVRAS - 1), fim):
+                n, na_tela = fim - a, trecho[fim - 1]['end'] - trecho[a]['start']
+                if n > _PALAVRAS and len(' '.join(p['word'] for p in trecho[a:fim])) > _LETRAS_DE_SEIS:
+                    continue
+                custo = (n - ideal) ** 2 + 10 * max(0, .7 - na_tela) + (100 if a and juntas[a - 1] else 0)
+                opcoes.append((melhores[a][0] + custo, a))
+            custo, a = min(opcoes)
+            melhores.append((custo, [*melhores[a][1], fim]))
+        cortes = melhores[-1][1]
+    return [trecho[a:b] for a, b in pairwise(cortes)]
+
+
 def agrupar_palavras(palavras, estilo=PADRAO):
-    """Até cinco palavras, quebrando em pausas e finais de frase; sem preencher silêncios. Os estilos "forte" e
-    "cena" dividem do jeito deles."""
+    """Até cinco palavras, quebrando em pausas e finais de frase; sem preencher silêncios. Um número não se separa do que ele conta, nem
+    as partes de um nome (core/palavras_juntas.py). Os estilos "forte" e "cena" dividem do jeito deles."""
     if estilo in ('forte', 'cena'):
         from core import fala_na_cena, legenda_forte
         return (legenda_forte if estilo == 'forte' else fala_na_cena).dividir(_validas(palavras))
-    grupos, grupo = [], []
-    def fechar():
-        if not grupo:
-            return
-        quantidade = math.ceil(len(grupo) / 5)
-        tamanho, extras = divmod(len(grupo), quantidade)
-        posicao = 0
-        for indice in range(quantidade):
-            fim = posicao + tamanho + (indice < extras)
-            grupos.append(grupo[posicao:fim])
-            posicao = fim
-    for item in _validas(palavras):
-        if grupo and (item['start'] - grupo[-1]['end'] >= .45
-                      or item['end'] - grupo[0]['start'] > 3.5):
-            fechar()
-            grupo = []
-        grupo.append(item)
+    from core.palavras_juntas import presas
+    validas = _validas(palavras)
+    juntas = [*presas([p['word'] for p in validas]), False]
+    grupos, de = [], 0
+    def fechar(ate):
+        nonlocal de
+        if ate > de:
+            grupos.extend(_em_frases(validas[de:ate], juntas[de:ate]))
+        de = ate
+    for i, item in enumerate(validas):
+        if i > de and item['start'] - validas[i - 1]['end'] >= .45:
+            fechar(i)
+        elif i > de and item['end'] - validas[de]['start'] > 3.5:
+            # O tempo acabou no meio de um número ou de um nome: ele vai inteiro para a frase seguinte.
+            fechar(next((k for k in range(i, de, -1) if not juntas[k - 1]), i))
         if item['word'].endswith(('.', '!', '?')):
-            fechar()
-            grupo = []
-    if grupo:
-        fechar()
+            fechar(i + 1)
+    fechar(len(validas))
     return grupos
 
 
