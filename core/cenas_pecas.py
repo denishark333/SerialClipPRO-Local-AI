@@ -384,6 +384,8 @@ def texto_do_numero(cena, t):
     if t >= em:
         return escrever(passo, idioma=cena['idioma']), True
     partida = anterior['valor'] if anterior else 0.
+    if cena['tipo'] == 'variacao' and anterior and anterior['antes'] + anterior['depois'] != passo['antes'] + passo['depois']:
+        partida = 0.   # de "+20%" para "-10%", o número recomeça do zero
     valor = entre(partida, passo['valor'], 1 - (1 - preso((t - passo['de'] + .12) / (em - passo['de'] + .12))) ** 2)
     return escrever(passo, valor, cena['idioma']), False
 

@@ -264,6 +264,12 @@ try {
           await pagina.waitForTimeout(400); // transições de abrir e fechar painéis
           for (const problema of await pagina.evaluate(cortados)) falhas.push(`${idioma} ${largura}px ${aba}: ${problema}`);
           conferidas += 1;
+          if (aba !== 'marca') continue;
+          await pagina.getByRole('tab', { name: textos.marca.abas.legendas, exact: true }).click();
+          await pagina.waitForTimeout(200);
+          for (const problema of await pagina.evaluate(cortados)) falhas.push(`${idioma} ${largura}px marca (legendas): ${problema}`);
+          await pagina.getByRole('tab', { name: textos.marca.abas.canal, exact: true }).click();
+          conferidas += 1;
         }
         await pagina.locator('nav').first().getByRole('button', { name: textos.compacto.itens.pipeline, exact: true }).first().click();
         if (largura >= TELA_LARGA) {

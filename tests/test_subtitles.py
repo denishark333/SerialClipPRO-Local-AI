@@ -201,7 +201,8 @@ class FonteTests(TestCase):
         for fonte, postscript in [('bangers', 'Bangers-Regular'), ('anton', 'Anton-Regular'), ('oswald', 'Oswald-SemiBold'),
                                  ('spacegrotesk', 'SpaceGrotesk-Bold'), ('orbitron', 'Orbitron-SemiBold'),
                                  ('audiowide', 'Audiowide-Regular'), ('freckleface', 'FreckleFace-Regular'),
-                                 ('permanentmarker', 'PermanentMarker-Regular'), ('schoolbell', 'Schoolbell-Regular')]:
+                                 ('permanentmarker', 'PermanentMarker-Regular'), ('schoolbell', 'Schoolbell-Regular'),
+                                 ('sora', 'Sora-Bold'), ('eduqldhand', 'EduQLDHand-Bold')]:
             for estilo in subtitles.ESTILOS:
                 with self.subTest(fonte=fonte, estilo=estilo), tempfile.TemporaryDirectory() as pasta:
                     arquivo = Path(pasta) / 'nova.ass'

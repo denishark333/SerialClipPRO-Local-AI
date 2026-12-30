@@ -218,8 +218,9 @@ describe('Aba Modo Livre', () => {
       const cena = (tipo, forma, campos) => ({ ...LIKE, tipo, forma, formas: [forma, 'foto'], campos: campos.map(([id, texto, maximo]) => ({ id, tipo: 'texto', antes: '', texto, depois: '', maximo })) });
       const { pedir } = abrir(com([
         cena('apresentacao', 'placa', [['nome', 'Denis', 24], ['canal', '', 24]]), cena('lista', 'itens', [['item0', 'Luz', 44], ['item1', 'Celular', 44]]),
-        cena('comparacao', 'divisao', [['item0', 'ANTES', 20], ['item1', 'DEPOIS', 20]]), cena('veredito', 'carimbo', [['texto', 'MITO', 20]])]));
-      for (const [titulo, nomes] of [['Apresentação', ['Nome', 'Nome do canal']], ['Lista', ['Item 1', 'Item 2']], ['Comparação', ['Lado 1', 'Lado 2']], ['Certo e errado', ['O que o carimbo diz']]]) {
+        cena('comparacao', 'divisao', [['item0', 'ANTES', 20], ['item1', 'DEPOIS', 20]]), cena('veredito', 'carimbo', [['texto', 'MITO', 20]]),
+        cena('redes', 'faixas', [['apelido', 'Serial Healer', 40], ['twitch', 'serialhealer_', 40], ['tiktok', 'serialhealer', 40]])]));
+      for (const [titulo, nomes] of [['Suas redes', ['Nome em destaque', 'Twitch', 'TikTok']], ['Apresentação', ['Nome', 'Nome do canal']], ['Lista', ['Item 1', 'Item 2']], ['Comparação', ['Lado 1', 'Lado 2']], ['Certo e errado', ['O que o carimbo diz']]]) {
         fireEvent.click(botao(`Trocar a cena ${titulo}`));
         expect(screen.getAllByRole('textbox').map(campo => campo.labels[0].textContent)).toEqual(nomes);
         if (titulo === 'Lista') expect(screen.getByLabelText('Item 1').maxLength).toBe(44);

@@ -31,7 +31,7 @@ import zlib
 import numpy as np
 from PIL import Image, ImageFilter
 
-from core import cenas_frases, cenas_like, cenas_temas, pessoa, registro
+from core import cenas_frases, cenas_like, cenas_redes, cenas_temas, pessoa, registro
 from core.cenas_fala import informa
 from core.cenas_pecas import (ALTURA, CARTAO, FICHA, LARGURA, SOBRA, cartao_da_foto, cartao_do_numero, cartao_do_video, chega, cliques, desenho_do_objeto,
                               entre, ficha, folha_dos_links, largura_da_etiqueta, lugares_dos_links, objetos, ponteiro, por, preso, pulo, redondo, regua,
@@ -41,19 +41,23 @@ from core.execution import encerrar_arvore, executar_comando
 from core.textos import tr
 
 #: Muda quando o desenho muda: os trechos guardados antes deixam de valer.
-VERSAO = 1
+VERSAO = 2
 #: As formas que cada cena aceita; a primeira é a que o app usa sozinho (no like, ele reveza: ``REVEZA``). Moedas em volta só fazem sentido para dinheiro.
 FORMAS = {'like': ('video', 'coluna', 'avisos', 'barra', 'botao', 'reacoes', 'objetos', 'foto'), 'links': ('fichas', 'objetos', 'foto'), 'valor': ('numero', 'objetos', 'foto'),
           'medida': ('regua', 'numero', 'foto'), 'apresentacao': ('placa', 'foto'), 'tempo': ('relogio', 'calendario', 'numero', 'foto'), 'lista': ('itens', 'foto'),
-          'veredito': ('carimbo', 'foto'), 'comparacao': ('divisao', 'foto'), 'variacao': ('grafico', 'numero', 'foto'), 'assunto': ('objetos', 'foto')}
+          'veredito': ('carimbo', 'foto'), 'comparacao': ('divisao', 'foto'), 'variacao': ('grafico', 'numero', 'foto'), 'assunto': ('objetos', 'foto'),
+          'redes': ('faixas', 'pilha', 'logos', 'foto')}
 #: As que mostram a foto de perfil do canal ou, sem ela, o rosto da pessoa.
-COM_ROSTO = (*cenas_like.COM_ROSTO, *cenas_temas.COM_ROSTO)
+COM_ROSTO = (*cenas_like.COM_ROSTO, *cenas_temas.COM_ROSTO, *cenas_redes.COM_ROSTO)
 #: As que mostram uma imagem tirada do próprio vídeo.
 COM_CAPA = ('video', *COM_ROSTO)
 #: Os que formam um bloco: cada um diz a altura dele.
-BLOCOS = (*cenas_like.BLOCOS, *cenas_temas.BLOCOS)
+DOS_BLOCOS = {qual: modelos for modelos in (cenas_like, cenas_temas, cenas_redes) for qual in modelos.BLOCOS}
+BLOCOS = tuple(DOS_BLOCOS)
 #: Os modelos de like que o app reveza sozinho, para um vídeo não repetir sempre o mesmo.
 REVEZA = ('barra', 'video', 'reacoes', 'botao', 'coluna', 'avisos')
+#: E os das redes, com mais de uma.
+REVEZA_REDES = ('faixas', 'pilha', 'logos')
 #: O quadro da pessoa em cada cena de palco: onde ele começa e termina (px), a altura da cabeça nele e o meio da legenda (0 a 1).
 PALCOS = {'video': {'alto': 955, 'baixo': 1745, 'cabeca': 480, 'legenda': 1640 / ALTURA},
           'fichas': {'alto': 560, 'baixo': 1230, 'cabeca': 420, 'legenda': 1135 / ALTURA},
@@ -65,6 +69,9 @@ PALCOS = {'video': {'alto': 955, 'baixo': 1745, 'cabeca': 480, 'legenda': 1640 /
           'botao': {'alto': 620, 'baixo': 1745, 'cabeca': 600, 'legenda': 1610 / ALTURA},
           'placa': {'alto': 560, 'baixo': 1745, 'cabeca': 660, 'legenda': 1610 / ALTURA},
           'itens': {'alto': 750, 'baixo': 1745, 'cabeca': 550, 'legenda': 1620 / ALTURA},
+          'faixas': {'alto': 850, 'baixo': 1745, 'cabeca': 450, 'legenda': 1630 / ALTURA},
+          'pilha': {'alto': 760, 'baixo': 1745, 'cabeca': 540, 'legenda': 1620 / ALTURA},
+          'logos': {'alto': 620, 'baixo': 1745, 'cabeca': 620, 'legenda': 1610 / ALTURA},
           'relogio': {'alto': 800, 'baixo': 1745, 'cabeca': 470, 'legenda': 1630 / ALTURA},
           'calendario': {'alto': 800, 'baixo': 1745, 'cabeca': 470, 'legenda': 1630 / ALTURA},
           'grafico': {'alto': 860, 'baixo': 1745, 'cabeca': 440, 'legenda': 1630 / ALTURA}}
@@ -305,13 +312,15 @@ def formas(cena):
         fora = 'calendario' if cena['unidade'] in ('s', 'min', 'h') else 'relogio'
     elif tipo == 'variacao' and not cena['passos']:
         fora = 'numero'
+    if tipo == 'redes' and len(cena['itens']) == 1:   # uma rede só: não há o que empilhar nem um nome para dividir
+        return ['faixas', 'foto']
     return [f for f in FORMAS[tipo] if f != fora]
 
 
 def variar(achadas):
-    """Escolhe um modelo para cada cena de like. Cada vídeo começa num diferente, e dentro dele nenhum se repete antes de todos aparecerem;
+    """Escolhe um modelo para cada cena de like e das redes. Cada vídeo começa num diferente, e dentro dele nenhum se repete antes de todos aparecerem;
     o mesmo vídeo montado de novo sai igual."""
-    vez = zlib.crc32(json.dumps([[c['tipo'], c['inicio'], c['fim']] for c in achadas]).encode())
+    vez = da_rede = zlib.crc32(json.dumps([[c['tipo'], c['inicio'], c['fim']] for c in achadas]).encode())
     for cena in achadas:
         if cena['tipo'] == 'like':
             # O cartão do vídeo só tem os botões de like e de inscrição.
@@ -319,6 +328,11 @@ def variar(achadas):
                 vez += 1
             cena['forma'] = REVEZA[vez % len(REVEZA)]
             vez += 1
+        elif cena['tipo'] == 'redes' and len(cena['itens']) > 1:
+            if REVEZA_REDES[da_rede % len(REVEZA_REDES)] == 'pilha' and not cenas_redes.cabe_na_pilha(cena):
+                da_rede += 1
+            cena['forma'] = REVEZA_REDES[da_rede % len(REVEZA_REDES)]
+            da_rede += 1
 
 
 def _palco_da(cena):
@@ -356,9 +370,8 @@ def escolher(cena, dela, visto, q, com_regua=True):
     qual = forma(cena)
     if qual in ('video', 'fichas', *cenas_temas.DE_PALCO):
         return {'forma': qual, 'jeito': 'palco', 'legenda': _palco_da(cena)['legenda']}
-    for modelos in (cenas_like, cenas_temas):
-        if qual in modelos.BLOCOS:
-            return {'forma': qual, **_lugar_do_bloco(qual, modelos.altura_do_bloco(cena, qual), visto)}
+    if qual in BLOCOS:
+        return {'forma': qual, **_lugar_do_bloco(qual, DOS_BLOCOS[qual].altura_do_bloco(cena, qual), visto)}
     if qual == 'carimbo':
         return {'forma': qual, 'jeito': 'tela', 'legenda': LEGENDA_DO_LIKE, 'y': _na_frente(cenas_temas.ALTO_DO_CARIMBO, visto), 'disco': _lugar_do_disco(visto)}
     if qual == 'divisao':
@@ -397,7 +410,7 @@ def _no_peito(queixo, altura):
 
 
 def _lugar_do_bloco(qual, altura, visto):
-    """Onde os avisos, a barra ou o botão ficam sem cobrir o rosto: no peito, acima da cabeça ou, de perto demais, com a imagem abrindo espaço."""
+    """Onde um bloco (os avisos, a barra, as faixas das redes) fica sem cobrir o rosto: no peito, acima da cabeça ou, de perto demais, com a imagem abrindo espaço."""
     baixo = min(1370, CHAO_DO_LIKE - altura / 2)
     if visto is None:
         return {'jeito': 'peito', 'legenda': LEGENDA_DO_LIKE, 'y': baixo}
@@ -592,6 +605,8 @@ class Desenho:
         if self.palco:
             self.fundo, self._sombras = _fundo(primeiro_quadro), {}
             self.lugares = [self._encaixar(_palco_da(cena)) for cena in grupo]
+            self.cenas = [{**cena, 'etiqueta': self._lugar_da_etiqueta(cena, lugar)} if cena['forma'] in cenas_temas.ALTO_DA_ETIQUETA else cena
+                          for cena, lugar in zip(grupo, self.lugares, strict=True)]
 
     # -------------------------------------------------------------------------------- a imagem no palco
     def _encaixar(self, palco):
@@ -610,6 +625,15 @@ class Desenho:
         meia = np.minimum(LARGO / 2, LARGURA * escala / 2 - 160)
         return {**palco, 'escala': escala, 'sai': sai, 'x': LARGURA / 2 - np.clip(x * escala, meia, LARGURA * escala - meia),
                 'y': np.maximum(np.minimum(alto - sai - topo * escala, alto - sai), baixo - ALTURA * escala)}
+
+    def _lugar_da_etiqueta(self, cena, lugar):
+        """'no_peito', ou 'em_cima' com o rosto tão perto da câmera que a etiqueta cobriria o queixo."""
+        if self.visto is None:
+            return 'no_peito'
+        de, ate = (max(0, round(cena[c] * self.taxa) - self.a) for c in ('inicio', 'fim'))
+        queixo = (lugar['y'] + self.visto['queixo'] * lugar['escala'])[de:max(ate, de + 1)]
+        cabe = float(np.percentile(queixo, 90)) + 16 <= cenas_temas.ETIQUETA_DO_PALCO - cenas_temas.ALTO_DA_ETIQUETA[cena['forma']] / 2
+        return 'no_peito' if cabe else 'em_cima'
 
     def _virada(self, t):
         entra = suave((t - self.cenas[0]['inicio']) / VIRA)
@@ -737,7 +761,7 @@ class Desenho:
             cenas_temas.brilho(imagem, cena['objetos'][0]['em'], t, onde['x'], onde['y'], onde['lado'], sai, not self.palco)
 
     def _modelo(self, imagem, cena, t, y=None, na_frente=True):
-        """Um modelo de like (core/cenas_like.py), a placa ou os itens da lista (core/cenas_temas.py) por cima do vídeo."""
+        """Um modelo de like (core/cenas_like.py) ou das redes (core/cenas_redes.py), a placa ou os itens da lista (core/cenas_temas.py) por cima do vídeo."""
         sai, qual = self._sai_de_cena(cena, t, .36), cena['forma']
         if qual == 'placa':
             cenas_temas.placa(imagem, cena, t, y, self.rosto, sai)
@@ -748,6 +772,8 @@ class Desenho:
                 cenas_like.coluna(imagem, cena, t, cena['lugar'], self.rosto, sai)
         elif qual == 'reacoes':
             cenas_like.reacoes(imagem, cena, t, na_frente, sai, cena['lados'])
+        elif qual in cenas_redes.BLOCOS:
+            getattr(cenas_redes, qual)(imagem, cena, t, y, self.rosto, sai)
         elif qual == 'barra':
             cenas_like.barra(imagem, cena, t, y, self.rosto, sai)
         else:
@@ -822,7 +848,7 @@ class Desenho:
             elif cena['forma'] == 'foto':
                 self._foto(imagem, cena, t, PALCOS['foto']['alto'] - SAI + ENCOSTA - cena['tamanho'][1] / 2 - 18)
             elif cena['forma'] in BLOCOS:
-                altura = (cenas_like if cena['forma'] in cenas_like.BLOCOS else cenas_temas).altura_do_bloco(cena, cena['forma'])
+                altura = DOS_BLOCOS[cena['forma']].altura_do_bloco(cena, cena['forma'])
                 self._modelo(imagem, cena, t, PALCOS[cena['forma']]['alto'] - SAI - 26 - altura / 2)
             else:
                 altura = tamanho_do_cartao(cena)[1]
@@ -858,7 +884,7 @@ class Desenho:
                 return 1
             if cena['forma'] in (*cenas_like.BLOCOS, 'coluna') and any(passa(em - .05, .34) for em, _ in cenas_like.pedidos(cena)):
                 return 1
-            if any(passa(em, dura) for em, dura in cenas_temas.momentos(cena, cena['forma'])):
+            if any(passa(em, dura) for em, dura in (cenas_redes if cena['tipo'] == 'redes' else cenas_temas).momentos(cena, cena['forma'])):
                 return 1
         return 0
 

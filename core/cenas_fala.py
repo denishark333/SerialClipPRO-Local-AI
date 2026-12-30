@@ -12,18 +12,18 @@ import math
 import re
 import unicodedata
 
-from core import cenas_frases
+from core import cenas_frases, redes
 from core.efeitos import mapear
 from core.textos import tr
 
 #: Quanto antes da primeira palavra a cena começa a se mexer, e quanto ela fica depois da última (s).
-ANTES = {'like': .75, 'links': .45, 'valor': .45, 'medida': .45, **cenas_frases.ANTES}
-DEPOIS = {'like': 1.15, 'links': 1.7, 'valor': 1.35, 'medida': 1.35, **cenas_frases.DEPOIS}
+ANTES = {'like': .75, 'links': .45, 'valor': .45, 'medida': .45, 'redes': redes.ANTES, **cenas_frases.ANTES}
+DEPOIS = {'like': 1.15, 'links': 1.7, 'valor': 1.35, 'medida': 1.35, 'redes': redes.DEPOIS, **cenas_frases.DEPOIS}
 #: Quando outra vem logo em seguida: o mínimo que a primeira fica depois da última palavra dela, e o mínimo entre a segunda começar
 #: e contar alguma coisa.
 FICA, CHEGA = .35, .3
 #: Quem ganha quando duas querem o mesmo instante.
-ORDEM = ('like', 'links', 'apresentacao', 'lista', 'comparacao', 'variacao', 'veredito', 'medida', 'valor', 'tempo', 'assunto')
+ORDEM = ('like', 'redes', 'links', 'apresentacao', 'lista', 'comparacao', 'variacao', 'veredito', 'medida', 'valor', 'tempo', 'assunto')
 #: Pedidos de like e de inscrição a menos disto um do outro (s) são a mesma cena.
 JUNTOS = 5.0
 #: Comentar e compartilhar só contam perto de um pedido desses: antes dele, a menos disto (s).
@@ -34,6 +34,8 @@ ALCANCE_DO_LUGAR = 8.0
 PASSO_SEGUINTE = 2.5
 #: Tempo sem cena de número depois de uma: várias seguidas cansam.
 DESCANSO, DE_NUMERO = 1.5, ('valor', 'medida', 'tempo', 'variacao')
+#: O mínimo entre duas cenas do mesmo tipo (s).
+DO_MESMO_TIPO = {'redes': redes.DESCANSO, **cenas_frases.DESCANSO}
 #: Os objetos do assunto só aparecem com esta folga (s) das outras cenas: eles são enfeite, e as outras dizem alguma coisa.
 RESPIRO = 1.5
 #: Com o próximo item da lista a menos disto (s), ela fica na tela até ele, em vez de sair e voltar.
@@ -101,7 +103,7 @@ _LIKE = {
            ('inscrever', r'\b(?:seja|fica|ficar|fique|vira|vire|virar|se torn(?:a|e|ar)) (?:mais )?(?:um |uma )?(inscrit[oa])\b', 1),
            ('inscrever', r'\bassin(?:a|e|em|ar)(?= (?:ai )?(?:o|nosso|meu|esse) (?:nosso |meu )?canal\b)', 0),
            ('inscrever', r'\b(?:vem|venha|venham|bora) (?:ser |fazer )(parte)(?= (?:do|da|desse|dessa) (?:nosso |nossa )?(?:canal|familia|comunidade))', 1),
-           ('seguir', r'\bme (segu(?:e|ir)|siga|sigam|acompanh(?:e|em))\b', 1),
+           ('seguir', redes.CONTANDO + r'\bme (segu(?:e|ir)|siga|sigam|acompanh(?:e|em))\b', 1),
            ('seguir', r'\bme (acompanha)(?= (?:ai|aqui|la|n[oa]s? (?:canal|instagram|insta|tiktok|twitch|youtube|kick|redes)))', 1),
            ('seguir', r'\bacompanh(?:a|e|em)(?= (?:o canal|o perfil|a pagina|a gente|nosso canal))', 0),
            ('seguir', r'\b(?:segue|siga|sigam|seguir)(?= (?:ai|aqui|o canal|o perfil|a pagina|a gente|la no))', 0),
@@ -121,7 +123,7 @@ _LIKE = {
            ('gostei', r'\bshow (?:\w+ )?(?:some )?(love)(?= (?:to |for )?(?:the |this |my )?(?:channel|video))', 1),
            ('gostei', r'\b(support)(?= (?:the|this|my) (?:channel|video)\b)', 1),
            ('inscrever', r'\bsubscribe\b', 0), ('inscrever', r'\bjoin(?= the (?:channel|family|community)\b)', 0), ('inscrever', r'\bbecome a (subscriber)\b', 1),
-           ('seguir', r'\bfollow(?= (?:me|us|the channel|the page|for more|along))', 0),
+           ('seguir', r'(?<!\bwho )(?<!\bpeople )(?<!\bthey )\bfollow(?= (?:me|us|the channel|the page|for more|along))', 0),
            ('comentar', r'\bcomment\b', 0),
            ('comentar', r'\b(?:tell|let) (?:me|us) (?:\w+ ){0,3}in the (comments)\b', 1),
            ('compartilhar', r'\bshare\b', 0), ('compartilhar', r'\b(?:send|tag)(?= (?:this |it )?(?:video )?(?:to )?(?:a|your) (?:\w+ )?friends?\b)', 0),
@@ -131,8 +133,9 @@ _LIKE = {
 _JUNTO_DE_OUTRO = {'comentar', 'compartilhar', 'sino'}
 
 
-def _likes(fala, idioma):
-    pedidos = sorted({(n, acao) for acao, regra, grupo in _LIKE[idioma] for n in fala.achar(regra, grupo)})
+def _likes(fala, idioma, ja_ditos=()):
+    """``ja_ditos``: as palavras dos pedidos para seguir que já têm a cena das redes."""
+    pedidos = sorted({(n, acao) for acao, regra, grupo in _LIKE[idioma] for n in fala.achar(regra, grupo) if acao != 'seguir' or n not in ja_ditos})
     principais = [fala.de(n) for n, acao in pedidos if acao not in _JUNTO_DE_OUTRO]
     pedidos = [(n, acao) for n, acao in pedidos if acao not in ('comentar', 'compartilhar')
                or any(-LOGO_ANTES <= fala.de(n) - em <= JUNTOS for em in principais)]
@@ -448,6 +451,8 @@ def campos(cena):
     """O que está escrito na cena e a pessoa pode corrigir: [{'id', 'tipo': 'numero' ou 'texto', 'antes', 'texto', 'depois', 'maximo' (de letras)}]."""
     if cena['tipo'] == 'links':
         return [_escrito(f'link{n}', item['texto']) for n, item in enumerate(cena['itens'])]
+    if cena['tipo'] == 'redes':
+        return [_escrito(*campo) for campo in redes.campos(cena)]
     saida = [_escrito(*campo) for campo in cenas_frases.campos(cena)]
     for n, passo in enumerate(cena.get('passos', ())):
         saida.append({'id': f'numero{n}', 'tipo': 'numero', 'antes': passo['antes'].strip(), 'depois': passo['depois'].strip(),
@@ -468,6 +473,9 @@ def corrigir(cena, textos):
             raise ValueError(tr('livre.nome_vazio'))
         if campo['tipo'] == 'texto' and cena['tipo'] in cenas_frases.COM_CAMPOS:
             cenas_frases.corrigir(cena, campo['id'], texto)
+            continue
+        if cena['tipo'] == 'redes':
+            redes.corrigir(cena, campo['id'], texto)
             continue
         n = int(re.sub(r'\D', '', campo['id']))
         if campo['tipo'] == 'numero':
@@ -498,6 +506,8 @@ def informa(cena):
     """O instante em que a cena mostra a primeira coisa: antes dele, só há movimento."""
     if cena['tipo'] == 'like':
         return min(cena[c] for c in ('gostei', 'comentar', 'compartilhar', 'inscrever', 'sino') if cena.get(c) is not None)
+    if cena['tipo'] == 'redes':
+        return cena['em']
     if cena['tipo'] in cenas_frases.ANTES:
         return cenas_frases.informa(cena)
     return min(i['em'] for i in cena['itens']) if cena['tipo'] == 'links' else cena['passos'][0]['de']
@@ -527,8 +537,9 @@ def _cansa(cena, ficam):
         passou = informa(depois) - antes['falou']
         if tipo in DE_NUMERO and outra['tipo'] in DE_NUMERO and depois['inicio'] < antes['fim'] + DESCANSO:
             return True
-        # O "mito" e a "verdade" que vem logo depois são a mesma ideia.
-        if tipo == outra['tipo'] and passou < cenas_frases.DESCANSO.get(tipo, 0.) and cena.get('certo') == outra.get('certo'):
+        # O "mito" e a "verdade" que vem logo depois são a mesma ideia; uma mudança com outro número conta outra coisa.
+        # E uma rede que ainda não apareceu não é repetição.
+        if tipo == outra['tipo'] and not (tipo == 'variacao' and depois['passos'] or tipo == 'redes' and redes.mostra_outra(depois, antes)) and passou < DO_MESMO_TIPO.get(tipo, 0.) and cena.get('certo') == outra.get('certo'):
             return True
         if 'assunto' in (tipo, outra['tipo']) and passou < DEPOIS[antes['tipo']] + RESPIRO:
             return True
@@ -543,15 +554,30 @@ def _frase(fala, primeira, ultima, desde=0):
     return ' '.join(fala.crua(k) for k in range(de, ultima + 1)).strip(' ,;:')
 
 
-def achar(palavras, idioma, duracao):
+def _seguir(fala, idioma, da_pessoa):
+    """(as cenas das redes, as do like). Um "me segue" colado no like ou na inscrição, sem tempo para as duas cenas, fica com a do like."""
+    das_redes = list(redes.pedidos(fala, idioma, da_pessoa, _cena))
+    while True:
+        likes = list(_likes(fala, idioma, {n for cena in das_redes for n in cena['pedidos']}))
+        ficam = [cena for cena in das_redes if all(_cabem(like, cena) or _cabem(cena, like) for like in likes)]
+        if len(ficam) == len(das_redes):
+            for cena in ficam:
+                del cena['pedidos']
+            return ficam, likes
+        das_redes = ficam
+
+
+def achar(palavras, idioma, duracao, da_pessoa=None):
     """As cenas do vídeo, em ordem e sem se cruzarem: [{'tipo', 'inicio', 'fim', 'frase', ...}], nos segundos dele.
 
-    ``palavras``: [{'word', 'start', 'end'}]. ``idioma``: o da fala; fora de português e inglês, não há cenas."""
+    ``palavras``: [{'word', 'start', 'end'}]. ``idioma``: o da fala; fora de português e inglês, não há cenas. ``da_pessoa``: as redes dela
+    (redes.da_pessoa); sem elas, "me segue" é um pedido como o do like."""
     idioma = str(idioma or '').lower()[:2]
     if idioma not in _LIKE:
         return []
     fala = _Fala(palavras)
-    achadas = [*_likes(fala, idioma), *_links(fala, idioma), *_numeros(fala, idioma),
+    das_redes, likes = _seguir(fala, idioma, da_pessoa)
+    achadas = [*likes, *das_redes, *_links(fala, idioma), *_numeros(fala, idioma),
                *cenas_frases.achar(fala, idioma, _cena, _numero, _ANTES_DO_NUMERO[idioma])]
     ficam = []
     for cena in sorted(achadas, key=lambda c: (ORDEM.index(c['tipo']), c['inicio'])):

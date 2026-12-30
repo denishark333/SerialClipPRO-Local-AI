@@ -53,6 +53,12 @@ SOFTWARE.
 - Freckle Face Regular: https://github.com/google/fonts/tree/main/ofl/freckleface.
 - Arquivos originais distribuídos sem alterações, sob a SIL Open Font License 1.1. Créditos e licenças incluídos em [assets/fonts/SpaceGrotesk/OFL.txt](assets/fonts/SpaceGrotesk/OFL.txt), [assets/fonts/Orbitron/OFL.txt](assets/fonts/Orbitron/OFL.txt), [assets/fonts/Audiowide/OFL.txt](assets/fonts/Audiowide/OFL.txt) e [assets/fonts/FreckleFace/OFL.txt](assets/fonts/FreckleFace/OFL.txt).
 
+## Fontes Sora e Edu QLD Hand
+
+- Sora Bold: https://fonts.google.com/specimen/Sora. Copyright 2019 The Sora Project Authors.
+- Edu QLD Hand Bold: https://fonts.google.com/specimen/Edu+QLD+Hand. Copyright 2023 The QLD School Hand Australia Project Authors.
+- Arquivos do Google Fonts distribuídos sem alterações, sob a SIL Open Font License 1.1, incluída em [assets/fonts/Sora/OFL.txt](assets/fonts/Sora/OFL.txt) e [assets/fonts/EduQLDHand/OFL.txt](assets/fonts/EduQLDHand/OFL.txt).
+
 ## Fontes Permanent Marker e Schoolbell
 
 - Famílias distribuídas: Permanent Marker Regular e Schoolbell Regular.
@@ -85,3 +91,8 @@ SOFTWARE.
 - Projeto: https://www.npmjs.com/package/@withicons/soft3d, versão 0.7.3.
 - Arquivos: os 22 PNG de `assets/cenas/` (`barco`, `bussola`, `caveira`, `comentar`, `compartilhar`, `controle`, `coroa`, `estrela`, `filme`, `fone`, `gostei`, `joia`, `local`, `mapa`, `medalha`, `moedas`, `navio`, `nuvem`, `regua`, `sino`, `trofeu` e `tv`), ícones do conjunto Soft 3D convertidos de SVG para PNG. O desenho é o original.
 - Licença: MIT, em [assets/cenas/LICENSE.txt](assets/cenas/LICENSE.txt).
+
+## Logos das redes (as cenas de "me segue" do Modo Livre)
+
+- Arquivos: os PNG de `assets/cenas/redes/` e os ícones das plataformas na tela.
+- Twitch, YouTube, Kick, Instagram, TikTok e Facebook são marcas dos seus donos e não fazem parte da licença deste projeto. Elas aparecem na forma e nas cores originais, só para indicar o canal da própria pessoa, sem parceria nem aprovação dessas empresas.

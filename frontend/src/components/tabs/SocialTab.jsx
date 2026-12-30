@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
-import { BiliBiliIcon, KickIcon, TwitchIcon, TikTokIcon, InstagramIcon, YouTubeIcon } from '../icons/Icons';
+import { BiliBiliIcon } from '../icons/Icons';
 import { useI18n } from '../../i18n/useI18n';
+import { REDES } from '../../redes';
 import { TituloCompacto } from '../layout/TituloCompacto';
-const colors = { kick: 'text-kick', twitch: 'text-twitch', youtube: 'text-red-500', instagram: 'text-pink-400', tiktok: 'text-cyan-300' };
-const icons = { kick: KickIcon, twitch: TwitchIcon, tiktok: TikTokIcon, instagram: InstagramIcon, youtube: YouTubeIcon };
 // Ordem dos cartões: as plataformas que aceitam o corte como vídeo primeiro.
 const ORDEM = ['youtube', 'tiktok', 'instagram', 'kick', 'twitch'];
 const PASSOS = [
@@ -71,9 +70,9 @@ export function SocialTab() {
 
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {platforms.map(platform => {
-        const Icon = icons[platform.id];
+        const { Icone: Icon, cor } = REDES[platform.id] ?? {};
         return <div key={platform.id} className="bg-card border border-linha p-5 rounded-xl flex flex-col gap-3">
-          <h3 className="font-bold flex items-center gap-2">{Icon && <Icon className={`w-8 h-8 shrink-0 ${colors[platform.id]}`} />}{platform.titulo}</h3>
+          <h3 className="font-bold flex items-center gap-2">{Icon && <Icon className={`w-8 h-8 shrink-0 ${cor}`} />}{platform.titulo}</h3>
           <p className="text-sm text-slate-300 leading-relaxed flex-1">{t(`social.resumos.${platform.id}`)}</p>
           <div className="flex items-center gap-3">
             <button className="rounded-xl bg-purple-700 hover:bg-purple-600 px-4 py-2 text-sm font-bold" onClick={() => open(platform)}>{t('social.abrirSite')}</button>

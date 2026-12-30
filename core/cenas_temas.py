@@ -12,7 +12,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOp
 
 from core.cenas_like import _bola, certo
 from core.cenas_pecas import (ALTURA, AMARELO, CINZA, ESCURO, LARGURA, SOBRA, _de_uma_cor, _que_caiba, chega, com_sombra, entre, folha, icone, letra,
-                              por, preso, pulo, redondo, suave, texto_do_numero)
+                              passo_do_numero, por, preso, pulo, redondo, suave, texto_do_numero)
 
 BRANCO, VERMELHO, VERDE = (255, 255, 255), (238, 68, 72), (36, 178, 96)
 #: Os que formam um bloco, posto no peito, acima da cabeça ou no espaço que a imagem abre.
@@ -25,6 +25,8 @@ DE_TELA = ('carimbo', 'divisao')
 COM_ROSTO = ('placa',)
 #: O meio da etiqueta nas cenas de palco (px).
 ETIQUETA_DO_PALCO = 1410
+#: As cenas de palco com uma etiqueta no peito da pessoa, e a altura dela. Com o rosto perto da câmera, não sobra peito: ela vai para cima.
+ALTO_DA_ETIQUETA = {'relogio': 150, 'grafico': 212}
 
 
 # ----------------------------------------------------------------------------------------------------- as peças miúdas
@@ -244,15 +246,17 @@ def _relogio(lado, fatia, corre):
 
 
 def relogio(imagem, cena, t, alto, sai):
-    """O relógio atrás da cabeça: o ponteiro corre enquanto o tempo é dito. ``alto``: onde a cabeça começa."""
+    """O relógio atrás da cabeça: o ponteiro corre enquanto o tempo é dito. ``alto``: onde a cabeça começa. Com a etiqueta em cima, ele fica
+    menor, embaixo dela."""
     chegou = chega((t - cena['inicio'] - .06) / .55)
     if chegou < .02 or sai > .99:
         return
     passo = cena['passos'][0]
     alvo = min(360., passo['valor'] * (30 if cena['unidade'] == 'h' else 6))
     anda = suave((t - passo['de'] + .05) / max(.55, passo['em'] - passo['de'] + .25))
-    lado = min(700, 2 * round((alto + 60 - 120) / 2))
-    por(imagem, _relogio(lado, round(alvo * anda), round((alvo + 360) * anda) % 360), LARGURA / 2, 118 + lado / 2 - 420 * (1 - chegou) - 700 * suave(sai),
+    comeca = 296 if cena.get('etiqueta') == 'em_cima' else 118
+    lado = min(700, 2 * round((alto + 58 - comeca) / 2))
+    por(imagem, _relogio(lado, round(alvo * anda), round((alvo + 360) * anda) % 360), LARGURA / 2, comeca + lado / 2 - 420 * (1 - chegou) - 700 * suave(sai),
         entre(.8, 1, chegou))
 
 
@@ -269,8 +273,9 @@ def etiqueta_do_tempo(imagem, cena, t, sai):
     passo = cena['passos'][0]
     chegou = chega((t - passo['de'] + .05) / .4)
     if chegou > .02 and sai < .99:
-        por(imagem, etiqueta(escrito_do_tempo(cena, t), AMARELO, ESCURO, 84, 50, 150), LARGURA / 2, ETIQUETA_DO_PALCO + 160 * (1 - chegou) + 160 * suave(sai),
-            entre(.7, 1, chegou) * (1 + .06 * pulo((t - passo['em'] + .05) / .3)), opaca=min(1., chegou * 1.6) * (1 - sai))
+        y = 193 - 120 * (1 - chegou) - 260 * suave(sai) if cena.get('etiqueta') == 'em_cima' else ETIQUETA_DO_PALCO + 60 * (1 - chegou)
+        por(imagem, etiqueta(escrito_do_tempo(cena, t), AMARELO, ESCURO, 84, 50, ALTO_DA_ETIQUETA['relogio']), LARGURA / 2, y,
+            entre(.7, 1, chegou) * (1 + .06 * pulo((t - passo['em'] + .05) / .3)) * (1 - .3 * suave(sai)), opaca=min(1., chegou * 1.6) * (1 - sai))
 
 
 _FOLHINHA = 600, 610
@@ -356,17 +361,42 @@ def _linha_com_seta(pontos, cor, grossa=34):
     return camada
 
 
+def _viradas(cena):
+    """[(o instante, se sobe)] de cada mudança dita. Nos vídeos montados antes de um gráfico poder ter várias, há só uma."""
+    return cena.get('viradas') or [(cena['em'], cena['sobe'])]
+
+
+def _barras(cena, t):
+    """A altura de cada barra neste instante: elas viram a cada mudança dita."""
+    barras = _PARADAS
+    for em, sobe in _viradas(cena):
+        foi = chega((t - em + .03) / .6)
+        barras = [entre(a, b, foi) for a, b in zip(barras, _SUBINDO if sobe else _SUBINDO[::-1], strict=True)]
+    return barras
+
+
+def _subida(quando, t):
+    """De 0 (descendo) a 1 (subindo) neste instante. ``quando``: [(o instante, se sobe)]."""
+    agora = float(quando[0][1])
+    for em, sobe in quando[1:]:
+        agora = entre(agora, float(sobe), chega((t - em + .03) / .6))
+    return agora
+
+
+def _cor_da_mudanca(subida):
+    return tuple(round(entre(a, b, subida)) for a, b in zip(VERMELHO, VERDE, strict=True))
+
+
 def grafico(imagem, cena, t, base, sai):
     """Cinco barras atrás da cabeça, iguais até a palavra dizer para que lado vão. ``base``: o chão delas."""
     if sai > .99:
         return
     disse = chega((t - cena['em'] + .03) / .6)
-    destino = _SUBINDO if cena['sobe'] else _SUBINDO[::-1]
-    cor, altos = VERDE if cena['sobe'] else VERMELHO, []
+    barras, cor, altos = _barras(cena, t), _cor_da_mudanca(_subida(_viradas(cena), t)), []
     alcance = min(1., (base - 170) / max(_SUBINDO))
     for n in range(5):
         entrou = chega((t - cena['inicio'] - .06 - .05 * n) / .5) * (1 - suave(sai))
-        alta = entre(_PARADAS[n], destino[n], disse) * alcance * entrou
+        alta = barras[n] * alcance * entrou
         x = LARGURA / 2 + (n - 2) * _VAO_BARRA
         altos.append((x, base - alta))
         if alta < 40:
@@ -376,7 +406,7 @@ def grafico(imagem, cena, t, base, sai):
             coluna = Image.blend(coluna, _coluna(cor, tuple(int(v * .8) for v in cor)), disse)
         alta = round(alta)
         imagem.paste((0, 0, 0), (round(x - _BARRA / 2) - 40, round(base) - alta - 30), _sombra_da_barra(alta // 16 * 16))
-        imagem.paste(coluna.crop((0, 0, _BARRA, alta)), (round(x - _BARRA / 2), round(base) - alta), redondo(_BARRA, alta, 34) if disse >= 1 or alta % 4 == 0 else _cantos(alta))
+        imagem.paste(coluna.crop((0, 0, _BARRA, alta)), (round(x - _BARRA / 2), round(base) - alta), redondo(_BARRA, alta, 34) if alta in _SUBINDO or alta % 4 == 0 else _cantos(alta))
     anda = suave((t - cena['em'] - .08) / .5) * (1 - preso(sai * 2))
     if anda > .04:
         # A linha passa um pouco acima das barras e vai sendo riscada.
@@ -409,15 +439,18 @@ def _sombra_da_barra(alta):
 
 
 def etiqueta_do_grafico(imagem, cena, t, sai):
-    """O tamanho da mudança, quando ele é dito."""
+    """O tamanho da mudança, quando ele é dito. Em cima, ela fica no canto que as barras deixam vazio."""
     if not cena['passos'] or sai > .99:
         return
-    passo = cena['passos'][0]
-    chegou = chega((t - passo['de'] + .05) / .4)
+    chegou, passo = chega((t - cena['passos'][0]['de'] + .05) / .4), passo_do_numero(cena, t)[0]
     if chegou > .02:
-        por(imagem, etiqueta(texto_do_numero(cena, t)[0], VERDE if cena['sobe'] else VERMELHO, BRANCO, 142, 64, 212, 52), LARGURA / 2,
-            ETIQUETA_DO_PALCO - 10 + 170 * (1 - chegou) + 170 * suave(sai), entre(.6, 1, chegou) * (1 + .1 * pulo((t - passo['em'] + .05) / .32)),
-            opaca=min(1., chegou * 1.6) * (1 - sai))
+        x, y = LARGURA / 2, ETIQUETA_DO_PALCO - 10 + 60 * (1 - chegou)
+        # Ela muda de cor com o número, e não com a palavra que vem antes dele.
+        subida = _subida([(p['de'], sobe) for p, (_, sobe) in zip(cena['passos'], _viradas(cena), strict=True)], t)
+        if cena.get('etiqueta') == 'em_cima':
+            x, y = entre(766, 314, subida), 236 - 120 * (1 - chegou) - 260 * suave(sai)
+        por(imagem, etiqueta(texto_do_numero(cena, t)[0], _cor_da_mudanca(subida), BRANCO, 142, 64, ALTO_DA_ETIQUETA['grafico'], 52), x, y,
+            entre(.6, 1, chegou) * (1 + .1 * pulo((t - passo['em'] + .05) / .32)) * (1 - .3 * suave(sai)), opaca=min(1., chegou * 1.6) * (1 - sai))
 
 
 # ------------------------------------------------------------------------------------------------------------- o carimbo

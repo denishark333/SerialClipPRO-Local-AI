@@ -5,6 +5,7 @@ import { CHIP } from './LinhaModelo';
 /**
  * Abas em que abrir já é escolher (a IA da curadoria, quem transcreve): a que está valendo leva o selo "Em uso".
  * Por isso as setas do teclado só levam o foco, e Enter abre. `grupo` separa os ids de cada conjunto na página.
+ * Sem `emUso`, são só abas (a Marca do Canal).
  */
 export function AbasEmUso({ grupo, rotulo, abas, aba, onAba, emUso }) {
   const { t } = useI18n();

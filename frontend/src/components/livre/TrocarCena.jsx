@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import { formatarTempo } from '../../opcoesPipeline';
+import { REDES } from '../../redes';
 import { NavIcon } from '../icons/Icons';
 import { PRINCIPAL } from './Montagem';
 
 const NENHUMA = 'nenhuma';
 /** As formas que mostram o que está escrito na cena. */
-const COM_TEXTO = ['fichas', 'numero', 'regua', 'placa', 'relogio', 'calendario', 'itens', 'carimbo', 'divisao', 'grafico'];
+const COM_TEXTO = ['fichas', 'numero', 'regua', 'placa', 'relogio', 'calendario', 'itens', 'carimbo', 'divisao', 'grafico', 'faixas', 'pilha', 'logos'];
 /** Com tantas opções, elas ficam menores para caberem na janela. */
 const MUITAS = opcoes => opcoes.length > 5;
 /** Quanto a pessoa para de digitar (ms) antes de a amostra ser refeita. */
@@ -68,6 +69,8 @@ function Escrito({ tipo: daCena, campos, textos, mudar }) {
     if (id.startsWith('link')) return t('livre.cenas.link', { numero: n });
     if (id.startsWith('item')) return t(daCena === 'lista' ? 'livre.cenas.item' : 'livre.cenas.lado', { numero: n });
     if (id === 'nome' || id === 'canal' || id === 'texto') return t({ nome: 'livre.cenas.seuNome', canal: 'livre.cenas.canal', texto: 'livre.cenas.carimbo' }[id]);
+    if (REDES[id]) return REDES[id].nome;
+    if (id === 'apelido') return t('livre.cenas.apelido');
     if (tipo === 'texto') return t('livre.cenas.nome');
     return numeros > 1 ? t('livre.cenas.numeroN', { numero: n }) : t('livre.cenas.numero');
   };

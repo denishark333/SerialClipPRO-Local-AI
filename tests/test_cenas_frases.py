@@ -204,12 +204,33 @@ class VocabularioTests(TestCase):
         barato = next(p['start'] for p in palavras('O preço ficou 30% mais barato.') if p['word'] == 'barato.')
         self.assertEqual((cena['em'], cena['passos'][0]['de']), (barato, barato))
 
+    def test_qualquer_porcentagem(self):
+        for dito, escrito in (('1%', '-1%'), ('12,5%', '-12,5%'), ('99%', '-99%'), ('250%', '-250%'), ('trinta por cento', '-30%'), ('vinte e cinco por cento', '-25%')):
+            cena, = achar(f'O preço caiu {dito}.')
+            self.assertEqual((cena['tipo'], cenas_fala.escrever(cena['passos'][0], idioma='pt')), ('variacao', escrito))
+        for texto, idioma, quanto in (('O preço chegou a cair 40%.', 'pt', '-40%'), ('O preço pode subir 8%.', 'pt', '+8%'), ('Prices will drop 15%.', 'en', '-15%')):
+            cena, = achar(texto, idioma)
+            self.assertEqual((cena['tipo'], cenas_fala.escrever(cena['passos'][0], idioma=idioma)), ('variacao', quanto))
+
+    def test_duas_mudancas_seguidas_sao_um_grafico_so(self):
+        cena, = achar('O preço caiu 30% e hoje o preço chegou a cair 40% e depois subiu 5%.')
+        self.assertEqual([cenas_fala.escrever(p, idioma='pt') for p in cena['passos']], ['-30%', '-40%', '+5%'])
+        self.assertEqual([sobe for _, sobe in cena['viradas']], [False, False, True])
+        self.assertEqual([c['id'] for c in cenas_fala.campos(cena)], ['numero0', 'numero1', 'numero2'])
+
+    def test_mudancas_longe_uma_da_outra_sao_dois_graficos(self):
+        ditas, depois = palavras('O preço caiu 30%.'), palavras('O preço chegou a cair 40%.')
+        for espera, quantas in ((2.6, 1), (4., 2), (5., 2)):
+            passa = ditas[-1]['end'] + espera - depois[4]['start']
+            juntas = [*ditas, *({**p, 'start': p['start'] + passa, 'end': p['end'] + passa} for p in depois)]
+            self.assertEqual([c['tipo'] for c in cenas_fala.achar(juntas, 'pt', 60.)], ['variacao'] * quantas, espera)
+
     def test_o_que_se_parece_e_nao_e(self):
         for texto, idioma in (
                 ('Não sou o Batman.', 'pt'), ('É o cara aqui.', 'pt'), ('Uma hora dessas eu volto.', 'pt'), ('Um, dois, três, gravando.', 'pt'), ('Uma, duas, três vezes.', 'pt'),
                 ('Ele chegou por último.', 'pt'), ('Isso não é balela.', 'pt'), ('Taca o dedo aí.', 'pt'), ('Uma taça de vinho.', 'pt'), ('Foi lá embaixo buscar água.', 'pt'),
-                ('Um versus um agora.', 'pt'), ('Dois dias vs Tamir.', 'pt'), ('Dobro a aposta.', 'pt'), ('A gente ajuda o próximo.', 'pt'), ('Ele me acompanha no trabalho.', 'pt'),
-                ('I lost my keys.', 'en'), ('He cut the rope.', 'en'), ('I support my family.', 'en'), ('One of the best days.', 'en'), ('Is that true or false?', 'en')):
+                ('Um versus um agora.', 'pt'), ('Dois dias vs Tamir.', 'pt'), ('Dobro a aposta.', 'pt'), ('Eu vou cair na água.', 'pt'), ('Subir três vezes a escada.', 'pt'), ('A gente ajuda o próximo.', 'pt'), ('Ele me acompanha no trabalho.', 'pt'),
+                ('I lost my keys.', 'en'), ('Jump 3 times.', 'en'), ('He cut the rope.', 'en'), ('I support my family.', 'en'), ('One of the best days.', 'en'), ('Is that true or false?', 'en')):
             self.assertEqual(tipos(texto, idioma), [], texto)
 
 

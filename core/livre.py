@@ -12,7 +12,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from core import cenas, cenas_fala, cenas_troca, estudio, idiomas, interface, perfil, registro, review, takes
+from core import cenas, cenas_fala, cenas_troca, estudio, idiomas, interface, perfil, redes, registro, review, takes
 from core.config import DATA_DIR, PASTA_DESTINO, estado_lock, estado_pipeline, atualizar_estado, formatar_tempo
 from core.disco import conferir_espaco
 from core.erros import ErroEsperado, ErroFFmpeg, com_motivo
@@ -326,7 +326,7 @@ class Livre:
         if idioma == 'auto':
             # Fala pouca demais para reconhecer: vale o idioma em que a pessoa usa o app.
             idioma = idiomas.reconhecer(' '.join(p['word'] for p in corte['palavras'])) or interface.idioma()[:2]
-        achadas = cenas_fala.achar(corte['palavras'], idioma, corte['duracao'])
+        achadas = cenas_fala.achar(corte['palavras'], idioma, corte['duracao'], redes.da_pessoa())
         cenas.variar(achadas)
         self._marcar('achar', 0., cenas=len(achadas))
         registro.atividade('pipeline', f'[Modo Livre] {len(achadas)} cena(s) na fala' + ''.join(

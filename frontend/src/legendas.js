@@ -10,6 +10,8 @@ export const FONTES_LEGENDA = [
   { id: 'freckleface', nome: 'Freckle Face', familia: 'Clip Freckle Face', peso: 400, corte: 'Corte Freckle Face', ajuste: 0.81367 },
   { id: 'permanentmarker', nome: 'Permanent Marker', familia: 'Clip Permanent Marker', peso: 400, corte: 'Corte Permanent Marker', ajuste: 0.70089 },
   { id: 'schoolbell', nome: 'Schoolbell', familia: 'Clip Schoolbell', peso: 400, corte: 'Corte Schoolbell', ajuste: 0.73039 },
+  { id: 'sora', nome: 'Sora', familia: 'Clip Sora', peso: 700, corte: 'Corte Sora', ajuste: 0.64935 },
+  { id: 'eduqldhand', nome: 'Edu QLD Hand', familia: 'Clip Edu QLD Hand', peso: 700, corte: 'Corte Edu QLD Hand', ajuste: 0.43937 },
 ];
 
 // Cores da legenda e do título (mesmos nomes do backend, core/branding.py).

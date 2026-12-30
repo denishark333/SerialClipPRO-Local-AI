@@ -32,6 +32,8 @@ FONTES = {
     'freckleface': ('Freckle Face', 'FreckleFace/FreckleFace-Regular.ttf'),
     'permanentmarker': ('Permanent Marker', 'PermanentMarker/PermanentMarker-Regular.ttf'),
     'schoolbell': ('Schoolbell', 'Schoolbell/Schoolbell-Regular.ttf'),
+    'sora': ('Sora', 'Sora/Sora-Bold.ttf'),
+    'eduqldhand': ('Edu QLD Hand', 'EduQLDHand/EduQLDHand-Bold.ttf'),
 }
 #: O libass só procura fontes na pasta indicada, sem olhar subpastas, e em assets/fonts cada fonte tem a sua
 #: (com a licença). O render usa uma cópia de todas numa pasta só, para legenda e título terem fontes diferentes.

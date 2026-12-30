@@ -103,6 +103,18 @@
   src: url('../../assets/fonts/Schoolbell/Schoolbell-Regular.ttf') format('truetype');
   font-display: swap;
 }
+@font-face {
+  font-family: 'Clip Sora';
+  src: url('../../assets/fonts/Sora/Sora-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Clip Edu QLD Hand';
+  src: url('../../assets/fonts/EduQLDHand/EduQLDHand-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
 
 /* As mesmas fontes na medida do vídeo, para as prévias do corte: o FFmpeg (libass) dá o tamanho da letra
    pela altura Windows da fonte, e o CSS, pelo em. Com o ajuste, 1em aqui vale o tamanho usado no render
@@ -188,6 +200,26 @@
   size-adjust: 73.039%;
   ascent-override: 99.512%;
   descent-override: 37.402%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Sora';
+  src: url('../../assets/fonts/Sora/Sora-Bold.ttf') format('truetype');
+  font-weight: 700;
+  size-adjust: 64.935%;
+  ascent-override: 122.000%;
+  descent-override: 32.000%;
+  line-gap-override: 0%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Corte Edu QLD Hand';
+  src: url('../../assets/fonts/EduQLDHand/EduQLDHand-Bold.ttf') format('truetype');
+  font-weight: 700;
+  size-adjust: 43.937%;
+  ascent-override: 170.450%;
+  descent-override: 57.150%;
   line-gap-override: 0%;
   font-display: swap;
 }

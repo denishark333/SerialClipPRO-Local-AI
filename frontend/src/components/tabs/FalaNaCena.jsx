@@ -52,9 +52,11 @@ export function MiniaturaDaFala({ aparencia, pequenas, grande }) {
 
 /** O exemplo de cada fonte neste estilo: as pequenas são sempre de pincel. */
 export function ExemploDaFala({ fonte, cor, pequenas, grande }) {
-  return <span className="flex flex-col items-center gap-0.5 leading-none" style={{ textShadow: 'none', WebkitTextStroke: 0, color: cor }}>
-    <span style={{ ...familia(FONTE_PINCEL), fontSize: '0.8em' }}>{pequenas}</span>
-    <span className="uppercase" style={{ ...familia(fonte), fontSize: '1.7em' }}>{grande}</span>
+  // Como no vídeo, a distância é entre as letras (a altura das maiúsculas): a altura da linha muda muito de uma fonte para outra.
+  const soAsLetras = 'whitespace-nowrap [text-box:trim-both_cap_alphabetic]';
+  return <span className="flex flex-col items-center gap-[0.4em] leading-none" style={{ textShadow: 'none', WebkitTextStroke: 0, color: cor }}>
+    <span className={soAsLetras} style={{ ...familia(FONTE_PINCEL), fontSize: '0.8em' }}>{pequenas}</span>
+    <span className={`uppercase ${soAsLetras}`} style={{ ...familia(fonte), fontSize: '1.7em' }}>{grande}</span>
   </span>;
 }
 

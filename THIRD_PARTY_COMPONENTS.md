@@ -60,7 +60,7 @@ The Ollama software and individual model weights have different licenses. Llama'
 
 ## Fonts, YuNet, MODNet and PP-HumanSeg
 
-See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for credits and original font, YuNet, MODNet and PP-HumanSeg notices. Seven fonts use SIL OFL 1.1; Permanent Marker and Schoolbell use Apache 2.0; YuNet (face detection) uses MIT; MODNet (person cut-out) and PP-HumanSeg (head cut-out, without the chair) use Apache 2.0. The three models are small ONNX files that ship inside the package. These texts accompany their assets and are also copied into the notice directory.
+See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for credits and original font, YuNet, MODNet and PP-HumanSeg notices. Nine fonts use SIL OFL 1.1; Permanent Marker and Schoolbell use Apache 2.0; YuNet (face detection) uses MIT; MODNet (person cut-out) and PP-HumanSeg (head cut-out, without the chair) use Apache 2.0. The three models are small ONNX files that ship inside the package. These texts accompany their assets and are also copied into the notice directory.
 
 ## Componentes e avisos de distribuição
 

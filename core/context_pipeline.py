@@ -13,7 +13,7 @@ from core.hybrid import transcrever_hibrido, estender_bordas
 from core.curation_status import resumir_curadoria
 from core.erros import ErroEsperado, ErroFFmpeg, com_motivo
 from core.janela_hls import abrir_em
-from core import cores, registro
+from core import cores, nomes, registro
 from core.plataformas import plataforma
 from core.resultado import REDE, motivo_da_falha, pular_corte
 from core.review_margin import MARGEM as MARGEM_REVISAO
@@ -237,6 +237,7 @@ def preparar_cortes_contextuais(entrada, fonte_audio, fonte_video, pasta_temp, m
                 for p in transcricao["palavras"] if p["end"] > inicio and p["start"] < fim
                 and (modo not in AMOSTRADOS + ("manual",) or p.get("amostra") == candidato.get("amostra"))
             ]
+            palavras = nomes.corrigir(palavras, idioma)
             return {"inicio": inicio, "duracao": fim-inicio, "palavras": palavras,
                     "trecho_path": trecho, "curadoria": {**candidato, "relatorio": report_id},
                     "reserva_origem": dict(inicio=inicio, fim=fim, a=a, b=b, ampliado=ampliado,

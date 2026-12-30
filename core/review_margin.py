@@ -2,6 +2,7 @@
 import shutil
 import subprocess
 
+from core import nomes
 from core.execution import executar_comando, Execucao
 from core.subtitles import PADRAO, grupos_para_revisao
 from core.textos import tr
@@ -77,4 +78,4 @@ def preparar(origem, destino, execucao, estilo=PADRAO):
     inicio_base, fim_base = round(inicio - a, 3), round(fim - a, 3)
     return dict(duracao=b-a, inicio_corte=inicio_base, fim_corte=fim_base,
                 inicio_inicial=inicio_base, fim_inicial=fim_base,
-                origem_inicio=a, legendas=grupos_para_revisao(unicas, estilo), versao_base=2)
+                origem_inicio=a, legendas=grupos_para_revisao(nomes.corrigir(unicas, origem.get('idioma')), estilo), versao_base=2)

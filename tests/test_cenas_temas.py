@@ -63,7 +63,9 @@ class DesenhosTests(TestCase):
         mito, = achar('Isso é mito.')
         yield mito, mudar(mito, texto='VERDADE', certo=True), mito['em']
         caiu, = achar('O preço caiu 30% hoje.')
-        yield caiu, mudar(caiu, sobe=True), caiu['em']
+        yield caiu, mudar(caiu, viradas=[(caiu['em'], True)]), caiu['em']
+        duas, = achar('O preço caiu 30% e depois subiu 20%.')
+        yield duas, mudar(duas, viradas=[duas['viradas'][0], (duas['viradas'][1][0], False)]), duas['viradas'][1][0]
         yield caiu, mudar(caiu, valor=80.), caiu['passos'][0]['de']
         for frase in ('Olha o antes e depois da reforma.', 'De um lado o PC, do outro o console.'):
             lados, = achar(frase)
@@ -145,6 +147,42 @@ class EscolherTests(TestCase):
         self.assertEqual([(c.get('continua'), c.get('segue')) for c in juntas], [(None, True), (True, True), (True, None)])
         self.assertEqual(len({c['y'] for c in juntas}), 1)
         self.assertEqual([c['jeito'] for c in montar(800, 800, 1400)], ['palco'] * 3)
+
+
+class EtiquetaTests(TestCase):
+    """A etiqueta do relógio e a do gráfico ficam no peito; com o rosto perto da câmera, vão para cima em vez de cobrir a boca."""
+
+    def lugar(self, texto, onde):
+        cena, a, b = achar(texto)[-1], 0, 100
+        medida = None if onde is None else {**{c: np.ones(b - a) * v for c, v in onde.items()}, 'trechos': [(a, b)]}
+        cena.update(cenas.escolher(cena, ElaDeMentira(), medida, 10))
+        return cenas.Desenho([cena], medida, None, 10, a, Image.new('RGB', (1080, 1920), LISO), None, 60.).cenas[0]
+
+    def test_o_lugar_depende_do_rosto(self):
+        for texto in ('Em 5 minutos eu explico.', 'O preço caiu 30% hoje.'):
+            self.assertEqual(self.lugar(texto, {'topo': 300., 'queixo': 800., 'x': 540.})['etiqueta'], 'no_peito')
+            self.assertEqual(self.lugar(texto, {'topo': 555., 'queixo': 1410., 'x': 540.})['etiqueta'], 'em_cima')
+            self.assertEqual(self.lugar(texto, None)['etiqueta'], 'no_peito')
+        self.assertNotIn('etiqueta', self.lugar('É dia 15 de janeiro.', {'topo': 300., 'queixo': 800., 'x': 540.}))
+
+    def test_em_cima_nada_passa_na_frente_do_rosto(self):
+        for texto, qual in (('Em 5 minutos eu explico.', cenas_temas.etiqueta_do_tempo), ('O preço caiu 30% hoje.', cenas_temas.etiqueta_do_grafico),
+                            ('O preço subiu 1.000% e depois caiu 12,5%.', cenas_temas.etiqueta_do_grafico)):
+            cena = {**achar(texto)[-1], 'etiqueta': 'em_cima'}
+            for t in np.arange(cena['inicio'], cena['fim'], .1):
+                imagem = Image.new('RGB', (1080, 1920), LISO)
+                qual(imagem, cena, float(t), 0.)
+                # A cabeça nunca começa acima de 670 no palco; até 500, com folga, ainda há a sombra da etiqueta.
+                self.assertEqual(np.abs(np.asarray(imagem).astype(int)[500:] - LISO).max(), 0, texto)
+
+    def test_um_video_montado_antes_ainda_pode_ser_trocado(self):
+        cena, = achar('O preço caiu 30% hoje.')
+        antiga = {c: v for c, v in cena.items() if c != 'viradas'}
+        imagens = [Image.new('RGB', (1080, 1920), LISO) for _ in range(2)]
+        for imagem, qual in zip(imagens, (cena, antiga), strict=True):
+            cenas_temas.grafico(imagem, qual, cena['falou'], 880, 0.)
+            cenas_temas.etiqueta_do_grafico(imagem, qual, cena['falou'], 0.)
+        self.assertEqual(imagens[0].tobytes(), imagens[1].tobytes())
 
 
 class MotorTests(TestCase):

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { FONTES_LEGENDA } from '../src/legendas';
 import { BrandTab } from '../src/components/tabs/BrandTab';
 import { reiniciarPainel } from '../src/painel';
 import { renderizar, simularNavegador } from './telas';
@@ -34,6 +35,9 @@ function backend(inicial = CONFIG) {
 const radio = (grupo, nome) => screen.getByRole('radiogroup', { name: grupo }).querySelector(`[role="radio"][aria-label="${nome}"]`)
   ?? [...screen.getByRole('radiogroup', { name: grupo }).querySelectorAll('[role="radio"]')].find(b => b.textContent === nome);
 
+/** Abre uma das subabas: a primeira é a do Canal. */
+const abrir = async nome => fireEvent.click(await screen.findByRole('tab', { name: nome }));
+
 beforeEach(() => simularNavegador());
 afterEach(() => {
   cleanup();
@@ -42,7 +46,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Marca do Canal: a foto de perfil', () => {
+describe('Marca do Canal: a ordem dos cartões e os nomes das fontes', () => {
+  it('primeiro quem é o canal, depois o título; na subaba Legendas, cada fonte escreve o próprio nome', async () => {
+    backend(CONFIG);
+    const { container } = renderizar(<BrandTab />);
+    await screen.findByRole('button', { name: 'Escolher foto' });
+    expect([...container.querySelectorAll('fieldset > legend')].map(nome => nome.textContent)).toEqual(['Logo', 'Perfil do canal', 'Foto de perfil', 'Título no vídeo']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Legendas' }));
+    for (const { nome, familia } of FONTES_LEGENDA) {
+      const escrito = (await screen.findByRole('radio', { name: nome })).parentElement.querySelector('span');
+      expect([escrito.textContent, escrito.style.fontFamily.includes(familia)]).toEqual([nome, true]);
+    }
+  });
+});
+
+describe('Marca do Canal: o perfil do canal', () => {
   const COM_FOTO = { ...CONFIG, tem_perfil: true, zoom_perfil: 200, x_perfil: 50, y_perfil: 50, fundo_perfil: '#ffffff' };
   const foto = tamanho => Object.defineProperty(new File(['x'], 'canal.png', { type: 'image/png' }), 'size', { value: tamanho });
   const escolher = arquivo => fireEvent.change(document.querySelector('input[type=file][accept*="webp"]'), { target: { files: [arquivo] } });
@@ -80,6 +98,47 @@ describe('Marca do Canal: a foto de perfil', () => {
     fireEvent.change(tamanho, { target: { value: '120' } });
     fireEvent.pointerUp(tamanho);
     await waitFor(() => expect(salvo().zoom_perfil).toBe(120));
+  });
+
+  it('os nomes são salvos quando a pessoa para de escrever, sai do campo ou troca de aba', async () => {
+    const { salvo, pedidos } = backend({ ...CONFIG, nome_perfil: '', canal_perfil: '' });
+    const tela = renderizar(<BrandTab />);
+    const nome = await screen.findByRole('textbox', { name: 'Seu nome ou apelido' });
+    fireEvent.click(radio('Posição', 'Topo'));   // um ajuste da logo ainda sem salvar
+    fireEvent.change(nome, { target: { value: 'Den' } });
+    fireEvent.change(nome, { target: { value: 'Denis' } });
+    expect([nome.value, pedidos.length]).toEqual(['Denis', 0]);
+    await waitFor(() => expect(salvo().nome_perfil).toBe('Denis'), { timeout: 2000 });
+    expect([pedidos.length, nome.disabled, salvo().posicao]).toEqual([1, false, 'divisao']);
+    const canal = screen.getByRole('textbox', { name: 'Nome do canal' });
+    fireEvent.change(canal, { target: { value: 'Serial Healer' } });
+    fireEvent.blur(canal);
+    await waitFor(() => expect(salvo().canal_perfil).toBe('Serial Healer'));
+    expect([salvo().nome_perfil, canal.value, pedidos.length]).toEqual(['Denis', 'Serial Healer', 2]);
+    fireEvent.blur(canal);
+    fireEvent.change(canal, { target: { value: 'Serial Healer TV' } });
+    tela.unmount();
+    await waitFor(() => expect(salvo().canal_perfil).toBe('Serial Healer TV'));
+    expect(pedidos.length).toBe(3);
+  });
+
+  it('o logo liga a rede com o nome do canal, e o campo troca o nome só nela', async () => {
+    const { salvo } = backend({ ...CONFIG, nome_perfil: 'Serial Healer', canal_perfil: 'serialhealer_', redes: { kick: 'SerialHealer' } });
+    renderizar(<BrandTab />);
+    const twitch = await screen.findByRole('switch', { name: 'Twitch' });
+    expect(screen.getAllByRole('switch', { name: /Twitch|YouTube|Kick|Instagram|TikTok|Facebook/ }).map(logo => logo.getAttribute('aria-checked')))
+      .toEqual(['false', 'false', 'true', 'false', 'false', 'false']);
+    const campo = rede => screen.getByRole('textbox', { name: `Seu nome em ${rede}` });
+    expect([campo('Twitch').placeholder, campo('Kick').value]).toEqual(['Desligada', 'SerialHealer']);
+    fireEvent.click(twitch);
+    await waitFor(() => expect(salvo().redes).toEqual({ kick: 'SerialHealer', twitch: '' }));
+    expect(campo('Twitch').placeholder).toBe('serialhealer_');
+    fireEvent.change(campo('YouTube'), { target: { value: '@serialhealer' } });   // escrever também liga
+    fireEvent.blur(campo('YouTube'));
+    await waitFor(() => expect(salvo().redes).toEqual({ kick: 'SerialHealer', twitch: '', youtube: '@serialhealer' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Kick' }));
+    await waitFor(() => expect(salvo().redes).toEqual({ twitch: '', youtube: '@serialhealer' }));
+    expect(salvo()).toMatchObject({ nome_perfil: 'Serial Healer', canal_perfil: 'serialhealer_' });
   });
 
   it('remover pergunta antes', async () => {
@@ -187,19 +246,22 @@ describe('Marca do Canal: a legenda', () => {
     renderizar(<BrandTab />);
     await screen.findByRole('button', { name: 'Salvar marca' });
     fireEvent.click(radio('Posição', 'Manual'));
+    await abrir('Legendas');
     fireEvent.click(radio('Cor', 'Rosa'));
     await waitFor(() => expect(salvo().cor_legenda).toBe('rosa'));
     fireEvent.click(radio('Legenda', 'Topo'));
     await waitFor(() => expect(salvo().posicao_legenda).toBe('topo'));
     expect(pedidos.every(p => JSON.parse(p.corpo).posicao === 'divisao')).toBe(true);
-    // O ajuste da marca continua na tela, esperando o Salvar.
-    expect(radio('Posição', 'Manual').getAttribute('aria-checked')).toBe('true');
     expect(radio('Cor', 'Rosa').getAttribute('aria-checked')).toBe('true');
+    // O ajuste da marca continua na outra subaba, esperando o Salvar.
+    await abrir('Canal');
+    expect(radio('Posição', 'Manual').getAttribute('aria-checked')).toBe('true');
   });
 
   it('o estilo e a fonte são escolhidos à parte e salvos na hora', async () => {
     const { salvo } = backend();
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     fireEvent.click(await screen.findByRole('radio', { name: 'Clássico' }));
     await waitFor(() => expect(salvo()).toMatchObject({ fonte_legenda: 'bangers', estilo_legenda: 'classico' }));
     const anton = () => within(screen.getByRole('radiogroup', { name: 'Fonte' })).getByRole('radio', { name: 'Anton' });
@@ -212,6 +274,7 @@ describe('Marca do Canal: a legenda', () => {
   it('Palavra forte: a chave do Brilho só aparece com ele, e a simulação mostra a legenda do vídeo', async () => {
     const { salvo } = backend();
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     fireEvent.click(await screen.findByRole('radio', { name: 'Clássico' }));
     await waitFor(() => expect(salvo().estilo_legenda).toBe('classico'));
     expect(screen.queryByRole('switch', { name: 'Brilho' })).toBeNull();
@@ -228,6 +291,7 @@ describe('Marca do Canal: a legenda', () => {
   it('Fala na cena: a chave do Zoom só aparece com ele e começa ligada', async () => {
     const { salvo } = backend();
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     fireEvent.click(await screen.findByRole('radio', { name: 'Palavra forte' }));
     await waitFor(() => expect(salvo().estilo_legenda).toBe('forte'));
     expect(screen.queryByRole('switch', { name: 'Zoom' })).toBeNull();
@@ -242,6 +306,7 @@ describe('Marca do Canal: a legenda', () => {
   it('Fala na cena: a simulação tem alguém na frente da palavra, e a fonte escolhida vale para as grandes', async () => {
     const { salvo } = backend();
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     const cartao = await screen.findByRole('radio', { name: 'Fala na cena' });
     expect(screen.queryByTestId('pessoa-de-exemplo')).toBeNull();
     fireEvent.click(cartao);
@@ -264,6 +329,7 @@ describe('Marca do Canal: a legenda', () => {
   it('o tamanho é salvo só ao soltar a barra', async () => {
     const { pedidos, salvo } = backend();
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     const tamanho = await screen.findByRole('slider', { name: 'Tamanho' });
     fireEvent.change(tamanho, { target: { value: '120' } });
     expect(pedidos).toHaveLength(0);
@@ -274,6 +340,7 @@ describe('Marca do Canal: a legenda', () => {
   it('abaixo de 100%, a legenda da simulação encolhe também na largura', async () => {
     backend({ ...CONFIG, posicao_legenda: 'manual', altura_legenda: 60 });
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     const tamanho = await screen.findByRole('slider', { name: 'Tamanho' });
     expect(tamanho.min).toBe('50');
     const legenda = screen.getByRole('slider', { name: 'Altura da legenda' });
@@ -300,6 +367,7 @@ describe('Marca do Canal: altura da legenda e interface das plataformas', () => 
   it('arrastar a legenda vira Personalizada e salva a altura ao soltar, sem mexer na chave', async () => {
     const { pedidos, salvo } = backend();
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     const legenda = await legendaNaSimulacao();
     expect(legenda.getAttribute('aria-valuenow')).toBe('92');  // Automática: embaixo.
     fireEvent.pointerDown(legenda, { clientY: 368, pointerId: 1, isPrimary: true });
@@ -320,6 +388,7 @@ describe('Marca do Canal: altura da legenda e interface das plataformas', () => 
   it('pelo teclado, as setas mudam a altura e salvam ao soltar a tecla', async () => {
     const { salvo } = backend({ ...CONFIG, posicao_legenda: 'manual', altura_legenda: 60 });
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     const legenda = await legendaNaSimulacao();
     fireEvent.keyDown(legenda, { key: 'ArrowUp' });
     fireEvent.keyDown(legenda, { key: 'ArrowUp', shiftKey: true });
@@ -331,6 +400,7 @@ describe('Marca do Canal: altura da legenda e interface das plataformas', () => 
   it('a plataforma escolhida desenha a interface, avisa se a legenda fica coberta e é lembrada', async () => {
     backend();
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     await legendaNaSimulacao();
     expect(screen.queryByTestId('zonas-plataforma')).toBeNull();
     fireEvent.click(radio('Ver a interface de', 'TikTok'));
@@ -344,6 +414,7 @@ describe('Marca do Canal: altura da legenda e interface das plataformas', () => 
     // Só para conferir: escolher a plataforma não salva nada no backend.
     cleanup();
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     await legendaNaSimulacao();
     expect(radio('Ver a interface de', 'TikTok').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(radio('Ver a interface de', 'Nenhuma'));
@@ -354,6 +425,7 @@ describe('Marca do Canal: altura da legenda e interface das plataformas', () => 
   it('a chave Legenda nos cortes desliga e religa sem perder as escolhas', async () => {
     const { salvo } = backend({ ...CONFIG, cor_legenda: 'rosa' });
     renderizar(<BrandTab />);
+    await abrir('Legendas');
     await legendaNaSimulacao();
     const chave = screen.getByRole('switch', { name: 'Legenda nos cortes' });
     fireEvent.click(chave);
@@ -408,7 +480,8 @@ describe('Marca do Canal: título no vídeo', () => {
     fireEvent.click(radio('Fonte do título', 'Anton'));
     await waitFor(() => expect(salvo().fonte_titulo).toBe('anton'));
     await waitFor(() => expect(tituloNaSimulacao().style.fontFamily).toContain('Anton'));
-    expect(screen.getByRole('slider', { name: 'Altura da legenda' }).style.fontFamily).toContain('Bangers');
+    // A legenda da simulação não muda junto.
+    expect(screen.getByText('MANO EU', { exact: false, selector: '[aria-hidden]' }).style.fontFamily).toContain('Bangers');
   });
 
   it('o estilo do título aparece na simulação, MAIÚSCULAS liga e a cor muda de nome', async () => {
@@ -434,5 +507,43 @@ describe('Marca do Canal: título no vídeo', () => {
     renderizar(<BrandTab />);
     fireEvent.click(await screen.findByRole('radio', { name: 'TikTok' }));
     expect(screen.getByText('O título encosta na interface do TikTok. Arraste para longe das áreas marcadas.')).toBeTruthy();
+  });
+});
+
+describe('Marca do Canal: Canal e Legendas', () => {
+  const COM_TITULO = { ...CONFIG, mostrar_titulo: true, cor_titulo: 'branco', tamanho_titulo: 100, altura_titulo: 22 };
+  const ajustaveis = () => ['Altura da legenda', 'Altura do título'].map(name => !!screen.queryByRole('slider', { name }));
+
+  it('a simulação mostra tudo nas duas, e cada uma só ajusta o que é dela', async () => {
+    const { pedidos } = backend(COM_TITULO);
+    renderizar(<BrandTab />);
+    const marca = () => screen.getByRole('img', { name: 'Marca enviada' });
+    await screen.findByRole('tab', { name: 'Canal', selected: true });
+    expect([ajustaveis(), marca().title]).toEqual([[false, true], 'Arraste para posicionar']);
+    expect(screen.queryByRole('radiogroup', { name: 'Fonte' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Nome do canal' })).toBeTruthy();
+    expect(screen.getByText('A legenda aparece aqui só para conferir. Ela se ajusta em Legendas.')).toBeTruthy();
+    await abrir('Legendas');
+    expect([ajustaveis(), marca().title]).toEqual([[true, false], '']);
+    expect(screen.getByText('O título do corte aparece aqui')).toBeTruthy();
+    expect([screen.queryByRole('button', { name: 'Salvar marca' }), screen.queryByRole('textbox', { name: 'Nome do canal' })]).toEqual([null, null]);
+    // Arrastar a logo aqui não a tira do lugar.
+    const antes = marca().style.left;
+    fireEvent.pointerDown(marca(), { clientX: 200, clientY: 100, pointerId: 1, isPrimary: true });
+    fireEvent.pointerMove(window, { clientX: 20, clientY: 100, pointerId: 1 });
+    expect([marca().style.left, pedidos.length]).toEqual([antes, 0]);
+  });
+
+  it('a última aberta é lembrada, e trocar de subaba salva o nome que estava sendo escrito', async () => {
+    const { salvo } = backend(COM_TITULO);
+    renderizar(<BrandTab />);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Nome do canal' }), { target: { value: 'Meu Canal' } });
+    await abrir('Legendas');
+    await waitFor(() => expect(salvo().canal_perfil).toBe('Meu Canal'));
+    cleanup();
+    renderizar(<BrandTab />);
+    expect(await screen.findByRole('tab', { name: 'Legendas', selected: true })).toBeTruthy();
+    await abrir('Canal');
+    expect(screen.getByRole('textbox', { name: 'Nome do canal' }).value).toBe('Meu Canal');
   });
 });

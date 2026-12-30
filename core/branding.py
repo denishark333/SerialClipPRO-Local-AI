@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from core import registro
 from core.composition import instante_da_troca
 from core.config import DATA_DIR
@@ -19,6 +19,7 @@ BRAND_DIR = DATA_DIR / 'marca'
 lock = threading.RLock()
 #: Arquivos com problema já avisados no log (caminho e data): a tela lê a marca o tempo todo, e um aviso basta.
 _avisados = set()
+LETRAS_DA_REDE = 40
 
 
 class MarcaConfig(BaseModel):
@@ -33,7 +34,7 @@ class MarcaConfig(BaseModel):
     brilho_legenda: bool = False
     # Só no estilo Fala na cena: a imagem se aproxima da pessoa em algumas palavras fortes, escolhidas pelo app.
     zoom_legenda: bool = True
-    fonte_legenda: Literal['bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell'] = 'bangers'
+    fonte_legenda: Literal['bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell', 'sora', 'eduqldhand'] = 'bangers'
     cor_legenda: Literal['amarelo', 'branco', 'ciano', 'lima', 'rosa', 'laranja', 'vermelho', 'azul', 'lilas', 'dourado'] = 'amarelo'
     # 'manual': arrastada na simulação; altura_legenda é o centro da frase, em % da altura do corte.
     posicao_legenda: Literal['automatica', 'divisao', 'embaixo', 'topo', 'manual'] = 'automatica'
@@ -46,7 +47,7 @@ class MarcaConfig(BaseModel):
     # desligado; o texto é de cada corte (sugerido pela curadoria, editável na Revisão).
     mostrar_titulo: bool = False
     # "igual": a mesma fonte da legenda (o padrão); senão, uma das fontes da legenda só para o título.
-    fonte_titulo: Literal['igual', 'bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell'] = 'igual'
+    fonte_titulo: Literal['igual', 'bangers', 'anton', 'oswald', 'spacegrotesk', 'orbitron', 'audiowide', 'freckleface', 'permanentmarker', 'schoolbell', 'sora', 'eduqldhand'] = 'igual'
     estilo_titulo: Literal['simples', 'adesivo', 'caixa', 'faixa', 'tarja'] = 'simples'
     maiusculas_titulo: bool = False
     cor_titulo: Literal['amarelo', 'branco', 'ciano', 'lima', 'rosa', 'laranja', 'vermelho', 'azul', 'lilas', 'dourado'] = 'branco'
@@ -58,6 +59,24 @@ class MarcaConfig(BaseModel):
     x_perfil: float = Field(default=50, ge=0, le=100, allow_inf_nan=False)
     y_perfil: float = Field(default=50, ge=0, le=100, allow_inf_nan=False)
     fundo_perfil: str = Field(default='#ffffff', pattern='^#[0-9a-f]{6}$')
+    # Como se escrevem os nomes que a pessoa mais fala: o gabarito de core/nomes.py.
+    nome_perfil: str = Field(default='', max_length=60)
+    canal_perfil: str = Field(default='', max_length=60)
+    # As redes que a pessoa usa, para as cenas de "me segue" (core/redes.py): {a rede: o nome dela lá, ou vazio quando é o do canal}.
+    redes: dict[Literal['twitch', 'youtube', 'kick', 'instagram', 'tiktok', 'facebook'], str] = Field(default_factory=dict)
+
+    @field_validator('nome_perfil', 'canal_perfil')
+    @classmethod
+    def _numa_linha(cls, nome):
+        return ' '.join(nome.split())
+
+    @field_validator('redes')
+    @classmethod
+    def _uma_linha_cada(cls, redes):
+        redes = {rede: ' '.join(nome.split()) for rede, nome in redes.items()}
+        if any(len(nome) > LETRAS_DA_REDE for nome in redes.values()):
+            raise ValueError(f'O nome numa rede tem até {LETRAS_DA_REDE} letras.')
+        return redes
 
 
 def avisar(arquivo, frase, erro):

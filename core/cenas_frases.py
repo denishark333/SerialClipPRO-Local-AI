@@ -8,11 +8,13 @@ descanso.
 from collections import namedtuple
 import re
 
+from core.nomes import de_outro, fala_de_outro
+
 #: Quanto antes da primeira palavra a cena começa a se mexer, e quanto ela fica depois da última (s).
 ANTES = {'apresentacao': .35, 'tempo': .5, 'lista': .35, 'veredito': .3, 'comparacao': .3, 'variacao': .5, 'assunto': .3}
 DEPOIS = {'apresentacao': 1.7, 'tempo': 1.35, 'lista': 1.25, 'veredito': 1.3, 'comparacao': 1.6, 'variacao': 1.6, 'assunto': 1.5}
 #: O mínimo entre uma cena e outra do mesmo tipo (s).
-DESCANSO = {'apresentacao': 20., 'tempo': 9., 'lista': 0., 'veredito': 5., 'comparacao': 12., 'variacao': 7., 'assunto': 12.}
+DESCANSO = {'apresentacao': 20., 'tempo': 5., 'lista': 0., 'veredito': 5., 'comparacao': 12., 'variacao': 7., 'assunto': 12.}
 LETRAS_DO_NOME, LETRAS_DO_ITEM, LETRAS_DO_CARIMBO = 24, 44, 20
 
 _Pedaco = namedtuple('_Pedaco', 'texto primeira ultima')
@@ -38,10 +40,13 @@ def _comeca_frase(fala, n):
 _QUEM = {'pt': ((r'\b(?:me chamo|meu nome e) (?:o |a )?(\S+)', False, None),
                 (r'(?<!\bnao )(?<!\bse eu )\b(?:(?:eu )?sou|quem (?:fala|ta falando|esta falando) e|aqui (?:e|fala)|fala com voces?|aqui com voces?) [oa] (\S+)', True, None),
                 (r'\b(?:(?:podem?|pode ir) me chamar|me chamam?|(?:mais )?conhecid[oa]) (?:de|como|por) (?:o |a )?(\S+)', True, None),
-                (r'\be [oa] (\S+)(?= (?:aqui|na area|falando)\b)', True, None), (r'\b(?:eu sou|aqui e) (\S+)', True, 15.)),
+                (r'\b(?:e [oa]|fala|salve|ola|oi|opa|galera|pessoal|gente|turma|povo|rapaziada) (?=(\S+) (?:\S+ ){0,3}?(?:aqui|na area|falando)\b)', True, None),
+                (r'\b(?:eu sou|aqui e) (\S+)', True, 15.)),
          'en': ((r'\b(?:my name is|my name[’\']s) (\S+)', False, None),
                 (r'\b(?:(?:you can|just|they|people|everyone) calls? me|(?:also )?known as) (\S+)', True, None),
-                (r'\b(?:it[’\']s|this is) (\S+)(?= (?:here|speaking)\b)', True, None), (r'\b(?:i am|i[’\']m) (\S+)', True, 15.))}
+                (r'\b(?:it[’\']s|this is|hey|hi|hello|guys|everyone|folks) (?=(\S+) (?:\S+ ){0,3}?(?:here|speaking)\b)', True, None), (r'\b(?:i am|i[’\']m) (\S+)', True, 15.))}
+#: Nas regras que terminam no "aqui", ele precisa vir colado no nome: "Fala, galera, Serial Healer aqui!".
+_ANUNCIO = re.compile(r'(?:aqui|na area|falando|here|speaking)\b')
 _CANAL = {'pt': r'\bcanal (?:(?:aqui )?(?:d[oa]|n[oa]) )?(\S+)', 'en': r'\bchannel (?:called )?(\S+)'}
 #: Só o canal, sem o nome de ninguém: precisa ser uma apresentação ("bem-vindos ao canal ...").
 _SO_O_CANAL = {'pt': r'\b(?:bem[- ]?vind\w+|aqui|voces? esta\w*|eu sou) (?:\w+ ){0,3}canal (?:(?:aqui )?(?:d[oa]|n[oa]) )?(\S+)',
@@ -57,6 +62,9 @@ def _nome(fala, n, precisa_de_maiuscula, limite=LETRAS_DO_NOME):
     """O nome próprio que começa na palavra ``n``: as palavras com maiúscula em seguida ("Ana da Silva"), até a pontuação."""
     if n >= len(fala) or fala.simples[n] in _NAO_E_NOME:
         return None
+    certo = fala.palavras[n].get('nome_certo')
+    if certo:   # do gabarito da Marca do Canal (core/nomes.py): vale como a pessoa escreveu
+        return _Pedaco(certo[:limite], n, n + len(certo.split()) - 1)
     maiuscula = lambda k: _limpa(fala.crua(k))[:1].isupper()  # noqa: E731
     if not maiuscula(n) and (precisa_de_maiuscula or not _limpa(fala.crua(n)).isalpha() or len(fala.simples[n]) < 3):
         return None
@@ -92,18 +100,22 @@ def apresentacoes(fala, idioma, cena):
             if not _e_de_ser(fala, primeira, n - 1):
                 continue
             nome = _nome(fala, n, maiuscula)
-            if not nome or nome.texto.lower() in ditos:
+            if not nome or nome.texto.lower() in ditos or '(?=(' in regra and not _ANUNCIO.match(' '.join(fala.simples[nome.ultima + 1:nome.ultima + 3])):
                 continue
             ditos.add(nome.texto.lower())
             usados.update(range(primeira, nome.ultima + 1))
-            canal = next((c for c in canais if c.primeira > nome.ultima and fala.de(c.primeira) - fala.ate(nome.ultima) <= 4.), None)
+            # "Eu sou o Denis e estou com o João, do canal ...": o canal é do João.
+            canal = next((c for c in canais if c.primeira > nome.ultima and fala.de(c.primeira) - fala.ate(nome.ultima) <= 4.
+                          and not fala_de_outro(fala, nome.ultima + 1, c.primeira, c.ultima + 1, idioma)), None)
             usados.update([canal.primeira] if canal else [])
+            if canal and canal.texto.lower() == nome.texto.lower():   # quem usa o nome do canal como nome: uma vez basta
+                canal = None
             yield cena(fala, 'apresentacao', primeira, canal.ultima if canal else nome.ultima, em=fala.de(primeira), nome=nome.texto, nome_em=fala.de(n),
                        canal=canal.texto if canal else None, canal_em=fala.de(canal.primeira) if canal else None)
     for achado in re.finditer(_SO_O_CANAL[idioma], fala.texto):
         primeira, n = fala.onde.get(achado.start()), fala.onde.get(achado.start(1))
         canal = next((c for c in canais if c.primeira == n), None)
-        if primeira is not None and canal and n not in usados and canal.texto.lower() not in ditos:
+        if primeira is not None and canal and n not in usados and canal.texto.lower() not in ditos and not de_outro(fala, n, canal.ultima + 1, idioma):
             ditos.add(canal.texto.lower())
             yield cena(fala, 'apresentacao', primeira, canal.ultima, em=fala.de(primeira), nome=canal.texto, nome_em=fala.de(n), canal=None, canal_em=None)
 
@@ -401,9 +413,14 @@ _VERBOS = {
            (False, r'\b(?:went down|goes down|going down|dropped|drops|dropping|fell|falls|falling|decreased|decreases|crashed|plummeted|plunged|tanked|sank|shrank|'
                    r'declined|collapsed)\b')),
 }
-#: Estes só contam com o tamanho da mudança dito junto: "perdeu 30%", "is down 30%".
-_SO_COM_NUMERO = {'pt': ((False, r'\b(?:perd(?:eu|eram|i)|cort(?:ou|aram|ei)|economiz(?:ou|aram|ei))\b'), (True, r'\b(?:renderam|rendeu|salt(?:ou|aram))\b')),
-                  'en': ((True, r'\b(?:is|are|was|were) up\b'), (False, r'\b(?:(?:is|are|was|were) down|lost|cut)\b'))}
+#: Estes só contam com a porcentagem dita junto: "perdeu 30%", "chegou a cair 40%", "is down 30%".
+_SO_COM_NUMERO = {'pt': ((False, r'\b(?:perd(?:eu|eram|i|er|endo)|cort(?:ou|aram|ei|ar)|economiz(?:ou|aram|ei|ar)|cair|cairam|caem|cairia|diminuir|despencar|baixar|reduzir|desabar|'
+                                 r'encolher|recuar|desvalorizar)\b'),
+                         (True, r'\b(?:rend(?:eu|eram|er)|salt(?:ou|aram|ar)|subir|subiria|aumentar|crescer|disparar|valorizar)\b')),
+                  'en': ((True, r'\b(?:(?:is|are|was|were|go|gone) up|rise|risen|increase|grow|grown|climb|surge|jump)\b'),
+                         (False, r'\b(?:(?:is|are|was|were|go|gone) down|lost|lose|cut|drop|fall|fallen|decrease|decline|shrink|sink)\b'))}
+#: Com a mudança seguinte a menos disto (s), as duas são um gráfico só: o número anda do primeiro para o segundo.
+_MESMO_GRAFICO = 3.6
 #: O número vem antes do lado: "ficou 30% mais barato", "20% more expensive".
 _MAIS_OU_MENOS = {'pt': ((False, r'^(?:mais (barat|baix|lent)\w*|(menor|menores|menos)\b|a (menos)\b)'), (True, r'^(?:mais (car[oa]|alt|rapid)\w*|(maior|maiores)\b|a (mais)\b)')),
                   'en': ((False, r'^(cheaper|lower|smaller|less|slower|fewer)\b'), (True, r'^(?:more (expensive)|(higher|bigger|larger|faster|more))\b'))}
@@ -466,6 +483,19 @@ def _mais_ou_menos(fala, idioma, cena, ler_numero):
 
 
 def variacoes(fala, idioma, cena, ler_numero):
+    """As mudanças ditas. "Caiu 30% e chegou a cair 40%" é um gráfico só, com um número depois do outro."""
+    juntas = []
+    for nova in sorted(_variacoes(fala, idioma, cena, ler_numero), key=lambda c: (c['primeira'], -c['ultima'])):
+        antes = juntas[-1] if juntas else None
+        if antes and antes['passos'] and nova['passos'] and 0 <= fala.de(nova['primeira']) - antes['falou'] <= _MESMO_GRAFICO and nova['primeira'] > antes['ultima']:
+            antes.update(viradas=[*antes['viradas'], (nova['em'], nova['sobe'])], passos=[*antes['passos'], *nova['passos']],
+                         **{campo: nova[campo] for campo in ('ultima', 'falou', 'fim')})
+        else:
+            juntas.append({**nova, 'viradas': [(nova['em'], nova['sobe'])]})
+    yield from juntas
+
+
+def _variacoes(fala, idioma, cena, ler_numero):
     yield from _mais_ou_menos(fala, idioma, cena, ler_numero)
     for n, palavra in enumerate(fala.simples):
         vezes = _VEZES[idioma].get(palavra)
@@ -478,7 +508,7 @@ def variacoes(fala, idioma, cena, ler_numero):
                 continue
             ultima = n + len(achado[0].split()) - 1
             quanto = _quanto(fala, n, ultima, sobe, idioma, ler_numero)
-            if quanto:
+            if quanto and (sozinho or quanto[0]['depois'] == '%'):   # "subir três vezes" não diz o tamanho de nada
                 yield cena(fala, 'variacao', n, quanto[1], em=fala.de(n), sobe=sobe, passos=[quanto[0]])
             elif sozinho and _SOBE_E_DESCE[idioma] & {*fala.simples[max(0, n - 4):n], *fala.simples[ultima + 1:ultima + 3]}:
                 yield cena(fala, 'variacao', n, ultima, em=fala.de(n), sobe=sobe, passos=[])
