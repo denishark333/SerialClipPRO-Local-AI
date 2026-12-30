@@ -56,7 +56,7 @@ class PainelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as pasta, patch('core.branding.BRAND_DIR', Path(pasta)), \
                 patch('api.painel.painel', Painel()) as painel, patch('api.branding.painel', painel):
             salva = cliente.put('/api/marca', json={**cliente.get('/api/marca').json(), 'cor_legenda': 'ciano'}).json()
-            self.assertEqual(painel.estado()['valores']['marca_salva'], {**salva, 'imagem': 0})
+            self.assertEqual(painel.estado()['valores']['marca_salva'], {**salva, 'imagem': 0, 'perfil': 0})
             versao = painel.versao()
             resposta = cliente.put('/api/marca/imagem', content=png.getvalue())
             self.assertEqual(resposta.status_code, 200, resposta.text)

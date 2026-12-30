@@ -485,6 +485,8 @@ TEXTOS = {
     'marca.limite': ('O limite da imagem é 5 MB.', 'The image limit is 5 MB.'),
     'marca.ausente': ('Nenhuma marca enviada.', 'No branding uploaded.'),
     'marca.png': ('Envie um PNG de até 5 MB.', 'Upload a PNG of up to 5 MB.'),
+    'marca.perfil_limite': ('A foto pode ter até 15 MB.', 'The photo can be up to 15 MB.'),
+    'marca.perfil_invalida': ('Envie uma foto JPG, PNG ou WEBP de até 15 MB.', 'Upload a JPG, PNG or WEBP photo of up to 15 MB.'),
     'marca.dimensao': ('Envie um PNG com até 4096 pixels por dimensão.', 'Upload a PNG of up to 4096 pixels per side.'),
     'social.metodo': ('Método indisponível.', 'Method unavailable.'),
     'social.plataforma': ('Plataforma indisponível.', 'Platform unavailable.'),

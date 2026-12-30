@@ -53,9 +53,14 @@ class MarcaConfig(BaseModel):
     tamanho_titulo: int = Field(default=100, ge=50, le=130)
     # Centro do título, em % da altura do corte: no padrão, logo abaixo da faixa de cima das plataformas.
     altura_titulo: float = Field(default=22, ge=5, le=95, allow_inf_nan=False)
+    # A foto de perfil no círculo (core/perfil.py): 100% enche o círculo; o lugar dela e a cor de trás, à vista numa logo transparente.
+    zoom_perfil: float = Field(default=100, ge=40, le=300, allow_inf_nan=False)
+    x_perfil: float = Field(default=50, ge=0, le=100, allow_inf_nan=False)
+    y_perfil: float = Field(default=50, ge=0, le=100, allow_inf_nan=False)
+    fundo_perfil: str = Field(default='#ffffff', pattern='^#[0-9a-f]{6}$')
 
 
-def _avisar(arquivo, frase, erro):
+def avisar(arquivo, frase, erro):
     try:
         versao = (str(arquivo), arquivo.stat().st_mtime_ns)
     except OSError:
@@ -79,9 +84,9 @@ def carregar(pasta=None):
         except FileNotFoundError:
             config = MarcaConfig()
         except (OSError, ValueError) as erro:
-            _avisar(arquivo, 'Configuração salva ignorada; usando o padrão até salvar de novo na Marca do Canal', erro)
+            avisar(arquivo, 'Configuração salva ignorada; usando o padrão até salvar de novo na Marca do Canal', erro)
             config = MarcaConfig()
-        return {**config.model_dump(), 'tem_imagem': (pasta / 'logo.png').is_file()}
+        return {**config.model_dump(), 'tem_imagem': (pasta / 'logo.png').is_file(), 'tem_perfil': (pasta / 'perfil.png').is_file()}
 
 
 def estilo_legenda():
@@ -172,7 +177,7 @@ def snapshot(pasta, origem=None):
                 img.load()   # o cabeçalho pode abrir num arquivo cortado no meio; o FFmpeg só falharia no fim
                 config['aspecto'] = img.width / img.height
         except (OSError, SyntaxError, ValueError) as erro:
-            _avisar(logo, 'A imagem não abre; os cortes saem sem a marca até enviar outra na Marca do Canal', erro)
+            avisar(logo, 'A imagem não abre; os cortes saem sem a marca até enviar outra na Marca do Canal', erro)
             return None
         caminho = Path(pasta) / 'marca.png'
         shutil.copyfile(logo, caminho)

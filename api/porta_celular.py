@@ -25,7 +25,7 @@ _ID = r'[0-9a-f]{32}'
 _LEITURA = re.compile('|'.join((
     r'/', r'/assets/[\w.-]+', r'/(?:guia|ecossistema)/[\w.-]+', r'/[\w-]+\.(?:svg|png|ico)',
     r'/(?:videos|temp_clip_cache|exportados)/[^/\\]+',
-    r'/api/(?:status|clips|studio-config|studio/frame-base|interface|novidades|publicacao|fila|painel|social|marca|marca/imagem)',
+    r'/api/(?:status|clips|studio-config|studio/frame-base|interface|novidades|publicacao|fila|painel|social|marca|marca/imagem|marca/perfil)',
     r'/api/(?:ia|ia/estado|transcricao|transcricao/estado|capcut/status|revisao/status|revisao/clips|revisao/cache)',
     r'/api/relatorios-curadoria/' + _ID + r'\.json',
     r'/api/revisao/clips/' + _ID + r'(?:/onda|/original|/pessoa/[0-9a-f]{16}/\d{1,5})?',
@@ -41,15 +41,15 @@ _MUDANCAS = {
         r'/api/revisao/clips/' + _ID + r'(?:/pessoa|/fala)?', r'/api/revisao/audios',
         r'/api/livre/(?:takes|fotos|montar|cancelar|voltar)', r'/api/livre/cenas/\d{1,3}(?:/amostra)?',
     ))),
-    'PUT': re.compile(r'/api/marca|/api/marca/imagem|/api/fila/itens/[\w-]+|/api/livre/ordem'),
-    # Os takes são cópias que a própria pessoa mandou; o vídeo dela continua no celular.
-    'DELETE': re.compile(r'/api/fila/itens/[\w-]+|/api/livre/takes(?:/' + _ID + r')?'),
+    'PUT': re.compile(r'/api/marca(?:/imagem|/perfil)?|/api/fila/itens/[\w-]+|/api/livre/ordem'),
+    # Os takes e a foto de perfil são cópias que a própria pessoa mandou; os originais continuam no celular.
+    'DELETE': re.compile(r'/api/marca/perfil|/api/fila/itens/[\w-]+|/api/livre/takes(?:/' + _ID + r')?'),
 }
 #: O corpo não diz qual vídeo usar: na revisão de um corte, "entrada" é como o título temporário aparece na tela.
 _SEM_VIDEO = re.compile(r'/api/revisao/clips/' + _ID)
 #: Recebem o arquivo cru, não JSON.
 _TAKE = ('POST', '/api/livre/takes')
-_ENVIOS = {('PUT', '/api/marca/imagem'), ('POST', '/api/revisao/audios'), ('POST', '/api/livre/fotos'), _TAKE}
+_ENVIOS = {('PUT', '/api/marca/imagem'), ('PUT', '/api/marca/perfil'), ('POST', '/api/revisao/audios'), ('POST', '/api/livre/fotos'), _TAKE}
 MAXIMO_ENVIO = 50 * 1024 * 1024
 #: Um envio sem nada chegando por este tempo (s) acabou: o celular saiu da rede ou o navegador dele foi fechado.
 ENVIO_PARADO = 60

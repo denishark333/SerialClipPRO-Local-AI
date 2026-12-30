@@ -23,6 +23,7 @@ function backend(inicial = CONFIG) {
     if (metodo !== 'GET') pedidos.push({ caminho, metodo, corpo: opcoes.body });
     if (caminho === '/marca' && metodo === 'PUT') salvo = { ...salvo, ...JSON.parse(opcoes.body) };
     if (caminho === '/marca' && metodo === 'DELETE') salvo = { ...salvo, ativo: false, tem_imagem: false };
+    if (caminho === '/marca/perfil') salvo = { ...salvo, tem_perfil: metodo === 'PUT' };
     if (caminho === '/marca/imagem' && metodo === 'PUT') salvo = { ...salvo, ativo: true, tem_imagem: true };
     return responder(salvo);
   });
@@ -39,6 +40,60 @@ afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe('Marca do Canal: a foto de perfil', () => {
+  const COM_FOTO = { ...CONFIG, tem_perfil: true, zoom_perfil: 200, x_perfil: 50, y_perfil: 50, fundo_perfil: '#ffffff' };
+  const foto = tamanho => Object.defineProperty(new File(['x'], 'canal.png', { type: 'image/png' }), 'size', { value: tamanho });
+  const escolher = arquivo => fireEvent.change(document.querySelector('input[type=file][accept*="webp"]'), { target: { files: [arquivo] } });
+
+  it('sem foto, só dá para escolher uma; ela é enviada sem mexer no que ainda não foi salvo da logo', async () => {
+    const { pedidos } = backend({ ...CONFIG, tem_perfil: false });
+    renderizar(<BrandTab />);
+    await screen.findByRole('button', { name: 'Escolher foto' });
+    expect([screen.queryByRole('slider', { name: 'Tamanho da foto' }), screen.queryByRole('button', { name: 'Remover a foto' })]).toEqual([null, null]);
+    fireEvent.click(radio('Posição', 'Topo'));
+    escolher(foto(16 * 1024 * 1024));
+    expect(screen.getByRole('status').textContent).toBe('A foto pode ter até 15 MB.');
+    expect(pedidos).toEqual([]);
+    const boa = foto(1000);
+    escolher(boa);
+    expect(await screen.findByRole('slider', { name: 'Tamanho da foto' })).toBeTruthy();
+    expect(pedidos).toEqual([{ caminho: '/marca/perfil', metodo: 'PUT', corpo: boa }]);
+    expect(radio('Posição', 'Topo').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(/Foto de perfil salva/)).toBeTruthy();
+  });
+
+  it('arrastar e o tamanho ajustam o recorte, e cada ajuste é salvo', async () => {
+    const { salvo } = backend(COM_FOTO);
+    renderizar(<BrandTab />);
+    const circulo = await screen.findByRole('group', { name: /Arraste a foto/ });
+    circulo.getBoundingClientRect = () => ({ width: 100, height: 100 });
+    // Com a foto no dobro do círculo, arrastar 25% para a direita mostra o que estava mais à esquerda.
+    fireEvent(circulo, new MouseEvent('pointerdown', { bubbles: true, clientX: 50, clientY: 50 }));
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 75, clientY: 50 }));
+    fireEvent(window, new MouseEvent('pointerup', { clientX: 75, clientY: 50 }));
+    await waitFor(() => expect([salvo().x_perfil, salvo().y_perfil]).toEqual([25, 50]));
+    fireEvent.keyDown(circulo, { key: 'ArrowDown' });
+    await waitFor(() => expect(salvo().y_perfil).toBe(45));
+    const tamanho = screen.getByRole('slider', { name: 'Tamanho da foto' });
+    fireEvent.change(tamanho, { target: { value: '120' } });
+    fireEvent.pointerUp(tamanho);
+    await waitFor(() => expect(salvo().zoom_perfil).toBe(120));
+  });
+
+  it('remover pergunta antes', async () => {
+    const { salvo } = backend(COM_FOTO);
+    const ask = vi.fn(async () => false);
+    renderizar(<BrandTab />, { ask });
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover a foto' }));
+    await waitFor(() => expect(ask).toHaveBeenCalledWith(expect.stringContaining('Remover a foto de perfil?'), 'Foto de perfil'));
+    expect(salvo().tem_perfil).toBe(true);
+    ask.mockResolvedValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Remover a foto' }));
+    expect(await screen.findByRole('button', { name: 'Escolher foto' })).toBeTruthy();
+    expect(salvo().tem_perfil).toBe(false);
+  });
 });
 
 describe('Marca do Canal: a marca', () => {

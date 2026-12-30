@@ -255,7 +255,7 @@ class PortaTests(ComPasta):
             ('PUT', '/api/fila/itens/{identificador}'), ('DELETE', '/api/fila/itens/{identificador}'),
             ('POST', '/api/revisao/clips/{identificador}'), ('POST', '/api/revisao/clips/{identificador}/pessoa'),
             ('POST', '/api/revisao/clips/{identificador}/fala'), ('POST', '/api/revisao/audios'),
-            ('PUT', '/api/marca'), ('PUT', '/api/marca/imagem'),
+            ('PUT', '/api/marca'), ('PUT', '/api/marca/imagem'), ('PUT', '/api/marca/perfil'), ('DELETE', '/api/marca/perfil'),
             ('POST', '/api/livre/takes'), ('DELETE', '/api/livre/takes'), ('DELETE', '/api/livre/takes/{identificador}'), ('PUT', '/api/livre/ordem'),
             ('POST', '/api/livre/montar'), ('POST', '/api/livre/cancelar'), ('POST', '/api/livre/voltar'), ('POST', '/api/livre/fotos'),
             ('POST', '/api/livre/cenas/{numero}'), ('POST', '/api/livre/cenas/{numero}/amostra')})

@@ -41,7 +41,7 @@ class MarcaDanificadaTests(unittest.TestCase):
         for dano in self.DANOS:
             with self.subTest(dano=dano):
                 (self.marca / 'config.json').write_bytes(dano)
-                self.assertEqual(branding.carregar(), {**self.padrao, 'tem_imagem': True})
+                self.assertEqual(branding.carregar(), {**self.padrao, 'tem_imagem': True, 'tem_perfil': False})
                 self.assertEqual(branding.config_legenda()['fonte_legenda'], 'bangers')
                 self.assertIsNone(branding.snapshot(self.saida))
                 # O arquivo com problema fica onde está, até a pessoa salvar de novo.

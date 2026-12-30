@@ -10,6 +10,7 @@ import { BrandRange } from './BrandRange';
 import { CONTORNO_NO_CORTE, CORES_LEGENDA, FONTES_LEGENDA as FONTES, letraNoCorte, limitarAltura, margemLateralPct, posicaoLegendaCss } from '../../legendas';
 import { BlocoDeExemplo, ExemploDaFala, MiniaturaDaFala, PessoaDeExemplo } from './FalaNaCena';
 import { useFalaDeExemplo } from './useFalaNaCena';
+import { FotoDePerfil } from './FotoDePerfil';
 import { LegendaForte } from './LegendaForte';
 import { ConteudoTitulo } from './TituloNoVideo';
 import { ESTILOS_TITULO } from '../../tituloEstilos';
@@ -77,15 +78,17 @@ export function BrandTab() {
   // O que está salvo; o que a tela tem de diferente é ajuste da pessoa, ainda sem salvar.
   const salva = useRef(null);
   const imagem = useRef(null);
+  const [versaoDoPerfil, setVersaoDoPerfil] = useState(0);
   function guardar(data) { salva.current = data; setConfig(data); }
   // Salva na outra tela (PC ou celular): entra aqui, sem tirar o que está sendo ajustado nesta.
-  useCompartilhado('marca_salva', undefined, ({ imagem: versao, ...nova }) => {
+  useCompartilhado('marca_salva', undefined, ({ imagem: versao, perfil, ...nova }) => {
     const antes = salva.current;
     salva.current = nova;
     setConfig(atual => atual && antes
       ? Object.fromEntries(Object.entries(nova).map(([chave, valor]) => [chave, atual[chave] === antes[chave] ? valor : atual[chave]])) : nova);
     if (imagem.current !== versao) setRevision(versao);
     imagem.current = versao;
+    setVersaoDoPerfil(perfil ?? 0);
   });
   async function action(callback, success) {
     setBusy(true); setMessage('');
@@ -93,16 +96,28 @@ export function BrandTab() {
     catch (e) { setMessage(e.message); }
     finally { setBusy(false); }
   }
-  // Salva só a legenda e o título, preservando ajustes da marca ainda não confirmados na tela.
+  // Só o que não é da logo (a legenda, o título e a foto de perfil) entra na tela: os ajustes da marca ainda não confirmados ficam.
+  function semMexerNaMarca(salvo) {
+    salva.current = salvo;
+    setConfig(prev => ({ ...prev, ...Object.fromEntries(Object.entries(salvo).filter(([chave]) => /_(legenda|titulo|perfil)$/.test(chave))) }));
+  }
+  async function trocarPerfil(opcoes, sucesso) {
+    setBusy(true); setMessage('');
+    try {
+      semMexerNaMarca(await (await apiFetch('/marca/perfil', opcoes)).json());
+      setVersaoDoPerfil(Date.now());
+      setMessage(sucesso);
+    } catch (e) { setMessage(e.message); }
+    finally { setBusy(false); }
+  }
+  // Salva só a legenda, o título ou a foto de perfil, preservando ajustes da marca ainda não confirmados na tela.
   async function salvarLegenda(ajustes) {
     setBusy(true); setMessage('');
     try {
       const atual = await (await apiFetch('/marca')).json();
       const salvo = await (await apiFetch('/marca', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...atual, ...ajustes }) })).json();
-      salva.current = salvo;
-      const legenda = Object.fromEntries(Object.entries(salvo).filter(([chave]) => chave.endsWith('_legenda') || chave.endsWith('_titulo')));
-      setConfig(prev => ({ ...prev, ...legenda }));
+      semMexerNaMarca(salvo);
     } catch (e) { setMessage(e.message); }
     finally { setBusy(false); }
   }
@@ -247,6 +262,10 @@ export function BrandTab() {
             onChange={value => setConfig(prev => ({ ...prev, [key]: value }))} />)}
         <button className="bg-gradient-to-r from-purple-600 to-cyan-600 rounded-xl p-3 font-bold hover:brightness-110" onClick={() => action(() => apiFetch('/marca', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) }), config.ativo ? t('marca.salvaAtiva') : t('marca.salvaInativa'))}>{t('marca.salvar')}</button>
         <button disabled={!config.tem_imagem} onClick={async () => { if (await ask(t('marca.removerPergunta'), t('marca.titulo'))) action(() => apiFetch('/marca', { method: 'DELETE' }), t('marca.removida')); }}>{t('marca.remover')}</button>
+        <FotoDePerfil config={config} versao={versaoDoPerfil} ocupado={busy} avisar={setMessage}
+          mudar={ajustes => setConfig(prev => ({ ...prev, ...ajustes }))} salvar={salvarLegenda}
+          enviar={foto => trocarPerfil({ method: 'PUT', headers: { 'Content-Type': foto.type || 'application/octet-stream' }, body: foto }, t('marca.perfil.enviada'))}
+          remover={async () => { if (await ask(t('marca.perfil.removerPergunta'), t('marca.perfil.titulo'))) trocarPerfil({ method: 'DELETE' }, t('marca.perfil.removida')); }} />
       </fieldset>
       {/* Em tela bem larga (3xl, ≥1700 px) o wrapper vira "contents": o card do título ganha coluna própria entre a legenda e a simulação. */}
       <div className="text-center max-md:contents xl:mt-3.5 xl:order-3 3xl:contents">
