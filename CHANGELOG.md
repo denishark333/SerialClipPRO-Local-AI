@@ -48,6 +48,7 @@ Release notes, newest first. Entries describe each release; for current features
 **Fixes**
 
 - **Whole words and numbers in the subtitles:** words with a hyphen, “6,000” and “31%” no longer come out split in two.
+- **What goes together stays together:** “25 dollars”, “2 and a half hours”, “March 15” and “GTA VI” show up whole in the same subtitle.
 - **One failed clip does not stop the others:** the app skips the one that failed and moves on. At the end, **Monitoring** says how many came out and what happened to the missing one.
 - **Antivirus holding the file:** the app tries again for a few seconds, instead of losing a finished clip.
 - **Damaged Channel Branding:** a broken image or setting goes back to the default, instead of blocking the generation and the Review.

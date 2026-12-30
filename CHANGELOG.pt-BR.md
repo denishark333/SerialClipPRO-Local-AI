@@ -48,6 +48,7 @@ Notas das versões, da mais recente para a mais antiga. As entradas descrevem ca
 **Correções**
 
 - **Palavras e números inteiros na legenda:** “bem-vindos”, “6.000” e “31%” não saem mais partidos em dois.
+- **O que anda junto fica junto:** “1 metro e 80”, “30 por cento”, “15 de março” e “Neymar Jr” aparecem inteiros na mesma legenda.
 - **Um corte com problema não derruba os outros:** o app pula o que falhou e segue. No fim, o **Monitoramento** diz quantos saíram e o que houve com o que faltou.
 - **Antivírus segurando o arquivo:** o app tenta de novo por alguns segundos, em vez de perder um corte pronto.
 - **Marca do Canal danificada:** uma imagem ou configuração estragada volta ao padrão, em vez de travar a geração e a Revisão.
