@@ -5,7 +5,7 @@ import { useTelaPequena } from '../../telaPequena';
 import { useDialog } from '../layout/useDialog';
 import { TituloCompacto } from '../layout/TituloCompacto';
 import { AvisoForaDoPc } from '../pipeline/AvisoForaDoPc';
-import { CenasDoVideo, Montando, OQueOAppFaz, PRINCIPAL, Salvar, VideoPronto } from '../livre/Montagem';
+import { CenasDoVideo, ComoNasce, Montando, PRINCIPAL, Salvar, VideoPronto } from '../livre/Montagem';
 import { Takes } from '../livre/Takes';
 import { TrocarCena } from '../livre/TrocarCena';
 
@@ -71,7 +71,7 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
   if (pequena) {
     return <div>{titulo}{emMontagem || (pronto
       ? <div className="flex flex-col gap-3">{doVideo}{asCenas}<Salvar pronto={pronto} voltar={fazer(() => pedir('/voltar'))} /></div>
-      : cartaoTakes)}</div>;
+      : <div className="flex flex-col gap-3">{cartaoTakes}<ComoNasce /></div>)}</div>;
   }
   // Janela estreita: o que fazer com o vídeo vai para baixo dele, em vez de espremer três colunas.
   return <div>{titulo}<div className={`grid items-start gap-4 ${pronto && !montando
@@ -79,6 +79,6 @@ export function LivreTab({ livre, idioma, setIdioma, ocupado = false, estadoOlla
     {cartaoTakes}
     {emMontagem || (pronto ? <div className="flex min-w-0 flex-col gap-4 min-[1240px]:contents">{doVideo}
       <div className="flex min-w-0 flex-col gap-4">{asCenas}<Salvar pronto={pronto} /></div></div>
-      : <OQueOAppFaz />)}
+      : <ComoNasce />)}
   </div></div>;
 }

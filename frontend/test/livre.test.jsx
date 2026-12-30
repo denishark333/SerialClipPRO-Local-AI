@@ -36,10 +36,12 @@ describe('Contas do Modo Livre', () => {
 });
 
 describe('Aba Modo Livre', () => {
-  it('sem takes, diz o que o app faz sozinho e não deixa montar', () => {
+  it('sem takes, explica como a fala vira o vídeo e não deixa montar', () => {
     const { enviar } = abrir();
     expect(botao('Montar meu vídeo').disabled).toBe(true);
-    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Tirar os silêncios'), expect.stringContaining('Fazer a legenda')]));
+    expect(screen.getByRole('region', { name: 'Você fala, o app monta' }).textContent).toContain('na hora exata da palavra');
+    expect(screen.getByText('Teste falar “siga o canal” e veja o que acontece.')).toBeTruthy();
+    expect(screen.getAllByRole('listitem').map(item => item.querySelector('b').textContent)).toEqual(['Grave falando', 'Suba os takes', 'Assista e descubra']);
     const arquivos = [new File(['x'], 'a.mov'), new File(['y'], 'b.mov')];
     const zona = screen.getByText('Escolher vídeos ou arrastar aqui').closest('label');
     fireEvent.change(zona.querySelector('input'), { target: { files: arquivos } });

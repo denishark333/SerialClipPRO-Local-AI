@@ -12,6 +12,7 @@ const BOLINHA = {
   feito: 'border-lime-400/60 bg-lime-950/60 text-lime-300',
   agora: 'animate-pulse border-cyan-300 bg-cyan-950/60 text-cyan-200',
   depois: 'border-slate-700 text-transparent',
+  passo: 'border-cyan-400/60 bg-cyan-950/60 text-cyan-200',
 };
 
 const quantasCenas = (total, t) => total ? t(total === 1 ? 'livre.cenas.uma' : 'livre.cenas.varias', { total }) : t('livre.cenas.nenhuma');
@@ -19,14 +20,14 @@ const quantasCenas = (total, t) => total ? t(total === 1 ? 'livre.cenas.uma' : '
 /** Quantas cenas estão no vídeo: as tiradas continuam na lista, para poder voltar. */
 const noVideo = pronto => (pronto.cenas ?? []).filter(cena => cena.forma !== 'nenhuma' && !cena.fora).length;
 
-/** Os passos que o app faz sozinho: antes de montar, o que vai acontecer; montando, onde ele está. */
+/** Os passos que o app faz sozinho, e onde ele está. */
 function Passos({ andamento }) {
   const { t } = useI18n();
   // Nenhuma cena na fala: não há o que colocar, e o passo sai da lista.
-  const passos = andamento?.cenas === 0 ? PASSOS_LIVRE.filter(passo => passo !== 'cenas') : PASSOS_LIVRE;
-  const atual = andamento ? passos.indexOf(andamento.passo) : -1;
-  const emCurso = andamento?.passo === 'cenas' && t('livre.passos.deTantas', { atual: Math.min(andamento.colocadas + 1, andamento.cenas), total: andamento.cenas });
-  const detalhes = andamento && {
+  const passos = andamento.cenas === 0 ? PASSOS_LIVRE.filter(passo => passo !== 'cenas') : PASSOS_LIVRE;
+  const atual = passos.indexOf(andamento.passo);
+  const emCurso = andamento.passo === 'cenas' && t('livre.passos.deTantas', { atual: Math.min(andamento.colocadas + 1, andamento.cenas), total: andamento.cenas });
+  const detalhes = {
     silencios: t('livre.passos.menos', { tempo: tempoCurto(andamento.silencio ?? 0) }),
     juntar: andamento.takes > 1 ? t('livre.passos.emUm', { total: andamento.takes }) : '',
     legenda: t('livre.passos.estilo'),
@@ -37,19 +38,25 @@ function Passos({ andamento }) {
     return <li key={passo} data-situacao={situacao} aria-current={situacao === 'agora' ? 'step' : undefined}
       className="flex items-center gap-3 border-b border-linha-fraca py-3 last:border-0">
       <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-black ${BOLINHA[situacao]}`}>{situacao === 'feito' ? '✓' : '•'}</span>
-      <span className={`text-sm font-semibold ${andamento && situacao === 'depois' ? 'text-slate-500' : 'text-forte'}`}>{t(`livre.passos.${passo}.${situacao === 'feito' ? 'feito' : 'fazer'}`)}</span>
+      <span className={`text-sm font-semibold ${situacao === 'depois' ? 'text-slate-500' : 'text-forte'}`}>{t(`livre.passos.${passo}.${situacao === 'feito' ? 'feito' : 'fazer'}`)}</span>
       {situacao !== 'depois' && <span className="ml-auto text-right text-xs text-slate-400">{situacao === 'feito' ? detalhes[passo] : passo === 'cenas' && emCurso}</span>}
     </li>;
   })}</ol>;
 }
 
-export function OQueOAppFaz() {
+/** Antes de montar: como usar. Só uma fala para experimentar: descobrir as outras é a graça desta aba, e a lista delas só cresce. */
+export function ComoNasce() {
   const { t } = useI18n();
-  return <section aria-labelledby="titulo-sozinho" className={CARTAO}>
-    <h2 id="titulo-sozinho" className="text-sm font-bold text-purple-100">{t('livre.sozinho')}</h2>
-    <Passos andamento={null} />
-    <p className="text-xs leading-relaxed text-slate-300">{t('livre.cenas.conhece')}</p>
-    <p className="text-xs leading-relaxed text-slate-400">{t('livre.sozinhoDica')}</p>
+  return <section aria-labelledby="titulo-como-nasce" className={CARTAO}>
+    <h2 id="titulo-como-nasce" className="text-base font-bold text-purple-100">{t('livre.comoNasce.titulo')}</h2>
+    <ol className="flex flex-col gap-4">{['gravar', 'subir', 'assistir'].map((passo, i) => <li key={passo} className="flex gap-3">
+      <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-black ${BOLINHA.passo}`}>{i + 1}</span>
+      <span className="min-w-0 pt-0.5">
+        <b className="block text-sm text-forte">{t(`livre.comoNasce.passos.${passo}.titulo`)}</b>
+        <span className="block text-sm leading-relaxed text-slate-300">{t(`livre.comoNasce.passos.${passo}.texto`)}</span></span>
+    </li>)}</ol>
+    <p className="rounded-lg border border-cyan-400/50 bg-cyan-950/30 px-3 py-3 text-center text-sm font-bold text-cyan-100">{t('livre.comoNasce.teste')}</p>
+    <p className="text-xs leading-relaxed text-slate-400">{t('livre.comoNasce.saida')}</p>
   </section>;
 }
 
