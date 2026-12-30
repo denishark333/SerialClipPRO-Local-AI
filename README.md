@@ -23,7 +23,7 @@
   </p>
 </div>
 
-![Serial ClipPRO: local AI finds the best moments of your VODs and turns them into vertical clips with subtitles](assets/readme/01_capa_en.webp)
+![Five vertical clips made in Serial ClipPRO, playing side by side on phones: a Free Mode video with the social networks scene, a gameplay stream with a webcam, words passing behind and in front of a person, a split-screen podcast, and a sentence spinning around the speaker](assets/readme/17_celulares_en.webp)
 
 **Your stream lives on in every clip.**
 

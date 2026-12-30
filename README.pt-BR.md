@@ -23,7 +23,7 @@
   </p>
 </div>
 
-![Serial ClipPRO: a IA local encontra os melhores momentos das suas VODs e os transforma em cortes verticais com legenda](assets/readme/01_capa_pt.webp)
+![Cinco cortes verticais feitos no Serial ClipPRO, rodando lado a lado em celulares: um vídeo do Modo Livre com a cena das redes, uma gameplay com webcam, palavras passando por trás e pela frente da pessoa, um podcast em tela dividida e uma frase girando em volta de quem fala](assets/readme/17_celulares_pt.webp)
 
 **Sua live continua em cada corte.**
 
