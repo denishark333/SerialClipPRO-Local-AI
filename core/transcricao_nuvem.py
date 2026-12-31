@@ -218,6 +218,12 @@ def _falas(amostras):
                                  VadOptions(max_speech_duration_s=MAXIMO_SEM_PAUSA))
 
 
+def _inteiro(amostras):
+    """O áudio todo, sem o detector, em pedaços que cabem num pedido."""
+    pedaco = MAXIMO_POR_PEDIDO * TAXA
+    return [{'start': a, 'end': min(a + pedaco, len(amostras))} for a in range(0, len(amostras), pedaco)]
+
+
 def _agrupar(falas, maximo=MAXIMO_POR_PEDIDO):
     """Junta as falas em pedidos de até ``maximo`` segundos."""
     grupos, soma = [], 0
@@ -252,7 +258,7 @@ def _limpar(resposta):
         palavras += seg.get('words') or []
         if (_numero(seg.get('no_speech_prob')) or 0) > SEM_FALA and (_numero(seg.get('avg_logprob')) or 0) < CONFIANCA_BAIXA:
             continue
-        segmentos.append({'start': inicio, 'end': fim, 'text': texto})
+        segmentos.append({'start': inicio, 'end': fim, 'text': texto, 'confianca': _numero(seg.get('avg_logprob'))})
     palavras = resposta.get('words') or palavras
     limpas = []
     for palavra in palavras:
@@ -332,7 +338,7 @@ def _casar(segmentos, palavras):
 def _no_tempo_original(frases, falas):
     """Desfaz a retirada das pausas: do áudio enviado para o arquivo inteiro."""
     from faster_whisper.transcribe import restore_speech_timestamps
-    segmentos = [SimpleNamespace(start=f['start'], end=f['end'], text=f['text'],
+    segmentos = [SimpleNamespace(start=f['start'], end=f['end'], text=f['text'], avg_logprob=f.get('confianca'),
                                  words=[SimpleNamespace(**p) for p in f['palavras']]) for f in frases]
     return list(restore_speech_timestamps(segmentos, falas, TAXA))
 
@@ -347,14 +353,14 @@ class ModeloNuvem:
         if not chave:
             raise ErroTranscricao('sem_chave', self.nome, modelo)
 
-    def transcribe(self, arquivo, language=None, hotwords=None, **_):
+    def transcribe(self, arquivo, language=None, hotwords=None, vad_filter=True, **_):
         """(frases, None), como o faster-whisper: as frases saem conforme cada pedido responde."""
-        return self._transcrever(Path(arquivo), language, _vocabulario(hotwords)), None
+        return self._transcrever(Path(arquivo), language, _vocabulario(hotwords), vad_filter), None
 
-    def _transcrever(self, arquivo, idioma, vocabulario):
+    def _transcrever(self, arquivo, idioma, vocabulario, so_fala):
         import numpy as np
         amostras = _ler_wav(arquivo)
-        for falas in _agrupar(self._aguardar(lambda: _falas(amostras))):
+        for falas in _agrupar(self._aguardar(lambda: _falas(amostras)) if so_fala else _inteiro(amostras)):
             trecho = np.concatenate([amostras[f['start']:f['end']] for f in falas])
             resposta = self._pedaco(arquivo, trecho, idioma, vocabulario)
             yield from _no_tempo_original(_casar(resposta['segmentos'], _em_ordem(resposta['palavras'])), falas)

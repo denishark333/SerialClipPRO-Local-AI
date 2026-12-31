@@ -478,8 +478,12 @@ TEXTOS = {
                              'Feche esse programa e aplique de novo.',
                              'The video {nome} is open in another program, such as a player or editor. '
                              'Close that program and apply again.'),
-    'revisao.tempos': ('Timestamps devem estar em ordem, sem sobreposição e dentro do corte.',
-                       'Timestamps must be in order, without overlaps and inside the clip.'),
+    'revisao.legenda_sobreposta': ('A Legenda {numero} começa em {inicio} s, antes de a Legenda {anterior} terminar ({fim} s). Ajuste uma das duas e aplique de novo.',
+                                   'Subtitle {numero} starts at {inicio} s, before Subtitle {anterior} ends ({fim} s). Adjust one of them and apply again.'),
+    'revisao.legenda_invertida': ('A Legenda {numero} começa em {inicio} s e termina em {fim} s. O fim precisa vir depois do início.',
+                                  'Subtitle {numero} starts at {inicio} s and ends at {fim} s. The end must come after the start.'),
+    'revisao.legenda_fora': ('A Legenda {numero} termina em {fim} s, depois do fim do vídeo ({duracao} s).',
+                             'Subtitle {numero} ends at {fim} s, after the end of the video ({duracao} s).'),
 
     # --- Marca e redes ---
     'marca.limite': ('O limite da imagem é 5 MB.', 'The image limit is 5 MB.'),

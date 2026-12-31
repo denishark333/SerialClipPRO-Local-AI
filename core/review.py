@@ -18,7 +18,7 @@ from core.sobreposicoes import titulo_nos_trechos
 from core.subtitles import FONTES, PADRAO, _tempo as _tempo_ass, filtro_desenhado, grupos_para_revisao, palavras_da_frase, escrever_ass, filtro_legenda, linha_titulo, texto_titulo
 from core.composition import compor_video, opcoes_no_template, posicao_da_legenda, modo_podcast, trechos_sem_divisao
 from core.planos import segmentos_do_corte
-from core import cenas_fala, efeitos as efeitos_corte, fala_na_cena, legenda_forte, pessoa, texto_animado
+from core import cenas_fala, efeitos as efeitos_corte, fala_na_cena, interface, legenda_forte, pessoa, texto_animado
 from core.branding import filtro_marca, config_legenda
 from core.execution import executar_comando, PipelineCancelado
 from core.encoders import renderizar, medir_volume, args_audio
@@ -292,6 +292,29 @@ def limites(dados, inicio=None, fim=None):
     return inicio, min(fim, dados['duracao'])
 
 
+def conferir_tempos(legendas, duracao):
+    """As legendas em ordem, sem sobreposição e dentro do corte. O erro diz qual legenda corrigir.
+
+    A tela mostra centésimos. O que ela mostra igual (15,719999 e 15,72) não é sobreposição: a legenda começa onde a
+    anterior termina.
+    """
+    def tempo(segundos):
+        return f'{segundos:.2f}' if interface.idioma() == 'en' else f'{segundos:.2f}'.replace('.', ',')
+
+    certas = []
+    for numero, legenda in enumerate(legendas, 1):
+        inicio, fim, anterior = legenda['start'], legenda['end'], certas[-1]['end'] if certas else 0
+        if round(inicio, 2) < round(anterior, 2):
+            raise ValueError(tr('revisao.legenda_sobreposta', numero=numero, inicio=tempo(inicio), anterior=numero - 1, fim=tempo(anterior)))
+        inicio = max(inicio, anterior)
+        if fim <= inicio:
+            raise ValueError(tr('revisao.legenda_invertida', numero=numero, inicio=tempo(inicio), fim=tempo(fim)))
+        if fim > duracao + .1:
+            raise ValueError(tr('revisao.legenda_fora', numero=numero, fim=tempo(fim), duracao=tempo(duracao)))
+        certas.append({**legenda, 'start': inicio})
+    return certas
+
+
 def palavras_no_intervalo(grupos, inicio, fim):
     return [[{**p, 'start': max(0., p['start']-inicio), 'end': min(fim-inicio, p['end']-inicio)}
              for p in g['palavras'] if p['end'] > inicio and p['start'] < fim] for g in grupos]
@@ -405,11 +428,7 @@ def aplicar(identificador, legendas, revisao, enquadramento=None, inicio=None, f
     opcoes_legenda = opcoes_no_template(config, opcoes_legenda, dados['largura'], dados['altura'])
     if dados['revisao'] != revisao:
         raise ValueError(tr('revisao.legenda_mudou'))
-    anterior = 0
-    for grupo in legendas:
-        if grupo['start'] < anterior or grupo['end'] <= grupo['start'] or grupo['end'] > dados['duracao'] + .1:
-            raise ValueError(tr('revisao.tempos'))
-        anterior = grupo['end']
+    legendas = conferir_tempos(legendas, dados['duracao'])
     titulo = texto_titulo(dados.get('titulo') if titulo is None else titulo)
     if altura_legenda is ...:
         altura_legenda = dados.get('altura_legenda')

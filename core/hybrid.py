@@ -7,8 +7,7 @@ import wave
 from core.textos import tr
 
 from core import transcription
-from core.whisper import carregar_modelo, dispositivo, para_cache
-from core.idiomas import para_whisper
+from core.whisper import carregar_modelo, dispositivo, ouvir, para_cache, passadas
 from core.audio import detectar_segmentos_narrativos, medir_duracao
 from core.config import atualizar_estado, formatar_tempo
 from core.execution import executar_vigiado
@@ -75,8 +74,8 @@ def planejar_picos(picos, duracao, ignorar_inicio=0, tamanho=90.):
     return janelas
 
 
-def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempos, idioma="pt", ao_progresso=None):
-    """Transcreve uma amostra. Tempos relativos ao início da amostra.
+def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempos, idioma="pt", ao_progresso=None, so_fala=True):
+    """Transcreve uma amostra. Tempos relativos ao início da amostra. ``so_fala``: veja ``whisper.ouvir``.
 
     ``ao_progresso(segundos, duracao)`` acompanha uma amostra longa (o vídeo inteiro).
     """
@@ -100,10 +99,8 @@ def _transcrever_amostra(modelo, fonte, janela, arquivo, execucao, termos, tempo
             registro.aviso('fonte', f"[Amostra {janela['inicio']:.0f}s–{janela['fim']:.0f}s] A fonte não devolveu áudio.")
             return {'versao': 1, 'duracao': 0., 'segmentos': []}
         t = time.monotonic()
-        iterator, _ = modelo.transcribe(str(arquivo), language=para_whisper(idioma), word_timestamps=True,
-                                        beam_size=5, vad_filter=True, hotwords=termos or None)
         segmentos = []
-        for seg in iterator:
+        for seg in ouvir(modelo, arquivo, idioma, termos, so_fala):
             execucao.verificar()
             a, b = max(0., float(seg.start)), min(duracao, float(seg.end))
             if not math.isfinite(a) or not math.isfinite(b) or b <= a or not seg.text.strip():
@@ -185,8 +182,8 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
     execucao.verificar()
     tempos.update(extracao_audio_trechos=0., transcricao_trechos=0., amostras_do_cache=0)
     modelo = None
-    segmentos, palavras, grupos = [], [], []
-    for indice, janela in enumerate(plano):
+    segmentos, palavras, grupos = [], [], [[] for _ in plano]
+    for indice, janela, so_fala in passadas(plano, segmentos, sum(j['fim']-j['inicio'] for j in plano)):
         execucao.verificar()
         if janela.get('origem') == 'integral':
             atualizar_estado(tr('status.transcrevendo_integral', rotulo=rotulo, pct=0, dispositivo=dispositivo()), 2, 25)
@@ -195,7 +192,7 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
         cache = None
         if entrada is not None:
             cache = transcription.CACHE_DIR / 'amostras' / (transcription.chave(
-                'amostra_hibrido', 1, transcription.identidade_entrada(entrada), round(janela['inicio'], 3),
+                'amostra_hibrido' if so_fala else 'amostra_cantada', 1, transcription.identidade_entrada(entrada), round(janela['inicio'], 3),
                 round(janela['fim'], 3), para_cache(), idioma, termos) + '.json')
         dados = transcription.ler_json(cache) if cache else None
         # Duração zero é uma leitura que falhou calada, não um trecho sem fala: não vale como cache.
@@ -214,7 +211,7 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
                     atualizar_estado(tr('status.transcrevendo_integral', rotulo=rotulo, pct=int(100 * fracao),
                                         dispositivo=dispositivo()), 2, 25 + int(9 * fracao))
             dados = _transcrever_amostra(modelo, fonte, janela, Path(pasta_temp) / f"amostra_{indice}.wav",
-                                         execucao, termos, tempos, idioma, ao_progresso=progresso)
+                                         execucao, termos, tempos, idioma, ao_progresso=progresso, so_fala=so_fala)
             execucao.verificar()
             if cache and dados.get('duracao'):
                 transcription.salvar_json(cache, dados)
@@ -228,7 +225,7 @@ def transcrever_hibrido(fonte, pasta_temp, execucao, termos, ignorar_inicio, lim
             grupo.append(item)
             palavras.extend({'start': offset+p['start'], 'end': offset+p['end'], 'word': p['word'], 'amostra': indice}
                             for p in seg['palavras'])
-        grupos.append(grupo)
+        grupos[indice] = grupo
         registrar({'tempos_hibrido': tempos, 'amostras_transcritas': indice+1})
     execucao.verificar()
     return {'duracao': mapa['duracao'], 'segmentos': segmentos, 'palavras': palavras,

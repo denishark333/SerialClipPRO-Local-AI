@@ -19,6 +19,20 @@ class LimitesTests(TestCase):
             with self.subTest(inicio=inicio, fim=fim), self.assertRaises(ValueError):
                 review.limites({'duracao': 12}, inicio, fim)
 
+    def test_tempos_iguais_na_tela_nao_sao_sobreposicao(self):
+        # A tela mostra 15,72 nos dois; guardado, um deles é 15.719999999999999.
+        certas = review.conferir_tempos([dict(start=14.26, end=15.72, text='a'), dict(start=15.719999999999999, end=18, text='b')], 20)
+        self.assertEqual([(g['start'], g['end'], g['text']) for g in certas], [(14.26, 15.72, 'a'), (15.72, 18, 'b')])
+
+    def test_o_erro_de_tempo_diz_qual_legenda(self):
+        casos = {'Legenda 2 começa em 1,50 s, antes de a Legenda 1 terminar (2,00 s)': [(0, 2), (1.5, 3)],
+                 'Legenda 1 começa em 2,00 s e termina em 1,00 s': [(2, 1)],
+                 'Legenda 2 termina em 21,00 s, depois do fim do vídeo (20,00 s)': [(0, 2), (2, 21)]}
+        for esperado, tempos in casos.items():
+            with self.subTest(esperado), patch.object(review.interface, 'idioma', return_value='pt-BR'), self.assertRaises(ValueError) as erro:
+                review.conferir_tempos([dict(start=a, end=b, text='x') for a, b in tempos], 20)
+            self.assertIn(esperado, str(erro.exception))
+
     def test_palavras_sao_filtradas_e_rebaseadas_sem_mudar_a_base(self):
         grupos = [{'palavras': [{'start': 1, 'end': 2, 'word': 'fora'},
                                 {'start': 4, 'end': 6, 'word': 'inicio'},

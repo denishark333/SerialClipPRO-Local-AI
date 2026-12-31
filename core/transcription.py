@@ -10,8 +10,7 @@ import time
 import uuid
 import wave
 
-from core.whisper import carregar_modelo, dispositivo, identificador, para_cache
-from core.idiomas import para_whisper
+from core.whisper import MAXIMO_CANTADO, carregar_modelo, dispositivo, identificador, ouvir, para_cache, passadas
 from core.config import DATA_DIR, atualizar_estado
 from core.execution import executar_vigiado
 from core.erros import ErroFFmpeg, com_motivo
@@ -93,13 +92,19 @@ def salvar_json(caminho, dados):
             temporario.unlink()
 
 
+def _duracao_do_wav(arquivo):
+    with wave.open(str(arquivo), "rb") as wav:
+        return wav.getnframes() / wav.getframerate()
+
+
 def transcrever_completo(fonte, entrada, pasta_temp, execucao, termos="", idioma="pt"):
     execucao.verificar()
     caminho_cache = CACHE_DIR / (chave_transcricao(entrada, termos, idioma) + ".json")
     if caminho_cache.exists():
         try:
             dados = json.loads(caminho_cache.read_text(encoding="utf-8"))
-            if dados["versao"] == VERSAO and dados.get("modelo") == identificador() and isinstance(dados["segmentos"], list) and dados["duracao"] > 0:
+            if dados["versao"] == VERSAO and dados.get("modelo") == identificador() and isinstance(dados["segmentos"], list) and dados["duracao"] > 0 \
+                    and (dados["segmentos"] or dados.get("escutado_de_novo") or dados["duracao"] > MAXIMO_CANTADO):
                 atualizar_estado(tr('status.transcricao_cache'), 2, 34)
                 return dados, str(caminho_cache)
         except (ValueError, KeyError, TypeError):
@@ -124,17 +129,14 @@ def transcrever_completo(fonte, entrada, pasta_temp, execucao, termos="", idioma
     execucao.verificar()
     modelo = carregar_modelo(execucao)
     segmentos, palavras = [], []
-    offset = 0.0
-    for indice, bloco in enumerate(blocos):
+    total = sum(_duracao_do_wav(bloco) for bloco in blocos)
+    for indice, bloco, so_fala in passadas(blocos, segmentos, total):
         execucao.verificar()
-        with wave.open(str(bloco), "rb") as wav:
-            duracao = wav.getnframes() / wav.getframerate()
+        if not indice:
+            offset = 0.0
+        duracao = _duracao_do_wav(bloco)
         atualizar_estado(tr('status.transcrevendo_vod', atual=indice+1, total=len(blocos), dispositivo=dispositivo()), 2, 16 + int(18 * indice / len(blocos)))
-        iterator, _ = modelo.transcribe(
-            str(bloco), language=para_whisper(idioma), word_timestamps=True, beam_size=5,
-            vad_filter=True, hotwords=termos or None,
-        )
-        for seg in iterator:
+        for seg in ouvir(modelo, bloco, idioma, termos, so_fala):
             execucao.verificar()
             inicio, fim = max(0.0, float(seg.start)), min(duracao, float(seg.end))
             if not all(math.isfinite(t) for t in (inicio, fim)) or fim <= inicio or not seg.text.strip():
@@ -145,8 +147,10 @@ def transcrever_completo(fonte, entrada, pasta_temp, execucao, termos="", idioma
                 if math.isfinite(st) and math.isfinite(et) and et > st and palavra.word.strip():
                     palavras.append({"start": offset+st, "end": offset+et, "word": palavra.word.strip()})
         offset += duracao
-        bloco.unlink()
+        if total > MAXIMO_CANTADO:   # um VOD longo não ocupa o disco com o áudio que já foi ouvido
+            bloco.unlink()
     execucao.verificar()
-    dados = {"versao": VERSAO, "modelo": identificador(), "termos": termos, "duracao": offset, "segmentos": segmentos, "palavras": palavras}
+    dados = {"versao": VERSAO, "modelo": identificador(), "termos": termos, "duracao": offset, "segmentos": segmentos, "palavras": palavras,
+             "escutado_de_novo": not so_fala}
     salvar_json(caminho_cache, dados)
     return dados, str(caminho_cache)

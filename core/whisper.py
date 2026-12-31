@@ -23,6 +23,10 @@ from pathlib import Path
 from core import registro
 
 MODELO = "small"
+#: Vídeo só cantado: até esta duração (s), se o detector não achou fala nenhuma, o app escuta de novo sem ele.
+MAXIMO_CANTADO = 900
+#: Sem o detector, a frase com confiança média abaixo disto é inventada. Medido: música cantada, -0,50; só instrumental, -1,31.
+CONFIANCA_CANTADA = -1.0
 _PRECISOES_GPU = ("float16", "int8_float16", "int8")
 
 _lock = threading.Lock()
@@ -57,6 +61,28 @@ def carregar_modelo(execucao=None):
     """
     from core import transcricao_nuvem
     return transcricao_nuvem.abrir(execucao) or carregar_local()
+
+
+def ouvir(modelo, arquivo, idioma, termos='', so_fala=True):
+    """As frases do áudio, como o faster-whisper entrega.
+
+    ``so_fala``: só o que o detector de fala reconhece, para o Whisper não inventar frases no silêncio. Esse detector joga
+    fora a voz cantada com música: num vídeo só cantado não sobra nada, e quem chama escuta de novo com ``so_fala=False``.
+    """
+    from core.idiomas import para_whisper
+    frases, _ = modelo.transcribe(str(arquivo), language=para_whisper(idioma), word_timestamps=True, beam_size=5,
+                                  vad_filter=so_fala, hotwords=termos or None)
+    for frase in frases:
+        if so_fala or (getattr(frase, 'avg_logprob', None) or 0) > CONFIANCA_CANTADA:
+            yield frase
+
+
+def passadas(partes, achados, duracao):
+    """(índice, parte, so_fala) de cada parte do áudio. Se a lista ``achados`` terminar vazia num vídeo curto, todas de novo
+    sem o detector de fala: pode ser um vídeo só cantado."""
+    yield from ((indice, parte, True) for indice, parte in enumerate(partes))
+    if not achados and duracao <= MAXIMO_CANTADO:
+        yield from ((indice, parte, False) for indice, parte in enumerate(partes))
 
 
 def carregar_local():

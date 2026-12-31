@@ -90,7 +90,9 @@ class AmostraVaziaTests(unittest.TestCase):
                 patch.object(hybrid, '_transcrever_amostra', return_value=vazia) as transcrever:
             for _ in range(2):
                 hybrid.transcrever_hibrido('f', pasta, Execucao(), '', 0, 1, lambda d: None, entrada='https://x/v')
-            self.assertEqual(transcrever.call_count, 2)
+            # Cada execução lê de novo (duas vezes: com o detector de fala e, sem achar nada, sem ele).
+            self.assertEqual(transcrever.call_count, 4)
+            self.assertEqual(list(Path(pasta).rglob('*.json')), [])
 
 
 @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg ausente')

@@ -71,7 +71,7 @@ def trechos_manuais(trechos, fonte_audio, fonte_video, pasta_temp, execucao, ter
     from core.audio import medir_duracao
     from core.config import formatar_tempo
     from core.hybrid import _transcrever_amostra
-    from core.whisper import carregar_modelo
+    from core.whisper import MAXIMO_CANTADO, carregar_modelo
     duracao = medir_duracao(fonte_video, execucao)
     if not duracao:
         raise com_motivo(ErroEsperado(tr('manual.sem_duracao')), 'video')
@@ -88,8 +88,11 @@ def trechos_manuais(trechos, fonte_audio, fonte_video, pasta_temp, execucao, ter
         if modelo is not None:
             atualizar_estado(tr('status.manual_transcrevendo', atual=indice+1, total=len(ordenados)), 2,
                              30 + int(18 * indice / len(ordenados)))
-            extra = _transcrever_amostra(modelo, fonte_audio, {'inicio': inicio, 'fim': fim},
-                                         Path(pasta_temp) / f"manual_{indice}.wav", execucao, termos, tempos, idioma)
+            amostra = (modelo, fonte_audio, {'inicio': inicio, 'fim': fim}, Path(pasta_temp) / f"manual_{indice}.wav",
+                       execucao, termos, tempos, idioma)
+            extra = _transcrever_amostra(*amostra)
+            if not extra['segmentos'] and fim - inicio <= MAXIMO_CANTADO:
+                extra = _transcrever_amostra(*amostra, so_fala=False)   # pode ser um trecho só cantado
             palavras += [{'start': inicio + p['start'], 'end': inicio + p['end'], 'word': p['word'], 'amostra': indice}
                          for seg in extra['segmentos'] for p in seg['palavras']]
         selecionados.append({'inicio': inicio, 'fim': fim, 'amostra': indice, 'avaliacao': 'manual'})

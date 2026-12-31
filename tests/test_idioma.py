@@ -67,7 +67,9 @@ class TranscricaoTests(unittest.TestCase):
                 patch.object(hybrid, 'detectar_segmentos_narrativos', return_value={'picos': [100], 'duracao': 300}), \
                 patch.object(hybrid, 'carregar_modelo') as modelo, \
                 contextlib.redirect_stdout(io.StringIO()):
-            modelo.return_value.transcribe.side_effect = lambda *a, **k: (iter([]), None)
+            # Com fala: sem nenhuma, cada amostra seria ouvida (e guardada) de novo, sem o detector.
+            fala = SimpleNamespace(start=1., end=2., text='stun', words=[])
+            modelo.return_value.transcribe.side_effect = lambda *a, **k: (iter([fala]), None)
             hybrid.transcrever_hibrido('cdn', pasta, Execucao(), '', 0, 10, lambda d: None,
                                        entrada='https://twitch.tv/videos/1', modo='picos', idioma=idioma)
         return modelo
